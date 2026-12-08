@@ -3,7 +3,7 @@ import { channelGroup, poll } from "../helpers";
 import { expect, test } from "./fixtures";
 import { GUEST_IDENTITY } from "./identities";
 import type { WebQuery } from "./server";
-import { channelIdOf, menuAction } from "./ui";
+import { channelIdOf, clientIdOf, menuAction } from "./ui";
 
 // Changing the channel tree through the real server: what an administrator (identity 0) creates, edits, moves and deletes
 // from the tree is read back over ServerQuery, and a guest gets what the server gives a guest. Every channel of this spec
@@ -49,6 +49,29 @@ async function choose(page: Page, dialog: Locator, label: string, option: string
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
+/** Waits for a dialog to close after its save, and fails with what the server refused when it stays open. */
+async function closed(dialog: Locator): Promise<void> {
+  await expect(async () => {
+    expect(await dialog.getByRole("alert").allInnerTexts(), "the refusal shown in the dialog").toEqual([]);
+    await expect(dialog).toBeHidden({ timeout: 250 });
+  }).toPass({ timeout: 8000 });
+}
+
+/**
+ * A permanent channel made by the person in `page` from the short form, below `parent` when one is named. A channel
+ * takes the powers its permissions and its deletion need from whoever made it, and ServerQuery's are above an
+ * administrator's, so what a test changes or deletes is made by its own administrator. Returns the channel's id.
+ */
+async function make(page: Page, query: WebQuery, name: string, parent?: string): Promise<string> {
+  if (parent) await menuAction(await openMenu(page, parent), "Add subchannel").click();
+  else await page.getByRole("button", { name: "Add channel", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: parent ? `Add a subchannel to ${parent}` : "Add a channel" });
+  await dialog.getByLabel("Name", { exact: true }).fill(name);
+  await dialog.getByRole("button", { name: "Create channel" }).click();
+  await closed(dialog);
+  return (await awaitRow(query, name)).cid;
+}
+
 test("an administrator adds a channel on the short form and a subchannel with every option, and a guest sees both", async ({
   person,
   query,
@@ -66,7 +89,7 @@ test("an administrator adds a channel on the short form and a subchannel with ev
   await expect(dialog.getByRole("switch", { name: "Permanent" })).toBeChecked();
   await dialog.getByText("Top", { exact: true }).click();
   await dialog.getByRole("button", { name: "Create channel" }).click();
-  await expect(dialog).toBeHidden();
+  await closed(dialog);
 
   const row = await awaitRow(query, name);
   expect(row.pid).toBe("0");
@@ -86,7 +109,7 @@ test("an administrator adds a channel on the short form and a subchannel with ev
   await sub.getByLabel("Most members at once").fill("5");
   await sub.getByLabel("Needed talk power").fill("30");
   await sub.getByRole("button", { name: "Create channel" }).click();
-  await expect(sub).toBeHidden();
+  await closed(sub);
   const subRow = await awaitRow(query, below);
   expect(subRow.pid).toBe(row.cid);
   expect(await details(query, subRow.cid)).toMatchObject({
@@ -99,16 +122,16 @@ test("an administrator adds a channel on the short form and a subchannel with ev
 
 test("a rename and an edit reach the server, and the editor reads the settings back", async ({ person, query }) => {
   const before = fresh("old");
-  const cid = await query.createChannel(before);
   const admin = await person(0, "ce-edit-admin");
   await admin.join();
+  const cid = await make(admin.page, query, before);
 
   const name = fresh("new");
   await menuAction(await openMenu(admin.page, before), "Rename").click();
   const rename = admin.page.getByRole("dialog", { name: `Rename ${before}` });
   await rename.getByLabel("Name", { exact: true }).fill(name);
   await rename.getByRole("button", { name: "Save changes" }).click();
-  await expect(rename).toBeHidden();
+  await closed(rename);
   expect((await awaitRow(query, name)).cid).toBe(cid);
 
   await menuAction(await openMenu(admin.page, name), "Edit channel").click();
@@ -119,7 +142,7 @@ test("a rename and an edit reach the server, and the editor reads the settings b
   await edit.getByLabel("Needed talk power").fill("25");
   await edit.getByLabel("Needed join power").fill("15");
   await edit.getByRole("button", { name: "Save changes" }).click();
-  await expect(edit).toBeHidden();
+  await closed(edit);
   await poll(
     () => details(query, cid),
     (info) => info.channel_maxclients === "3" && info.channel_needed_talk_power === "25",
@@ -176,12 +199,14 @@ test("a channel with people inside is deleted only after the confirmation, and t
 }) => {
   const name = fresh("del");
   const below = fresh("delsub");
-  const cid = await query.createChannel(name);
-  await query.createChannel(below, { cpid: cid });
   const admin = await person(0, "ce-del-admin");
   const guest = await person(GUEST_IDENTITY, "ce-del-guest");
   await admin.join();
-  await guest.join(below);
+  await make(admin.page, query, name);
+  const belowId = await make(admin.page, query, below, name);
+  await guest.join();
+  // The form's target channel is a path, so the guest is put into the subchannel from outside.
+  await query.call("clientmove", { clid: await clientIdOf(query, guest.nickname), cid: belowId });
   await expect(channelGroup(admin.page, below).getByText(guest.nickname, { exact: true })).toBeVisible();
 
   await menuAction(await openMenu(admin.page, name), "Delete channel").click();
@@ -242,7 +267,7 @@ test("a channel becomes permanent and the default in one edit", async ({ person,
     await choose(admin.page, dialog, "Lifetime", "Permanent");
     await dialog.getByRole("switch", { name: "Default channel" }).click();
     await dialog.getByRole("button", { name: "Save changes" }).click();
-    await expect(dialog).toBeHidden();
+    await closed(dialog);
     await poll(
       () => details(query, cid),
       (info) => info.channel_flag_default === "1" && info.channel_flag_permanent === "1",
