@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { useCannedApi } from "../fixtures/canned-api";
-import { installVoiceFixture } from "../fixtures/scripted-gateway";
+import { channelRights, installVoiceFixture } from "../fixtures/scripted-gateway";
 import { expectInRoom, memberRow, openMemberMenu, openSettings, submitJoin } from "../helpers";
 import { describeFocus, tabRound } from "./keys";
 
@@ -137,6 +137,52 @@ test.describe("dialogs", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(opener).toBeFocused();
+  });
+
+  test("the add channel dialog keeps the focus, puts it on the first mistake, and Esc gives it back to its button", async ({ page }) => {
+    const scripted = await joinRoomScripted(page);
+    scripted.send(channelRights);
+    const opener = page.getByRole("button", { name: "Add channel", exact: true });
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name: "Add a channel" });
+    await expect(dialog).toBeVisible();
+    await expectFocusTrapped(page);
+    await dialog.getByRole("button", { name: "Create channel" }).click();
+    await expect(dialog.getByLabel("Name", { exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(opener).toBeFocused();
+    expect(scripted.commands.map((command) => command.type)).not.toContain("createChannel");
+  });
+
+  test("a channel is moved and deleted with the keyboard alone, and Esc on the confirmation deletes nothing", async ({ page }, {
+    project,
+  }) => {
+    test.skip(project.name === "mobile", "a phone opens the menu with the button on the row");
+    const scripted = await joinRoomScripted(page);
+    scripted.send(channelRights);
+    await expect(page.getByRole("button", { name: "Add channel", exact: true })).toBeVisible();
+
+    const row = page.getByRole("button", { name: /^Strategy/ });
+    await row.focus();
+    await page.keyboard.press("Shift+F10");
+    await page.getByRole("menuitem", { name: "Move" }).press("Enter");
+    await expect(page.getByRole("dialog", { name: "Move Strategy" })).toBeVisible();
+    await expectFocusTrapped(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await row.focus();
+    await page.keyboard.press("Shift+F10");
+    await page.getByRole("menuitem", { name: "Delete channel" }).press("Enter");
+    await expect(page.getByRole("dialog", { name: "Delete Strategy?" })).toBeVisible();
+    await expectFocusTrapped(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    expect(await describeFocus(page), "the focus is lost when the dialog closes").not.toBeNull();
+    const sent = scripted.commands.map((command) => command.type);
+    expect(sent).not.toContain("deleteChannel");
+    expect(sent).not.toContain("moveChannel");
   });
 });
 

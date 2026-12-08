@@ -23,8 +23,8 @@ export const knownViolations: KnownViolation[] = [
     rule: "region",
     source: "reka-ui menu portal",
     reason:
-      "The member and About menus' popups is a reka-ui portal that renders outside the app-shell's landmarks; kept as library markup. The join page's header and footer are fixed.",
-    at: { desktop: ["room-member-menu", "room-member-menu-groups", "join-about-menu"] },
+      "The popup of the member, channel and About menus is a reka-ui portal that renders outside the app-shell's landmarks; kept as library markup. The join page's header and footer are fixed.",
+    at: { desktop: ["room-member-menu", "room-member-menu-groups", "room-channel-menu", "join-about-menu"] },
   },
 ];
 

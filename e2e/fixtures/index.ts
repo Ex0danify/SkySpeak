@@ -3,6 +3,7 @@ import { test as base, expect, type BrowserContext } from "@playwright/test";
 import { Session } from "../helpers/session";
 import { type Gateway, type GatewayOptions, startGateway } from "../../test/support/gateway";
 import type { FakeRemoteMember } from "../../test/support/fakeTsClient";
+import { allowChannelEditing } from "../../test/support/fakeTsFiles";
 import { JoinRateLimiter } from "../../src/modules/join/joinRateLimit";
 import { ServerPasswordBackoff } from "../../src/modules/join/serverPasswordBackoff";
 import { startGalleryServer } from "./gallery";
@@ -40,6 +41,8 @@ export interface Script {
   member(nickname: string, channelId?: bigint): FakeRemoteMember;
   /** Lets every client move other members, as a server admin may, until the test ends. */
   allowMoves(): void;
+  /** Lets every client change the channel tree too, as a server admin may, until the test ends. */
+  allowChannelEditing(): void;
 }
 
 // Ids for the channels of a test. One counter per worker, above the fake server's own (1 to 3).
@@ -127,6 +130,11 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         const before = gateway.ts.guestsCanMove;
         gateway.ts.guestsCanMove = true;
         undo.push(() => (gateway.ts.guestsCanMove = before));
+      },
+      allowChannelEditing() {
+        this.allowMoves();
+        allowChannelEditing(gateway.ts);
+        undo.push(() => allowChannelEditing(gateway.ts, false));
       },
     });
     for (const revert of undo.reverse()) revert();

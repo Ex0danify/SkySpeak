@@ -105,6 +105,28 @@ const memberGroups: Record<number, { serverGroups: number[]; channelGroupId: num
 /** The scenarios the snapshot harness takes a shot of. */
 export const connectedScenarios = ["connected", "poke", "reconnecting", "reconnect-failed", "audio-notice"] as const;
 
+/** A `permissions` frame with the channel powers of a server admin, so the tree offers to change channels. */
+export const channelRights: ServerMessage = {
+  type: "permissions",
+  entries: [
+    ...[
+      "b_channel_create_permanent",
+      "b_channel_create_temporary",
+      "b_channel_create_child",
+      "b_channel_create_with_password",
+      "b_channel_create_with_maxclients",
+      "b_channel_create_with_needed_talk_power",
+      "b_channel_create_modify_with_codec_opusvoice",
+      "b_channel_create_modify_with_codec_opusmusic",
+      "b_channel_modify_name",
+      "b_channel_modify_password",
+      "b_channel_modify_sortorder",
+      "b_channel_delete_permanent",
+    ].map((name) => ({ name, value: 1 })),
+    { name: "i_channel_create_modify_with_codec_maxquality", value: 10 },
+  ],
+};
+
 /** Every scenario `apply` knows: the snapshot ones plus the states only the specs look at. */
 export type ScriptedScenario = (typeof connectedScenarios)[number] | "groups" | "moderation" | "group-change" | "pokes" | "reconnected";
 

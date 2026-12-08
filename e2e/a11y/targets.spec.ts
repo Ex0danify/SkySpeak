@@ -1,24 +1,26 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { useCannedApi } from "../fixtures/canned-api";
-import { installVoiceFixture } from "../fixtures/scripted-gateway";
-import { discoveredLanguages, loadJoinRoomTranslations } from "../helpers/translations";
+import { channelRights, installVoiceFixture } from "../fixtures/scripted-gateway";
+import { discoveredLanguages, loadFolder, loadJoinRoomTranslations } from "../helpers/translations";
 import { smallTargetRows } from "./small-targets";
 import { smallTargets, TOUCH_TARGET } from "./targets";
 
 // Touch targets at 390 px on the guest page and in the room (join form, the phone's four panels, the audio settings dialog, the
-// member sheet). The admin console and the demo page are not scanned, one is a desk tool and the other a preview.
+// member sheet, the channel tree of someone who may change it with its sheet and dialogs). The admin console and the demo page
+// are not scanned, one is a desk tool and the other a preview.
 
 // small-targets.ts is keyed by English labels, so English is checked against it. Every other language is checked against
 // English in the same run, since a longer label may wrap and make a target taller, but no state may gain a small target or
 // shrink below its English size.
 
 const translations = await loadJoinRoomTranslations();
+const channelTexts = await loadFolder("features/room/channelEdit/i18n");
 
 type Measured = Map<string, Map<string, { count: number; min: number }>>;
 
 async function measure(page: Page, lang: string): Promise<Measured> {
-  const text = (key: string) => translations[lang]![key]!;
+  const text = (key: string) => (translations[lang]![key] ?? channelTexts[lang]![key])!;
   await useCannedApi(page, { lang, theme: "light" });
   const scripted = await installVoiceFixture(page.context());
   await page.addInitScript((code) => localStorage.setItem("webspeak:language", code), lang);
@@ -62,6 +64,30 @@ async function measure(page: Page, lang: string): Promise<Measured> {
       const sheet = page.getByRole("dialog").last();
       await sheet.getByRole("button", { name: text("serverGroups") }).click();
       await sheet.getByRole("button", { name: "Normal" }).waitFor();
+    },
+    "channels editable": async () => {
+      await joined();
+      scripted.send(channelRights);
+      await page.getByRole("button", { name: text("channelAdd"), exact: true }).waitFor();
+    },
+    "channel dialog": async () => {
+      await states["channels editable"]!();
+      await page.getByRole("button", { name: text("channelAdd"), exact: true }).click();
+      await page.getByRole("dialog", { name: text("channelAddTitle") }).waitFor();
+    },
+    "channel sheet": async () => {
+      await states["channels editable"]!();
+      await page.getByRole("button", { name: text("channelOptions").replace("{{channel}}", "Strategy"), exact: true }).click();
+      await page.getByRole("dialog").last().waitFor();
+    },
+    "channel move dialog": async () => {
+      await states["channel sheet"]!();
+      await page
+        .getByRole("dialog")
+        .last()
+        .getByRole("button", { name: text("channelMove"), exact: true })
+        .click();
+      await page.getByRole("dialog", { name: text("channelMoveTitle").replace("{{channel}}", "Strategy") }).waitFor();
     },
   };
 

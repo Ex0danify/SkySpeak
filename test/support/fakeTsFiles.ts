@@ -21,13 +21,57 @@ export class FakeGroups {
 }
 
 /** The group powers the fake server reports to whoever may moderate, like an admin's 75. A guest gets none. */
-export const fakeGroupPowers = (allowed: boolean): PermissionEntry[] =>
+const fakeGroupPowers = (allowed: boolean): PermissionEntry[] =>
   allowed
     ? [
         { name: "i_group_member_add_power", value: 75 },
         { name: "i_group_member_remove_power", value: 75 },
       ]
     : [];
+
+const CHANNEL_POWERS = [
+  "b_channel_create_permanent",
+  "b_channel_create_semi_permanent",
+  "b_channel_create_temporary",
+  "b_channel_create_child",
+  "b_channel_create_with_password",
+  "b_channel_create_with_maxclients",
+  "b_channel_create_with_needed_talk_power",
+  "b_channel_create_with_sortorder",
+  "b_channel_create_modify_with_codec_opusvoice",
+  "b_channel_create_modify_with_codec_opusmusic",
+  "b_channel_modify_name",
+  "b_channel_modify_password",
+  "b_channel_modify_codec",
+  "b_channel_modify_codec_quality",
+  "b_channel_modify_maxclients",
+  "b_channel_modify_needed_talk_power",
+  "b_channel_modify_sortorder",
+  "b_channel_modify_make_permanent",
+  "b_channel_modify_make_semi_permanent",
+  "b_channel_delete_permanent",
+  "b_channel_delete_semi_permanent",
+  "b_channel_delete_temporary",
+];
+
+const channelEditing = new WeakSet<object>();
+
+/** Has the fake server report the channel powers of an admin to whoever may move others. Off by default, like for a guest. */
+export function allowChannelEditing(server: object, allowed = true): void {
+  if (allowed) channelEditing.add(server);
+  else channelEditing.delete(server);
+}
+
+/** The powers the fake server pushes to a client. */
+export function fakePowers(server: { canMove(uid: string): boolean }, uid: string): PermissionEntry[] {
+  const allowed = server.canMove(uid);
+  if (!allowed || !channelEditing.has(server)) return fakeGroupPowers(allowed);
+  return [
+    ...fakeGroupPowers(true),
+    ...CHANNEL_POWERS.map((name) => ({ name, value: 1 })),
+    { name: "i_channel_create_modify_with_codec_maxquality", value: 10 },
+  ];
+}
 
 const moderationLogs = new WeakMap<FakeTSClient, Record<string, unknown>[]>();
 
@@ -109,7 +153,8 @@ const refused = (id: number, serverMessage: string) => new TeamSpeakServerError(
 /**
  * The channel tree of a fake client. Changing it takes the rights of moving others, so a guest is refused like on a
  * real server. The tree follows what was asked: a new channel gets the next id, a delete takes the subchannels along
- * and sends everyone inside to the default channel. Codec, limit and powers are logged only.
+ * and sends everyone inside to the default channel, a move or a reorder puts the channel behind the sibling named.
+ * Codec, limit and powers are logged only.
  */
 export function fakeChannels(client: FakeTSClient) {
   const { server } = client;
@@ -135,6 +180,15 @@ export function fakeChannels(client: FakeTSClient) {
     id,
     ...[...server.channels.values()].filter((channel) => channel.parentId === id).flatMap((channel) => below(channel.id)),
   ];
+  // The list order is the sibling order, so the channel is taken out and put back behind `order`, or ahead of all for 0.
+  const placeAfter = (id: bigint, order: bigint) => {
+    const channel = existing(id);
+    const rest = [...server.channels.values()].filter((other) => other.id !== id);
+    const at = order ? rest.findIndex((other) => other.id === order) + 1 : 0;
+    rest.splice(at, 0, channel);
+    server.channels.clear();
+    for (const entry of rest) server.channels.set(entry.id, entry);
+  };
 
   return {
     async create(settings: TSChannelSettings & { name: string }, parentId = 0n): Promise<void> {
@@ -164,11 +218,13 @@ export function fakeChannels(client: FakeTSClient) {
       const channel = existing(id);
       nameFree(channel.name, parentId, id);
       channel.parentId = parentId || undefined;
+      placeAfter(id, order);
       announce();
     },
     async reorder(id: bigint, order: bigint): Promise<void> {
       await act({ action: "reorder", id, order });
-      existing(id);
+      placeAfter(id, order);
+      announce();
     },
     async delete(id: bigint, force: boolean): Promise<void> {
       await act({ action: "delete", id, force });
