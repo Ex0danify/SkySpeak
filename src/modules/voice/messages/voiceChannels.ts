@@ -83,9 +83,9 @@ const orderOf = (payload: Record<string, unknown>): string => (typeof payload.or
 
 async function create({ payload, known, channels, refuse }: ChannelRequest): Promise<boolean> {
   const parentId = typeof payload.parentId === "string" ? payload.parentId : "0";
-  const order = orderOf(payload);
-  if (!reachable(known, parentId) || !reachable(known, order)) return refuse(NOT_FOUND);
-  const place = order === "0" ? {} : { order: BigInt(order) };
+  if (!reachable(known, parentId) || !reachable(known, orderOf(payload))) return refuse(NOT_FOUND);
+  // Without a place the server puts a new channel behind its siblings, so the first place has to be named too.
+  const place = typeof payload.order === "string" ? { order: BigInt(payload.order) } : {};
   await channels.create({ ...settingsOf(payload), name: payload.name as string, ...place }, BigInt(parentId));
   return true;
 }
@@ -93,9 +93,10 @@ async function create({ payload, known, channels, refuse }: ChannelRequest): Pro
 async function edit({ payload, channels }: ChannelRequest, channel: KnownChannel): Promise<boolean> {
   const id = BigInt(channel.id);
   const settings = settingsOf(payload);
-  if (Object.keys(settings).length > 0) await channels.edit(id, settings);
-  // A permission of the channel, no property, so it takes a command of its own.
+  // A permission of the channel, no property, so it takes a command of its own. It goes first: the server refuses it by a
+  // power it does not report, and a refusal then leaves the other settings untouched.
   if (typeof payload.neededJoinPower === "number") await channels.setJoinPower(id, payload.neededJoinPower);
+  if (Object.keys(settings).length > 0) await channels.edit(id, settings);
   return true;
 }
 

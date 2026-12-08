@@ -57,7 +57,20 @@ describe("changing the channel tree", () => {
     expect(channelLog(session.client)).toEqual([{ action: "create", parentId: 0n, settings: { name: "[cspacer1]Games", order: 2n } }]);
   });
 
-  it("edits the settings in one command and the join power in a second", async () => {
+  it("names the first place too, since a channel without a place goes behind its siblings", async () => {
+    const { session } = await admin();
+    await ask(session, "createChannel", { name: "First", order: "0" });
+    await ask(session, "createChannel", { name: "Last" });
+    expect(channelLog(session.client)).toEqual([
+      { action: "create", parentId: 0n, settings: { name: "First", order: 0n } },
+      { action: "create", parentId: 0n, settings: { name: "Last" } },
+    ]);
+    const names = [...session.client.server.channels.values()].map((channel) => channel.name);
+    expect(names.at(0)).toBe("First");
+    expect(names.at(-1)).toBe("Last");
+  });
+
+  it("edits the settings in one command and the join power in another, which goes first", async () => {
     const { session } = await admin();
     await ask(session, "editChannel", { channelId: "2", name: "Gaming", codec: 5, codecQuality: 10, maxClients: null, makeDefault: true });
     await ask(session, "editChannel", { channelId: "2", neededJoinPower: 50 });
@@ -65,8 +78,8 @@ describe("changing the channel tree", () => {
     expect(channelLog(session.client)).toEqual([
       { action: "edit", id: 2n, settings: { name: "Gaming", codec: 5, codecQuality: 10, maxClients: null, makeDefault: true } },
       { action: "joinPower", id: 2n, power: 50 },
-      { action: "edit", id: 2n, settings: { password: "" } },
       { action: "joinPower", id: 2n, power: 0 },
+      { action: "edit", id: 2n, settings: { password: "" } },
     ]);
   });
 
