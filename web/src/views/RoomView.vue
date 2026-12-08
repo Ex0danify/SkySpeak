@@ -233,7 +233,7 @@ const { banDialog, confirmBan, kickMember, banMember, toggleServerGroup, assignC
   roster: session.roster,
 });
 
-const channelEditor = useChannelEditor({ actions: session.actions, roster: session.roster });
+const channelEditor = useChannelEditor({ actions: session.actions, tree: tree.channelTree });
 provideChannelEdit(channelEditor.api);
 
 provideContextActions({

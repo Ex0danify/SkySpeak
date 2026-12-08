@@ -141,6 +141,7 @@ const SAME_AS_ENGLISH = new Set<string>([
   "channelEdit.channelCodecLabel",
   "channelEdit.channelCodecVoice",
   "channelEdit.channelCodecMusic",
+  "channelEdit.channelMovePositionLabel",
   "admin.dashboard",
   "admin.gateway",
   "admin.status",

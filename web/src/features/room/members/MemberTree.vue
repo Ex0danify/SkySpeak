@@ -1,13 +1,19 @@
 <template>
   <div
-    class="mt-4.5 min-h-0 flex-1 overflow-y-auto pr-0.75 max-compact:mt-3 max-compact:flex-auto max-compact:[scrollbar-gutter:stable] max-compact:pr-0.5 max-compact:pb-1 compact:max-medium:mt-2.5"
+    :class="[
+      'mt-4.5 min-h-0 flex-1 overflow-y-auto pr-0.75 max-compact:mt-3 max-compact:flex-auto max-compact:[scrollbar-gutter:stable] max-compact:pr-0.5 max-compact:pb-1 compact:max-medium:mt-2.5',
+      draggedChannel && 'cursor-grabbing select-none',
+    ]"
   >
     <template v-for="item in layout" :key="item.key">
       <div
         v-if="item.spacer"
-        class="group/spacer relative not-first:mt-2"
+        :class="['group/spacer relative not-first:mt-2', draggedChannel?.id === item.channel.id && 'opacity-50']"
+        :data-channel-drop-id="item.channel.id"
         @contextmenu.prevent="openContextMenu('channel', { channel: item.channel }, $event)"
+        @pointerdown="onChannelPointerDown(item.channel, $event)"
       >
+        <DropLine :zone="dropZoneOf(item.channel.id)" />
         <SpacerRow :spacer="item.spacer" :depth="item.depth" />
         <!-- A spacer takes no focus, so this is the way to its menu without a pointer. It stays out of sight until then. -->
         <Button
@@ -50,7 +56,11 @@
               :drag-over="dragOverChannelId === channelItem.id"
               :elbow="rails.get(channelItem.id)?.elbow"
               :show-options="manageable && isMobileViewport"
+              :drop-zone="dropZoneOf(channelItem.id)"
+              :class="draggedChannel?.id === channelItem.id && 'opacity-50'"
+              :data-channel-drop-id="channelItem.id"
               @click="$emit('select-channel', channelItem)"
+              @pointerdown="onChannelPointerDown(channelItem, $event)"
             />
             <div :class="['relative', (channelItem.members.length || rails.get(channelItem.id)?.descent) && 'pb-1.5']">
               <ChannelRails v-if="rails.get(channelItem.id)?.descent" :lines="[{ column: 1, tone: rails.get(channelItem.id)!.descent! }]" />
@@ -94,7 +104,9 @@ import { Icon } from "@/shared/ui/icon";
 import ChannelRails from "@/features/room/members/ChannelRails.vue";
 import ChannelRow from "@/features/room/members/ChannelRow.vue";
 import { computeChannelRails } from "@/features/room/members/channelRails.js";
+import DropLine from "@/features/room/members/DropLine.vue";
 import MemberRow from "@/features/room/members/MemberRow.vue";
+import { useChannelDrag } from "@/features/room/members/useChannelDrag.js";
 import { useMemberGroups } from "@/features/room/members/useMemberGroups.js";
 import { SpacerRow } from "@/shared/ui/spacer";
 import { useI18n } from "@/shared/i18n/useI18n.js";
@@ -140,6 +152,8 @@ const openContextMenu = useContextMenuOpener();
 // Whoever may change channels gets a button to the channel menu where a right click or Shift+F10 is not to be had.
 const channelEdit = useChannelEdit();
 const manageable = computed(() => Object.values(channelEdit?.can.value ?? {}).some(Boolean));
+
+const { dragged: draggedChannel, onChannelPointerDown, dropZoneOf } = useChannelDrag(() => props.channels);
 
 type LayoutItem =
   | { key: string; spacer: NonNullable<TreeChannel["spacer"]>; depth: number; channel: TreeChannel; channels?: undefined }

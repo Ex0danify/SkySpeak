@@ -10,7 +10,11 @@ export interface ChannelEditRights {
   createChild: boolean;
   edit: boolean;
   rename: boolean;
+  move: boolean;
 }
+
+/** Where on a row a dragged channel is let go: above it, below it, or on it to become its subchannel. */
+export type ChannelDropZone = "before" | "after" | "into";
 
 export interface ChannelEditApi {
   can: Readonly<Ref<ChannelEditRights>>;
@@ -18,6 +22,11 @@ export interface ChannelEditApi {
   addChannel: (parent?: TreeChannel) => void;
   editChannel: (channel: TreeChannel) => void | Promise<void>;
   renameChannel: (channel: TreeChannel) => void;
+  /** Opens the dialog that asks where to. */
+  moveChannel: (channel: TreeChannel) => void;
+  /** Whether letting `channel` go there would move it. */
+  canDropChannel: (channel: TreeChannel, target: TreeChannel, zone: ChannelDropZone) => boolean;
+  dropChannel: (channel: TreeChannel, target: TreeChannel, zone: ChannelDropZone) => void | Promise<void>;
 }
 
 const key: InjectionKey<ChannelEditApi> = Symbol("room-channel-edit");

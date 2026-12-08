@@ -1,4 +1,5 @@
 import type { SpacerAlign } from "@/shared/lib/parseSpacer";
+import { parseSpacer } from "@/shared/lib/parseSpacer";
 import { MAX_CHANNEL_NAME_LENGTH } from "@/features/session";
 
 /** A spacer's channel name taken apart. TeamSpeak tells channels apart by name, so equal spacers differ in the number. */
@@ -26,6 +27,11 @@ export function splitSpacerName(name: string): SpacerParts | null {
 }
 
 export const spacerName = ({ align, number, text }: SpacerParts): string => `[${LETTERS[align]}spacer${number}]${text}`;
+
+/** What to call a channel in a sentence. A spacer is named by what it shows, not by the bracket code in front. */
+export function shownName(name: string): string {
+  return parseSpacer(name)?.text || name;
+}
 
 /** The name with its own number when that is free, else with the lowest number that is. */
 export function freeSpacerName(parts: SpacerParts, taken: ReadonlySet<string>): string {

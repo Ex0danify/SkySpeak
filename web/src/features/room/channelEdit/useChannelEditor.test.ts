@@ -1,9 +1,10 @@
 import { createPinia, setActivePinia } from "pinia";
-import { reactive } from "vue";
+import { ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useToast } from "@/shared/composables/useToast";
 import { LocalizedError, text } from "@/shared/i18n/localizedText";
-import { useSessionStore, type ChannelDetails, type ChannelInfo } from "@/features/session";
+import { useSessionStore, type ChannelDetails } from "@/features/session";
+import type { TreeChannel } from "@/features/room/roomTypes";
 import { useChannelEditor } from "@/features/room/channelEdit/useChannelEditor";
 
 const DETAILS: ChannelDetails = {
@@ -17,12 +18,25 @@ const DETAILS: ChannelDetails = {
   neededJoinPower: 0,
 };
 
-const CHANNELS: ChannelInfo[] = [
-  { id: "1", parentID: "0", order: "0", name: "Lobby" },
-  { id: "5", parentID: "0", order: "2", name: "[cspacer0]Games" },
-  { id: "2", parentID: "0", order: "1", name: "Talk" },
-  { id: "3", parentID: "2", order: "0", name: "Raid" },
-  { id: "4", parentID: "2", order: "3", name: "Chill" },
+const row = (id: string, parentID: string, name: string, extra: Partial<TreeChannel> = {}): TreeChannel => ({
+  id,
+  parentID,
+  name,
+  depth: parentID === "0" ? 0 : 1,
+  members: [],
+  rootId: parentID === "0" ? id : parentID,
+  isLastChild: false,
+  ancestorLines: [],
+  ...extra,
+});
+
+// In the order shown: Lobby, Talk with Raid and Chill below it, then a spacer.
+const CHANNELS: TreeChannel[] = [
+  row("1", "0", "Lobby"),
+  row("2", "0", "Talk"),
+  row("3", "2", "Raid"),
+  row("4", "2", "Chill"),
+  row("5", "0", "[cspacer0]Games", { spacer: { align: "center", text: "Games" } }),
 ];
 
 const refusal = new LocalizedError(text("err_CHANNEL_NAME_IN_USE"), "CHANNEL_NAME_IN_USE");
@@ -31,11 +45,11 @@ function setup(overrides: Partial<Parameters<typeof useChannelEditor>[0]["action
   const actions = {
     createChannel: vi.fn(async () => undefined),
     editChannel: vi.fn(async () => undefined),
+    moveChannel: vi.fn(async () => undefined),
     getChannelDetails: vi.fn(async () => DETAILS),
     ...overrides,
   };
-  const roster = reactive({ channels: CHANNELS.map((channel) => ({ ...channel })) });
-  return { actions, roster, editor: useChannelEditor({ actions, roster }) };
+  return { actions, editor: useChannelEditor({ actions, tree: ref(CHANNELS) }) };
 }
 
 const grant = (...names: string[]) => {
@@ -52,14 +66,18 @@ beforeEach(() => {
 describe("what is offered", () => {
   it("is nothing without a right, and each entry with its own", () => {
     const { editor } = setup();
-    expect(editor.api.can.value).toEqual({ create: false, createChild: false, edit: false, rename: false });
+    const none = { create: false, createChild: false, edit: false, rename: false, move: false };
+    expect(editor.api.can.value).toEqual(none);
     grant("b_channel_create_temporary");
-    expect(editor.api.can.value).toEqual({ create: true, createChild: false, edit: false, rename: false });
+    expect(editor.api.can.value).toEqual({ ...none, create: true });
     grant("b_channel_create_child", "b_channel_modify_name");
     // A subchannel needs a lifetime the session may create too.
-    expect(editor.api.can.value).toEqual({ create: false, createChild: false, edit: true, rename: true });
+    expect(editor.api.can.value).toEqual({ ...none, edit: true, rename: true });
     grant("b_channel_create_permanent", "b_channel_create_child", "b_channel_modify_password");
-    expect(editor.api.can.value).toEqual({ create: true, createChild: true, edit: true, rename: false });
+    expect(editor.api.can.value).toEqual({ ...none, create: true, createChild: true, edit: true });
+    // Reordering is no editing, it has the move dialog.
+    grant("b_channel_modify_sortorder");
+    expect(editor.api.can.value).toEqual({ ...none, move: true });
   });
 });
 
@@ -70,7 +88,7 @@ describe("adding a channel", () => {
     expect(editor.dialog.open).toBe(true);
     expect(editor.title.value).toBe("Add a channel");
     expect(editor.subject.value).toMatchObject({ mode: "create", name: "", details: null, topLevel: true });
-    expect([...editor.subject.value.siblingNames]).toEqual(["Lobby", "[cspacer0]Games", "Talk"]);
+    expect([...editor.subject.value.siblingNames]).toEqual(["Lobby", "Talk", "[cspacer0]Games"]);
   });
 
   it("opens below a channel, where a spacer has no place", () => {
@@ -174,5 +192,49 @@ describe("renaming a channel", () => {
     await editor.submit({ name: "[cspacer0]Fun" });
     expect(actions.editChannel).toHaveBeenCalledWith("5", { name: "[cspacer0]Fun" });
     expect(lastToast()).toMatchObject({ title: "Channel saved", description: "Fun" });
+  });
+});
+
+describe("moving a channel", () => {
+  it("opens the dialog for the channel and moves it to the place chosen there", async () => {
+    const { actions, editor } = setup();
+    editor.api.moveChannel(channel("4"));
+    expect(editor.moveDialog.open).toBe(true);
+    expect(editor.moving.value?.id).toBe("4");
+    await editor.confirmMove({ parentId: "0", order: "1" });
+    expect(actions.moveChannel).toHaveBeenCalledWith("4", "0", "1");
+    expect(editor.moveDialog.open).toBe(false);
+    expect(lastToast()).toMatchObject({ title: "Channel moved", description: "Chill", variant: "success" });
+  });
+
+  it("closes without a command when the place is the one it has", async () => {
+    const { actions, editor } = setup();
+    editor.api.moveChannel(channel("4"));
+    await editor.confirmMove({ parentId: "2", order: "3" });
+    expect(actions.moveChannel).not.toHaveBeenCalled();
+    expect(editor.moveDialog.open).toBe(false);
+    expect(useToast().toasts.value).toEqual([]);
+  });
+
+  it("says why a move was refused and keeps the dialog for another place", async () => {
+    const { editor } = setup({ moveChannel: vi.fn().mockRejectedValue(refusal) });
+    editor.api.moveChannel(channel("4"));
+    await editor.confirmMove({ parentId: "0", order: "0" });
+    expect(editor.moveDialog).toMatchObject({ open: true, submitting: false });
+    expect(lastToast()).toMatchObject({ title: "The channel could not be moved", variant: "danger" });
+  });
+
+  it("moves a dropped channel to where the drop points, and tells a drop that is no move apart", async () => {
+    const { actions, editor } = setup();
+    expect(editor.api.canDropChannel(channel("1"), channel("2"), "into")).toBe(true);
+    expect(editor.api.canDropChannel(channel("2"), channel("3"), "into")).toBe(false);
+    expect(editor.api.canDropChannel(channel("5"), channel("2"), "into")).toBe(false);
+    await editor.api.dropChannel(channel("2"), channel("3"), "into");
+    expect(actions.moveChannel).not.toHaveBeenCalled();
+    await editor.api.dropChannel(channel("1"), channel("2"), "into");
+    expect(actions.moveChannel).toHaveBeenCalledWith("1", "2", "4");
+    await editor.api.dropChannel(channel("5"), channel("1"), "before");
+    expect(actions.moveChannel).toHaveBeenLastCalledWith("5", "0", "0");
+    expect(lastToast()).toMatchObject({ title: "Channel moved", description: "Games" });
   });
 });

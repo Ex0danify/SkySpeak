@@ -1,17 +1,19 @@
-import { computed, reactive } from "vue";
+import { computed, reactive, type Ref } from "vue";
 import { toast } from "@/shared/composables/useToast";
 import { useI18n } from "@/shared/i18n/useI18n";
-import { parseSpacer } from "@/shared/lib/parseSpacer";
 import { notifyEvent } from "@/features/room/shell/roomNotify";
 import { channelNameText, type ChannelDetails, type ChannelInfo, type ChannelSettings } from "@/features/session";
-import type { ChannelEditApi } from "@/features/room/channelEditApi";
-import type { RoomSession } from "@/features/room/roomTypes";
+import type { ChannelDropZone, ChannelEditApi } from "@/features/room/channelEditApi";
+import type { RoomSession, TreeChannel } from "@/features/room/roomTypes";
 import type { ChannelDialogMode, FormSubject } from "@/features/room/channelEdit/channelForm";
+import { dropPlace, lastPlace, placeOf, samePlace, siblingsOf, type ChannelPlace } from "@/features/room/channelEdit/channelPlace";
 import { canEditChannel, useChannelRights } from "@/features/room/channelEdit/channelRights";
+import { shownName } from "@/features/room/channelEdit/spacerName";
 
 export interface UseChannelEditorOptions {
-  actions: Pick<RoomSession["actions"], "createChannel" | "editChannel" | "getChannelDetails">;
-  roster: Pick<RoomSession["roster"], "channels">;
+  actions: Pick<RoomSession["actions"], "createChannel" | "editChannel" | "moveChannel" | "getChannelDetails">;
+  /** Every channel in the order shown, a parent ahead of its children. */
+  tree: Readonly<Ref<readonly TreeChannel[]>>;
 }
 
 interface DialogState {
@@ -27,17 +29,12 @@ interface DialogState {
   error: unknown;
 }
 
-/** A spacer is named by what it shows, not by the bracket code in front. */
-function shownName(name: string): string {
-  const spacer = parseSpacer(name);
-  return spacer ? spacer.text || name : name;
-}
-
 /**
- * The channel dialog and what opens it: adding a channel or a subchannel, editing one, renaming one. What the session may do
- * comes from the rights the server reported, and a refusal the server still gives stays in the dialog to be corrected.
+ * The channel dialogs and what opens them: adding a channel or a subchannel, editing, renaming and moving one. What the
+ * session may do comes from the rights the server reported. A refusal the server still gives stays in the channel dialog
+ * to be corrected, and is a toast for a move.
  */
-export function useChannelEditor({ actions, roster }: UseChannelEditorOptions) {
+export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
   const { t } = useI18n();
   const rights = useChannelRights();
 
@@ -52,21 +49,20 @@ export function useChannelEditor({ actions, roster }: UseChannelEditorOptions) {
     error: null,
   });
 
-  const find = (id: string): ChannelInfo | undefined => roster.channels.find((candidate) => candidate.id === id);
+  const find = (id: string): TreeChannel | undefined => tree.value.find((candidate) => candidate.id === id);
+  const named = (info: ChannelInfo | undefined) => (info ? shownName(channelNameText(info, t)) : "");
   const channel = computed(() => (dialog.mode === "create" ? undefined : find(dialog.channelId)));
   const parentId = computed(() => channel.value?.parentID ?? dialog.parentId);
-  const siblings = computed(() => roster.channels.filter((candidate) => candidate.parentID === parentId.value));
 
   const subject = computed<FormSubject>(() => ({
     mode: dialog.mode,
     name: channel.value?.name ?? "",
     details: dialog.details,
-    siblingNames: new Set(siblings.value.filter((sibling) => sibling.id !== dialog.channelId).map((sibling) => sibling.name)),
+    siblingNames: new Set(siblingsOf(tree.value, parentId.value, dialog.channelId).map((sibling) => sibling.name)),
     topLevel: parentId.value === "0",
   }));
 
   const title = computed(() => {
-    const named = (info: ChannelInfo | undefined) => (info ? shownName(channelNameText(info, t)) : "");
     if (dialog.mode === "edit") return t("channelEditTitle", { channel: named(channel.value) });
     if (dialog.mode === "rename") return t("channelRenameTitle", { channel: named(channel.value) });
     const parent = find(dialog.parentId);
@@ -105,10 +101,10 @@ export function useChannelEditor({ actions, roster }: UseChannelEditorOptions) {
 
   /** A new channel goes below the last of its siblings, where the server allows naming a place, and first otherwise. */
   function placeOfNew(): { parentId?: string; order?: string } {
-    const last = siblings.value.find((sibling) => !siblings.value.some((other) => other.order === sibling.id));
+    const { order } = lastPlace(tree.value, dialog.parentId);
     return {
       ...(dialog.parentId === "0" ? {} : { parentId: dialog.parentId }),
-      ...(rights.value.createWith.order && last ? { order: last.id } : {}),
+      ...(rights.value.createWith.order && order !== "0" ? { order } : {}),
     };
   }
 
@@ -134,6 +130,44 @@ export function useChannelEditor({ actions, roster }: UseChannelEditorOptions) {
     }
   }
 
+  const moveDialog = reactive({ open: false, channelId: "", submitting: false });
+  const moving = computed(() => find(moveDialog.channelId) ?? null);
+
+  function moveChannel(target: ChannelInfo): void {
+    Object.assign(moveDialog, { open: true, channelId: target.id, submitting: false });
+  }
+
+  /** True once the channel sits there, also when it already did. */
+  async function place(target: TreeChannel, to: ChannelPlace): Promise<boolean> {
+    if (samePlace(to, placeOf(tree.value, target))) return true;
+    try {
+      await actions.moveChannel(target.id, to.parentId, to.order);
+      toast({ title: t("toastChannelMoved"), description: named(target), variant: "success" });
+      return true;
+    } catch (error: unknown) {
+      notifyEvent(t("failChannelMove"), { error, variant: "danger" });
+      return false;
+    }
+  }
+
+  async function confirmMove(to: ChannelPlace): Promise<void> {
+    const target = moving.value;
+    if (!target) return;
+    moveDialog.submitting = true;
+    const done = await place(target, to);
+    moveDialog.submitting = false;
+    // A refusal leaves the dialog open for another place.
+    if (done) moveDialog.open = false;
+  }
+
+  const canDropChannel = (dragged: TreeChannel, target: TreeChannel, zone: ChannelDropZone): boolean =>
+    dropPlace(tree.value, dragged, target, zone) !== null;
+
+  async function dropChannel(dragged: TreeChannel, target: TreeChannel, zone: ChannelDropZone): Promise<void> {
+    const to = dropPlace(tree.value, dragged, target, zone);
+    if (to) await place(dragged, to);
+  }
+
   const can = computed(() => {
     const create = rights.value.createTypes.length > 0;
     return {
@@ -141,9 +175,11 @@ export function useChannelEditor({ actions, roster }: UseChannelEditorOptions) {
       createChild: create && rights.value.createChild,
       edit: canEditChannel(rights.value),
       rename: rights.value.modify.name,
+      // The server keeps to itself who may change a parent, so whoever may reorder is offered both.
+      move: rights.value.modify.order,
     };
   });
 
-  const api: ChannelEditApi = { can, addChannel, editChannel, renameChannel };
-  return { api, dialog, subject, title, rights, submit };
+  const api: ChannelEditApi = { can, addChannel, editChannel, renameChannel, moveChannel, canDropChannel, dropChannel };
+  return { api, dialog, subject, title, rights, submit, moveDialog, moving, confirmMove, tree };
 }

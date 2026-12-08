@@ -20,7 +20,8 @@ const talk = {
 const spacer = { ...talk, id: "5", name: "[cspacer0]Games", spacer: { align: "center", text: "Games" } } as TreeChannel;
 
 const actions = { currentChannelId: ref("1"), switchChannel: vi.fn(), copyChannelName: vi.fn() } as unknown as ContextMenuActions;
-const NONE: ChannelEditRights = { create: false, createChild: false, edit: false, rename: false };
+const NONE: ChannelEditRights = { create: false, createChild: false, edit: false, rename: false, move: false };
+const ALL: ChannelEditRights = { create: true, createChild: true, edit: true, rename: true, move: true };
 
 const rights = ref<ChannelEditRights>(NONE);
 const edit: ChannelEditApi = {
@@ -28,6 +29,9 @@ const edit: ChannelEditApi = {
   addChannel: vi.fn(),
   editChannel: vi.fn(),
   renameChannel: vi.fn(),
+  moveChannel: vi.fn(),
+  canDropChannel: vi.fn(),
+  dropChannel: vi.fn(),
 };
 
 let wrapper: VueWrapper | undefined;
@@ -67,19 +71,21 @@ describe("ChannelMenuItems", () => {
     expect(entries()).not.toEqual(expect.arrayContaining(["Edit channel"]));
     expect(document.body.querySelector("[role='separator']")).toBeNull();
     wrapper!.unmount();
-    rights.value = { create: true, createChild: true, edit: true, rename: true };
+    rights.value = ALL;
     await openMenu(talk, false);
-    expect(entries()).not.toEqual(expect.arrayContaining(["Edit channel", "Rename", "Add subchannel"]));
+    for (const name of ["Edit channel", "Rename", "Move", "Add subchannel"]) expect(entries(), name).not.toContain(name);
   });
 
   it("offers each entry by its own right and hands the channel to the editor", async () => {
-    rights.value = { create: true, createChild: true, edit: true, rename: true };
+    rights.value = ALL;
     await openMenu(talk);
     entry("Edit channel").click();
     entry("Rename").click();
+    entry("Move").click();
     entry("Add subchannel").click();
     expect(edit.editChannel).toHaveBeenCalledWith(talk);
     expect(edit.renameChannel).toHaveBeenCalledWith(talk);
+    expect(edit.moveChannel).toHaveBeenCalledWith(talk);
     expect(edit.addChannel).toHaveBeenCalledWith(talk);
     wrapper!.unmount();
     rights.value = { ...NONE, rename: true };
@@ -87,12 +93,17 @@ describe("ChannelMenuItems", () => {
     expect(entries()).toEqual(expect.arrayContaining(["Rename"]));
     expect(entries()).not.toEqual(expect.arrayContaining(["Edit channel"]));
     expect(entries()).not.toEqual(expect.arrayContaining(["Add subchannel"]));
+    wrapper!.unmount();
+    rights.value = { ...NONE, move: true };
+    await openMenu(talk);
+    expect(entries()).toContain("Move");
+    expect(entries()).not.toContain("Rename");
   });
 
-  it("lets nobody join or fill a spacer, but edit and rename it", async () => {
-    rights.value = { create: true, createChild: true, edit: true, rename: true };
+  it("lets nobody join or fill a spacer, but edit, rename and move it", async () => {
+    rights.value = ALL;
     await openMenu(spacer);
-    expect(entries()).toEqual(expect.arrayContaining(["Copy channel name", "Edit channel", "Rename"]));
+    expect(entries()).toEqual(expect.arrayContaining(["Copy channel name", "Edit channel", "Rename", "Move"]));
     expect(entries()).not.toEqual(expect.arrayContaining(["Switch channel"]));
     expect(entries()).not.toEqual(expect.arrayContaining(["Add subchannel"]));
   });
