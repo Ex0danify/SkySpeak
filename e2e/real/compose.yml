@@ -8,8 +8,9 @@ name: ${WEBSPEAK_TEST_TS_PROJECT:?set by e2e/real/global-setup.ts}
 
 services:
   tsserver:
-    # 6.0.0-beta13.1. Pinned by digest so a run cannot change license or protocol behavior silently.
-    image: teamspeaksystems/teamspeak6-server@sha256:d845f803aecf842c2df034c959c23ff2462357bacafb3807500885c5ec170fa1
+    # 6.0.0-beta14. Pinned by digest so a run cannot change license or protocol behavior silently.
+    # A beta build stops starting once its built-in license runs out, then the pin has to move on.
+    image: teamspeaksystems/teamspeak6-server@sha256:324c5a1e6d22e12b78f4342f7dbe215edcf4ca2fda6205c25ffb504e81463bc4
     environment:
       TSSERVER_LICENSE_ACCEPTED: ${WEBSPEAK_TEST_TS_LICENSE:?the person running the tests must accept the TeamSpeak server license, see docs/testing.md}
       # WebQuery is off by default. The key is per run, so the suite can drive the server with the
