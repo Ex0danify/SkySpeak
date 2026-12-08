@@ -6,9 +6,12 @@ export { SCREEN_SHARE_NEGOTIATION_TIMEOUT_MS, getScreenShareIceServers } from "@
 export { protocolErrorMessage } from "@/features/session/connectionMessages";
 export { errorKey, safeClientErrorCode, safeClientErrorDetail, visibleErrorCode } from "@/features/session/sessionErrors";
 export type {
+  ChannelDetails,
   ChannelGroup,
   ChannelInfo,
   ChannelMember,
+  ChannelSettings,
+  ChannelType,
   ChatMessage,
   GroupNotice,
   LatencyProbeResult,
@@ -29,6 +32,6 @@ export {
   nicknameText,
   privateConversationKey,
 } from "@/features/session/format";
-export { MAX_CHAT_SEND_LENGTH, MAX_MODERATION_REASON_LENGTH } from "@/features/session/sessionLimits";
+export { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_SEND_LENGTH, MAX_MODERATION_REASON_LENGTH } from "@/features/session/sessionLimits";
 export { summarizeLatency, type LatencySummary } from "@/features/session/latencySummary";
 export { translations as sessionMessages } from "@/features/session/i18n/index.js";

@@ -62,6 +62,8 @@ export interface ChannelInfo {
   unnamed?: boolean;
   /** Joining needs a password. */
   hasPassword?: boolean;
+  /** Where the server puts whoever asks for no channel. It cannot be deleted. */
+  isDefault?: boolean;
   description?: string;
   members?: {
     id: number;
@@ -96,6 +98,40 @@ export interface ServerGroup {
 
 /** Channel groups come in the same shape, but hold per channel and one per member. */
 export type ChannelGroup = ServerGroup;
+
+/** A temporary channel goes when the last person leaves, a semi-permanent one with the next server restart. */
+export type ChannelType = "temporary" | "semiPermanent" | "permanent";
+
+/** A channel's settings as the server holds them, asked for when the editor opens. */
+export interface ChannelDetails {
+  type: ChannelType;
+  isDefault: boolean;
+  hasPassword: boolean;
+  /** 4 is Opus voice, 5 Opus music. */
+  codec: number;
+  /** 0 to 10. */
+  codecQuality: number;
+  /** null for no limit. */
+  maxClients: number | null;
+  neededTalkPower: number;
+  /** null when the session may not read the channel's permissions. */
+  neededJoinPower: number | null;
+}
+
+/** What a channel is created with or changed to. A key that is absent is left as it is. */
+export interface ChannelSettings {
+  name?: string;
+  /** Empty removes the password. */
+  password?: string;
+  codec?: number;
+  codecQuality?: number;
+  channelType?: ChannelType;
+  /** The default moves here, it cannot be taken away. */
+  makeDefault?: true;
+  maxClients?: number | null;
+  neededTalkPower?: number;
+  neededJoinPower?: number;
+}
 
 /** Who gave or took one of our own groups. It comes ahead of the member update that shows the change and is used up by it. */
 export interface GroupNotice {
@@ -249,6 +285,7 @@ export type ServerMessage =
   | { type: "pokeReceived"; invokerId: number; invokerUid: string; invokerName: string; message: string; timestamp: number }
   | { type: "channelSwitched"; requestId?: string; channelId: string | number }
   | { type: "commandCompleted"; requestId: string }
+  | { type: "channelDetails"; requestId?: string; channelId: string; details: ChannelDetails }
   | { type: "identity"; requestId?: string; identity: string }
   | { type: "linkPreview"; requestId?: string; url: string; preview: LinkPreviewData }
   | { type: "linkPreviewError"; requestId?: string; url: string; code: string }

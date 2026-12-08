@@ -5,6 +5,7 @@ import { LocalizedError, text, type LocalizedText } from "@/shared/i18n/localize
 import { normalizedClientErrorCode } from "@/features/session/sessionErrors";
 import { privateConversationKey } from "@/features/session/format";
 import { randomHex } from "@/shared/lib/randomId";
+import { createChannelActions } from "@/features/session/channelActions";
 import type { ChatMessage, LatencyProbeResult, LinkPreviewData } from "@/features/session/sessionTypes";
 import type { MessageHandlers } from "@/features/session/messageRouter";
 
@@ -29,7 +30,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   let commandSequence = 0;
   const pendingCommands = new Map<
     string,
-    { resolve: (value?: string) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
+    { resolve: (value?: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
   >();
 
   type PendingPreview = { resolve: (value: LinkPreviewData) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
@@ -43,7 +44,8 @@ export function useSessionActions(deps: RoomActionsDeps) {
     return `command-${Date.now().toString(36)}-${(commandSequence++).toString(36)}`;
   }
 
-  function sendCommandAndWait(type: string, payload: Record<string, unknown>, timeoutMs = 8_000): Promise<void> {
+  /** Sends a command and settles with what answers its id: the value of a reply frame, nothing for a plain completion. */
+  function request(type: string, payload: Record<string, unknown> = {}, timeoutMs = 8_000): Promise<unknown> {
     if (ws.value?.readyState !== WebSocket.OPEN)
       return Promise.reject(new LocalizedError(text("voiceConnectionNotReady"), "VOICE_CONNECTION_NOT_READY"));
     const requestId = nextRequestId();
@@ -52,25 +54,26 @@ export function useSessionActions(deps: RoomActionsDeps) {
         pendingCommands.delete(requestId);
         reject(new LocalizedError(text("commandTimeout"), "COMMAND_TIMEOUT"));
       }, timeoutMs);
-      pendingCommands.set(requestId, { resolve: () => resolve(), reject, timer });
+      pendingCommands.set(requestId, { resolve, reject, timer });
       sendCmd(type, payload, requestId);
     });
   }
 
-  /** The private key of the identity in use. Asked for only when the user wants it, the gateway never pushes it. */
-  function requestIdentity(timeoutMs = 8_000): Promise<string> {
-    if (ws.value?.readyState !== WebSocket.OPEN)
-      return Promise.reject(new LocalizedError(text("voiceConnectionNotReady"), "VOICE_CONNECTION_NOT_READY"));
-    const requestId = nextRequestId();
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        pendingCommands.delete(requestId);
-        reject(new LocalizedError(text("commandTimeout"), "COMMAND_TIMEOUT"));
-      }, timeoutMs);
-      pendingCommands.set(requestId, { resolve: (identity) => resolve(identity ?? ""), reject, timer });
-      sendCmd("getIdentity", {}, requestId);
-    });
+  function settle(requestId: unknown, value?: unknown): void {
+    const pending = typeof requestId === "string" && requestId ? pendingCommands.get(requestId) : undefined;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingCommands.delete(requestId as string);
+    pending.resolve(value);
   }
+
+  // A plain completion settles with nothing.
+  const sendCommandAndWait = (type: string, payload: Record<string, unknown>, timeoutMs?: number) =>
+    request(type, payload, timeoutMs) as Promise<void>;
+
+  /** The private key of the identity in use. Asked for only when the user wants it, the gateway never pushes it. */
+  const requestIdentity = (timeoutMs?: number): Promise<string> =>
+    request("getIdentity", {}, timeoutMs).then((identity) => (typeof identity === "string" ? identity : ""));
 
   /** What the gateway makes of a link. `full` is the click on an image that was too large to come with the card. */
   function requestLinkPreview(url: string, full = false, timeoutMs = 20_000): Promise<LinkPreviewData> {
@@ -314,14 +317,8 @@ export function useSessionActions(deps: RoomActionsDeps) {
     permissions: (msg) => {
       permissions.value = msg.entries;
     },
-    identity: (msg) => {
-      const requestId = typeof msg.requestId === "string" ? msg.requestId : "";
-      const pending = requestId ? pendingCommands.get(requestId) : undefined;
-      if (!pending) return;
-      clearTimeout(pending.timer);
-      pendingCommands.delete(requestId);
-      pending.resolve(typeof msg.identity === "string" ? msg.identity : "");
-    },
+    identity: (msg) => settle(msg.requestId, msg.identity),
+    channelDetails: (msg) => settle(msg.requestId, msg.details),
     linkPreview: (msg) => {
       settlePreview(msg.requestId)?.resolve(msg.preview);
     },
@@ -329,15 +326,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
       const code = normalizedClientErrorCode(msg.code, "LINK_PREVIEW_FAILED");
       settlePreview(msg.requestId)?.reject(new LocalizedError(deps.protocolErrorMessage(code, ""), code));
     },
-    commandCompleted: (msg) => {
-      const requestId = typeof msg.requestId === "string" ? msg.requestId : "";
-      const pending = requestId ? pendingCommands.get(requestId) : undefined;
-      if (pending) {
-        clearTimeout(pending.timer);
-        pendingCommands.delete(requestId);
-        pending.resolve();
-      }
-    },
+    commandCompleted: (msg) => settle(msg.requestId),
     error: (msg) => {
       const code = normalizedClientErrorCode(msg.error?.code, "OPERATION_FAILED");
       const message = deps.protocolErrorMessage(code, String(msg.error?.message || msg.message || ""), msg.error?.params);
@@ -377,6 +366,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
     sendPrivateMessage,
     sendPoke,
     moderation: { kickClient, banClient, setServerGroup, setChannelGroup },
+    channelEditing: createChannelActions(request),
     setAway,
     setNickname,
     setWhisperTargets,
