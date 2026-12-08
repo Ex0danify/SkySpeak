@@ -22,7 +22,7 @@ import {
   type FakeServerOptions,
 } from "./fakeTsClientScript.js";
 import { deliverChat, deliverVoice } from "./fakeTsChat.js";
-import { FakeGroups, fakeAvatar, fakeGroupIcon, fakeGroupPowers, fakeModeration } from "./fakeTsFiles.js";
+import { FakeGroups, fakeAvatar, fakeChannels, fakeGroupIcon, fakeGroupPowers, fakeModeration } from "./fakeTsFiles.js";
 
 const refused = (id: number, serverMessage: string) => new TeamSpeakServerError({ id, serverMessage });
 export { DEFAULT_FAKE_CHANNELS, FakeRemoteMember, type FakeChannel, type FakeOperation, type FakeServerOptions };
@@ -97,7 +97,7 @@ export class FakeTeamSpeakServer {
   }
 
   snapshot(): { channels: ChannelInfo[]; clients: DirectoryClientInfo[] } {
-    return { channels: directoryChannels(this.channels.values()), clients: [...this.members.values()].map((member) => ({ ...member })) };
+    return { channels: directoryChannels(this), clients: [...this.members.values()].map((member) => ({ ...member })) };
   }
 
   canMove(uid: string): boolean {
@@ -331,6 +331,7 @@ export class FakeTSClient extends EventEmitter {
 
   getClientId = (): number => this.clientId;
   moderation = () => fakeModeration(this);
+  channels = () => fakeChannels(this);
   getProtocol(): TeamSpeakProtocol | null {
     return this.isUp ? this.server.protocol : null;
   }

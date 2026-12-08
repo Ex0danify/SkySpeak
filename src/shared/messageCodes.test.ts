@@ -7,6 +7,8 @@ const SEND_SITES = [
   "../modules/voice/messages/voiceProtocol.ts",
   "../modules/voice/messages/voiceCommands.ts",
   "../modules/voice/messages/voiceModeration.ts",
+  "../modules/voice/messages/voiceChannelProtocol.ts",
+  "../modules/voice/messages/voiceChannels.ts",
   "../modules/voice/messages/voiceMessageRouter.ts",
   "../modules/voice/messages/voiceLinkPreview.ts",
   "../modules/linkPreview/previewErrorCode.ts",

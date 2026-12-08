@@ -11,6 +11,8 @@ export interface DirectoryChannel {
   name: string;
   description: string;
   hasPassword: boolean;
+  /** Where the server puts whoever asks for no channel. It cannot be deleted. */
+  isDefault: boolean;
 }
 
 export interface DirectoryClient {
@@ -44,6 +46,7 @@ export const directoryChannel = (channel: SessionChannel): DirectoryChannel => (
   name: channel.name,
   description: channel.topic,
   hasPassword: channel.hasPassword,
+  isDefault: channel.isDefault,
 });
 
 export const directoryClient = (client: SessionClient): DirectoryClient => ({

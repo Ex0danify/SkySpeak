@@ -1,5 +1,6 @@
 import { TeamSpeakServerError } from "../../src/lib/teamspeak/index.js";
 import type { TSClientAvatar, TSGroup } from "../../src/modules/teamspeak/teamSpeakClient.js";
+import type { TSChannelDetails, TSChannelSettings } from "../../src/modules/teamspeak/index.js";
 import type { PermissionEntry } from "../../src/lib/teamspeak/index.js";
 import type { FakeTSClient } from "./fakeTsClient.js";
 
@@ -93,4 +94,110 @@ export async function fakeGroupIcon(client: FakeTSClient, iconId: number): Promi
   client.ready();
   await client.server.step("groupIcon");
   return client.server.groups.icons.get(iconId) ?? null;
+}
+
+const channelLogs = new WeakMap<FakeTSClient, Record<string, unknown>[]>();
+
+/** What a client asked the server to do to the channel tree, in order. */
+export const channelLog = (client: FakeTSClient): Record<string, unknown>[] => {
+  if (!channelLogs.has(client)) channelLogs.set(client, []);
+  return channelLogs.get(client)!;
+};
+
+const refused = (id: number, serverMessage: string) => new TeamSpeakServerError({ id, serverMessage });
+
+/**
+ * The channel tree of a fake client. Changing it takes the rights of moving others, so a guest is refused like on a
+ * real server. The tree follows what was asked: a new channel gets the next id, a delete takes the subchannels along
+ * and sends everyone inside to the default channel. Codec, limit and powers are logged only.
+ */
+export function fakeChannels(client: FakeTSClient) {
+  const { server } = client;
+  const act = async (entry: Record<string, unknown>) => {
+    client.ready();
+    await server.step("channels");
+    if (!server.canMove(client.uid)) throw refused(2568, "insufficient client permissions");
+    channelLog(client).push(entry);
+  };
+  const announce = () => server.broadcast("directorySnapshot", server.snapshot());
+  const existing = (id: bigint) => {
+    const channel = server.channels.get(id);
+    if (!channel) throw refused(768, "invalid channelID");
+    return channel;
+  };
+  const nameFree = (name: string, parentId: bigint, except = 0n) => {
+    for (const other of server.channels.values()) {
+      if (other.id !== except && (other.parentId ?? 0n) === parentId && other.name === name)
+        throw refused(771, "channel name is already in use");
+    }
+  };
+  const below = (id: bigint): bigint[] => [
+    id,
+    ...[...server.channels.values()].filter((channel) => channel.parentId === id).flatMap((channel) => below(channel.id)),
+  ];
+
+  return {
+    async create(settings: TSChannelSettings & { name: string }, parentId = 0n): Promise<void> {
+      await act({ action: "create", settings, parentId });
+      nameFree(settings.name, parentId);
+      const id = [...server.channels.keys()].reduce((highest, key) => (key > highest ? key : highest), 0n) + 1n;
+      server.channels.set(id, {
+        id,
+        name: settings.name,
+        ...(parentId ? { parentId } : {}),
+        ...(settings.password ? { password: settings.password } : {}),
+      });
+      announce();
+    },
+    async edit(id: bigint, settings: TSChannelSettings): Promise<void> {
+      await act({ action: "edit", id, settings });
+      const channel = existing(id);
+      if (settings.name !== undefined) {
+        nameFree(settings.name, channel.parentId ?? 0n, id);
+        channel.name = settings.name;
+      }
+      if (settings.password !== undefined) channel.password = settings.password || undefined;
+      announce();
+    },
+    async move(id: bigint, parentId: bigint, order = 0n): Promise<void> {
+      await act({ action: "move", id, parentId, order });
+      const channel = existing(id);
+      nameFree(channel.name, parentId, id);
+      channel.parentId = parentId || undefined;
+      announce();
+    },
+    async reorder(id: bigint, order: bigint): Promise<void> {
+      await act({ action: "reorder", id, order });
+      existing(id);
+    },
+    async delete(id: bigint, force: boolean): Promise<void> {
+      await act({ action: "delete", id, force });
+      existing(id);
+      const gone = new Set(below(id));
+      for (const member of [...server.members.values()]) {
+        if (gone.has(member.channelID)) server.moveMember(member.id, server.defaultChannelId);
+      }
+      for (const channelId of gone) server.channels.delete(channelId);
+      announce();
+    },
+    async setJoinPower(id: bigint, power: number): Promise<void> {
+      await act({ action: "joinPower", id, power });
+    },
+    async details(id: bigint): Promise<TSChannelDetails | undefined> {
+      client.ready();
+      await server.step("channels");
+      const channel = server.channels.get(id);
+      if (!channel) return undefined;
+      return {
+        type: "permanent",
+        isDefault: id === server.defaultChannelId,
+        hasPassword: Boolean(channel.password),
+        codec: 4,
+        codecQuality: 5,
+        maxClients: null,
+        neededTalkPower: 0,
+        neededJoinPower: server.canMove(client.uid) ? 0 : null,
+      };
+    },
+  };
 }

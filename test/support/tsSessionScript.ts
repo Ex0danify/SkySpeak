@@ -27,8 +27,8 @@ export const WELCOME_CHANNELS = [
   cmd(
     "channellist",
     { cid: 1, cpid: 0, channel_order: 0, channel_name: "Lobby", channel_flag_default: 1 },
-    { cid: 2, cpid: 1, channel_order: 0, channel_name: "Talk" },
-    { cid: 3, cpid: 0, channel_order: 1, channel_name: "AFK" },
+    { cid: 2, cpid: 1, channel_order: 0, channel_name: "Talk", channel_flag_default: 0 },
+    { cid: 3, cpid: 0, channel_order: 1, channel_name: "AFK", channel_flag_default: 0 },
   ),
   "channellistfinished",
 ];
