@@ -83,7 +83,7 @@ export function visibleControls(subject: FormSubject, rights: ChannelRights, kin
     limit: may(rights.createWith.maxClients, rights.modify.maxClients),
     talkPower: may(rights.createWith.talkPower, rights.modify.talkPower),
     // A permission of the channel, so there is none to set before the channel exists.
-    joinPower: subject.mode === "edit" && subject.details?.neededJoinPower !== null && subject.details !== null,
+    joinPower: subject.mode === "edit" && typeof subject.details?.neededJoinPower === "number",
   };
 }
 

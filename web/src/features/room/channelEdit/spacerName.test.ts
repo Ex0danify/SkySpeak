@@ -8,7 +8,7 @@ describe("splitSpacerName", () => {
     ["[lspacer12] Staff ", { align: "left", number: "12", text: "Staff" }],
     ["[spacer]Plain", { align: "left", number: "", text: "Plain" }],
     ["[RSPACER3]Right", { align: "right", number: "3", text: "Right" }],
-    ["[*spacer7]- ", { align: "repeat", number: "7", text: "- " }],
+    ["[*spacer7]- =", { align: "repeat", number: "7", text: "- =" }],
     ["[cspacer4]", { align: "center", number: "4", text: "" }],
   ])("takes %s apart", (name, parts) => {
     expect(splitSpacerName(name)).toEqual(parts);

@@ -148,10 +148,10 @@ describe("ChannelDialog", () => {
     await set(toggle(view, "channel-password-on"), false);
     await set(makeDefault(), true);
     expect(toggle(view, "channel-password-on").props("disabled")).toBe(true);
-    const lifetimes = view
-      .findAllComponents(ListSelect)
-      .find((select) => (select.props("items") as { value: string }[])[0]?.value === "permanent")!;
-    expect(lifetimes.props("items")).toEqual([
+    // The select is generic, which hides its props from the wrapper's types.
+    const itemsOf = (select: VueWrapper) => (select.props() as { items: { value: string }[] }).items;
+    const lifetimes = view.findAllComponents(ListSelect).find((select) => itemsOf(select)[0]?.value === "permanent")!;
+    expect(itemsOf(lifetimes)).toEqual([
       { value: "permanent", label: "Permanent", disabled: false },
       { value: "temporary", label: "Temporary", disabled: true },
     ]);
