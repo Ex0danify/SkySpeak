@@ -20,7 +20,7 @@ function clientId(value: number): number {
   return value;
 }
 
-function channelId(value: bigint): bigint {
+export function channelId(value: bigint): bigint {
   if (value < 0n || value > MAX_U64) throw new TypeError(`Invalid TeamSpeak channel id: ${value}`);
   return value;
 }
