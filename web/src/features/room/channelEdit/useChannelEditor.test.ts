@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useDialogQueue } from "@/shared/composables/useDialog";
 import { useToast } from "@/shared/composables/useToast";
 import { LocalizedError, text } from "@/shared/i18n/localizedText";
 import { useSessionStore, type ChannelDetails } from "@/features/session";
@@ -41,15 +42,16 @@ const CHANNELS: TreeChannel[] = [
 
 const refusal = new LocalizedError(text("err_CHANNEL_NAME_IN_USE"), "CHANNEL_NAME_IN_USE");
 
-function setup(overrides: Partial<Parameters<typeof useChannelEditor>[0]["actions"]> = {}) {
+function setup(overrides: Partial<Parameters<typeof useChannelEditor>[0]["actions"]> = {}, tree = CHANNELS) {
   const actions = {
     createChannel: vi.fn(async () => undefined),
     editChannel: vi.fn(async () => undefined),
     moveChannel: vi.fn(async () => undefined),
+    deleteChannel: vi.fn(async () => undefined),
     getChannelDetails: vi.fn(async () => DETAILS),
     ...overrides,
   };
-  return { actions, editor: useChannelEditor({ actions, tree: ref(CHANNELS) }) };
+  return { actions, editor: useChannelEditor({ actions, tree: ref(tree) }) };
 }
 
 const grant = (...names: string[]) => {
@@ -66,7 +68,7 @@ beforeEach(() => {
 describe("what is offered", () => {
   it("is nothing without a right, and each entry with its own", () => {
     const { editor } = setup();
-    const none = { create: false, createChild: false, edit: false, rename: false, move: false };
+    const none = { create: false, createChild: false, edit: false, rename: false, move: false, delete: false };
     expect(editor.api.can.value).toEqual(none);
     grant("b_channel_create_temporary");
     expect(editor.api.can.value).toEqual({ ...none, create: true });
@@ -78,6 +80,8 @@ describe("what is offered", () => {
     // Reordering is no editing, it has the move dialog.
     grant("b_channel_modify_sortorder");
     expect(editor.api.can.value).toEqual({ ...none, move: true });
+    grant("b_channel_delete_temporary");
+    expect(editor.api.can.value).toEqual({ ...none, delete: true });
   });
 });
 
@@ -236,5 +240,75 @@ describe("moving a channel", () => {
     await editor.api.dropChannel(channel("5"), channel("1"), "before");
     expect(actions.moveChannel).toHaveBeenLastCalledWith("5", "0", "0");
     expect(lastToast()).toMatchObject({ title: "Channel moved", description: "Games" });
+  });
+});
+
+describe("deleting a channel", () => {
+  const { current, settle } = useDialogQueue();
+  const people = (count: number) => Array.from({ length: count }, (_, id) => ({ id, nickname: `p${id}` })) as TreeChannel["members"];
+  const message = () => (current.value?.kind === "confirm" ? current.value.options.message : undefined);
+  const answer = async (confirmed: boolean) => {
+    settle(current.value!.id, confirmed);
+    await Promise.resolve();
+  };
+
+  it("asks first, as a destructive step that cannot be undone, and deletes on a yes", async () => {
+    const { actions, editor } = setup();
+    const done = editor.api.deleteChannel(channel("1"));
+    expect(current.value).toMatchObject({
+      kind: "confirm",
+      options: {
+        title: "Delete Lobby?",
+        message: "This cannot be undone.",
+        variant: "danger",
+        confirmLabel: "Delete channel",
+        cancelLabel: "Cancel",
+      },
+    });
+    expect(actions.deleteChannel).not.toHaveBeenCalled();
+    await answer(true);
+    await done;
+    expect(actions.deleteChannel).toHaveBeenCalledWith("1");
+    expect(lastToast()).toMatchObject({ title: "Channel deleted", description: "Lobby", variant: "success" });
+  });
+
+  it("deletes nothing on a no", async () => {
+    const { actions, editor } = setup();
+    const done = editor.api.deleteChannel(channel("5"));
+    expect(current.value?.options.title).toBe("Delete Games?");
+    await answer(false);
+    await done;
+    expect(actions.deleteChannel).not.toHaveBeenCalled();
+    expect(useToast().toasts.value).toEqual([]);
+  });
+
+  it("says how many subchannels go with it and how many people get moved", async () => {
+    const tree = [
+      row("1", "0", "Lobby", { members: people(3) }),
+      row("2", "0", "Talk", { members: people(1) }),
+      row("3", "2", "Raid"),
+      row("4", "2", "Chill", { members: people(2) }),
+      row("6", "0", "Solo", { members: people(1) }),
+      row("7", "6", "Below"),
+    ];
+    const { editor } = setup({}, tree);
+    const done = editor.api.deleteChannel(tree[1]!);
+    expect(message()).toBe(
+      "This cannot be undone. Its 2 subchannels are deleted with it. The 3 people inside are moved to the default channel.",
+    );
+    await answer(false);
+    await done;
+    const other = editor.api.deleteChannel(tree[4]!);
+    expect(message()).toBe("This cannot be undone. Its subchannel is deleted with it. The person inside is moved to the default channel.");
+    await answer(false);
+    await other;
+  });
+
+  it("says why the server refused", async () => {
+    const { editor } = setup({ deleteChannel: vi.fn().mockRejectedValue(refusal) });
+    const done = editor.api.deleteChannel(channel("1"));
+    await answer(true);
+    await done;
+    expect(lastToast()).toMatchObject({ title: "The channel could not be deleted", variant: "danger" });
   });
 });

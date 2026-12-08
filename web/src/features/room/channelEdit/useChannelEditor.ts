@@ -1,4 +1,5 @@
 import { computed, reactive, type Ref } from "vue";
+import { useDialog } from "@/shared/composables/useDialog";
 import { toast } from "@/shared/composables/useToast";
 import { useI18n } from "@/shared/i18n/useI18n";
 import { notifyEvent } from "@/features/room/shell/roomNotify";
@@ -6,12 +7,20 @@ import { channelNameText, type ChannelDetails, type ChannelInfo, type ChannelSet
 import type { ChannelDropZone, ChannelEditApi } from "@/features/room/channelEditApi";
 import type { RoomSession, TreeChannel } from "@/features/room/roomTypes";
 import type { ChannelDialogMode, FormSubject } from "@/features/room/channelEdit/channelForm";
-import { dropPlace, lastPlace, placeOf, samePlace, siblingsOf, type ChannelPlace } from "@/features/room/channelEdit/channelPlace";
+import {
+  dropPlace,
+  lastPlace,
+  placeOf,
+  samePlace,
+  siblingsOf,
+  subtreeIds,
+  type ChannelPlace,
+} from "@/features/room/channelEdit/channelPlace";
 import { canEditChannel, useChannelRights } from "@/features/room/channelEdit/channelRights";
 import { shownName } from "@/features/room/channelEdit/spacerName";
 
 export interface UseChannelEditorOptions {
-  actions: Pick<RoomSession["actions"], "createChannel" | "editChannel" | "moveChannel" | "getChannelDetails">;
+  actions: Pick<RoomSession["actions"], "createChannel" | "editChannel" | "moveChannel" | "deleteChannel" | "getChannelDetails">;
   /** Every channel in the order shown, a parent ahead of its children. */
   tree: Readonly<Ref<readonly TreeChannel[]>>;
 }
@@ -30,9 +39,9 @@ interface DialogState {
 }
 
 /**
- * The channel dialogs and what opens them: adding a channel or a subchannel, editing, renaming and moving one. What the
- * session may do comes from the rights the server reported. A refusal the server still gives stays in the channel dialog
- * to be corrected, and is a toast for a move.
+ * The channel dialogs and what opens them: adding a channel or a subchannel, editing, renaming, moving and deleting one.
+ * What the session may do comes from the rights the server reported. A refusal the server still gives stays in the
+ * channel dialog to be corrected, and is a toast for a move or a deletion.
  */
 export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
   const { t } = useI18n();
@@ -168,6 +177,37 @@ export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
     if (to) await place(dragged, to);
   }
 
+  /** What is lost with the channel: its subchannels go too, and whoever is inside any of them lands in the default channel. */
+  function deletionNote(target: TreeChannel): string {
+    const gone = subtreeIds(tree.value, target.id);
+    const subchannels = gone.size - 1;
+    const people = tree.value.reduce((count, candidate) => count + (gone.has(candidate.id) ? candidate.members.length : 0), 0);
+    const parts = [t("channelDeleteLead")];
+    if (subchannels === 1) parts.push(t("channelDeleteSubchannel"));
+    else if (subchannels > 1) parts.push(t("channelDeleteSubchannels", { count: subchannels }));
+    if (people === 1) parts.push(t("channelDeletePerson"));
+    else if (people > 1) parts.push(t("channelDeletePeople", { count: people }));
+    return parts.join(" ");
+  }
+
+  async function deleteChannel(target: TreeChannel): Promise<void> {
+    const name = named(target);
+    const confirmed = await useDialog().confirm({
+      title: t("channelDeleteTitle", { channel: name }),
+      message: deletionNote(target),
+      variant: "danger",
+      confirmLabel: t("channelDeleteConfirm"),
+      cancelLabel: t("cancel"),
+    });
+    if (!confirmed) return;
+    try {
+      await actions.deleteChannel(target.id);
+      toast({ title: t("toastChannelDeleted"), description: name, variant: "success" });
+    } catch (error: unknown) {
+      notifyEvent(t("failChannelDelete"), { error, variant: "danger" });
+    }
+  }
+
   const can = computed(() => {
     const create = rights.value.createTypes.length > 0;
     return {
@@ -177,9 +217,10 @@ export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
       rename: rights.value.modify.name,
       // The server keeps to itself who may change a parent, so whoever may reorder is offered both.
       move: rights.value.modify.order,
+      delete: rights.value.delete,
     };
   });
 
-  const api: ChannelEditApi = { can, addChannel, editChannel, renameChannel, moveChannel, canDropChannel, dropChannel };
+  const api: ChannelEditApi = { can, addChannel, editChannel, renameChannel, moveChannel, canDropChannel, dropChannel, deleteChannel };
   return { api, dialog, subject, title, rights, submit, moveDialog, moving, confirmMove, tree };
 }

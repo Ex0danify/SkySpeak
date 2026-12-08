@@ -37,6 +37,7 @@ export const iconNames = [
   "share",
   "copy",
   "pencil",
+  "trash",
   "lock",
   "user",
   "users",

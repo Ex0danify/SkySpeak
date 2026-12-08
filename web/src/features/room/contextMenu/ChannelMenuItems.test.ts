@@ -20,8 +20,8 @@ const talk = {
 const spacer = { ...talk, id: "5", name: "[cspacer0]Games", spacer: { align: "center", text: "Games" } } as TreeChannel;
 
 const actions = { currentChannelId: ref("1"), switchChannel: vi.fn(), copyChannelName: vi.fn() } as unknown as ContextMenuActions;
-const NONE: ChannelEditRights = { create: false, createChild: false, edit: false, rename: false, move: false };
-const ALL: ChannelEditRights = { create: true, createChild: true, edit: true, rename: true, move: true };
+const NONE: ChannelEditRights = { create: false, createChild: false, edit: false, rename: false, move: false, delete: false };
+const ALL: ChannelEditRights = { create: true, createChild: true, edit: true, rename: true, move: true, delete: true };
 
 const rights = ref<ChannelEditRights>(NONE);
 const edit: ChannelEditApi = {
@@ -32,6 +32,7 @@ const edit: ChannelEditApi = {
   moveChannel: vi.fn(),
   canDropChannel: vi.fn(),
   dropChannel: vi.fn(),
+  deleteChannel: vi.fn(),
 };
 
 let wrapper: VueWrapper | undefined;
@@ -73,7 +74,9 @@ describe("ChannelMenuItems", () => {
     wrapper!.unmount();
     rights.value = ALL;
     await openMenu(talk, false);
-    for (const name of ["Edit channel", "Rename", "Move", "Add subchannel"]) expect(entries(), name).not.toContain(name);
+    for (const name of ["Edit channel", "Rename", "Move", "Add subchannel", "Delete channel"]) {
+      expect(entries(), name).not.toContain(name);
+    }
   });
 
   it("offers each entry by its own right and hands the channel to the editor", async () => {
@@ -83,10 +86,12 @@ describe("ChannelMenuItems", () => {
     entry("Rename").click();
     entry("Move").click();
     entry("Add subchannel").click();
+    entry("Delete channel").click();
     expect(edit.editChannel).toHaveBeenCalledWith(talk);
     expect(edit.renameChannel).toHaveBeenCalledWith(talk);
     expect(edit.moveChannel).toHaveBeenCalledWith(talk);
     expect(edit.addChannel).toHaveBeenCalledWith(talk);
+    expect(edit.deleteChannel).toHaveBeenCalledWith(talk);
     wrapper!.unmount();
     rights.value = { ...NONE, rename: true };
     await openMenu(talk);
@@ -98,6 +103,19 @@ describe("ChannelMenuItems", () => {
     await openMenu(talk);
     expect(entries()).toContain("Move");
     expect(entries()).not.toContain("Rename");
+  });
+
+  it("offers deleting last, and never for the default channel", async () => {
+    rights.value = { ...NONE, delete: true };
+    await openMenu(talk);
+    expect(
+      entries()
+        .filter((name) => name !== "Close")
+        .at(-1),
+    ).toBe("Delete channel");
+    wrapper!.unmount();
+    await openMenu({ ...talk, isDefault: true });
+    expect(entries()).not.toContain("Delete channel");
   });
 
   it("lets nobody join or fill a spacer, but edit, rename and move it", async () => {
