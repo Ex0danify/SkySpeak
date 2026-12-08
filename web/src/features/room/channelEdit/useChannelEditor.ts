@@ -7,15 +7,7 @@ import { channelNameText, type ChannelDetails, type ChannelInfo, type ChannelSet
 import type { ChannelDropZone, ChannelEditApi } from "@/features/room/channelEditApi";
 import type { RoomSession, TreeChannel } from "@/features/room/roomTypes";
 import type { ChannelDialogMode, FormSubject } from "@/features/room/channelEdit/channelForm";
-import {
-  dropPlace,
-  lastPlace,
-  placeOf,
-  samePlace,
-  siblingsOf,
-  subtreeIds,
-  type ChannelPlace,
-} from "@/features/room/channelEdit/channelPlace";
+import { dropPlace, placeOf, samePlace, siblingsOf, subtreeIds, type ChannelPlace } from "@/features/room/channelEdit/channelPlace";
 import { canEditChannel, useChannelRights } from "@/features/room/channelEdit/channelRights";
 import { shownName } from "@/features/room/channelEdit/spacerName";
 
@@ -108,12 +100,11 @@ export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
     }
   }
 
-  /** A new channel goes below the last of its siblings unless asked ahead of them. Without a place named the server puts it first. */
+  /** The server puts a new channel behind its siblings, so only the first place has to be asked for. */
   function placeOfNew(atTop: boolean): { parentId?: string; order?: string } {
-    const { order } = lastPlace(tree.value, dialog.parentId);
     return {
       ...(dialog.parentId === "0" ? {} : { parentId: dialog.parentId }),
-      ...(rights.value.createWith.order && !atTop && order !== "0" ? { order } : {}),
+      ...(atTop && rights.value.createWith.order ? { order: "0" } : {}),
     };
   }
 

@@ -112,28 +112,32 @@ describe("adding a channel", () => {
     expect(lastToast()).toMatchObject({ title: "Channel created", description: "Late", variant: "success" });
   });
 
-  it("creates below the last sibling where it may name the place", async () => {
+  it("names no place for a channel that goes last, which is where the server puts it", async () => {
     grant("b_channel_create_permanent", "b_channel_create_with_sortorder");
     const { actions, editor } = setup();
     editor.api.addChannel();
     await editor.submit({ name: "[*spacer0]=", channelType: "permanent" });
-    expect(actions.createChannel).toHaveBeenCalledWith({ name: "[*spacer0]=", channelType: "permanent" }, { order: "5" });
+    expect(actions.createChannel).toHaveBeenCalledWith({ name: "[*spacer0]=", channelType: "permanent" }, {});
     // A spacer is named by what it shows.
     expect(lastToast()).toMatchObject({ description: "=" });
     editor.api.addChannel(channel("2") as never);
     await editor.submit({ name: "Late", channelType: "permanent" });
-    expect(actions.createChannel).toHaveBeenLastCalledWith({ name: "Late", channelType: "permanent" }, { parentId: "2", order: "4" });
+    expect(actions.createChannel).toHaveBeenLastCalledWith({ name: "Late", channelType: "permanent" }, { parentId: "2" });
   });
 
-  it("creates ahead of the siblings when asked to, which is where the server puts a channel without a place", async () => {
+  it("asks for the first place when the channel is to go ahead of its siblings, where it may name one", async () => {
     grant("b_channel_create_permanent", "b_channel_create_with_sortorder");
     const { actions, editor } = setup();
     editor.api.addChannel();
     await editor.submit({ name: "First", channelType: "permanent" }, true);
-    expect(actions.createChannel).toHaveBeenCalledWith({ name: "First", channelType: "permanent" }, {});
+    expect(actions.createChannel).toHaveBeenCalledWith({ name: "First", channelType: "permanent" }, { order: "0" });
     editor.api.addChannel(channel("2") as never);
     await editor.submit({ name: "First", channelType: "permanent" }, true);
-    expect(actions.createChannel).toHaveBeenLastCalledWith({ name: "First", channelType: "permanent" }, { parentId: "2" });
+    expect(actions.createChannel).toHaveBeenLastCalledWith({ name: "First", channelType: "permanent" }, { parentId: "2", order: "0" });
+    grant("b_channel_create_permanent");
+    editor.api.addChannel();
+    await editor.submit({ name: "First", channelType: "permanent" }, true);
+    expect(actions.createChannel).toHaveBeenLastCalledWith({ name: "First", channelType: "permanent" }, {});
   });
 
   it("stays open with the refusal for the form to show, and clears it on the next attempt", async () => {
