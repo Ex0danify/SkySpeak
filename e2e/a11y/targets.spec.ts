@@ -75,6 +75,12 @@ async function measure(page: Page, lang: string): Promise<Measured> {
       await page.getByRole("button", { name: text("channelAdd"), exact: true }).click();
       await page.getByRole("dialog", { name: text("channelAddTitle") }).waitFor();
     },
+    "channel dialog full": async () => {
+      await states["channel dialog"]!();
+      const dialog = page.getByRole("dialog", { name: text("channelAddTitle") });
+      await dialog.getByRole("button", { name: text("channelMoreOptions"), exact: true }).click();
+      await dialog.getByText(text("channelSectionAudio"), { exact: true }).waitFor();
+    },
     "channel sheet": async () => {
       await states["channels editable"]!();
       await page.getByRole("button", { name: text("channelOptions").replace("{{channel}}", "Strategy"), exact: true }).click();

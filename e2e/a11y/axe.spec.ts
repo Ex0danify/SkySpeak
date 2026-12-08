@@ -190,6 +190,15 @@ const states: State[] = [
     },
   },
   {
+    id: "room-channel-add-dialog-full",
+    async prepare(page) {
+      await channelMenu(page, "Add subchannel");
+      const dialog = page.getByRole("dialog", { name: "Add a subchannel to Strategy" });
+      await dialog.getByRole("button", { name: "More options" }).click();
+      await expect(dialog.getByRole("combobox", { name: "Lifetime" })).toBeVisible();
+    },
+  },
+  {
     id: "room-channel-move-dialog",
     async prepare(page) {
       await channelMenu(page, "Move");

@@ -116,6 +116,7 @@ export const channelRights: ServerMessage = {
       "b_channel_create_with_password",
       "b_channel_create_with_maxclients",
       "b_channel_create_with_needed_talk_power",
+      "b_channel_create_with_sortorder",
       "b_channel_create_modify_with_codec_opusvoice",
       "b_channel_create_modify_with_codec_opusmusic",
       "b_channel_modify_name",

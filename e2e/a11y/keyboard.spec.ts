@@ -149,6 +149,10 @@ test.describe("dialogs", () => {
     await expectFocusTrapped(page);
     await dialog.getByRole("button", { name: "Create channel" }).click();
     await expect(dialog.getByLabel("Name", { exact: true })).toBeFocused();
+    // The whole editor is the same dialog, so the focus stays inside and goes to the name.
+    await dialog.getByRole("button", { name: "More options" }).press("Enter");
+    await expect(dialog.getByLabel("Name", { exact: true })).toBeFocused();
+    await expectFocusTrapped(page);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(opener).toBeFocused();

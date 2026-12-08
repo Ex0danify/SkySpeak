@@ -80,11 +80,60 @@ test.describe("changing the channel tree", () => {
     expect(byName(gateway, "made-add-below")?.parentId).toBe(byName(gateway, "made-add")?.id);
   });
 
+  test("a new channel takes a name, a password and a place on a short form", async ({ page, gateway, script }) => {
+    script.allowChannelEditing();
+    await join(page, "ce-short-self");
+    const add = page.getByRole("button", { name: "Add channel", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Add a channel" });
+
+    await add.click();
+    // The rest of the editor is one button away.
+    await expect(dialog.getByRole("button", { name: "More options" })).toBeVisible();
+    await expect(dialog.getByText("Audio", { exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("switch", { name: "Permanent" })).toBeChecked();
+    await dialog.getByLabel("Name", { exact: true }).fill("made-short-last");
+    await dialog.getByLabel("Password", { exact: true }).fill("secret");
+    await dialog.getByLabel("Name", { exact: true }).press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => [...gateway.ts.channels.values()].at(-1)?.name).toBe("made-short-last");
+    expect(byName(gateway, "made-short-last")?.password).toBe("secret");
+
+    await add.click();
+    await dialog.getByLabel("Name", { exact: true }).fill("made-short-first");
+    await dialog.getByText("Top", { exact: true }).click();
+    await dialog.getByRole("button", { name: "Create channel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => [...gateway.ts.channels.values()][0]?.name).toBe("made-short-first");
+    await expect(page.locator("[data-channel-id]").first()).toContainText("made-short-first");
+    await expect(page.locator("[data-channel-id]").last()).toContainText("made-short-last");
+  });
+
+  test("More options keeps what was typed and opens the whole editor", async ({ page, gateway, script }) => {
+    script.allowChannelEditing();
+    await join(page, "ce-more-self");
+    await page.getByRole("button", { name: "Add channel", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a channel" });
+    await dialog.getByLabel("Name", { exact: true }).fill("made-more");
+    await dialog.getByLabel("Password", { exact: true }).fill("secret");
+    await dialog.getByRole("button", { name: "More options" }).click();
+
+    const name = dialog.getByLabel("Name", { exact: true });
+    await expect(name).toHaveValue("made-more");
+    await expect(name).toBeFocused();
+    await expect(dialog.getByRole("switch", { name: "Password" })).toBeChecked();
+    await expect(dialog.getByLabel("Channel password")).toHaveValue("secret");
+    await expect(dialog.getByText("Audio", { exact: true })).toBeVisible();
+    await dialog.getByRole("button", { name: "Create channel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => byName(gateway, "made-more")?.password).toBe("secret");
+  });
+
   test("adds a spacer, which shows its text and takes no one in", async ({ page, gateway, script }) => {
     script.allowChannelEditing();
     await join(page, "ce-spacer-self");
     await page.getByRole("button", { name: "Add channel", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Add a channel" });
+    await dialog.getByRole("button", { name: "More options" }).click();
     await dialog.getByText("Spacer", { exact: true }).click();
     await dialog.getByLabel("Text", { exact: true }).fill("made-divider");
     await dialog.getByRole("button", { name: "Create channel" }).click();

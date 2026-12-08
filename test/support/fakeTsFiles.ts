@@ -201,6 +201,8 @@ export function fakeChannels(client: FakeTSClient) {
         ...(parentId ? { parentId } : {}),
         ...(settings.password ? { password: settings.password } : {}),
       });
+      // Without a place named a new channel is the first of its siblings.
+      placeAfter(id, settings.order ?? 0n);
       announce();
     },
     async edit(id: bigint, settings: TSChannelSettings): Promise<void> {

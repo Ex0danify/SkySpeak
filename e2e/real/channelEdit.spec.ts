@@ -49,7 +49,10 @@ async function choose(page: Page, dialog: Locator, label: string, option: string
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-test("an administrator adds a channel with its settings and a subchannel, and a guest sees both", async ({ person, query }) => {
+test("an administrator adds a channel on the short form and a subchannel with every option, and a guest sees both", async ({
+  person,
+  query,
+}) => {
   const admin = await person(0, "ce-add-admin");
   const guest = await person(GUEST_IDENTITY, "ce-add-guest");
   await admin.join();
@@ -59,33 +62,38 @@ test("an administrator adds a channel with its settings and a subchannel, and a 
   await admin.page.getByRole("button", { name: "Add channel", exact: true }).click();
   const dialog = admin.page.getByRole("dialog", { name: "Add a channel" });
   await dialog.getByLabel("Name", { exact: true }).fill(name);
-  await choose(admin.page, dialog, "Lifetime", "Permanent");
-  await dialog.getByRole("switch", { name: "Password" }).click();
-  await dialog.getByLabel("Channel password").fill("secret");
-  await dialog.getByRole("switch", { name: "Limit members" }).click();
-  await dialog.getByLabel("Most members at once").fill("5");
-  await dialog.getByLabel("Needed talk power").fill("30");
+  await dialog.getByLabel("Password", { exact: true }).fill("secret");
+  await expect(dialog.getByRole("switch", { name: "Permanent" })).toBeChecked();
+  await dialog.getByText("Top", { exact: true }).click();
   await dialog.getByRole("button", { name: "Create channel" }).click();
   await expect(dialog).toBeHidden();
 
   const row = await awaitRow(query, name);
   expect(row.pid).toBe("0");
-  expect(await details(query, row.cid)).toMatchObject({
-    channel_flag_permanent: "1",
-    channel_flag_password: "1",
-    channel_maxclients: "5",
-    channel_needed_talk_power: "30",
-  });
+  // Ahead of every other channel of the top level.
+  expect(row.channel_order).toBe("0");
+  expect(await details(query, row.cid)).toMatchObject({ channel_flag_permanent: "1", channel_flag_password: "1" });
   await expect(treeRow(guest.page, name)).toBeVisible();
 
   const below = fresh("sub");
   await menuAction(await openMenu(admin.page, name), "Add subchannel").click();
   const sub = admin.page.getByRole("dialog", { name: `Add a subchannel to ${name}` });
   await sub.getByLabel("Name", { exact: true }).fill(below);
+  await sub.getByRole("button", { name: "More options" }).click();
+  await expect(sub.getByLabel("Name", { exact: true })).toHaveValue(below);
   await choose(admin.page, sub, "Lifetime", "Permanent");
+  await sub.getByRole("switch", { name: "Limit members" }).click();
+  await sub.getByLabel("Most members at once").fill("5");
+  await sub.getByLabel("Needed talk power").fill("30");
   await sub.getByRole("button", { name: "Create channel" }).click();
   await expect(sub).toBeHidden();
-  expect((await awaitRow(query, below)).pid).toBe(row.cid);
+  const subRow = await awaitRow(query, below);
+  expect(subRow.pid).toBe(row.cid);
+  expect(await details(query, subRow.cid)).toMatchObject({
+    channel_flag_permanent: "1",
+    channel_maxclients: "5",
+    channel_needed_talk_power: "30",
+  });
   await expect(treeRow(guest.page, below)).toBeVisible();
 });
 
