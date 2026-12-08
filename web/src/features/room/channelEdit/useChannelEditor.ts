@@ -108,16 +108,16 @@ export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
     }
   }
 
-  /** A new channel goes below the last of its siblings, where the server allows naming a place, and first otherwise. */
-  function placeOfNew(): { parentId?: string; order?: string } {
+  /** A new channel goes below the last of its siblings unless asked ahead of them. Without a place named the server puts it first. */
+  function placeOfNew(atTop: boolean): { parentId?: string; order?: string } {
     const { order } = lastPlace(tree.value, dialog.parentId);
     return {
       ...(dialog.parentId === "0" ? {} : { parentId: dialog.parentId }),
-      ...(rights.value.createWith.order && order !== "0" ? { order } : {}),
+      ...(rights.value.createWith.order && !atTop && order !== "0" ? { order } : {}),
     };
   }
 
-  async function submit(settings: ChannelSettings): Promise<void> {
+  async function submit(settings: ChannelSettings, atTop = false): Promise<void> {
     // Saved without a change.
     if (Object.keys(settings).length === 0) {
       dialog.open = false;
@@ -128,7 +128,7 @@ export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
     dialog.submitting = true;
     dialog.error = null;
     try {
-      if (creating) await actions.createChannel({ ...settings, name: settings.name ?? "" }, placeOfNew());
+      if (creating) await actions.createChannel({ ...settings, name: settings.name ?? "" }, placeOfNew(atTop));
       else await actions.editChannel(dialog.channelId, settings);
       dialog.open = false;
       toast({ title: creating ? t("toastChannelCreated") : t("toastChannelSaved"), description: name, variant: "success" });

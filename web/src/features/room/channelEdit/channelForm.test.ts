@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ChannelDetails } from "@/features/session";
 import {
+  briefType,
   channelName,
   formErrors,
   formSettings,
@@ -202,6 +203,13 @@ describe("typeChoices", () => {
     expect(typeChoices(subject(), GUEST)).toEqual(["temporary"]);
   });
 
+  it("gives the short form's switch something to turn to: temporary first, nothing without a permanent to leave", () => {
+    expect(briefType(["permanent", "semiPermanent", "temporary"])).toBe("temporary");
+    expect(briefType(["permanent", "semiPermanent"])).toBe("semiPermanent");
+    expect(briefType(["permanent"])).toBeUndefined();
+    expect(briefType(["semiPermanent", "temporary"])).toBeUndefined();
+  });
+
   it("never offers to turn an existing channel temporary, but keeps the lifetime it has", () => {
     expect(typeChoices(editing(), ADMIN)).toEqual(["permanent", "semiPermanent"]);
     expect(typeChoices(editing({ type: "temporary" }), ADMIN)).toEqual(["permanent", "semiPermanent", "temporary"]);
@@ -229,7 +237,15 @@ describe("visibleControls", () => {
       limit: false,
       talkPower: false,
       joinPower: false,
+      place: false,
     });
+  });
+
+  it("asks for the place of a new channel only, where the session may name one", () => {
+    const placing = channelRights([{ name: "b_channel_create_with_sortorder", value: 1 }]);
+    expect(visibleControls(subject(), placing, "channel").place).toBe(true);
+    expect(visibleControls(subject(), placing, "spacer").place).toBe(true);
+    expect(visibleControls(editing(), placing, "channel").place).toBe(false);
   });
 
   it("hides the join power the session may not read, and everything a guest may not change", () => {

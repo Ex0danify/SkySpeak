@@ -125,6 +125,17 @@ describe("adding a channel", () => {
     expect(actions.createChannel).toHaveBeenLastCalledWith({ name: "Late", channelType: "permanent" }, { parentId: "2", order: "4" });
   });
 
+  it("creates ahead of the siblings when asked to, which is where the server puts a channel without a place", async () => {
+    grant("b_channel_create_permanent", "b_channel_create_with_sortorder");
+    const { actions, editor } = setup();
+    editor.api.addChannel();
+    await editor.submit({ name: "First", channelType: "permanent" }, true);
+    expect(actions.createChannel).toHaveBeenCalledWith({ name: "First", channelType: "permanent" }, {});
+    editor.api.addChannel(channel("2") as never);
+    await editor.submit({ name: "First", channelType: "permanent" }, true);
+    expect(actions.createChannel).toHaveBeenLastCalledWith({ name: "First", channelType: "permanent" }, { parentId: "2" });
+  });
+
   it("stays open with the refusal for the form to show, and clears it on the next attempt", async () => {
     const createChannel = vi.fn().mockRejectedValueOnce(refusal).mockResolvedValueOnce(undefined);
     const { editor } = setup({ createChannel });

@@ -66,6 +66,25 @@ async function open(of: FormSubject = subject(), props: Record<string, unknown> 
   return wrapper;
 }
 
+const moreOptions = () => [...document.body.querySelectorAll("button")].find((button) => button.textContent?.trim() === "More options");
+
+/** A new channel opens on the short form, this goes on to the whole one. */
+async function openFull(of: FormSubject = subject(), props: Record<string, unknown> = {}) {
+  const view = await open(of, props);
+  moreOptions()!.click();
+  await nextTick();
+  await nextTick();
+  return view;
+}
+
+const GUEST = channelRights([
+  { name: "b_channel_create_temporary", value: 1 },
+  { name: "b_channel_create_with_password", value: 1 },
+]);
+const PLACING = channelRights(
+  ["b_channel_create_permanent", "b_channel_create_semi_permanent", "b_channel_create_with_sortorder"].map((name) => ({ name, value: 1 })),
+);
+
 async function submit() {
   document.getElementById("channel-form")!.dispatchEvent(new Event("submit", { cancelable: true }));
   await nextTick();
@@ -73,7 +92,10 @@ async function submit() {
 }
 
 const submitted = (view: VueWrapper) => (view.emitted("submit") ?? []).map(([settings]) => settings);
-const labels = () => [...document.body.querySelectorAll("label")].map((label) => label.textContent?.trim());
+const places = (view: VueWrapper) => (view.emitted("submit") ?? []).map(([, atTop]) => atTop);
+// The label of a switch carries its hint too, the name is the first line.
+const labels = () =>
+  [...document.body.querySelectorAll("label")].map((label) => (label.querySelector(":scope > span.block") ?? label).textContent?.trim());
 const input = (view: VueWrapper, label: string) =>
   view
     .findAllComponents(Input)
@@ -105,8 +127,71 @@ describe("ChannelDialog", () => {
     expect(submitted(view)).toEqual([]);
   });
 
-  it("builds a spacer from alignment and text, with a preview that screen readers skip", async () => {
+  it("opens a new channel on a short form: name, password, whether it stays", async () => {
     const view = await open();
+    expect(labels()).toEqual(["Name", "Password", "Permanent"]);
+    expect(view.findComponent(Segmented).exists()).toBe(false);
+    expect(document.body.textContent).toContain("Stays until someone deletes it");
+    await set(input(view, "Name"), "Raid");
+    await set(input(view, "Password"), "pw");
+    await set(toggle(view, "channel-permanent"), false);
+    expect(document.body.textContent).toContain("Deleted when the last person leaves");
+    await submit();
+    expect(submitted(view)).toEqual([{ name: "Raid", channelType: "temporary", password: "pw" }]);
+    expect(places(view)).toEqual([false]);
+  });
+
+  it("asks top or bottom where the session may name the place, and bottom is the start", async () => {
+    const view = await open(subject(), { rights: PLACING });
+    // No password to set, and the switch stands for semi-permanent where temporary is not to be had.
+    expect(labels()).toEqual(["Name", "Permanent"]);
+    await set(input(view, "Name"), "Raid");
+    await set(toggle(view, "channel-permanent"), false);
+    expect(document.body.textContent).toContain("Stays until the server restarts");
+    await set(view.findComponent(Segmented), "top");
+    await submit();
+    expect(submitted(view)).toEqual([{ name: "Raid", channelType: "semiPermanent" }]);
+    expect(places(view)).toEqual([true]);
+  });
+
+  it("has no switch for a guest, and says what becomes of the channel", async () => {
+    const view = await open(subject(), { rights: GUEST });
+    expect(labels()).toEqual(["Name", "Password"]);
+    expect(toggle(view, "channel-permanent")).toBeUndefined();
+    expect(document.body.textContent).toContain("Deleted when the last person leaves. You are moved into it");
+    await set(input(view, "Name"), "Mine");
+    await submit();
+    expect(submitted(view)).toEqual([{ name: "Mine", channelType: "temporary" }]);
+  });
+
+  it("goes on to every option with what was entered, the focus on the name, and never for an existing channel", async () => {
+    const view = await open(subject(), { rights: { ...ADMIN, createWith: { ...ADMIN.createWith, order: true } } });
+    await set(input(view, "Name"), "Raid");
+    await set(input(view, "Password"), "pw");
+    await set(toggle(view, "channel-permanent"), false);
+    await set(view.findComponent(Segmented), "top");
+    moreOptions()!.click();
+    await nextTick();
+    await nextTick();
+
+    expect(moreOptions()).toBeUndefined();
+    expect(labels()).toEqual(expect.arrayContaining(["Lifetime", "Codec", "Default channel", "Limit members"]));
+    expect(input(view, "Name").props("modelValue")).toBe("Raid");
+    expect(document.activeElement).toBe(input(view, "Name").find("input").element);
+    expect(toggle(view, "channel-password-on").props("modelValue")).toBe(true);
+    expect(input(view, "Channel password").props("modelValue")).toBe("pw");
+    await submit();
+    expect(submitted(view)).toEqual([{ name: "Raid", channelType: "temporary", password: "pw" }]);
+    expect(places(view)).toEqual([true]);
+
+    wrapper!.unmount();
+    await open(subject({ mode: "edit", name: "Talk", details: DETAILS }));
+    expect(moreOptions()).toBeUndefined();
+    expect(labels()).toContain("Lifetime");
+  });
+
+  it("builds a spacer from alignment and text, with a preview that screen readers skip", async () => {
+    const view = await openFull();
     await set(view.findComponent(Segmented), "spacer");
     expect(labels()).toEqual(expect.arrayContaining(["Alignment", "Text"]));
     expect(labels()).not.toContain("Codec");
@@ -121,12 +206,12 @@ describe("ChannelDialog", () => {
   });
 
   it("offers no spacer below another channel", async () => {
-    const view = await open(subject({ topLevel: false }));
+    const view = await openFull(subject({ topLevel: false }));
     expect(view.findComponent(Segmented).exists()).toBe(false);
   });
 
   it("opens the password and the limit behind their switches", async () => {
-    const view = await open();
+    const view = await openFull();
     expect(labels()).not.toContain("Channel password");
     await set(input(view, "Name"), "Raid");
     await set(toggle(view, "channel-password-on"), true);
@@ -140,7 +225,7 @@ describe("ChannelDialog", () => {
   });
 
   it("locks the default to a permanent channel without a password, and those two while it is on", async () => {
-    const view = await open();
+    const view = await openFull();
     const makeDefault = () => toggle(view, "channel-default");
     expect(makeDefault().props("disabled")).toBe(false);
     await set(toggle(view, "channel-password-on"), true);

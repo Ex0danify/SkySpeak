@@ -1,15 +1,28 @@
 <template>
-  <Dialog v-model="open" size="md" :title="title" :close-label="t('close')">
+  <Dialog v-model="open" :size="brief ? 'sm' : 'md'" :title="title" :close-label="t('close')">
     <div v-if="loading" class="flex justify-center py-10"><Spinner :label="t('channelLoading')" /></div>
     <form v-else id="channel-form" ref="formEl" class="grid gap-4" novalidate @submit.prevent="submit">
       <Banner v-if="failure && !failure.onName" variant="danger" :title="t('channelSaveFailed')">
         {{ failure.text }}<small v-if="failure.note" class="block text-2xs">{{ failure.note }}</small>
       </Banner>
-      <Segmented v-if="show.kind" v-model="kind" fill :aria-label="t('channelKindLabel')">
+      <template v-if="brief">
+        <ChannelQuickFields
+          v-model:form="form"
+          :name-error="nameError"
+          :type-hint="t(TYPE_HINT[form.type])"
+          :other-type="briefType(typeChoices(subject, rights))"
+          :with-password="show.password"
+          :with-place="show.place"
+        />
+        <Button variant="ghost" size="sm" class="justify-self-start" @click="showAll"
+          ><Icon name="settings" :size="15" />{{ t("channelMoreOptions") }}</Button
+        >
+      </template>
+      <Segmented v-if="!brief && show.kind" v-model="kind" fill :aria-label="t('channelKindLabel')">
         <Segment value="channel">{{ t("channelKindChannel") }}</Segment>
         <Segment value="spacer">{{ t("channelKindSpacer") }}</Segment>
       </Segmented>
-      <template v-if="show.name">
+      <template v-if="!brief && show.name">
         <Field v-if="form.kind === 'channel'" :label="t('channelNameLabel')" :error="nameError">
           <Input v-model="form.name" :maxlength="MAX_CHANNEL_NAME_LENGTH" autocomplete="off" autofocus />
         </Field>
@@ -29,10 +42,11 @@
           </div>
         </template>
       </template>
-      <template v-if="subject.mode !== 'rename'">
+      <template v-if="!brief && subject.mode !== 'rename'">
         <Field v-if="show.type" :label="t('channelTypeLabel')" :hint="t(TYPE_HINT[form.type])">
           <ListSelect v-model="type" :items="typeItems" />
         </Field>
+        <ChannelPlaceField v-if="show.place" v-model="form.atTop" />
         <ToggleRow
           v-if="show.makeDefault"
           id="channel-default"
@@ -119,6 +133,7 @@ import { Banner } from "@/shared/ui/banner";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { Field, Label } from "@/shared/ui/field";
+import { Icon } from "@/shared/ui/icon";
 import { Input } from "@/shared/ui/input";
 import { ListSelect, type ListSelectItem } from "@/shared/ui/select";
 import { Slider } from "@/shared/ui/slider";
@@ -131,6 +146,7 @@ import type { SpacerAlign } from "@/shared/lib/parseSpacer";
 import { MAX_CHANNEL_NAME_LENGTH, type ChannelSettings, type ChannelType } from "@/features/session";
 import { failedPermission } from "@/features/room/shell/roomNotify";
 import {
+  briefType,
   formErrors,
   formSettings,
   initialForm,
@@ -141,11 +157,14 @@ import {
   type FormSubject,
 } from "@/features/room/channelEdit/channelForm";
 import type { ChannelRights } from "@/features/room/channelEdit/channelRights";
+import ChannelPlaceField from "@/features/room/channelEdit/ChannelPlaceField.vue";
+import ChannelQuickFields from "@/features/room/channelEdit/ChannelQuickFields.vue";
 import { spacerTextLimit } from "@/features/room/channelEdit/spacerName";
 import ToggleRow from "@/features/room/channelEdit/ToggleRow.vue";
 
-// Creates a channel, edits one or only renames it. It sends nothing itself: `submit` carries what to create or what
-// changed, and the caller reports back through `submitting` and `error`, so the dialog stays open on a refusal.
+// Creates a channel, edits one or only renames it. A new channel starts with a short form, the rest is one button away
+// and keeps what was entered. It sends nothing itself: `submit` carries what to create or what changed, and the caller
+// reports back through `submitting` and `error`, so the dialog stays open on a refusal.
 const props = defineProps<{
   subject: FormSubject;
   title: string;
@@ -156,7 +175,7 @@ const props = defineProps<{
   /** What the last attempt was refused with. */
   error: unknown;
 }>();
-const emit = defineEmits<{ submit: [settings: ChannelSettings] }>();
+const emit = defineEmits<{ submit: [settings: ChannelSettings, atTop: boolean] }>();
 const open = defineModel<boolean>({ default: false });
 
 const { t } = useI18n();
@@ -185,6 +204,7 @@ const initial = shallowRef<ChannelForm>(initialForm(props.subject, props.rights)
 const form = ref<ChannelForm>({ ...initial.value });
 const attempted = ref(false);
 const formEl = ref<HTMLFormElement | null>(null);
+const brief = ref(props.subject.mode === "create");
 
 // Every opening starts from the channel as it is, once its settings have arrived.
 watch(
@@ -194,8 +214,16 @@ watch(
     initial.value = initialForm(props.subject, props.rights);
     form.value = { ...initial.value };
     attempted.value = false;
+    brief.value = props.subject.mode === "create";
   },
 );
+
+async function showAll(): Promise<void> {
+  brief.value = false;
+  // The button that had the focus is gone.
+  await nextTick();
+  formEl.value?.querySelector<HTMLElement>("input")?.focus();
+}
 
 // The pickers speak strings.
 const kind = computed({ get: () => form.value.kind as string, set: (value) => void (form.value.kind = value as ChannelForm["kind"]) });
@@ -251,6 +279,6 @@ async function submit(): Promise<void> {
     formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     return;
   }
-  emit("submit", formSettings(form.value, initial.value, props.subject));
+  emit("submit", formSettings(form.value, initial.value, props.subject), form.value.atTop);
 }
 </script>

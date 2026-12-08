@@ -23,6 +23,8 @@ export interface ChannelForm {
   maxClients: number | string;
   neededTalkPower: number | string;
   neededJoinPower: number | string;
+  /** A new channel goes ahead of its siblings instead of behind them. */
+  atTop: boolean;
 }
 
 /** What the form is about. */
@@ -65,6 +67,15 @@ export function typeChoices(subject: FormSubject, rights: ChannelRights): Channe
   return TYPE_ORDER.filter((type) => type === current || (type !== "temporary" && rights.modify.types.includes(type)));
 }
 
+/**
+ * What the short form's Permanent switch stands for while it is off, undefined where there is nothing to switch between.
+ * Temporary first, like the switch of the TeamSpeak client.
+ */
+export function briefType(choices: readonly ChannelType[]): ChannelType | undefined {
+  if (!choices.includes("permanent")) return undefined;
+  return choices.includes("temporary") ? "temporary" : choices.find((type) => type !== "permanent");
+}
+
 /** Which controls the form shows: what the session may set, and for a spacer nothing about audio. */
 export function visibleControls(subject: FormSubject, rights: ChannelRights, kind: ChannelForm["kind"]) {
   const creating = subject.mode === "create";
@@ -84,6 +95,8 @@ export function visibleControls(subject: FormSubject, rights: ChannelRights, kin
     talkPower: may(rights.createWith.talkPower, rights.modify.talkPower),
     // A permission of the channel, so there is none to set before the channel exists.
     joinPower: subject.mode === "edit" && typeof subject.details?.neededJoinPower === "number",
+    // An existing channel has the move dialog for that.
+    place: creating && rights.createWith.order,
   };
 }
 
@@ -105,6 +118,7 @@ export function initialForm(subject: FormSubject, rights: ChannelRights): Channe
     maxClients: details?.maxClients ?? DEFAULT_LIMIT,
     neededTalkPower: details?.neededTalkPower ?? 0,
     neededJoinPower: details?.neededJoinPower ?? 0,
+    atTop: false,
   };
 }
 
