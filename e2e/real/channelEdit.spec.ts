@@ -34,6 +34,14 @@ async function awaitRow(query: WebQuery, name: string): Promise<Record<string, s
 
 const details = async (query: WebQuery, cid: string) => (await query.call("channelinfo", { cid }))[0]!;
 
+/** The server's default channel, where a person lands without a target and whoever loses their channel is sent. */
+async function defaultChannel(query: WebQuery): Promise<Record<string, string>> {
+  for (const row of await query.call("channellist")) {
+    if ((await details(query, row.cid)).channel_flag_default === "1") return row;
+  }
+  throw new Error("the server lists no default channel");
+}
+
 /** The row of a channel in the tree, whatever count or lock it shows. */
 const treeRow = (page: Page, name: string): Locator => page.locator("[data-channel-id]").filter({ hasText: name });
 
@@ -223,18 +231,20 @@ test("a channel with people inside is deleted only after the confirmation, and t
     (rows) => rows.every((row) => row === undefined),
     { message: "the server to delete the channel and its subchannel" },
   );
-  const lobby = (await serverRow(query, "Lobby"))!;
+  const home = await defaultChannel(query);
   await poll(
     () => channelIdOf(query, guest.nickname),
-    (channel) => channel === lobby.cid,
+    (channel) => channel === home.cid,
     { message: "the guest to land in the default channel" },
   );
-  await expect(channelGroup(guest.page, "Lobby").getByText(`${guest.nickname} (You)`, { exact: true })).toBeVisible();
+  await expect(channelGroup(guest.page, home.channel_name).getByText(`${guest.nickname} (You)`, { exact: true })).toBeVisible();
   await expect(treeRow(admin.page, name)).toHaveCount(0);
 });
 
-test("a guest adds a temporary channel and is moved into it", async ({ person, query }) => {
+test("a guest adds a temporary channel and is moved into it, in the view of everyone else too", async ({ person, query }) => {
+  const admin = await person(0, "ce-temp-admin");
   const guest = await person(GUEST_IDENTITY, "ce-temp-guest");
+  await admin.join();
   await guest.join();
 
   const name = fresh("temp");
@@ -252,12 +262,14 @@ test("a guest adds a temporary channel and is moved into it", async ({ person, q
     { message: "the server to move the guest into the channel it made" },
   );
   await expect(channelGroup(guest.page, name).getByText(`${guest.nickname} (You)`, { exact: true })).toBeVisible();
+  // The channel is newer than the administrator's connection, and whoever is inside stays in view all the same.
+  await expect(channelGroup(admin.page, name).getByText(guest.nickname, { exact: true })).toBeVisible();
 });
 
 test("a channel becomes permanent and the default in one edit", async ({ person, query }) => {
   const name = fresh("default");
   const cid = await query.createChannel(name, { channel_flag_permanent: 0, channel_flag_semi_permanent: 1 });
-  const lobby = (await serverRow(query, "Lobby"))!;
+  const home = await defaultChannel(query);
   const admin = await person(0, "ce-default-admin");
   await admin.join();
 
@@ -276,7 +288,7 @@ test("a channel becomes permanent and the default in one edit", async ({ person,
     // The default channel is not offered for deletion.
     await expect(menuAction(await openMenu(admin.page, name), "Delete channel")).toHaveCount(0);
   } finally {
-    // The server never has no default, so the lobby takes it back before the channel can go.
-    await query.call("channeledit", { cid: lobby.cid, channel_flag_default: 1 });
+    // The server never has no default, so the one before takes it back before the channel can go.
+    await query.call("channeledit", { cid: home.cid, channel_flag_default: 1 });
   }
 });
