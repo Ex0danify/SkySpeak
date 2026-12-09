@@ -57,6 +57,7 @@ export { FloodBudget, type FloodBudgetOptions } from "./command/floodBudget.js";
 export {
   banUid,
   channelList,
+  channelSubscribe,
   channelSubscribeAll,
   clientDisconnect,
   clientInfo,
@@ -77,6 +78,17 @@ export {
   type KickScope,
   type TextMessageTargetMode,
 } from "./command/clientCommands.js";
+export {
+  channelAddPermission,
+  channelCreate,
+  channelDelete,
+  channelEdit,
+  channelInfo,
+  channelMove,
+  channelPermissionList,
+  type ChannelSettings,
+  type ChannelType,
+} from "./command/channelCommands.js";
 export { type ChannelFields, type SessionChannel } from "./session/channelTree.js";
 export { type ClientFields, type SessionClient } from "./session/clientRegistry.js";
 export {

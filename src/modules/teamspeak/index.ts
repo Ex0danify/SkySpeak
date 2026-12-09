@@ -1,4 +1,5 @@
 export { DirectorySynchronizer } from "./directorySync.js";
+export { type TSChannelDetails, type TSChannelSettings, type TSChannelType } from "./teamSpeakChannels.js";
 export { IdentityLeaseStore } from "./identityLease.js";
 export { RECONNECT_DELAYS_MS, RECONNECT_WINDOW_MS, isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "./reconnectPolicy.js";
 export { EndpointProtocolCache, detectTeamSpeakProtocol, endpointProtocolCache } from "./teamSpeakAdapter.js";

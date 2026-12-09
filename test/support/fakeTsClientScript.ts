@@ -15,6 +15,7 @@ export type FakeOperation =
   | "sendTextMessage"
   | "poke"
   | "moderation"
+  | "channels"
   | "setAway"
   | "setNickname"
   | "setInputMuted"
@@ -52,14 +53,15 @@ export const DEFAULT_FAKE_CHANNELS: FakeChannel[] = [
 ];
 
 /** Channels as the directory lists them, each ordered after the previous one of its parent. */
-export function directoryChannels(channels: Iterable<FakeChannel>): ChannelInfo[] {
+export function directoryChannels(server: { channels: ReadonlyMap<bigint, FakeChannel>; defaultChannelId: bigint }): ChannelInfo[] {
   const lastByParent = new Map<bigint, bigint>();
-  return [...channels].map((channel) => {
+  return [...server.channels.values()].map((channel) => {
     const parentID = channel.parentId ?? 0n;
     const info: ChannelInfo = {
       name: channel.name,
       description: "",
       hasPassword: false,
+      isDefault: channel.id === server.defaultChannelId,
       id: channel.id,
       parentID,
       order: lastByParent.get(parentID) ?? 0n,

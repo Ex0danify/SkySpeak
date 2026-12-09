@@ -19,7 +19,7 @@ import { demoMessages } from "@/features/demo";
 import { sessionMessages } from "@/features/session";
 import { screenShareMessages } from "@/features/screenShare";
 import { voiceMessages } from "@/features/voice";
-import { chatMessages, profileMessages } from "@/features/room";
+import { channelEditMessages, chatMessages, profileMessages } from "@/features/room";
 import { identityMessages } from "@/features/identity";
 
 for (const messages of [
@@ -35,6 +35,7 @@ for (const messages of [
   voiceMessages,
   chatMessages,
   profileMessages,
+  channelEditMessages,
 ])
   registerMessages(messages);
 

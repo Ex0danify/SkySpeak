@@ -8,11 +8,8 @@ import {
   sendTextMessage,
   TeamSpeakServerError,
   TextMessageTarget,
-  VERSION_PROFILES,
   type Identity,
   type PermissionEntry,
-  type VersionProfile,
-  type VersionProfileName,
 } from "../../lib/teamspeak/index.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { Logger } from "../../shared/logger.js";
@@ -23,6 +20,8 @@ import { OutputMuteSync } from "./outputMuteSync.js";
 import { sendStreamCommand } from "./teamSpeakStreamCommand.js";
 import { NativeBackend } from "./nativeBackend.js";
 import { TeamSpeakModeration } from "./teamSpeakModeration.js";
+import { TeamSpeakChannels } from "./teamSpeakChannels.js";
+import { resolveClientVersion } from "./clientVersion.js";
 import type { SendOptions, TeamSpeakBackend, TeamSpeakBackendEvents, TeamSpeakBackendFactory, TSClientAvatar } from "./teamSpeakBackend.js";
 import type { TeamSpeakProtocol } from "../../shared/teamSpeakProtocol.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
@@ -37,13 +36,6 @@ export interface TSClientOptions {
   identity?: Identity;
   acceleration?: AccelerationRelayOptions;
   clientVersion?: TsClientVersion;
-}
-
-/** Turns the operator's version config into the profile or explicit version the connection takes. */
-function resolveClientVersion(config?: TsClientVersion): { versionProfile?: VersionProfileName; version?: VersionProfile } {
-  if (!config) return {};
-  if (!config.override) return { versionProfile: config.profile };
-  return { versionProfile: config.profile, version: { ...VERSION_PROFILES[config.profile], ...config.override } };
 }
 
 export type { TSClientAvatar };
@@ -264,6 +256,8 @@ export class TSClient extends EventEmitter {
   }
 
   moderation = (): TeamSpeakModeration => new TeamSpeakModeration(this.readyBackend());
+
+  channels = (): TeamSpeakChannels => new TeamSpeakChannels(this.readyBackend());
 
   async setAway(away: boolean, message = ""): Promise<void> {
     const backend = this.readyBackend();

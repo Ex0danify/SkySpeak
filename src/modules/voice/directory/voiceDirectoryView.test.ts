@@ -91,18 +91,20 @@ describe("mapChannelTree", () => {
     expect((tree[1]!.members as Array<Record<string, unknown>>)[0]).not.toHaveProperty("serverGroups");
   });
 
-  it("flags only password protected channels", () => {
+  it("flags only password protected channels and the default channel", () => {
     const tree = mapChannelTree(
       snapshot(
         [
-          { id: 1n, parentID: 0n, order: 0n, name: "Open", description: "", hasPassword: false },
-          { id: 2n, parentID: 0n, order: 1n, name: "Locked", description: "", hasPassword: true },
+          { id: 1n, parentID: 0n, order: 0n, name: "Open", description: "", hasPassword: false, isDefault: true },
+          { id: 2n, parentID: 0n, order: 1n, name: "Locked", description: "", hasPassword: true, isDefault: false },
         ],
         [],
       ),
     ) as Array<Record<string, unknown>>;
     expect(tree[0]).not.toHaveProperty("hasPassword");
     expect(tree[1]!.hasPassword).toBe(true);
+    expect(tree[0]!.isDefault).toBe(true);
+    expect(tree[1]).not.toHaveProperty("isDefault");
   });
 
   it("omits the avatar when the cache holds null", () => {

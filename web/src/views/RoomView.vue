@@ -38,6 +38,8 @@
 
   <BanDialog v-model="banDialog.open" :member="banDialog.member" @confirm="confirmBan" />
 
+  <ChannelEditLayer :editor="channelEditor" />
+
   <AudioSettingsDialog
     v-model="settingsOpen"
     :audio-settings-error="audioSettingsError"
@@ -79,14 +81,17 @@ import { computed, ref } from "vue";
 import {
   AudioSettingsDialog,
   BanDialog,
+  ChannelEditLayer,
   ContextMenuLayer,
   RoomWorkspace,
   useAudioSettingsPanel,
+  useChannelEditor,
   useChannelTree,
   useChat,
   useGatewayErrorNotices,
   useContextMenu,
   useModeration,
+  provideChannelEdit,
   provideContextActions,
   provideContextMenu,
   useRoomContext,
@@ -227,6 +232,9 @@ const { banDialog, confirmBan, kickMember, banMember, toggleServerGroup, assignC
   actions: session.actions,
   roster: session.roster,
 });
+
+const channelEditor = useChannelEditor({ actions: session.actions, tree: tree.channelTree });
+provideChannelEdit(channelEditor.api);
 
 provideContextActions({
   currentChannelId: computed(() => currentChannel.value?.id),

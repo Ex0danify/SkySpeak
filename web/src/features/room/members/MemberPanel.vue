@@ -9,10 +9,16 @@
         <span class="text-ui font-bold tracking-kicker text-fg-muted">{{ t("people") }}</span>
         <h2 class="mt-1.25 text-2xl font-bold tracking-brand text-fg">{{ t("people") }}</h2>
       </div>
-      <Button :variant="away ? 'warning' : 'outline'" size="sm" class="gap-1.5 max-compact:h-8.5" @click="$emit('toggle-away')"
-        ><span :class="['size-1.75 rounded-full', away ? 'bg-warning' : 'bg-success']" aria-hidden="true"></span
-        >{{ away ? t("away") : t("available") }}</Button
-      >
+      <div class="flex items-center gap-1.5">
+        <Tooltip v-if="channelEdit?.can.value.create" :text="t('channelAdd')"
+          ><Button variant="outline" size="sm" icon-only :aria-label="t('channelAdd')" @click="channelEdit.addChannel()"
+            ><Icon name="plus" :size="15" /></Button
+        ></Tooltip>
+        <Button :variant="away ? 'warning' : 'outline'" size="sm" class="gap-1.5 max-compact:h-8.5" @click="$emit('toggle-away')"
+          ><span :class="['size-1.75 rounded-full', away ? 'bg-warning' : 'bg-success']" aria-hidden="true"></span
+          >{{ away ? t("away") : t("available") }}</Button
+        >
+      </div>
     </div>
     <Input
       v-model="memberQuery"
@@ -32,7 +38,9 @@
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { Input } from "@/shared/ui/input";
+import { Tooltip } from "@/shared/ui/tooltip";
 import { useI18n } from "@/shared/i18n/useI18n.js";
+import { useChannelEdit } from "@/features/room/channelEditApi.js";
 
 defineProps<{
   mobileSection: "channels" | "chat" | "voice" | "more";
@@ -49,6 +57,7 @@ defineEmits<{
 const memberQuery = defineModel<string>("memberQuery", { default: "" });
 
 const { t } = useI18n();
+const channelEdit = useChannelEdit();
 
 // Panel frame. Grid cell 1/1 on desktop, row 2 below 980 px; on phones it is the "channels"
 // section and fills the screen. Shown by the root's display class.

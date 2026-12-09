@@ -13,6 +13,7 @@ import { translations as screenShareMessages } from "@/features/screenShare/i18n
 import { translations as voiceMessages } from "@/features/voice/i18n";
 import { translations as chatMessages } from "@/features/room/chat/i18n";
 import { translations as profileMessages } from "@/features/room/profile/i18n";
+import { translations as channelEditMessages } from "@/features/room/channelEdit/i18n";
 import { translations as identityMessages } from "@/features/identity/i18n";
 
 for (const messages of [
@@ -28,6 +29,7 @@ for (const messages of [
   voiceMessages,
   chatMessages,
   profileMessages,
+  channelEditMessages,
 ])
   registerMessages(messages);
 

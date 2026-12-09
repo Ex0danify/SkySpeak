@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import {
+  channelSubscribe,
   isBuiltinIconId,
   resolveAddress,
   TeamSpeakConnection,
@@ -104,6 +105,14 @@ export class NativeBackend extends EventEmitter<TeamSpeakBackendEvents> implemen
     const connection = (this.seams.connection ?? ((options) => new TeamSpeakConnection(options)))(connectionOptions);
     this.connection = connection;
     forwardConnectionEvents(connection, this);
+    // The subscription to every channel covers those there when it was sent. Without one of its own, whoever goes into a
+    // channel made later drops out of view.
+    connection.on("channelCreated", ({ channel }) => {
+      connection.command(channelSubscribe(channel.id), { priority: "background" }).catch((error: unknown) => {
+        const err = error instanceof Error ? error.message : String(error);
+        this.logger.warn({ err, channelId: String(channel.id) }, "Could not subscribe to a new TeamSpeak channel");
+      });
+    });
     this.logger.info({ target: `${address.host}:${address.port}` }, "Connecting with the own TeamSpeak client");
     try {
       await connection.connect();
