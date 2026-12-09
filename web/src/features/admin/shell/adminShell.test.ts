@@ -1,4 +1,5 @@
-import { createPinia, setActivePinia } from "pinia";
+import { createApp } from "vue";
+import { createPinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -16,20 +17,17 @@ import { useI18n } from "@/shared/i18n/useI18n";
 
 const { t } = useI18n();
 
-function setup() {
+/** The plugins to mount with. The stores are reached before anything mounts, so pinia sits on an app that already has the router. */
+async function setup(path = "/admin") {
   const pinia = createPinia();
-  setActivePinia(pinia);
-  registerAdminStores();
-  return pinia;
-}
-
-async function routerAt(path: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: "/:rest(.*)*", component: { template: "<div />" } }],
   });
   await router.push(path);
-  return router;
+  createApp({}).use(pinia).use(router);
+  registerAdminStores();
+  return [pinia, router];
 }
 
 beforeEach(() => {
@@ -37,20 +35,20 @@ beforeEach(() => {
 });
 
 describe("StatusBanner", () => {
-  it("says everything runs while the gateway answers", () => {
-    const pinia = setup();
-    const wrapper = mount(StatusBanner, { global: { plugins: [pinia] } });
+  it("says everything runs while the gateway answers", async () => {
+    const plugins = await setup();
+    const wrapper = mount(StatusBanner, { global: { plugins } });
     expect(wrapper.find("h2").text()).toBe(t("everythingRunning"));
     expect(wrapper.text()).toContain(t("overviewLead"));
     expect(wrapper.find("button").exists()).toBe(false);
   });
 
   it("says the gateway is gone, counts down to the next try and lets the admin try at once", async () => {
-    const pinia = setup();
+    const plugins = await setup();
     const gateway = useAdminGatewayStore();
     const retryNow = vi.fn();
     Object.assign(gateway, { status: "offline", retryIn: 7, retryNow });
-    const wrapper = mount(StatusBanner, { global: { plugins: [pinia] } });
+    const wrapper = mount(StatusBanner, { global: { plugins } });
     expect(wrapper.find("h2").text()).toBe(t("gatewayOffline"));
     expect(wrapper.text()).toContain(t("gatewayOfflineLead"));
     expect(wrapper.text()).toContain(t("gatewayRetryIn", { seconds: 7 }));
@@ -63,7 +61,7 @@ describe("StatusBanner", () => {
 });
 
 describe("AdminSidebar", () => {
-  const mountSidebar = async (path: string) => mount(AdminSidebar, { global: { plugins: [setup(), await routerAt(path)] } });
+  const mountSidebar = async (path: string) => mount(AdminSidebar, { global: { plugins: await setup(path) } });
 
   it("lists the pages of the console and marks the one that is open", async () => {
     const wrapper = await mountSidebar("/admin/gateway");
@@ -83,10 +81,10 @@ describe("AdminSidebar", () => {
   });
 
   it("opens the guest page in a new tab and logs out", async () => {
-    const pinia = setup();
+    const plugins = await setup();
     const logout = vi.fn();
     Object.assign(useAdminSessionStore(), { logout });
-    const wrapper = mount(AdminSidebar, { global: { plugins: [pinia, await routerAt("/admin")] } });
+    const wrapper = mount(AdminSidebar, { global: { plugins } });
     const guest = wrapper.find('a[href="/"]');
     expect(guest.attributes("target")).toBe("_blank");
     expect(guest.text()).toContain(t("openGuest"));
@@ -98,9 +96,9 @@ describe("AdminSidebar", () => {
 
 describe("DiagnosticsCard", () => {
   it("shows the facts of the gateway, a dash for what it did not tell", async () => {
-    const pinia = setup();
+    const plugins = await setup();
     const store = useAdminDiagnosticsStore();
-    const wrapper = mount(DiagnosticsCard, { global: { plugins: [pinia] } });
+    const wrapper = mount(DiagnosticsCard, { global: { plugins } });
     const values = () => wrapper.findAll("dd").map((entry) => entry.text());
     expect(values().slice(0, 3)).toEqual(["—", "—", "— / —"]);
     expect(values()[3]).toContain("—");
@@ -112,11 +110,11 @@ describe("DiagnosticsCard", () => {
   });
 
   it("offers the bundle as a download and the backup as an action", async () => {
-    const pinia = setup();
+    const plugins = await setup();
     const store = useAdminDiagnosticsStore();
     const downloadBackup = vi.fn();
     Object.assign(store, { downloadBackup });
-    const wrapper = mount(DiagnosticsCard, { global: { plugins: [pinia] } });
+    const wrapper = mount(DiagnosticsCard, { global: { plugins } });
     const bundle = wrapper.find('a[href="/api/admin/diagnostics/bundle"]');
     expect(bundle.attributes("aria-describedby")).toBe("bundle-hint");
     expect(wrapper.find("#bundle-hint").text()).toBe(t("bundleHint"));
@@ -139,13 +137,13 @@ describe("AdminShell", () => {
   };
 
   async function mountShell(screen: string, loading = false) {
-    const pinia = setup();
+    const plugins = await setup();
     const gateway = useAdminGatewayStore();
     const start = vi.fn();
     const stop = vi.fn();
     Object.assign(gateway, { start, stop });
     Object.assign(useAdminSessionStore(), { screen, loading });
-    const wrapper = mount(AdminShell, { global: { plugins: [pinia, await routerAt("/admin")], stubs } });
+    const wrapper = mount(AdminShell, { global: { plugins, stubs } });
     return { wrapper, gateway, start, stop, feedback: useAdminFeedbackStore() };
   }
 

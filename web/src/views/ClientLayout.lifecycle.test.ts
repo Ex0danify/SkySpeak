@@ -3,7 +3,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Persistence from "@/shared/services/localPersistence";
 import { installBrowserStubs, type BrowserStubs } from "@/testSupport/browserStubs";
-import { mountClient } from "@/testSupport/mountClient";
+import { mountClient, warmClient } from "@/testSupport/mountClient";
 import { FakeWebSocket } from "@/testSupport/fakeWebsocket";
 
 // Pins the lifecycle behaviors ClientLayout owns (sounds on connection changes, the server visit, the server-password dialog,
@@ -56,6 +56,8 @@ beforeAll(async () => {
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("AudioWorkletNode", class {}); // the noise suppressor library extends it when it loads
   store = await import("@/shared/services/localPersistence");
+  // The cold import of the client view alone can take longer than the 5 s of the first test.
+  await warmClient();
 }, 30_000);
 
 beforeEach(async () => {
