@@ -44,6 +44,15 @@ describe("the WebRTC answer", () => {
     expect(negotiated).toEqual([109]);
   });
 
+  // The browser asks for a stereo downlink. Its mic must stay mono, TeamSpeak receives it as Opus Voice.
+  it("announces a stereo downlink and keeps the browser's uplink mono", async () => {
+    const answer = await (
+      await newSession()
+    ).createAnswer(await offerWith([useOPUS({ parameters: "minptime=10;useinbandfec=1;stereo=1" })]));
+    const fmtp = answer.sdp.split("\r\n").find((line) => line.startsWith("a=fmtp:"));
+    expect(fmtp?.split(" ")[1]?.split(";")).toEqual(expect.arrayContaining(["stereo=0", "sprop-stereo=1", "useinbandfec=1"]));
+  });
+
   it("rejects an offer that has no Opus instead of answering it", async () => {
     await expect((await newSession()).createAnswer(await offerWith([usePCMU()]))).rejects.toThrow();
   });

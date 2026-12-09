@@ -9,6 +9,7 @@ import type { SinkAudioContext, SinkAudioElement } from "@/features/voice/voiceT
 import type { MessageHandlers } from "@/features/session";
 import { useWebRtcAccompaniment } from "@/features/voice/engine/useWebRtcAccompaniment";
 import { readVoiceStats, type VoiceStats, type VoiceStatsCounters } from "@/features/voice/engine/voiceStats";
+import { requestStereoOpus } from "@/features/voice/engine/opusSdp";
 
 const ICE_CONNECT_TIMEOUT_MS = 6_000;
 
@@ -167,7 +168,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
     const negotiation = (async () => {
       webrtcActive.value = true;
       const offer = await peer.createOffer();
-      await peer.setLocalDescription(offer);
+      await peer.setLocalDescription({ type: offer.type, sdp: requestStereoOpus(offer.sdp ?? "") });
       await waitForIceGathering(peer);
       if (sequence !== deps.connectionSequence() || webrtcPeer !== peer || socket.readyState !== WebSocket.OPEN) return;
       const description = peer.localDescription;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeOpus, sineFrames } from "../../../../test/support/audio.js";
-import { WebRtcMixer, type WebRtcMixerStats } from "./webrtcMixer.js";
+import { decodeOpus, powerAt, sineFrames } from "../../../../test/support/audio.js";
+import { AUDIO_CHANNELS, WebRtcMixer, type WebRtcMixerStats } from "./webrtcMixer.js";
 import { createOpusCodec } from "../voiceOpus.js";
 
 const logger = { warn: () => undefined } as never;
@@ -12,7 +12,7 @@ const newStats = (): WebRtcMixerStats => ({
   webrtcDownlinkDecodeErrors: 0,
   webrtcDownlinkShortFrames: 0,
 });
-const newMixer = (stats = newStats()) => ({ stats, mixer: new WebRtcMixer(createOpusCodec(48_000, 1), stats, logger) });
+const newMixer = (stats = newStats()) => ({ stats, mixer: new WebRtcMixer(createOpusCodec(48_000, AUDIO_CHANNELS), stats, logger) });
 const opusFrames = (hz: number, count: number): Buffer[] => {
   const encoder = createOpusCodec(48_000, 1);
   try {
@@ -22,6 +22,43 @@ const opusFrames = (hz: number, count: number): Buffer[] => {
   }
 };
 const voice = (clientId: number, data: Buffer) => ({ clientId, data, codec: 4 as const });
+const music = (clientId: number, data: Buffer) => ({ clientId, data, codec: 5 as const });
+
+/** Opus Music frames with a different tone on each channel. */
+const stereoOpusFrames = (leftHz: number, rightHz: number, count: number): Buffer[] => {
+  const encoder = createOpusCodec(48_000, 2);
+  const right = sineFrames(rightHz, count);
+  try {
+    return sineFrames(leftHz, count).map((left, frame) => encoder.encode(interleave(left, right[frame]!)));
+  } finally {
+    encoder.dispose();
+  }
+};
+const interleave = (left: Buffer, right: Buffer): Buffer => {
+  const stereo = Buffer.alloc(left.length * 2);
+  for (let sample = 0; sample < left.length / 2; sample++) {
+    stereo.writeInt16LE(left.readInt16LE(sample * 2), sample * 4);
+    stereo.writeInt16LE(right.readInt16LE(sample * 2), sample * 4 + 2);
+  }
+  return stereo;
+};
+/** Decodes like a stereo browser and splits the result into its channels. */
+const decodeStereo = (packets: Buffer[]): { left: Int16Array; right: Int16Array } => {
+  const decoder = createOpusCodec(48_000, 2);
+  try {
+    const pcm = Buffer.concat(packets.map((packet) => decoder.decode(packet)));
+    const frames = pcm.length / 4;
+    const left = new Int16Array(frames);
+    const right = new Int16Array(frames);
+    for (let frame = 0; frame < frames; frame++) {
+      left[frame] = pcm.readInt16LE(frame * 4);
+      right[frame] = pcm.readInt16LE(frame * 4 + 2);
+    }
+    return { left, right };
+  } finally {
+    decoder.dispose();
+  }
+};
 const rms = (samples: Int16Array) => Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
 
 describe("WebRtcMixer", () => {
@@ -108,6 +145,41 @@ describe("WebRtcMixer", () => {
     mixer.pushTeamSpeakVoice(voice(3, opusFrames(440, 1)[0]!));
     expect(mixer.takeActiveSpeakers()).toEqual([3]);
     expect(mixer.takeActiveSpeakers()).toEqual([]);
+  });
+
+  it("keeps both channels of Opus Music apart", () => {
+    const { mixer } = newMixer();
+    const packets = stereoOpusFrames(440, 880, 10).map((frame) => {
+      mixer.pushTeamSpeakVoice(music(4, frame));
+      return mixer.mixNextFrame()!;
+    });
+    const { left, right } = decodeStereo(packets);
+    expect(powerAt(left, 440)).toBeGreaterThan(powerAt(left, 880) * 20);
+    expect(powerAt(right, 880)).toBeGreaterThan(powerAt(right, 440) * 20);
+  });
+
+  it("plays Opus Voice on both channels", () => {
+    const { mixer } = newMixer();
+    const packets = opusFrames(440, 10).map((frame) => {
+      mixer.pushTeamSpeakVoice(voice(4, frame));
+      return mixer.mixNextFrame()!;
+    });
+    const { left, right } = decodeStereo(packets);
+    expect(rms(left)).toBeGreaterThan(1000);
+    expect(rms(right)).toBeCloseTo(rms(left), -1);
+  });
+
+  it("drops queued voice and decodes stereo when a speaker switches to music", () => {
+    const { mixer } = newMixer();
+    for (const frame of opusFrames(440, 3)) mixer.pushTeamSpeakVoice(voice(4, frame));
+    const packets = stereoOpusFrames(440, 880, 10).map((frame, index) => {
+      mixer.pushTeamSpeakVoice(music(4, frame));
+      if (index === 0) expect(mixer.getQueueFrameCount()).toBe(1);
+      return mixer.mixNextFrame()!;
+    });
+    const { left, right } = decodeStereo(packets);
+    expect(powerAt(left, 440)).toBeGreaterThan(powerAt(left, 880) * 20);
+    expect(powerAt(right, 880)).toBeGreaterThan(powerAt(right, 440) * 20);
   });
 
   it("produces nothing after close", () => {

@@ -3,7 +3,15 @@ import { MediaStreamTrack, RtpHeader, RtpPacket, RTCPeerConnection, type RTCRtpT
 import type { Logger as LoggerType } from "../../../shared/logger.js";
 import type { TSVoiceData } from "../../teamspeak/index.js";
 import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
-import { AUDIO_CLOCK_INTERVAL_MS, AUDIO_FRAME_SAMPLES, AUDIO_SAMPLE_RATE, MAX_MIXER_PACER_LAG_MS, WebRtcMixer } from "./webrtcMixer.js";
+import {
+  AUDIO_CHANNELS,
+  AUDIO_CLOCK_INTERVAL_MS,
+  AUDIO_FRAME_SAMPLES,
+  AUDIO_SAMPLE_RATE,
+  MAX_MIXER_PACER_LAG_MS,
+  WebRtcMixer,
+} from "./webrtcMixer.js";
+import { setOpusFmtpParameters } from "./opusFmtp.js";
 import { WEBRTC_UDP_PORT_RANGE } from "../../../config/webrtcConfig.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
 import { readIceInfo } from "./webrtcIceInfo.js";
@@ -12,6 +20,9 @@ import { UplinkVoiceGate } from "./uplinkVoiceGate.js";
 const DEFAULT_WEBRTC_OPUS_PAYLOAD_TYPE = 111;
 const UINT32_RANGE = 4_294_967_296;
 const SPEAKER_ACTIVITY_INTERVAL_MS = 100;
+// sprop-stereo announces the stereo mix. stereo=0 keeps the browser's uplink mono, since it reaches TeamSpeak as
+// Opus Voice, and werift would otherwise echo the browser's stereo=1.
+const ANSWER_OPUS_PARAMETERS = { stereo: "0", "sprop-stereo": "1" };
 
 export interface WebRtcSessionDescription {
   type: "offer" | "answer";
@@ -115,7 +126,7 @@ export class WebRtcAudioSession {
   static async create(options: WebRtcAudioSessionOptions): Promise<WebRtcAudioSession> {
     let encoder: OpusCodec;
     try {
-      encoder = options.createEncoder?.() ?? createOpusCodec(AUDIO_SAMPLE_RATE, 1);
+      encoder = options.createEncoder?.() ?? createOpusCodec(AUDIO_SAMPLE_RATE, AUDIO_CHANNELS);
     } catch (error: unknown) {
       options.logger.error(
         { connectionId: options.connectionId, err: error instanceof Error ? error.message : String(error) },
@@ -221,7 +232,7 @@ export class WebRtcAudioSession {
     const description = this.peer.localDescription;
     if (!description) throw new Error("WebRTC answer was not created");
     if (description.type !== "answer" && description.type !== "offer") throw new Error("Unexpected WebRTC answer type");
-    return { type: description.type, sdp: description.sdp };
+    return { type: description.type, sdp: setOpusFmtpParameters(description.sdp, ANSWER_OPUS_PARAMETERS) };
   }
 
   pushTeamSpeakVoice(data: TSVoiceData): void {
