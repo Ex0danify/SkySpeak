@@ -1,10 +1,15 @@
 const MINT_URL = "/api/identity";
+const UPGRADE_URL = "/api/identity/upgrade";
 const VALIDATE_URL = "/api/identity/validate";
 const STATUS_URL = "/api/identity/status";
 
 /** A gateway identity endpoint rejected the request; `code` is the server's error code. */
 export class IdentityMintError extends Error {
-  constructor(readonly code: string) {
+  /** `maxLevel` is the gateway limit, sent along with `LEVEL_TOO_HIGH`. */
+  constructor(
+    readonly code: string,
+    readonly maxLevel?: number,
+  ) {
     super(code);
     this.name = "IdentityMintError";
   }
@@ -25,28 +30,42 @@ export interface MintResult {
   level: number;
 }
 
-async function errorCode(response: Response): Promise<string> {
+async function rejection(response: Response): Promise<IdentityMintError> {
   try {
-    const body = (await response.json()) as { code?: unknown };
-    if (typeof body.code === "string") return body.code;
+    const body = (await response.json()) as { code?: unknown; maxLevel?: unknown };
+    if (typeof body.code === "string")
+      return new IdentityMintError(body.code, typeof body.maxLevel === "number" ? body.maxLevel : undefined);
   } catch {
     // A non-JSON body leaves only the generic code.
   }
-  return "MINT_FAILED";
+  return new IdentityMintError("MINT_FAILED");
 }
 
 /** Streams a mint from `POST /api/identity`, relaying queue position and minting start to the caller.
  *  Resolves with the identity material, or throws `IdentityMintError` with the gateway's code. */
-export async function mintIdentity({ level, signal, onPosition, onMinting }: MintOptions = {}): Promise<MintResult> {
-  const response = await fetch(MINT_URL, {
+export function mintIdentity({ level, ...options }: MintOptions = {}): Promise<MintResult> {
+  return streamSearch(MINT_URL, typeof level === "number" ? { level } : {}, options);
+}
+
+/** Raises `identity` to `level` via `POST /api/identity/upgrade`. The key stays, so the result keeps its UID. */
+export function upgradeIdentity(identity: string, level: number, options: Omit<MintOptions, "level"> = {}): Promise<MintResult> {
+  return streamSearch(UPGRADE_URL, { identity, level }, options);
+}
+
+async function streamSearch(
+  url: string,
+  payload: Record<string, unknown>,
+  { signal, onPosition, onMinting }: Omit<MintOptions, "level">,
+): Promise<MintResult> {
+  const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
-    body: JSON.stringify(typeof level === "number" ? { level } : {}),
+    body: JSON.stringify(payload),
     cache: "no-store",
     signal,
   });
   // Rejections before the stream commits (origin, rate limit, level, busy) arrive as a JSON error.
-  if (!response.ok || !response.body) throw new IdentityMintError(await errorCode(response));
+  if (!response.ok || !response.body) throw await rejection(response);
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -84,7 +103,7 @@ export async function validateIdentity(material: string, signal?: AbortSignal): 
     cache: "no-store",
     signal,
   });
-  if (!response.ok) throw new IdentityMintError(await errorCode(response));
+  if (!response.ok) throw await rejection(response);
   const body = (await response.json()) as { level?: unknown };
   return typeof body.level === "number" ? body.level : 0;
 }

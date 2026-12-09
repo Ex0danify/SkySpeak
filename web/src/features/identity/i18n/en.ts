@@ -48,4 +48,16 @@ export const en = {
   identityErrorNotReady: "The gateway is not ready yet. Try again shortly.",
   identityErrorFailed: "The identity could not be created. Try again.",
   identityErrorSave: "The identity could not be saved on this device.",
+
+  identityLevelTitle: "Higher security level needed",
+  identityLevelLeadUpgrade:
+    "This server only accepts identities with security level {{level}} or higher. Your identity can be raised to it and keeps its unique ID.",
+  identityLevelLeadCreate:
+    "This server only accepts identities with security level {{level}} or higher. A new identity at that level will be created and saved on this device.",
+  identityLevelSlowHint: "Higher levels take longer to compute, from a few seconds up to several minutes. Keep this page open.",
+  identityLevelUpgrade: "Raise to level {{level}} and join",
+  identityLevelCreate: "Create identity and join",
+  identityLevelProgress: "Raising security level…",
+  identityLevelAboveLimit:
+    "This gateway raises identities up to level {{max}} only. Ask the gateway administrator to allow level {{level}}.",
 } satisfies Record<string, string>;

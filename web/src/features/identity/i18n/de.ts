@@ -48,4 +48,16 @@ export const de: Record<string, string> = {
   identityErrorNotReady: "Das Gateway ist noch nicht bereit. Versuche es gleich noch einmal.",
   identityErrorFailed: "Die Identität konnte nicht erstellt werden. Versuche es erneut.",
   identityErrorSave: "Die Identität konnte auf diesem Gerät nicht gespeichert werden.",
+
+  identityLevelTitle: "Höhere Sicherheitsstufe nötig",
+  identityLevelLeadUpgrade:
+    "Dieser Server nimmt nur Identitäten ab Sicherheitsstufe {{level}} an. Deine Identität kann darauf angehoben werden und behält ihre eindeutige ID.",
+  identityLevelLeadCreate:
+    "Dieser Server nimmt nur Identitäten ab Sicherheitsstufe {{level}} an. Eine neue Identität mit dieser Stufe wird erstellt und auf diesem Gerät gespeichert.",
+  identityLevelSlowHint: "Höhere Stufen brauchen länger, von wenigen Sekunden bis zu mehreren Minuten. Lass diese Seite geöffnet.",
+  identityLevelUpgrade: "Auf Stufe {{level}} anheben und beitreten",
+  identityLevelCreate: "Identität erstellen und beitreten",
+  identityLevelProgress: "Sicherheitsstufe wird angehoben…",
+  identityLevelAboveLimit:
+    "Dieses Gateway hebt Identitäten nur bis Stufe {{max}} an. Bitte den Gateway-Admin, Stufe {{level}} zu erlauben.",
 };

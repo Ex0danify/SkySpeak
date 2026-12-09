@@ -8,7 +8,7 @@ import {
   saveLocalPreferences,
   type StoredIdentity,
 } from "@/shared/services/localPersistence.js";
-import { IdentityMintError, mintIdentity, validateIdentity } from "@/features/identity/identityMintClient.js";
+import { IdentityMintError, mintIdentity, upgradeIdentity, validateIdentity } from "@/features/identity/identityMintClient.js";
 import { randomHex } from "@/shared/lib/randomId";
 
 export type MintPhase = "idle" | "queued" | "minting" | "done" | "error";
@@ -20,6 +20,8 @@ export interface MintState {
   ahead?: number;
   /** The gateway error code when `phase` is "error". */
   code?: string;
+  /** The gateway limit when `code` is `LEVEL_TOO_HIGH`. */
+  maxLevel?: number;
 }
 
 export interface CreateOptions {
@@ -28,7 +30,7 @@ export interface CreateOptions {
   signal?: AbortSignal;
 }
 
-export type CreateResult = { ok: true; identity: StoredIdentity } | { ok: false; code: string };
+export type CreateResult = { ok: true; identity: StoredIdentity } | { ok: false; code: string; maxLevel?: number };
 export type ImportResult = { ok: true; identity: StoredIdentity } | { ok: false; code: string };
 
 export interface ExportedIdentity {
@@ -83,15 +85,24 @@ export function useIdentityManager() {
     else await setDefault(id);
   }
 
+  /** Mirrors a running mint or upgrade into `mintState`. */
+  const progress = {
+    onPosition: (ahead: number) => (mintState.value = { phase: "queued", ahead }),
+    onMinting: () => (mintState.value = { phase: "minting" }),
+  };
+
+  function failed(error: unknown): { ok: false; code: string; maxLevel?: number } {
+    const code = error instanceof IdentityMintError ? error.code : "MINT_FAILED";
+    const maxLevel = error instanceof IdentityMintError ? error.maxLevel : undefined;
+    const limit = maxLevel === undefined ? {} : { maxLevel };
+    mintState.value = { phase: "error", code, ...limit };
+    return { ok: false, code, ...limit };
+  }
+
   async function create({ label, level, signal }: CreateOptions = {}): Promise<CreateResult> {
     mintState.value = { phase: "queued" };
     try {
-      const minted = await mintIdentity({
-        level,
-        signal,
-        onPosition: (ahead) => (mintState.value = { phase: "queued", ahead }),
-        onMinting: () => (mintState.value = { phase: "minting" }),
-      });
+      const minted = await mintIdentity({ level, signal, ...progress });
       const now = Date.now();
       const identity: StoredIdentity = { id: newId(), label, privateMaterial: minted.identity, createdAt: now, lastUsedAt: now };
       await saveIdentity(identity);
@@ -101,9 +112,27 @@ export function useIdentityManager() {
       mintState.value = { phase: "done" };
       return { ok: true, identity };
     } catch (error) {
-      const code = error instanceof IdentityMintError ? error.code : "MINT_FAILED";
-      mintState.value = { phase: "error", code };
-      return { ok: false, code };
+      return failed(error);
+    }
+  }
+
+  /**
+   * Brings the selected identity up to `level` for a server that refused it, keeping its key and so its UID and the
+   * groups the server gave it. Without a selected identity a new one is minted at that level instead.
+   */
+  async function raiseLevel(level: number, { label, signal }: Omit<CreateOptions, "level"> = {}): Promise<CreateResult> {
+    const current = identities.value.find((entry) => entry.id === selectedId.value);
+    if (!current) return create({ label, level, signal });
+    mintState.value = { phase: "queued" };
+    try {
+      const raised = await upgradeIdentity(current.privateMaterial, level, { signal, ...progress });
+      const identity: StoredIdentity = { ...current, privateMaterial: raised.identity, lastUsedAt: Date.now() };
+      if (!(await saveIdentity(identity))) return failed(new IdentityMintError("SAVE_FAILED"));
+      await refresh();
+      mintState.value = { phase: "done" };
+      return { ok: true, identity };
+    } catch (error) {
+      return failed(error);
     }
   }
 
@@ -150,6 +179,7 @@ export function useIdentityManager() {
     select,
     setDefault,
     create,
+    raiseLevel,
     rename,
     remove,
     exportIdentity,

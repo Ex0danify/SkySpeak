@@ -18,6 +18,8 @@ export interface ScriptedGatewayOptions {
    * 4003. The next socket connects normally.
    */
   firstConnectionFails?: string;
+  /** Sent with `firstConnectionFails`, the level a server names when it refuses a too weak identity. */
+  requiredLevel?: number;
   /** Channel id to password. A `switchChannel` without it or with another one is refused. */
   channelPasswords?: Record<string, string>;
 }
@@ -182,7 +184,11 @@ export async function installVoiceFixture(context: BrowserContext, options: Scri
       if ((message.type as string) === "screenShareList") reply({ type: "screenShareList", streams: [] });
     });
     if (options.firstConnectionFails && connections === 1) {
-      reply({ type: "connectionFailed", code: options.firstConnectionFails });
+      reply({
+        type: "connectionFailed",
+        code: options.firstConnectionFails,
+        ...(options.requiredLevel === undefined ? {} : { requiredLevel: options.requiredLevel }),
+      });
       void ws.close({ code: 4003, reason: options.firstConnectionFails });
       return;
     }

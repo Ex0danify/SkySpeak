@@ -95,6 +95,60 @@ describe("useIdentityManager", () => {
     expect(manager.mintState.value).toMatchObject({ phase: "error", code: "MINT_BUSY" });
   });
 
+  it("raises the selected identity in place, keeping its entry, label and creation date", async () => {
+    await seed("a", "Alpha");
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      void init;
+      return sseResponse(['event: minting\ndata: {"level":24}\n\n', 'event: identity\ndata: {"identity":"a-raised","level":24}\n\n']);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const manager = useIdentityManager();
+    await manager.init();
+
+    const result = await manager.raiseLevel(24);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/identity/upgrade");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ identity: "a-material", level: 24 });
+    expect(result).toMatchObject({ ok: true, identity: { id: "a", label: "Alpha", createdAt: 1, privateMaterial: "a-raised" } });
+    expect(manager.identities.value).toEqual([expect.objectContaining({ id: "a", privateMaterial: "a-raised" })]);
+    expect(manager.mintState.value.phase).toBe("done");
+  });
+
+  it("mints a new identity at the level when none is selected", async () => {
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      void init;
+      return sseResponse(MINT_FRAMES);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const manager = useIdentityManager();
+    await manager.init();
+
+    const result = await manager.raiseLevel(12);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/identity");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ level: 12 });
+    if (!result.ok) throw new Error("expected mint to succeed");
+    expect(manager.selectedId.value).toBe(result.identity.id);
+  });
+
+  it("keeps the stored identity and reports the gateway limit when the level is too high", async () => {
+    await seed("a");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ ok: false, code: "LEVEL_TOO_HIGH", maxLevel: 8 }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    const manager = useIdentityManager();
+    await manager.init();
+
+    expect(await manager.raiseLevel(24)).toEqual({ ok: false, code: "LEVEL_TOO_HIGH", maxLevel: 8 });
+    expect(manager.mintState.value).toEqual({ phase: "error", code: "LEVEL_TOO_HIGH", maxLevel: 8 });
+    expect(manager.identities.value[0].privateMaterial).toBe("a-material");
+  });
+
   it("renames and removes identities, reselecting after a delete", async () => {
     await seed("a", "Alpha");
     await seed("b", "Beta");

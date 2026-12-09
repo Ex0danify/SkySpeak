@@ -10,6 +10,8 @@ export interface VoiceState {
   /** Rendered at the edge with `resolveText`, so a language switch re-renders it. */
   error: MaybeLocalizedText;
   errorCode: string;
+  /** The identity security level the server asked for when it refused the last join as too low, 0 when it named none. */
+  requiredIdentityLevel: number;
   /** A gateway error that answers no request. Replaced on every one so a watcher sees repeats of the same code too. */
   unattributedError: { code: string; text: MaybeLocalizedText } | null;
   /**
@@ -261,7 +263,7 @@ export type ServerMessage =
   | { type: "reconnecting"; attempt: number; delayMs: number }
   | { type: "reconnected" }
   | { type: "reconnectFailed"; code: string; detail?: string }
-  | { type: "connectionFailed"; code: string; detail?: string; banSeconds?: number }
+  | { type: "connectionFailed"; code: string; detail?: string; banSeconds?: number; requiredLevel?: number }
   | { type: "memberEnter"; id: number; nickname: string; uid?: string; avatar?: string; isSelf?: boolean }
   | { type: "memberLeave"; id: number }
   | { type: "memberAvatar"; id: number; uid?: string; avatar?: string }

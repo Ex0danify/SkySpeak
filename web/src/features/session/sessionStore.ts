@@ -32,6 +32,7 @@ function initialState(): VoiceState {
     tsClientId: 0,
     error: "",
     errorCode: "",
+    requiredIdentityLevel: 0,
     unattributedError: null,
     microphoneError: "",
     microphoneErrorCode: "",

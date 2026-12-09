@@ -62,6 +62,18 @@ test("a server that wants a password asks for it and joins with the second ticke
   expect(scripted.connections).toBe(2);
 });
 
+test("a server that wants a stronger identity gets one and the join is retried with it", async ({ page }) => {
+  // A first-time browser has no saved identity, so the dialog mints one at the level through the real gateway.
+  const scripted = await scriptedJoin(page, { firstConnectionFails: "IDENTITY_SECURITY_LEVEL_TOO_LOW", requiredLevel: 8 });
+  const dialog = page.getByRole("dialog", { name: "Higher security level needed" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Create identity and join" }).click();
+  await expectInRoom(page, "Snapshot Tester");
+  expect(scripted.tickets[0].identity ?? "").toBe("");
+  expect(scripted.tickets[1].identity).toMatch(/:\d+$/);
+  expect(scripted.connections).toBe(2);
+});
+
 test("a protected channel asks for its password until it gets the right one", async ({ page }) => {
   const scripted = await scriptedJoin(page, { channelPasswords: { "3": "right" } });
   await expectInRoom(page, "Snapshot Tester");

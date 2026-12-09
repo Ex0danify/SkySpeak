@@ -75,15 +75,22 @@
     @submit="submitServerPassword"
     @cancel="cancelServerPassword"
   />
+
+  <IdentityLevelDialog
+    v-model="identityLevelDialog.open"
+    :level="identityLevelDialog.level"
+    :manager="identityManager"
+    @raised="rejoinWithRaisedIdentity"
+  />
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, reactive } from "vue";
 import PasswordDialog from "@/shared/components/PasswordDialog.vue";
 import { useAppearance } from "@/shared/composables/useAppearance";
 import { useI18n } from "@/shared/i18n/useI18n";
 import { JoinFooter, JoinForm, JoinHeader, JoinHero, useJoinForm, useJoinIdentity, useJoinScreen } from "@/features/join";
-import { useIdentityManager } from "@/features/identity";
+import { IdentityLevelDialog, useIdentityManager } from "@/features/identity";
 import { useRoomContext } from "@/features/room";
 
 const room = useRoomContext();
@@ -142,7 +149,14 @@ const {
   setThemeMode,
 });
 const { identityReady } = useJoinIdentity({ manager: identityManager, identityMaterial, rememberIdentity });
-useJoinScreen({ voiceState, serverPasswordDialog, clearError });
+const identityLevelDialog = reactive({ open: false, level: 0 });
+useJoinScreen({ voiceState, serverPasswordDialog, identityLevelDialog, clearError });
+
+// The identity watcher copies the raised material into the connect inputs on the next flush.
+async function rejoinWithRaisedIdentity(): Promise<void> {
+  await nextTick();
+  doConnect();
+}
 
 const identityTarget = computed(() =>
   accessMode.value === "open" && !serverId.value && serverHost.value.trim() ? `${serverHost.value.trim()}:${serverPort.value.trim()}` : "",

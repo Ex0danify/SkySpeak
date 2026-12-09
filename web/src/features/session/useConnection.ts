@@ -378,6 +378,7 @@ export function useConnection(deps: ConnectionDeps) {
       // First connection attempt, not a failed reconnect, so stay on the welcome form instead of an empty voice room.
       state.reconnectFailed = false;
       failureAlreadyReported = true;
+      state.requiredIdentityLevel = typeof msg.requiredLevel === "number" ? msg.requiredLevel : 0;
       state.errorCode = normalizedClientErrorCode(msg.code);
       state.error = connectionFailureMessage(state.errorCode, msg.detail, msg.banSeconds);
       deps.stopScreenShareTransport(false);
