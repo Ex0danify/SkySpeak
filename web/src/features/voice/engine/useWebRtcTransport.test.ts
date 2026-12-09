@@ -106,6 +106,18 @@ describe("startWebRtcTransport", () => {
     expect((stream as unknown as FakeMediaStream).getTracks()).toEqual([track]);
   });
 
+  it("reports the downlink on WebRTC only while the peer is connected", async () => {
+    const { deps, peer, transport } = await started();
+    const states = ["connecting", "connected", "disconnected", "connected"].map((state) => {
+      peer.connectionState = state;
+      peer.onconnectionstatechange?.();
+      return deps.webrtcMediaConnected.value;
+    });
+    expect(states).toEqual([false, true, false, true]);
+    transport.stopWebRtcTransport();
+    expect(deps.webrtcMediaConnected.value).toBe(false);
+  });
+
   it("falls back to the PCM path when the peer connection fails", async () => {
     const { deps, peer, socket } = await started();
     peer.connectionState = "connected";

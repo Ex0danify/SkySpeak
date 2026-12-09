@@ -16,14 +16,14 @@ import type { MessageHandlers } from "@/features/session";
 export interface PlaybackDeps {
   getAudioCtx(): SinkAudioContext;
   effectiveOutputVolume(): number;
-  /** While WebRTC carries the downlink, WebSocket audio frames are ignored. */
-  webrtcActive: Ref<boolean>;
+  /** While the WebRTC peer is connected it carries the downlink and WebSocket audio frames are ignored. */
+  webrtcMediaConnected: Ref<boolean>;
 }
 
 /** Downlink playback, the hot path. One decoder, gain node and schedule per remote client, plus the speaking indicator. Maps,
  *  decoders and nodes are non-reactive closure state, only `speakingIds` is reactive and it lives in the session store. */
 export function usePlayback(deps: PlaybackDeps) {
-  const { getAudioCtx, effectiveOutputVolume, webrtcActive } = deps;
+  const { getAudioCtx, effectiveOutputVolume, webrtcMediaConnected } = deps;
   const { state, members, speakingIds } = useSessionStore();
   const audio = useVoiceAudioStore();
 
@@ -202,9 +202,9 @@ export function usePlayback(deps: PlaybackDeps) {
   }
 
   function handleAudioFrame(data: Uint8Array): void {
-    // WebRTC carries the downlink after negotiation. Ignore in-flight fallback WebSocket packets so a transport switch
-    // cannot produce duplicate or delayed playback.
-    if (webrtcActive.value) return;
+    // The gateway relays over the WebSocket until its peer connects. Once ours is connected, in-flight WebSocket packets are
+    // dropped so the switch cannot produce duplicate or delayed playback.
+    if (webrtcMediaConnected.value) return;
     if (data.length < 4) return;
     const clientId = (data[1] << 8) | data[2];
     if (clientId === state.tsClientId) return;

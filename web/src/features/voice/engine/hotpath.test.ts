@@ -11,6 +11,7 @@ import {
   FakeAudioWorkletNode,
   FakeMediaStream,
   FakeMediaStreamTrack,
+  FakeRTCPeerConnection,
 } from "@/testSupport/browserStubs";
 import type { FakeWebSocket } from "@/testSupport/fakeWebsocket";
 
@@ -254,13 +255,29 @@ describe("downlink: routing", () => {
     expect(gain.connections).toContain(ctx().destination);
   });
 
-  it("is ignored while WebRTC carries the downlink", async () => {
+  async function answeredWebRtc(): Promise<{ socket: FakeWebSocket; peer: FakeRTCPeerConnection }> {
     harness = await createVoiceHarness({ getUserMedia: async () => new FakeMediaStream([new FakeMediaStreamTrack("audio")]) });
     harness.voice.audio.noiseSuppressionEnabled.value = false;
     const socket = await harness.joinAndConnect({ webrtcAvailable: true });
     await flushPromises();
     socket.receive({ type: "webrtcAnswer", payload: { sdp: { type: "answer", sdp: "remote" } } });
     await flushPromises();
+    return { socket, peer: FakeRTCPeerConnection.instances.at(-1)! };
+  }
+
+  // An answer settles signalling only. Until ICE connects the gateway keeps relaying over the socket.
+  it("still plays while the answered WebRTC peer is connecting", async () => {
+    const { socket, peer } = await answeredWebRtc();
+    peer.connectionState = "connecting";
+    peer.onconnectionstatechange?.();
+    socket.receiveBinary(opusFrame(9));
+    expect(FakeAudioDecoder.instances).toHaveLength(1);
+  });
+
+  it("is ignored while a connected WebRTC peer carries the downlink", async () => {
+    const { socket, peer } = await answeredWebRtc();
+    peer.connectionState = "connected";
+    peer.onconnectionstatechange?.();
     socket.receiveBinary(opusFrame(9));
     expect(FakeAudioDecoder.instances).toHaveLength(0);
   });

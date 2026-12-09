@@ -100,6 +100,7 @@ export function setup(overrides: Partial<WebRtcTransportDeps> = {}) {
     connectionSequence: vi.fn(() => 3),
     hasLastConnection: vi.fn(() => true),
     webrtcActive: ref(false),
+    webrtcMediaConnected: ref(false),
     micLevel: ref(0),
   } satisfies WebRtcTransportDeps;
   const deps = { ...base, ...overrides } as typeof base;

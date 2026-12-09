@@ -201,6 +201,11 @@ export class WebRtcAudioSession {
     });
   }
 
+  /** An answer only settles signalling. Media flows once ICE and DTLS are up, and stops again when the path drops. */
+  get mediaConnected(): boolean {
+    return !this.closed && this.peer.connectionState === "connected";
+  }
+
   getStats(): WebRtcAudioStats {
     return { ...this.stats, webrtcQueueCurrentFrames: this.mixer.getQueueFrameCount(), webrtcIce: this.ice };
   }

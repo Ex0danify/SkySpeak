@@ -39,6 +39,7 @@ describe("the ICE result of a WebRTC session", () => {
 
   it("names the path of a connected session and keeps it after the peer closed", async () => {
     const session = await connectedPair();
+    expect(session.mediaConnected).toBe(true);
     expect(session.getStats().webrtcIce).toMatchObject({
       state: "connected",
       localType: expect.stringMatching(/^(host|srflx|prflx|relay)$/),
@@ -47,6 +48,7 @@ describe("the ICE result of a WebRTC session", () => {
       connectMs: expect.any(Number),
     });
     await session.close();
+    expect(session.mediaConnected).toBe(false);
     expect(session.getStats().webrtcIce).toMatchObject({
       state: "connected",
       remoteType: expect.any(String),
@@ -62,6 +64,7 @@ describe("the ICE result of a WebRTC session", () => {
     browser.addTransceiver("audio", { direction: "sendrecv" });
     await browser.setLocalDescription(await browser.createOffer());
     await session.createAnswer({ type: "offer", sdp: browser.localDescription!.sdp });
+    expect(session.mediaConnected).toBe(false);
     await session.close();
     expect(session.getStats().webrtcIce).toMatchObject({
       state: expect.stringMatching(/^(new|connecting)$/),
