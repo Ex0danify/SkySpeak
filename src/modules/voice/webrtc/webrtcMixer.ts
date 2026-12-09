@@ -4,8 +4,12 @@ import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
 
 export const AUDIO_SAMPLE_RATE = 48_000;
 export const AUDIO_FRAME_SAMPLES = 960;
+/** The mix is stereo so Opus Music keeps its channels. Mono voice is copied to both. */
+export const AUDIO_CHANNELS = 2;
 export const AUDIO_CLOCK_INTERVAL_MS = 20;
-const AUDIO_FRAME_BYTES = AUDIO_FRAME_SAMPLES * 2;
+const MIX_SAMPLES = AUDIO_FRAME_SAMPLES * AUDIO_CHANNELS;
+const AUDIO_FRAME_BYTES = MIX_SAMPLES * 2;
+const CODEC_OPUS_MUSIC = 5;
 const MAX_MIXER_QUEUE_FRAMES = 4;
 export const MAX_MIXER_PACER_LAG_MS = AUDIO_CLOCK_INTERVAL_MS * 2;
 const MAX_MIXER_FRAME_AGE_MS = MAX_MIXER_QUEUE_FRAMES * AUDIO_CLOCK_INTERVAL_MS;
@@ -29,13 +33,19 @@ interface PendingAudioFrame {
   receivedAt: number;
 }
 
+interface SpeakerDecoder {
+  codec: number;
+  channels: 1 | 2;
+  opus: OpusCodec;
+}
+
 /**
  * TeamSpeak sends one Opus payload per speaker but the WebRTC track carries one. The mixer decodes each
  * speaker into a tiny bounded queue and mixes one frame per active speaker every 20 ms tick.
  * The session owns the clock and the RTP send.
  */
 export class WebRtcMixer {
-  private readonly decoderByClient = new Map<number, OpusCodec>();
+  private readonly decoderByClient = new Map<number, SpeakerDecoder>();
   private readonly partialPcmByClient = new Map<number, Buffer>();
   private readonly pendingFrames = new Map<number, PendingAudioFrame[]>();
   private readonly memberVolumes = new Map<number, number>();
@@ -52,28 +62,22 @@ export class WebRtcMixer {
   }
 
   pushTeamSpeakVoice(data: TSVoiceData): void {
-    let decoder = this.decoderByClient.get(data.clientId);
-    if (!decoder) {
-      try {
-        decoder = createOpusCodec(AUDIO_SAMPLE_RATE, 1);
-        this.decoderByClient.set(data.clientId, decoder);
-      } catch (error: unknown) {
-        this.logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Could not create WebRTC mixer decoder");
-        return;
-      }
-    }
+    const decoder = this.decoderFor(data);
+    if (!decoder) return;
     try {
-      const pcm = decoder.decode(data.data);
+      const decoded = decoder.opus.decode(data.data);
       this.stats.webrtcDownlinkDecodedFrames++;
-      if (pcm.length < 2) {
+      const sampleBytes = decoder.channels * 2;
+      if (decoded.length < sampleBytes || decoded.length % sampleBytes !== 0) {
         this.stats.webrtcDownlinkShortFrames++;
         return;
       }
+      const pcm = decoder.channels === AUDIO_CHANNELS ? decoded : upmixMono(decoded);
       // TS may send 10/20/40/60 ms frames. Keep the partial frame per speaker and split into
       // 20 ms pieces instead of dropping everything after the first.
       const pendingPcm = this.partialPcmByClient.get(data.clientId);
       const combined = pendingPcm ? Buffer.concat([pendingPcm, pcm]) : pcm;
-      const rms = calculateRms(pcm);
+      const rms = calculateRms(decoded);
       // RMS only feeds the speaking indicator, every frame (even comfort noise) still goes into the
       // queue so the receiver keeps an unbroken codec timeline.
       if (rms >= SPEAKER_ACTIVITY_RMS) this.activeSpeakerIds.add(data.clientId);
@@ -104,7 +108,28 @@ export class WebRtcMixer {
       }
     } catch {
       this.stats.webrtcDownlinkDecodeErrors++;
-      // Malformed or codec-transition packets are dropped, the next valid frame recovers the stream.
+      // Malformed packets are dropped, the next valid frame recovers the stream.
+    }
+  }
+
+  /** A speaker switching between voice and music changes the channel count, so the old decoder and its queued audio go. */
+  private decoderFor(data: TSVoiceData): SpeakerDecoder | null {
+    const existing = this.decoderByClient.get(data.clientId);
+    if (existing?.codec === data.codec) return existing;
+    if (existing) {
+      existing.opus.dispose();
+      this.decoderByClient.delete(data.clientId);
+      this.partialPcmByClient.delete(data.clientId);
+      this.pendingFrames.delete(data.clientId);
+    }
+    const channels: 1 | 2 = data.codec === CODEC_OPUS_MUSIC ? 2 : 1;
+    try {
+      const decoder: SpeakerDecoder = { codec: data.codec, channels, opus: createOpusCodec(AUDIO_SAMPLE_RATE, channels) };
+      this.decoderByClient.set(data.clientId, decoder);
+      return decoder;
+    } catch (error: unknown) {
+      this.logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Could not create WebRTC mixer decoder");
+      return null;
     }
   }
 
@@ -116,13 +141,13 @@ export class WebRtcMixer {
         this.stats.webrtcQueueUnderrunTicks++;
       }
     }
-    const mixed = new Int32Array(AUDIO_FRAME_SAMPLES);
+    const mixed = new Int32Array(MIX_SAMPLES);
     for (const [clientId, queue] of this.pendingFrames) {
       const frame = queue.shift();
       if (queue.length === 0) this.pendingFrames.delete(clientId);
       if (!frame) continue;
       const volume = this.memberVolumes.get(clientId) ?? 1;
-      for (let index = 0; index < AUDIO_FRAME_SAMPLES; index++) {
+      for (let index = 0; index < MIX_SAMPLES; index++) {
         mixed[index] += Math.round(frame.pcm.readInt16LE(index * 2) * volume);
       }
     }
@@ -130,7 +155,7 @@ export class WebRtcMixer {
     // Every packet is encoded here, even for a lone speaker at unit volume. The track is one RTP stream, and mixing
     // TeamSpeak's own Opus packets into it between our encoded ones breaks the listener's decoder state.
     const pcm = Buffer.allocUnsafe(AUDIO_FRAME_BYTES);
-    for (let index = 0; index < AUDIO_FRAME_SAMPLES; index++) {
+    for (let index = 0; index < MIX_SAMPLES; index++) {
       // Fixed gain on the mix. Soft limiting changes the apparent loudness with the source level,
       // bad for music. Only clip real overflow and never normalize by speaker count.
       const sample = Math.max(-32_768, Math.min(32_767, mixed[index]!));
@@ -185,11 +210,21 @@ export class WebRtcMixer {
     this.memberVolumes.clear();
     this.partialPcmByClient.clear();
     this.activeSpeakerIds.clear();
-    for (const decoder of this.decoderByClient.values()) decoder.dispose();
+    for (const decoder of this.decoderByClient.values()) decoder.opus.dispose();
     this.decoderByClient.clear();
     this.encoder?.dispose();
     this.encoder = null;
   }
+}
+
+function upmixMono(mono: Buffer): Buffer {
+  const stereo = Buffer.allocUnsafe(mono.length * 2);
+  for (let input = 0, output = 0; input < mono.length; input += 2, output += 4) {
+    const sample = mono.readInt16LE(input);
+    stereo.writeInt16LE(sample, output);
+    stereo.writeInt16LE(sample, output + 2);
+  }
+  return stereo;
 }
 
 function calculateRms(pcm: Buffer): number {

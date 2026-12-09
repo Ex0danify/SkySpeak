@@ -168,6 +168,18 @@ describe("startWebRtcTransport", () => {
     await made.transport.startWebRtcTransport(3, socket);
     expect(socket.send).not.toHaveBeenCalled();
   });
+
+  it("sets and sends an offer that asks for a stereo downlink", async () => {
+    const made = setup({ connectionSequence: () => 3 });
+    const socket = socketStub();
+    vi.spyOn(FakeRTCPeerConnection.prototype, "createOffer").mockResolvedValueOnce({
+      type: "offer",
+      sdp: "a=rtpmap:111 opus/48000/2\r\na=fmtp:111 useinbandfec=1",
+    });
+    await made.transport.startWebRtcTransport(3, socket);
+    const sent: string = JSON.parse(String(socket.send.mock.calls[0]![0])).payload.sdp.sdp;
+    expect(sent).toContain("a=fmtp:111 useinbandfec=1;stereo=1");
+  });
 });
 
 describe("applyWebRtcAnswer", () => {
