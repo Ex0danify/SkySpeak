@@ -1,9 +1,32 @@
 <template>
   <div
-    class="mt-4.5 min-h-0 flex-1 overflow-y-auto pr-0.75 max-compact:mt-3 max-compact:flex-auto max-compact:[scrollbar-gutter:stable] max-compact:pr-0.5 max-compact:pb-1 compact:max-medium:mt-2.5"
+    :class="[
+      'mt-4.5 min-h-0 flex-1 overflow-y-auto pr-0.75 max-compact:mt-3 max-compact:flex-auto max-compact:[scrollbar-gutter:stable] max-compact:pr-0.5 max-compact:pb-1 compact:max-medium:mt-2.5',
+      draggedChannel && 'cursor-grabbing select-none',
+    ]"
   >
     <template v-for="item in layout" :key="item.key">
-      <SpacerRow v-if="item.spacer" :spacer="item.spacer" :depth="item.depth" />
+      <div
+        v-if="item.spacer"
+        :class="['group/spacer relative not-first:mt-2', draggedChannel?.id === item.channel.id && 'opacity-50']"
+        :data-channel-drop-id="item.channel.id"
+        @contextmenu.prevent="openContextMenu('channel', { channel: item.channel }, $event)"
+        @pointerdown="onChannelPointerDown(item.channel, $event)"
+      >
+        <DropLine :zone="dropZoneOf(item.channel.id)" />
+        <SpacerRow :spacer="item.spacer" :depth="item.depth" />
+        <!-- A spacer takes no focus, so this is the way to its menu without a pointer. It stays out of sight until then. -->
+        <Button
+          v-if="manageable"
+          variant="soft"
+          size="xs"
+          icon-only
+          class="absolute top-1/2 right-0 -translate-y-1/2 opacity-0 group-hover/spacer:opacity-100 focus-visible:opacity-100 max-compact:opacity-100 pointer-coarse:opacity-100"
+          :aria-label="t('channelOptions', { channel: item.spacer.text || item.channel.name })"
+          @click="openContextMenu('channel', { channel: item.channel }, $event.currentTarget as HTMLElement)"
+          ><Icon name="more" :size="14"
+        /></Button>
+      </div>
       <div
         v-else
         :class="[
@@ -32,7 +55,12 @@
               :active="currentChannelId === channelItem.id"
               :drag-over="dragOverChannelId === channelItem.id"
               :elbow="rails.get(channelItem.id)?.elbow"
+              :show-options="manageable && isMobileViewport"
+              :drop-zone="dropZoneOf(channelItem.id)"
+              :class="draggedChannel?.id === channelItem.id && 'opacity-50'"
+              :data-channel-drop-id="channelItem.id"
               @click="$emit('select-channel', channelItem)"
+              @pointerdown="onChannelPointerDown(channelItem, $event)"
             />
             <div :class="['relative', (channelItem.members.length || rails.get(channelItem.id)?.descent) && 'pb-1.5']">
               <ChannelRails v-if="rails.get(channelItem.id)?.descent" :lines="[{ column: 1, tone: rails.get(channelItem.id)!.descent! }]" />
@@ -71,13 +99,19 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { Button } from "@/shared/ui/button";
+import { Icon } from "@/shared/ui/icon";
 import ChannelRails from "@/features/room/members/ChannelRails.vue";
 import ChannelRow from "@/features/room/members/ChannelRow.vue";
 import { computeChannelRails } from "@/features/room/members/channelRails.js";
+import DropLine from "@/features/room/members/DropLine.vue";
 import MemberRow from "@/features/room/members/MemberRow.vue";
+import { useChannelDrag } from "@/features/room/members/useChannelDrag.js";
 import { useMemberGroups } from "@/features/room/members/useMemberGroups.js";
 import { SpacerRow } from "@/shared/ui/spacer";
 import { useI18n } from "@/shared/i18n/useI18n.js";
+import { useChannelEdit } from "@/features/room/channelEditApi.js";
+import { useContextMenuOpener } from "@/features/room/contextMenuApi.js";
 import { isSpeaking } from "@/features/session";
 import type { TreeChannel } from "@/features/room/roomTypes.js";
 import type { ChannelMember } from "@/features/session";
@@ -113,10 +147,17 @@ defineEmits<{
 
 const { t } = useI18n();
 const { groupsFor } = useMemberGroups();
+const openContextMenu = useContextMenuOpener();
+
+// Whoever may change channels gets a button to the channel menu where a right click or Shift+F10 is not to be had.
+const channelEdit = useChannelEdit();
+const manageable = computed(() => Object.values(channelEdit?.can.value ?? {}).some(Boolean));
+
+const { dragged: draggedChannel, onChannelPointerDown, dropZoneOf } = useChannelDrag(() => props.channels);
 
 type LayoutItem =
-  | { key: string; spacer: NonNullable<TreeChannel["spacer"]>; depth: number; channels?: undefined }
-  | { key: string; spacer?: undefined; depth?: undefined; channels: TreeChannel[] };
+  | { key: string; spacer: NonNullable<TreeChannel["spacer"]>; depth: number; channel: TreeChannel; channels?: undefined }
+  | { key: string; spacer?: undefined; depth?: undefined; channel?: undefined; channels: TreeChannel[] };
 
 const rails = computed(() => computeChannelRails(props.channels, props.currentChannelId));
 
@@ -128,7 +169,7 @@ const layout = computed(() => {
   const items: LayoutItem[] = [];
   for (const channel of props.channels) {
     if (channel.spacer) {
-      items.push({ key: channel.id, spacer: channel.spacer, depth: channel.depth });
+      items.push({ key: channel.id, spacer: channel.spacer, depth: channel.depth, channel });
       continue;
     }
     const last = items.at(-1);

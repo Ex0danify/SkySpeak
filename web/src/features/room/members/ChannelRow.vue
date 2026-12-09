@@ -1,5 +1,6 @@
 <template>
-  <div class="relative">
+  <div class="relative flex items-center gap-1">
+    <DropLine :zone="dropZone" />
     <template v-if="elbow">
       <span
         aria-hidden="true"
@@ -31,6 +32,15 @@
       </span>
       <small v-if="channel.members.length" class="text-ui">{{ channel.members.length }}</small>
     </Button>
+    <Button
+      v-if="showOptions"
+      variant="soft"
+      icon-only
+      class="flex-none"
+      :aria-label="t('channelOptions', { channel: channelNameText(channel, t) })"
+      @click.stop="openContextMenu('channel', { channel }, $event.currentTarget as HTMLElement)"
+      ><Icon name="more" :size="18"
+    /></Button>
   </div>
 </template>
 
@@ -38,11 +48,13 @@
 import { computed } from "vue";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
+import type { ChannelDropZone } from "@/features/room/channelEditApi.js";
 import { useContextMenuOpener } from "@/features/room/contextMenuApi.js";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import { channelNameText } from "@/features/session";
 import type { TreeChannel } from "@/features/room/roomTypes.js";
 import type { ChannelRailState, RailTone } from "@/features/room/members/channelRails.js";
+import DropLine from "@/features/room/members/DropLine.vue";
 
 const props = defineProps<{
   channel: TreeChannel;
@@ -52,6 +64,10 @@ const props = defineProps<{
   dragOver: boolean;
   /** The upper half of this row's rail and the stub into its name; absent for roots. */
   elbow?: NonNullable<ChannelRailState["elbow"]>;
+  /** A button to the channel's menu, for a phone, where there is no right click. */
+  showOptions?: boolean;
+  /** Where a dragged channel would land on this row. */
+  dropZone?: ChannelDropZone;
 }>();
 
 const { t } = useI18n();
@@ -61,9 +77,9 @@ const openContextMenu = useContextMenuOpener();
 const occupied = computed(() => props.channel.members.length > 0);
 const sub = computed(() => props.channel.rootId !== props.channel.id);
 const buttonClass = computed(() =>
-  props.dragOver
-    ? "border-dashed border-accent bg-accent/7 text-accent aria-[current=true]:shadow-bar-accent"
-    : ["aria-[current=true]:shadow-bar-accent", occupied.value && "text-fg"].filter(Boolean).join(" "),
+  props.dragOver || props.dropZone === "into"
+    ? "min-w-0 border-dashed border-accent bg-accent/7 text-accent aria-[current=true]:shadow-bar-accent"
+    : ["min-w-0 aria-[current=true]:shadow-bar-accent", occupied.value && "text-fg"].filter(Boolean).join(" "),
 );
 const toneClass = (tone: RailTone) => (tone === "accent" ? "bg-accent" : "bg-line");
 </script>

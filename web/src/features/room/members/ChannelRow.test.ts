@@ -14,9 +14,22 @@ const channel: TreeChannel = {
   ancestorLines: [],
 };
 
-function mountRow(extra: Partial<TreeChannel> = {}) {
-  return mount(ChannelRow, { props: { channel: { ...channel, ...extra }, active: false, dragOver: false } });
+function mountRow(extra: Partial<TreeChannel> = {}, props: { showOptions?: boolean } = {}) {
+  return mount(ChannelRow, { props: { channel: { ...channel, ...extra }, active: false, dragOver: false, ...props } });
 }
+
+describe("ChannelRow options button", () => {
+  it("is there only when asked for, named after the channel, and does not join the channel", async () => {
+    expect(mountRow().findAll("button")).toHaveLength(1);
+    const wrapper = mountRow({}, { showOptions: true });
+    const options = wrapper.findAll("button")[1]!;
+    expect(options.attributes("aria-label")).toBe("Options for Public");
+    let joined = false;
+    wrapper.element.addEventListener("click", () => (joined = true));
+    await options.trigger("click");
+    expect(joined).toBe(false);
+  });
+});
 
 describe("ChannelRow password marker", () => {
   it("shows a lock with screen reader text for a protected channel", () => {

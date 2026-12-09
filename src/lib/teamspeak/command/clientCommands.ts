@@ -20,7 +20,7 @@ function clientId(value: number): number {
   return value;
 }
 
-function channelId(value: bigint): bigint {
+export function channelId(value: bigint): bigint {
   if (value < 0n || value > MAX_U64) throw new TypeError(`Invalid TeamSpeak channel id: ${value}`);
   return value;
 }
@@ -167,6 +167,11 @@ export function clientUpdate(properties: ClientUpdateProperties): CommandRequest
 
 export function channelSubscribeAll(): CommandRequest {
   return { name: "channelsubscribeall" };
+}
+
+/** One more channel. `channelsubscribeall` covers the channels there at the time, not one made afterwards. */
+export function channelSubscribe(target: bigint): CommandRequest {
+  return { name: "channelsubscribe", params: [["cid", channelId(target)]] };
 }
 
 /** Needs `b_virtualserver_client_list`, which guests lack on a default server. */

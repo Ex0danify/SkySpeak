@@ -29,6 +29,7 @@ export function mapChannelTree(snapshot: TSDirectorySnapshot, avatarCache = new 
     name: channel.name,
     ...(channel.name ? {} : { unnamed: true }),
     ...(channel.hasPassword ? { hasPassword: true } : {}),
+    ...(channel.isDefault ? { isDefault: true } : {}),
     description: channel.description || "",
     members: snapshot.clients
       .filter((client) => client.channelID === channel.id)

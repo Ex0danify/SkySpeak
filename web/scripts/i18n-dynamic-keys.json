@@ -140,6 +140,27 @@
         "identityErrorSave",
         "identityErrorFailed"
       ]
+    },
+    {
+      "file": "features/room/channelEdit/ChannelDialog.vue",
+      "sources": ["features/room/channelEdit/ChannelDialog.vue", "features/room/channelEdit/channelForm.ts"],
+      "keys": [
+        "channelTypePermanent",
+        "channelTypeSemiPermanent",
+        "channelTypeTemporary",
+        "channelTypePermanentHint",
+        "channelTypeSemiPermanentHint",
+        "channelTypeTemporaryHint",
+        "spacerAlignLeft",
+        "spacerAlignCenter",
+        "spacerAlignRight",
+        "spacerAlignRepeat",
+        "channelNameRequired",
+        "channelNameTaken",
+        "spacerPatternRequired",
+        "channelPasswordRequired",
+        "channelNumberInvalid"
+      ]
     }
   ]
 }

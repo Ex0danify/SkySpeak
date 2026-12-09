@@ -1,5 +1,6 @@
 import type { ProtocolCode } from "../../../shared/messageCodes.js";
 import { isRecord } from "../../../shared/typeGuards.js";
+import { CHANNEL_COMMAND_TYPES, channelCommandError } from "./voiceChannelProtocol.js";
 
 /** The longest chat message the gateway forwards. The web composer enforces the same number (`MAX_CHAT_SEND_LENGTH`). */
 export const MAX_TEXT_MESSAGE_LENGTH = 8192;
@@ -24,6 +25,11 @@ export interface ClientCommand {
     | "banClient"
     | "setServerGroup"
     | "setChannelGroup"
+    | "createChannel"
+    | "editChannel"
+    | "moveChannel"
+    | "deleteChannel"
+    | "getChannelDetails"
     | "setAway"
     | "setNickname"
     | "setWhisperTargets"
@@ -89,6 +95,7 @@ export function parseClientCommand(raw: string): ClientCommandResult {
     "banClient",
     "setServerGroup",
     "setChannelGroup",
+    ...CHANNEL_COMMAND_TYPES,
     "setAway",
     "setNickname",
     "setWhisperTargets",
@@ -162,6 +169,8 @@ export function parseClientCommand(raw: string): ClientCommandResult {
   }
   const moderation = moderationError(value.type, value.payload);
   if (moderation) return { error: moderation };
+  const channel = channelCommandError(value.type, value.payload);
+  if (channel) return { error: channel };
   if (
     value.type === "setAway" &&
     (typeof value.payload.away !== "boolean" ||

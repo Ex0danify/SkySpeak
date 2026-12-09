@@ -106,6 +106,7 @@ export function useRoomSession() {
     sendPrivateMessage,
     sendPoke,
     moderation,
+    channelEditing,
     setAway,
     setNickname,
     setWhisperTargets,
@@ -392,6 +393,6 @@ export function useRoomSession() {
       joinScreenShare,
       leaveScreenShare,
     },
-    actions: { switchChannel, moveClient, ...moderation, setAway, setWhisperTargets, setWhisperActive },
+    actions: { switchChannel, moveClient, ...moderation, ...channelEditing, setAway, setWhisperTargets, setWhisperActive },
   };
 }

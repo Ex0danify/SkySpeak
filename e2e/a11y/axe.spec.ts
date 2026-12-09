@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { adminScreens, useCannedApi } from "../fixtures/canned-api";
-import { installVoiceFixture, type ScriptedGatewayOptions, type ScriptedScenario } from "../fixtures/scripted-gateway";
+import { channelRights, installVoiceFixture, type ScriptedGatewayOptions, type ScriptedScenario } from "../fixtures/scripted-gateway";
 import { expectInRoom, openMemberMenu, openSettings, submitJoin } from "../helpers";
 import { knownFor } from "./known-violations";
 
@@ -25,6 +25,27 @@ async function joinRoom(page: Page, options?: ScriptedGatewayOptions) {
   const scripted = await installVoiceFixture(page.context(), options);
   await submitJoin(page, NICKNAME);
   return scripted;
+}
+
+/** The menu of the Strategy channel for someone who may change channels, with one of its entries chosen when named. */
+async function channelMenu(page: Page, entry?: string) {
+  const scripted = await inRoom(page);
+  scripted.send(channelRights);
+  await expect(page.getByRole("button", { name: "Add channel", exact: true })).toBeVisible();
+  // A phone has a button on the row, a desktop the right click.
+  const options = page.getByRole("button", { name: "Options for Strategy", exact: true });
+  if (await options.count()) await options.click();
+  else await page.getByRole("button", { name: /^Strategy/ }).click({ button: "right" });
+  const menu = page
+    .getByRole("menu")
+    .or(page.getByRole("dialog", { name: "Strategy" }))
+    .first();
+  await expect(menu).toBeVisible();
+  if (entry)
+    await menu
+      .getByRole("menuitem", { name: entry })
+      .or(menu.getByRole("button", { name: entry }))
+      .click();
 }
 
 async function inRoom(page: Page, options?: ScriptedGatewayOptions) {
@@ -150,6 +171,45 @@ const states: State[] = [
       await inRoom(page);
       await page.getByRole("button", { name: "Available" }).click();
       await expect(page.getByRole("dialog", { name: "Set away message" })).toBeVisible();
+    },
+  },
+  {
+    id: "room-channel-menu",
+    async prepare(page) {
+      await channelMenu(page);
+    },
+  },
+  {
+    id: "room-channel-add-dialog",
+    async prepare(page) {
+      await channelMenu(page, "Add subchannel");
+      const dialog = page.getByRole("dialog", { name: "Add a subchannel to Strategy" });
+      // With the errors of an empty form on screen.
+      await dialog.getByRole("button", { name: "Create channel" }).click();
+      await expect(dialog.getByText("Enter a name")).toBeVisible();
+    },
+  },
+  {
+    id: "room-channel-add-dialog-full",
+    async prepare(page) {
+      await channelMenu(page, "Add subchannel");
+      const dialog = page.getByRole("dialog", { name: "Add a subchannel to Strategy" });
+      await dialog.getByRole("button", { name: "More options" }).click();
+      await expect(dialog.getByRole("combobox", { name: "Lifetime" })).toBeVisible();
+    },
+  },
+  {
+    id: "room-channel-move-dialog",
+    async prepare(page) {
+      await channelMenu(page, "Move");
+      await expect(page.getByRole("dialog", { name: "Move Strategy" })).toBeVisible();
+    },
+  },
+  {
+    id: "room-channel-delete-dialog",
+    async prepare(page) {
+      await channelMenu(page, "Delete channel");
+      await expect(page.getByRole("dialog", { name: "Delete Strategy?" })).toBeVisible();
     },
   },
   ...["Voice", "Chat", "More"].map((tab) => ({
