@@ -150,8 +150,9 @@ export function useRoomSession() {
     reportOutputMuteSyncFailure: (error, muted) => notifyMuteSyncFailure(error, muted, "output"),
   });
   const webrtcActive = ref(false);
+  const webrtcMediaConnected = ref(false);
   const identityMaterial = ref("");
-  const playback = usePlayback({ getAudioCtx, effectiveOutputVolume, webrtcActive });
+  const playback = usePlayback({ getAudioCtx, effectiveOutputVolume, webrtcMediaConnected });
   const { remoteGains, clearSpeaking, handleAudioFrame, resetDownlink, handlers: playbackHandlers } = playback;
 
   const {
@@ -223,6 +224,7 @@ export function useRoomSession() {
     connectionSequence: () => connection.getConnectionSequence(),
     hasLastConnection: () => connection.hasLastConnection(),
     webrtcActive,
+    webrtcMediaConnected,
     micLevel,
   });
   const {

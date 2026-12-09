@@ -34,6 +34,8 @@ export interface WebRtcTransportDeps {
   hasLastConnection(): boolean;
   /** The transport's flag, PCM is not sent over the WebSocket while WebRTC carries the microphone. */
   webrtcActive: Ref<boolean>;
+  /** Whether the peer is connected, which is when WebRTC rather than the WebSocket carries the downlink. */
+  webrtcMediaConnected: Ref<boolean>;
   /** The microphone level. The assembler owns the ref (it is public) and the capture chunk writes it too. */
   micLevel: Ref<number>;
 }
@@ -47,7 +49,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
   const audio = useVoiceAudioStore();
   const { microphoneMuted, inputVolume, selectedOutputDeviceId, accompanimentActive } = storeToRefs(audio);
   const { volumes, mutedMembers } = audio;
-  const { webrtcActive, micLevel } = deps;
+  const { webrtcActive, webrtcMediaConnected, micLevel } = deps;
 
   let webrtcPeer: RTCPeerConnection | null = null;
   let voiceCounters: VoiceStatsCounters | null = null;
@@ -127,6 +129,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
     deps.stopCaptureGraph();
     const peer = new RTCPeerConnection({ iceServers: [] });
     webrtcPeer = peer;
+    webrtcMediaConnected.value = false;
     voiceCounters = null;
     webrtcFallbackStarted = false;
     microphoneTrack.enabled = !microphoneMuted.value;
@@ -161,6 +164,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
     };
     startWebRtcMicMonitor(deps.getAudioCtx(), micStream);
     peer.onconnectionstatechange = () => {
+      if (webrtcPeer === peer) webrtcMediaConnected.value = peer.connectionState === "connected";
       if (peer.connectionState === "connected") deps.clearAudioNotice("VOICE_CONNECTING");
       if (peer.connectionState === "failed") void fallbackFromWebRtc(sequence, socket, "WEBRTC_CONNECTION_FAILED");
     };
@@ -258,6 +262,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
     const peer = webrtcPeer;
     webrtcPeer = null;
     webrtcActive.value = false;
+    webrtcMediaConnected.value = false;
     webrtcNegotiationPromise = null;
     accompaniment.releaseAccompanimentStream();
     stopWebRtcMix();

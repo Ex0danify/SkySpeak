@@ -11,13 +11,13 @@ import { usePlayback } from "@/features/voice/engine/usePlayback";
 
 let stubs: BrowserStubs;
 let ctx: FakeAudioContext;
-let webrtcActive: Ref<boolean>;
+let webrtcMediaConnected: Ref<boolean>;
 let outputVolume: number;
 
 function setup() {
   const session = useSessionStore();
   const getAudioCtx = vi.fn(() => ctx as unknown as SinkAudioContext);
-  const playback = usePlayback({ getAudioCtx, effectiveOutputVolume: () => outputVolume, webrtcActive });
+  const playback = usePlayback({ getAudioCtx, effectiveOutputVolume: () => outputVolume, webrtcMediaConnected });
   return { session, playback, getAudioCtx };
 }
 
@@ -31,7 +31,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
   stubs = installBrowserStubs();
   ctx = new FakeAudioContext();
-  webrtcActive = ref<boolean>(false);
+  webrtcMediaConnected = ref<boolean>(false);
   outputVolume = 1;
 });
 afterEach(() => {
@@ -126,7 +126,7 @@ describe("handleAudioFrame", () => {
 
   it("drops frames while WebRTC carries the downlink", () => {
     const { session, playback, getAudioCtx } = setup();
-    webrtcActive.value = true;
+    webrtcMediaConnected.value = true;
     playback.handleAudioFrame(frame(9));
     expect(session.speakingIds.size).toBe(0);
     expect(getAudioCtx).not.toHaveBeenCalled();

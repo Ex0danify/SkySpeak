@@ -16,7 +16,8 @@ export function handleVoiceData(ctx: VoiceConnection, data: TSVoiceData): void {
   ctx.entry.audio.tsReceiveLastAt = receivedAt;
   ctx.entry.audio.tsReceiveFrames++;
   if (ctx.ws.readyState !== WebSocket.OPEN || data.clientId === ctx.state.selfId) return;
-  const webRtc = ctx.entry.webrtc;
+  // Until the peer is connected, and whenever its path drops, the WebSocket keeps carrying the room.
+  const webRtc = ctx.entry.webrtc?.mediaConnected ? ctx.entry.webrtc : null;
   webRtc?.pushTeamSpeakVoice(data);
   const now = receivedAt;
   if (ctx.entry.audio.egressLastAt !== null)
@@ -25,7 +26,7 @@ export function handleVoiceData(ctx: VoiceConnection, data: TSVoiceData): void {
   ctx.entry.audio.egressLastAt = now;
   const sourceKey = String(data.clientId);
   ctx.entry.audio.egressFramesByClient[sourceKey] = (ctx.entry.audio.egressFramesByClient[sourceKey] ?? 0) + 1;
-  // A negotiated WebRTC session owns realtime egress. Do not also send over the WebSocket or the
+  // A connected WebRTC session owns realtime egress. Do not also send over the WebSocket or the
   // browser plays two copies and TCP piles up stale audio.
   if (webRtc) {
     ctx.entry.audio.egressFrames++;
