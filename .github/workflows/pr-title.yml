@@ -4,7 +4,7 @@ name: PR title
 # notes. The title therefore has to be a Conventional Commit: type(scope): subject, with ! before the colon for a breaking change.
 # In the merge queue the job is skipped, which counts as passed for a required check.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
   merge_group:
 
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   title:
-    if: ${{ github.event_name == 'pull_request_target' }}
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
