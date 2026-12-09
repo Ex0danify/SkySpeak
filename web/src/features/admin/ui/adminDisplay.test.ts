@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, RouterLinkStub } from "@vue/test-utils";
 import { registerAdminStores } from "@/features/admin/shell/adminStores";
 import { createAdminFormat } from "@/features/admin/core/adminFormat";
@@ -10,6 +10,12 @@ import Metrics from "@/features/admin/dashboard/Metrics.vue";
 import ConnectionRow from "@/features/admin/users/connections/ConnectionRow.vue";
 import SaveStatus from "@/features/admin/ui/SaveStatus.vue";
 import { useI18n } from "@/shared/i18n/useI18n";
+
+vi.mock("vue-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue-router")>()),
+  useRoute: () => ({ path: "/admin" }),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 
 const i18n = useI18n();
 const { t } = i18n;

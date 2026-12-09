@@ -1,4 +1,5 @@
-import { createPinia, setActivePinia } from "pinia";
+import { createApp } from "vue";
+import { createPinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -20,10 +21,11 @@ const { t } = useI18n();
 
 async function setup() {
   const pinia = createPinia();
-  setActivePinia(pinia);
-  registerAdminStores();
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/:rest(.*)*", component: { template: "<div />" } }] });
   await router.push("/admin");
+  // The stores are reached before anything mounts, so pinia sits on an app that already has the router.
+  createApp({}).use(pinia).use(router);
+  registerAdminStores();
   return { pinia, plugins: [pinia, router] };
 }
 
