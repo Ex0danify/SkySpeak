@@ -57,6 +57,7 @@ export { FloodBudget, type FloodBudgetOptions } from "./command/floodBudget.js";
 export {
   banUid,
   channelList,
+  channelSubscribe,
   channelSubscribeAll,
   clientDisconnect,
   clientInfo,

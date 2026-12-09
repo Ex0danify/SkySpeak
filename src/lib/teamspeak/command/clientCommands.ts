@@ -169,6 +169,11 @@ export function channelSubscribeAll(): CommandRequest {
   return { name: "channelsubscribeall" };
 }
 
+/** One more channel. `channelsubscribeall` covers the channels there at the time, not one made afterwards. */
+export function channelSubscribe(target: bigint): CommandRequest {
+  return { name: "channelsubscribe", params: [["cid", channelId(target)]] };
+}
+
 /** Needs `b_virtualserver_client_list`, which guests lack on a default server. */
 export function clientList(flags: readonly string[] = ["uid", "away", "voice", "groups"]): CommandRequest {
   return { name: "clientlist", flags };

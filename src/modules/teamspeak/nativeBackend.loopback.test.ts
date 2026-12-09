@@ -200,6 +200,15 @@ describe("NativeBackend on the loopback server", () => {
     expect(events[0]!.payload).toMatchObject({ id: 7 });
   });
 
+  it("subscribes to a channel made after the connect, so whoever goes into it stays in view", async () => {
+    const { server, push } = await connected();
+    server.received.length = 0;
+    await push(cmd("notifychannelcreated", { cid: 4, cpid: 0, channel_order: 2, channel_name: "New" }));
+    expect(server.received.filter((text) => text.startsWith("channelsubscribe"))).toEqual([
+      expect.stringMatching(/^channelsubscribe cid=4 /),
+    ]);
+  });
+
   it("reports a kick and then the end of the connection", async () => {
     const { events, push } = await connected();
     events.length = 0;

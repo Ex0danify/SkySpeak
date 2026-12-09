@@ -4,6 +4,7 @@ import { buildCommand } from "../wire/commandText.js";
 import {
   banUid,
   channelList,
+  channelSubscribe,
   channelSubscribeAll,
   clientDisconnect,
   clientInfo,
@@ -31,6 +32,7 @@ describe("client command builders", () => {
     expect(text(sendTextMessage(TextMessageTarget.channel, 0n, "a\tb"))).toBe("sendtextmessage targetmode=2 target=0 msg=a\\tb");
     expect(text(sendTextMessage(TextMessageTarget.client, 9, "x"))).toBe("sendtextmessage targetmode=1 target=9 msg=x");
     expect(text(channelSubscribeAll())).toBe("channelsubscribeall");
+    expect(text(channelSubscribe(14n))).toBe("channelsubscribe cid=14");
     expect(text(clientList())).toBe("clientlist -uid -away -voice -groups");
     expect(text(clientList(["uid"]))).toBe("clientlist -uid");
     expect(text(clientInfo(65535))).toBe("clientinfo clid=65535");
