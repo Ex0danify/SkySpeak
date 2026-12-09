@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { generateIdentity, TeamSpeakServerError } from "../../../lib/teamspeak/index.js";
+import { generateIdentity, HandshakeError, TeamSpeakServerError } from "../../../lib/teamspeak/index.js";
 import { describe, expect, it, vi } from "vitest";
 import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
@@ -47,6 +47,15 @@ describe("a join that TeamSpeak refuses", () => {
     const { messages, closed } = await failedJoin(gateway, { identity: identity.toString() });
     expect(messages[0]).toMatchObject({ type: "connectionFailed", code: "BANNED" });
     expect(closed).toEqual({ code: 4003, reason: "BANNED" });
+  });
+
+  it("sends the level a server asks for along with IDENTITY_SECURITY_LEVEL_TOO_LOW", async () => {
+    const gateway = await gateways.start();
+    const refusal = new TeamSpeakServerError({ id: 519, serverMessage: "could not validate client identity", extraMessage: "24" });
+    gateway.ts.failNext("connect", new HandshakeError("clientinit", "the server refused", { cause: refusal }));
+    const { messages, closed } = await failedJoin(gateway);
+    expect(messages[0]).toMatchObject({ type: "connectionFailed", code: "IDENTITY_SECURITY_LEVEL_TOO_LOW", requiredLevel: 24 });
+    expect(closed.reason).toBe("IDENTITY_SECURITY_LEVEL_TOO_LOW");
   });
 
   it.each([

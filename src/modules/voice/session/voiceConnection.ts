@@ -14,7 +14,7 @@ import type { ScreenShareIceServer } from "../../screenShare/index.js";
 import type { SessionTeardownReason } from "./voiceSessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { refreshDirectory, scheduleMemberAvatarRefresh } from "../directory/voiceDirectory.js";
-import { banFields, publicFailureDetail } from "./voiceFailures.js";
+import { banFields, identityLevelFields, publicFailureDetail } from "./voiceFailures.js";
 import { syncPermissions } from "../selfActivity.js";
 import { syncGroups } from "../directory/voiceGroups.js";
 
@@ -174,6 +174,7 @@ function handleConnectFailure(ctx: VoiceConnection, hooks: VoiceConnectionDeps, 
       code: failureCode,
       ...(failureDetail ? { detail: failureDetail } : {}),
       ...banFields(normalized),
+      ...identityLevelFields(normalized),
     });
     if (ctx.ws.readyState === WebSocket.OPEN) ctx.ws.close(4003, failureCode);
     void hooks.teardown(ctx.entry.id, "teamSpeak-connect-failed");

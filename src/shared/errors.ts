@@ -1,4 +1,5 @@
 import { banSecondsFromNotice } from "./banNotice.js";
+import { requiredLevelFromNotice } from "./identityLevelNotice.js";
 import { collectDiagnostics, diagnosticText, type TeamSpeakErrorDiagnostics } from "./errorDiagnostics.js";
 
 export type WebSpeakErrorCode =
@@ -168,6 +169,10 @@ function createTeamSpeakError(code: WebSpeakErrorCode, cause: unknown, diagnosti
   if (code === "banned" && diagnostics.banSeconds === undefined) {
     const banSeconds = banSecondsFromNotice(diagnostics.extraMessage);
     if (banSeconds !== undefined) diagnostics.banSeconds = banSeconds;
+  }
+  if (code === "identity_security_level_too_low" && diagnostics.requiredLevel === undefined) {
+    const requiredLevel = requiredLevelFromNotice(diagnostics.extraMessage);
+    if (requiredLevel !== undefined) diagnostics.requiredLevel = requiredLevel;
   }
   return new WebSpeakError(code, WEBSPEAK_ERROR_MESSAGES[code], !NON_RETRYABLE_CODES.has(code), cause, diagnostics);
 }
@@ -340,6 +345,7 @@ export function describeTeamSpeakError(error: WebSpeakError): string {
     details.id ? `id=${details.id}` : "",
     details.serverMessage,
     details.banSeconds !== undefined ? `banSeconds=${details.banSeconds}` : "",
+    details.requiredLevel !== undefined ? `requiredLevel=${details.requiredLevel}` : "",
     details.syscall,
     details.address ? `address=${details.address}` : "",
     details.port !== undefined ? `port=${details.port}` : "",

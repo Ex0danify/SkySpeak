@@ -19,6 +19,19 @@ describe("normalizeTeamSpeakError with the lib error classes", () => {
     expect(normalizeTeamSpeakError(new TeamSpeakServerError({ id, serverMessage: "x" })).code).toBe(code);
   });
 
+  it("reads the level a server asks for from its refusal of a too weak identity, as the handshake reports it", () => {
+    const refused = (extraMessage?: string) =>
+      normalizeTeamSpeakError(
+        new HandshakeError("clientinit", "the server refused: could not validate client identity", {
+          cause: new TeamSpeakServerError({ id: 519, serverMessage: "could not validate client identity", extraMessage }),
+        }),
+      );
+    expect(refused("24")).toMatchObject({ code: "identity_security_level_too_low", diagnostics: { requiredLevel: 24 } });
+    expect(describeTeamSpeakError(refused("24"))).toContain("requiredLevel=24");
+    expect(refused().diagnostics.requiredLevel).toBeUndefined();
+    expect(refused("not a level").diagnostics.requiredLevel).toBeUndefined();
+  });
+
   it("reads how long a ban lasts from the refusal of a banned identity", () => {
     const refusal = (extraMessage: string) =>
       normalizeTeamSpeakError(new TeamSpeakServerError({ id: 3329, serverMessage: "connection failed, you are banned", extraMessage }));

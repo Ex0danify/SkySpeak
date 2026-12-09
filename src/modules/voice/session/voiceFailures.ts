@@ -21,6 +21,12 @@ export function banFields(error: ReturnType<typeof normalizeTeamSpeakError>): { 
   return banSeconds === undefined ? {} : { banSeconds };
 }
 
+/** The level a server asks of the identity it refused, so the browser can offer to raise it. */
+export function identityLevelFields(error: ReturnType<typeof normalizeTeamSpeakError>): { requiredLevel?: number } {
+  const { requiredLevel } = error.diagnostics;
+  return requiredLevel === undefined ? {} : { requiredLevel };
+}
+
 /** A refusal for a missing permission names it when the server gave its id and we know the name. */
 export function classifyOperationError(
   error: unknown,
