@@ -3,7 +3,7 @@ import { IDENTITY_MINT_LEVEL_MIN } from "../../../config/identityMintConfig.js";
 import type { IdentityMintQueue } from "../../../modules/identity/index.js";
 import { QueueFullError } from "../../../modules/identity/index.js";
 import type { JoinRateLimiter } from "../../../modules/join/index.js";
-import { identityFromString } from "../../../modules/teamspeak/index.js";
+import { identityFromString, type Identity } from "../../../modules/teamspeak/index.js";
 import { teamSpeakTargetKey } from "../../../shared/teamSpeakTarget.js";
 import { clientRateLimitKey } from "../../../shared/http/clientIp.js";
 import { isSameOrigin } from "../../../shared/http/sameOrigin.js";
@@ -16,7 +16,60 @@ const DEFAULT_MINT_LEVEL = 8;
 const MINT_BUSY_RETRY_SECONDS = 5;
 const MAX_IDENTITY_LENGTH = 8192;
 
-/** Mint (`POST /api/identity`) and validate (`POST /api/identity/validate`) a device identity. */
+/**
+ * Streams a search through the mint queue as server-sent events: `position` while waiting, `minting` once a worker runs,
+ * then `identity` or `error`. An identity already at `level` comes back without touching the queue.
+ */
+async function streamSearch(response: express.Response, queue: IdentityMintQueue, level: number, identity?: Identity): Promise<void> {
+  const reached = identity && identity.securityLevel() >= level ? identity : undefined;
+  // The depth check runs before the stream commits so a full line still answers with a 429.
+  if (!reached && !queue.hasCapacity()) {
+    response.setHeader("Retry-After", String(MINT_BUSY_RETRY_SECONDS));
+    response.status(429).json({ ok: false, code: "MINT_BUSY" });
+    return;
+  }
+
+  const controller = new AbortController();
+  // Fires when the connection drops; `writableEnded` tells a real disconnect from our own end().
+  response.on("close", () => {
+    if (!response.writableEnded) controller.abort(new Error("client disconnected"));
+  });
+  response.status(200);
+  response.setHeader("Content-Type", "text/event-stream");
+  response.setHeader("Connection", "keep-alive");
+  response.flushHeaders();
+  const send = (event: string, data: unknown): void => {
+    response.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+
+  try {
+    const result =
+      reached ??
+      (await queue.submit(level, {
+        ...(identity ? { identity } : {}),
+        signal: controller.signal,
+        onPosition: (ahead) => send("position", { ahead }),
+        onStart: () => send("minting", { level }),
+      }));
+    send("identity", { identity: result.toString(), level: result.securityLevel() });
+  } catch (error) {
+    // Headers are already out, so over-depth here can only surface as a stream error event.
+    if (!controller.signal.aborted) send("error", { code: error instanceof QueueFullError ? "MINT_BUSY" : "MINT_FAILED" });
+  }
+  response.end();
+}
+
+/** The identity in a request body, undefined when it is missing, too long or not one. */
+function identityFromBody(body: Record<string, unknown>): Identity | undefined {
+  if (typeof body.identity !== "string" || body.identity.length > MAX_IDENTITY_LENGTH) return undefined;
+  try {
+    return identityFromString(body.identity);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Mint (`POST /api/identity`), upgrade (`POST /api/identity/upgrade`) and validate (`POST /api/identity/validate`) a device identity. */
 export function registerIdentityRoutes(
   app: express.Express,
   options: WebServerOptions,
@@ -42,7 +95,7 @@ export function registerIdentityRoutes(
     return true;
   };
 
-  app.post("/api/identity", async (request, response) => {
+  app.post("/api/identity", (request, response) => {
     if (!admit(request, response)) return;
 
     const policy = options.adminService.getIdentityMintPolicy();
@@ -54,57 +107,39 @@ export function registerIdentityRoutes(
       return;
     }
     if (level > policy.maxLevel) {
-      response.status(400).json({ ok: false, code: "LEVEL_TOO_HIGH" });
+      response.status(400).json({ ok: false, code: "LEVEL_TOO_HIGH", maxLevel: policy.maxLevel });
       return;
     }
-    // The depth check runs before the stream commits so a full line still answers with a 429.
-    if (!queue.hasCapacity()) {
-      response.setHeader("Retry-After", String(MINT_BUSY_RETRY_SECONDS));
-      response.status(429).json({ ok: false, code: "MINT_BUSY" });
+    void streamSearch(response, queue, level);
+  });
+
+  // Raises the level of an identity the browser already has, keeping its UID, e.g. after a server refused it as too low.
+  app.post("/api/identity/upgrade", (request, response) => {
+    if (!admit(request, response)) return;
+    const body = isRecord(request.body) ? request.body : {};
+    const identity = identityFromBody(body);
+    if (!identity) {
+      response.status(400).json({ ok: false, code: "INVALID_IDENTITY" });
       return;
     }
-
-    const controller = new AbortController();
-    // Fires when the connection drops; `writableEnded` tells a real disconnect from our own end().
-    response.on("close", () => {
-      if (!response.writableEnded) controller.abort(new Error("client disconnected"));
-    });
-    response.status(200);
-    response.setHeader("Content-Type", "text/event-stream");
-    response.setHeader("Connection", "keep-alive");
-    response.flushHeaders();
-    const send = (event: string, data: unknown): void => {
-      response.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    };
-
-    try {
-      const identity = await queue.submit(level, {
-        signal: controller.signal,
-        onPosition: (ahead) => send("position", { ahead }),
-        onStart: () => send("minting", { level }),
-      });
-      send("identity", { identity: identity.toString(), level: identity.securityLevel() });
-    } catch (error) {
-      if (controller.signal.aborted) {
-        response.end();
-        return;
-      }
-      // Headers are already out, so over-depth here can only surface as a stream error event.
-      send("error", { code: error instanceof QueueFullError ? "MINT_BUSY" : "MINT_FAILED" });
+    const level = body.level;
+    if (typeof level !== "number" || !Number.isInteger(level) || level < IDENTITY_MINT_LEVEL_MIN) {
+      response.status(400).json({ ok: false, code: "INVALID_LEVEL" });
+      return;
     }
-    response.end();
+    const { maxLevel } = options.adminService.getIdentityMintPolicy();
+    if (level > maxLevel) {
+      response.status(400).json({ ok: false, code: "LEVEL_TOO_HIGH", maxLevel });
+      return;
+    }
+    void streamSearch(response, queue, level, identity);
   });
 
   app.post("/api/identity/validate", (request, response) => {
     if (!admit(request, response)) return;
-    const body = isRecord(request.body) ? request.body : {};
-    const text = typeof body.identity === "string" && body.identity.length <= MAX_IDENTITY_LENGTH ? body.identity : "";
-    try {
-      const identity = identityFromString(text);
-      response.status(200).json({ ok: true, level: identity.securityLevel() });
-    } catch {
-      response.status(400).json({ ok: false, code: "INVALID_IDENTITY" });
-    }
+    const identity = identityFromBody(isRecord(request.body) ? request.body : {});
+    if (identity) response.status(200).json({ ok: true, level: identity.securityLevel() });
+    else response.status(400).json({ ok: false, code: "INVALID_IDENTITY" });
   });
 
   // Best-effort pre-connect hint: is this identity already live on the target in another page? The
@@ -112,11 +147,8 @@ export function registerIdentityRoutes(
   app.post("/api/identity/status", async (request, response) => {
     if (!admit(request, response)) return;
     const body = isRecord(request.body) ? request.body : {};
-    const text = typeof body.identity === "string" && body.identity.length <= MAX_IDENTITY_LENGTH ? body.identity : "";
-    let identity;
-    try {
-      identity = identityFromString(text);
-    } catch {
+    const identity = identityFromBody(body);
+    if (!identity) {
       response.status(400).json({ ok: false, code: "INVALID_IDENTITY" });
       return;
     }

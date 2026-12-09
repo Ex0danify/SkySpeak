@@ -16,8 +16,8 @@ async function postJson(gateway: Gateway, path: string, body: unknown, headers =
 }
 
 /** Collects the `event: …\ndata: …` blocks of an SSE body into `{ event, data }` pairs. */
-async function stream(gateway: Gateway, body: unknown) {
-  const response = await gateway.request("/api/identity", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+async function stream(gateway: Gateway, body: unknown, path = "/api/identity") {
+  const response = await gateway.request(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
   const text = await response.text();
   const events = text
     .split("\n\n")
@@ -50,7 +50,10 @@ describe("POST /api/identity (mint)", () => {
   it("caps the requested level at the admin maximum with LEVEL_TOO_HIGH", async () => {
     const gateway = await gateways.start();
     configure(gateway, { identityMintMaxLevel: 2 });
-    expect(await postJson(gateway, "/api/identity", { level: 5 })).toMatchObject({ status: 400, body: { code: "LEVEL_TOO_HIGH" } });
+    expect(await postJson(gateway, "/api/identity", { level: 5 })).toMatchObject({
+      status: 400,
+      body: { code: "LEVEL_TOO_HIGH", maxLevel: 2 },
+    });
   });
 
   it("rejects a level below the minimum with INVALID_LEVEL", async () => {
@@ -83,6 +86,52 @@ describe("POST /api/identity (mint)", () => {
     expect(final).toBeDefined();
     const identity = identityFromString(final!.data.identity as string);
     expect(identity.securityLevel()).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("POST /api/identity/upgrade", () => {
+  it("streams the search and returns the same key at the new level", async () => {
+    const gateway = await gateways.start();
+    configure(gateway, { identityMintMaxLevel: 4 });
+    const weak = generateIdentity(0);
+    const { status, events } = await stream(gateway, { identity: weak.toString(), level: 4 }, "/api/identity/upgrade");
+    expect(status).toBe(200);
+    expect(events.some((entry) => entry.event === "minting")).toBe(true);
+    const raised = identityFromString(events.find((entry) => entry.event === "identity")!.data.identity as string);
+    expect(raised.publicKeyBase64).toBe(weak.publicKeyBase64);
+    expect(raised.securityLevel()).toBeGreaterThanOrEqual(4);
+  });
+
+  it("hands back an identity that already reaches the level without a search", async () => {
+    const gateway = await gateways.start();
+    const strong = generateIdentity(3);
+    const { events } = await stream(gateway, { identity: strong.toString(), level: 2 }, "/api/identity/upgrade");
+    expect(events).toEqual([{ event: "identity", data: { identity: strong.toString(), level: strong.securityLevel() } }]);
+  });
+
+  it("names the gateway limit with LEVEL_TOO_HIGH", async () => {
+    const gateway = await gateways.start();
+    configure(gateway, { identityMintMaxLevel: 2 });
+    const identity = generateIdentity(0).toString();
+    expect(await postJson(gateway, "/api/identity/upgrade", { identity, level: 5 })).toMatchObject({
+      status: 400,
+      body: { code: "LEVEL_TOO_HIGH", maxLevel: 2 },
+    });
+  });
+
+  it("rejects malformed material with INVALID_IDENTITY and a missing or bad level with INVALID_LEVEL", async () => {
+    const gateway = await gateways.start();
+    const identity = generateIdentity(0).toString();
+    expect(await postJson(gateway, "/api/identity/upgrade", { identity: "nope", level: 2 })).toMatchObject({
+      status: 400,
+      body: { code: "INVALID_IDENTITY" },
+    });
+    for (const level of [undefined, 0, 2.5, "8"]) {
+      expect(await postJson(gateway, "/api/identity/upgrade", { identity, level })).toMatchObject({
+        status: 400,
+        body: { code: "INVALID_LEVEL" },
+      });
+    }
   });
 });
 
