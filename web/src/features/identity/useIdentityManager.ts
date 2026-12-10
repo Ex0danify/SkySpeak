@@ -6,6 +6,7 @@ import {
   renameIdentity as renameStoredIdentity,
   saveIdentity,
   saveLocalPreferences,
+  setIdentityPublicKey,
   type StoredIdentity,
 } from "@/shared/services/localPersistence.js";
 import { IdentityMintError, mintIdentity, validateIdentity } from "@/features/identity/identityMintClient.js";
@@ -102,7 +103,14 @@ export function useIdentityManager() {
         onMinting: () => (mintState.value = { phase: "minting" }),
       });
       const now = Date.now();
-      const identity: StoredIdentity = { id: newId(), label, privateMaterial: minted.identity, createdAt: now, lastUsedAt: now };
+      const identity: StoredIdentity = {
+        id: newId(),
+        label,
+        privateMaterial: minted.identity,
+        publicKey: minted.publicKey,
+        createdAt: now,
+        lastUsedAt: now,
+      };
       await saveIdentity(identity);
       await refresh();
       await select(identity.id);
@@ -138,7 +146,7 @@ export function useIdentityManager() {
         // About 2^level tries are needed on average, however many have already failed.
         onRate: (perSecond) => (mintState.value = { phase: "searching", seconds: 2 ** level / perSecond }),
       });
-      const identity: StoredIdentity = { ...current, privateMaterial: material, lastUsedAt: Date.now() };
+      const identity: StoredIdentity = { ...current, privateMaterial: material, publicKey: info.publicKey, lastUsedAt: Date.now() };
       if (!(await saveIdentity(identity))) return failed(new IdentityMintError("SAVE_FAILED"));
       await refresh();
       mintState.value = { phase: "done" };
@@ -146,6 +154,24 @@ export function useIdentityManager() {
     } catch (error) {
       return failed(error);
     }
+  }
+
+  // Identities saved before the public key was kept get it once, one request at a time so a long list stays under the
+  // gateway's rate limit. A failed lookup is not retried before the next visit.
+  const keyLookups = new Set<string>();
+  async function fillMissingKeys(): Promise<void> {
+    let filled = false;
+    for (const entry of identities.value) {
+      if (entry.publicKey || keyLookups.has(entry.id)) continue;
+      keyLookups.add(entry.id);
+      try {
+        const { publicKey } = await validateIdentity(entry.privateMaterial);
+        if (await setIdentityPublicKey(entry.id, publicKey)) filled = true;
+      } catch {
+        break;
+      }
+    }
+    if (filled) await refresh();
   }
 
   async function rename(id: string, label: string): Promise<void> {
@@ -166,13 +192,14 @@ export function useIdentityManager() {
   }
 
   async function importIdentity(privateMaterial: string, label?: string): Promise<ImportResult> {
+    let publicKey: string;
     try {
-      await validateIdentity(privateMaterial);
+      ({ publicKey } = await validateIdentity(privateMaterial));
     } catch (error) {
       return { ok: false, code: error instanceof IdentityMintError ? error.code : "INVALID_IDENTITY" };
     }
     const now = Date.now();
-    const identity: StoredIdentity = { id: newId(), label, privateMaterial, createdAt: now, lastUsedAt: now };
+    const identity: StoredIdentity = { id: newId(), label, privateMaterial, publicKey, createdAt: now, lastUsedAt: now };
     const saved = await saveIdentity(identity);
     if (!saved) return { ok: false, code: "SAVE_FAILED" };
     await refresh();
@@ -192,6 +219,7 @@ export function useIdentityManager() {
     setDefault,
     create,
     raiseLevel,
+    fillMissingKeys,
     rename,
     remove,
     exportIdentity,

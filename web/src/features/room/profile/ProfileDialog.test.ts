@@ -5,7 +5,7 @@ import ProfileDialog from "@/features/room/profile/ProfileDialog.vue";
 import type { ChannelMember } from "@/features/session";
 import { fakeConnection } from "@/testSupport/connectionFixture";
 
-type Stored = { id: string; label?: string; privateMaterial: string };
+type Stored = { id: string; label?: string; privateMaterial: string; publicKey?: string };
 const downloadIdentity = vi.hoisted(() => vi.fn());
 const importIdentity = vi.hoisted(() => vi.fn());
 const rename = vi.hoisted(() => vi.fn());
@@ -13,10 +13,10 @@ const store = vi.hoisted(() => ({ list: null as unknown as Ref<Stored[]> }));
 vi.mock("@/features/identity", async () => {
   const { ref } = await import("vue");
   store.list = ref<Stored[]>([]);
-  return {
-    downloadIdentity,
-    useIdentityManager: () => ({ identities: store.list, refresh: vi.fn().mockResolvedValue(undefined), importIdentity, rename }),
-  };
+  const { identityLevel } = await vi.importActual<typeof import("@/features/identity")>("@/features/identity");
+  const resolved = () => vi.fn().mockResolvedValue(undefined);
+  const manager = { identities: store.list, refresh: resolved(), fillMissingKeys: resolved(), importIdentity, rename };
+  return { downloadIdentity, identityLevel, useIdentityManager: () => manager };
 });
 
 const member: ChannelMember = { id: 7, nickname: "roka", uid: "dWlkLWJhc2U2NA==", isSelf: true };
@@ -315,6 +315,7 @@ describe("ProfileDialog identity", () => {
     expect(button("Rename")).toBeUndefined();
     expect(dialogText()).not.toContain("…");
     expect(dialogText()).toContain("Save this identity to keep using it on this device.");
+    expect(dialogText()).not.toContain("Security level");
     store.list.value = [{ id: "id-1", label: "Laptop", privateMaterial: "secret-material" }];
     await wrapper.setProps({ savedId: "id-1" });
     expect(dialogText()).not.toContain("Save this identity to keep using it");
@@ -343,6 +344,16 @@ describe("ProfileDialog identity", () => {
     const wrapper = await open({ identityMaterial: "remembered-key", request });
     expect(status()).toContain("Saved on this device");
     expect(request).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("shows the security level of a saved identity", async () => {
+    const { identityLevel } = await vi.importActual<typeof import("@/features/identity")>("@/features/identity");
+    const remembered = { id: "id-9", privateMaterial: "remembered-key:5", publicKey: "omega", createdAt: 0, lastUsedAt: 0 };
+    store.list.value = [remembered];
+    const wrapper = await open({ identityMaterial: "remembered-key:5" });
+    const label = [...document.body.querySelectorAll("span")].find((span) => span.textContent === "Security level");
+    expect(label?.nextElementSibling?.textContent).toBe(String(identityLevel(remembered)));
     wrapper.unmount();
   });
 

@@ -35,6 +35,7 @@ export const de: Record<string, string> = {
   nicknameChange: "Namen ändern",
   nicknameSave: "Speichern",
   uniqueIdLabel: "Eindeutige ID",
+  securityLevelLabel: "Sicherheitsstufe",
   copyUid: "Eindeutige ID kopieren",
   uidCopiedToast: "Eindeutige ID kopiert",
   uidCopyFailedToast: "Kopieren fehlgeschlagen",

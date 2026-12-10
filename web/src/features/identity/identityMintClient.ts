@@ -23,6 +23,7 @@ export interface MintOptions {
 export interface MintResult {
   identity: string;
   level: number;
+  publicKey: string;
 }
 
 async function errorCode(response: Response): Promise<string> {
@@ -65,7 +66,8 @@ export async function mintIdentity({ level, signal, onPosition, onMinting }: Min
       const data = JSON.parse(/^data: (.+)$/m.exec(frame)?.[1] ?? "null") as Record<string, unknown>;
       if (event === "position") onPosition?.(data.ahead as number);
       else if (event === "minting") onMinting?.(data.level as number);
-      else if (event === "identity") result = { identity: data.identity as string, level: data.level as number };
+      else if (event === "identity")
+        result = { identity: data.identity as string, level: data.level as number, publicKey: data.publicKey as string };
       else if (event === "error") throw new IdentityMintError((data.code as string) ?? "MINT_FAILED");
     }
   }

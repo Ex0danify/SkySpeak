@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { findLevelOffset, zeroBits } from "@/features/identity/offsetSearch";
+import { findLevelOffset, securityLevel, zeroBits } from "@/features/identity/offsetSearch";
 
 // The reference is the gateway's own rule, written out with Node's SHA-1.
 function levelOf(publicKey: string, offset: bigint): number {
@@ -37,6 +37,16 @@ describe("findLevelOffset", () => {
 
   it("answers null when no offset in the chunk reaches the level", () => {
     expect(findLevelOffset({ publicKey: "key", level: 160, start: "0", count: 1000 })).toBeNull();
+  });
+});
+
+describe("securityLevel", () => {
+  it("matches Node's SHA-1 for single offsets", () => {
+    for (let round = 0; round < 50; round++) {
+      const publicKey = randomBytes(76).toString("base64");
+      const offset = BigInt(randomBytes(6).readUIntBE(0, 6));
+      expect(securityLevel(publicKey, offset.toString())).toBe(levelOf(publicKey, offset));
+    }
   });
 });
 

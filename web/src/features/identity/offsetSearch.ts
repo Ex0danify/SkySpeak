@@ -127,18 +127,33 @@ function increment(digits: number[]): void {
   else digits[index]++;
 }
 
-/** The first offset of `count` from `start` on whose level reaches `level`, or null. */
-export function findLevelOffset({ publicKey, level, start, count }: OffsetSearchRequest): string | null {
+/** A level function for one public key, taking the offset as ASCII digits. Its buffers are reused on every call. */
+function levelHasher(publicKey: string): (digits: number[]) => number {
   const prefix = preparePrefix(publicKey);
-  const digits = Array.from(new TextEncoder().encode(start));
   // Room for the tail, a 40 digit offset and the padding, which is two blocks at most.
   const block = new Uint8Array(128);
   block.set(prefix.tail);
   const digest = new Int32Array(5);
   const words = new Int32Array(80);
-  for (let tried = 0; tried < count; tried++) {
+  return (digits) => {
     hashWithOffset(prefix, digits, block, digest, words);
-    if (zeroBits(digest) >= level) return String.fromCodePoint(...digits);
+    return zeroBits(digest);
+  };
+}
+
+const asciiDigits = (offset: string): number[] => Array.from(new TextEncoder().encode(offset));
+
+/** The security level of `offset` (decimal) for `publicKey`. */
+export function securityLevel(publicKey: string, offset: string): number {
+  return levelHasher(publicKey)(asciiDigits(offset));
+}
+
+/** The first offset of `count` from `start` on whose level reaches `level`, or null. */
+export function findLevelOffset({ publicKey, level, start, count }: OffsetSearchRequest): string | null {
+  const levelOf = levelHasher(publicKey);
+  const digits = asciiDigits(start);
+  for (let tried = 0; tried < count; tried++) {
+    if (levelOf(digits) >= level) return String.fromCodePoint(...digits);
     increment(digits);
   }
   return null;

@@ -18,6 +18,7 @@ export const de: Record<string, string> = {
   identityEmpty: "Noch keine gespeicherten Identitäten.",
   identityAdd: "Identität hinzufügen",
   identityCreatedOn: "Erstellt am {{date}}",
+  identityLevelValue: "Stufe {{level}}",
 
   identityNewHeading: "Neue Identität erstellen",
   identityNameLabel: "Name",

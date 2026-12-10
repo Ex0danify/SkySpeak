@@ -77,6 +77,10 @@
             ></Tooltip>
           </div>
         </div>
+        <div v-if="savedLevel !== undefined">
+          <span class="mb-1 block text-sm font-medium text-fg">{{ t("securityLevelLabel") }}</span>
+          <p class="m-0 text-sm text-fg">{{ savedLevel }}</p>
+        </div>
         <Button v-if="!savedIdentity" class="w-full" :disabled="busy" @click="saveIdentity">{{ t("identitySaveToDevice") }}</Button>
         <Separator />
         <div class="flex items-center justify-between gap-3">
@@ -132,7 +136,7 @@ import { toast } from "@/shared/composables/useToast";
 import { errorText, resolveText, text } from "@/shared/i18n/localizedText";
 import { createSaveStatus } from "@/shared/lib/saveStatus";
 import { useI18n } from "@/shared/i18n/useI18n.js";
-import { downloadIdentity, useIdentityManager } from "@/features/identity";
+import { downloadIdentity, identityLevel, useIdentityManager } from "@/features/identity";
 import { useConnectionStats, type UseConnectionStatsOptions } from "@/features/room/profile/useConnectionStats";
 import PermissionList from "@/features/room/profile/PermissionList.vue";
 import type { ScreenShareWebRtcStats } from "@/features/screenShare";
@@ -185,12 +189,14 @@ const savedIdentity = computed(() =>
     (entry) => entry.id === savedId.value || (props.identityMaterial !== "" && entry.privateMaterial === props.identityMaterial),
   ),
 );
+// Known for saved identities only, a temporary one stays with the gateway.
+const savedLevel = computed(() => (savedIdentity.value ? identityLevel(savedIdentity.value) : undefined));
 
 watch(
   open,
   (isOpen) => {
     if (isOpen) {
-      void manager.refresh();
+      void manager.refresh().then(() => manager.fillMissingKeys());
       nickname.value = currentNickname.value = props.member?.nickname ?? "";
     } else {
       exported.value = false;

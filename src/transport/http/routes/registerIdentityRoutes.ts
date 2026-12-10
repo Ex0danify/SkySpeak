@@ -47,7 +47,7 @@ async function streamMint(response: express.Response, queue: IdentityMintQueue, 
       onPosition: (ahead) => send("position", { ahead }),
       onStart: () => send("minting", { level }),
     });
-    send("identity", { identity: result.toString(), level: result.securityLevel() });
+    send("identity", { identity: result.toString(), level: result.securityLevel(), publicKey: result.publicKeyBase64 });
   } catch (error) {
     // Headers are already out, so over-depth here can only surface as a stream error event.
     if (!controller.signal.aborted) send("error", { code: error instanceof QueueFullError ? "MINT_BUSY" : "MINT_FAILED" });

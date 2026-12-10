@@ -18,6 +18,7 @@ export const en = {
   identityEmpty: "No saved identities yet.",
   identityAdd: "Add identity",
   identityCreatedOn: "Created {{date}}",
+  identityLevelValue: "Level {{level}}",
 
   identityNewHeading: "Create a new identity",
   identityNameLabel: "Name",

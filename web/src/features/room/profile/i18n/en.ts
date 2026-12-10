@@ -35,6 +35,7 @@ export const en = {
   nicknameChange: "Change nickname",
   nicknameSave: "Save",
   uniqueIdLabel: "Unique ID",
+  securityLevelLabel: "Security level",
   copyUid: "Copy unique ID",
   uidCopiedToast: "Unique ID copied",
   uidCopyFailedToast: "Copy failed",

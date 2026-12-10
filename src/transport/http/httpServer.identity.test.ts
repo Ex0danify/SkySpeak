@@ -86,6 +86,7 @@ describe("POST /api/identity (mint)", () => {
     expect(final).toBeDefined();
     const identity = identityFromString(final!.data.identity as string);
     expect(identity.securityLevel()).toBeGreaterThanOrEqual(2);
+    expect(final!.data.publicKey).toBe(identity.publicKeyBase64);
   });
 });
 

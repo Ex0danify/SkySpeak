@@ -5,6 +5,7 @@ import IdentityPicker from "@/features/identity/IdentityPicker.vue";
 import type { ListSelectItem } from "@/shared/ui/select";
 import type { MintState, useIdentityManager } from "@/features/identity/useIdentityManager";
 import type { StoredIdentity } from "@/shared/services/localPersistence";
+import { securityLevel } from "@/features/identity/offsetSearch";
 
 type Manager = ReturnType<typeof useIdentityManager>;
 
@@ -55,6 +56,7 @@ function fakeManager(overrides: Partial<Record<keyof Manager, unknown>> = {}): M
     remove: vi.fn(),
     exportIdentity: vi.fn(),
     importIdentity: vi.fn(),
+    fillMissingKeys: vi.fn(async () => {}),
     ...overrides,
   } as unknown as Manager;
 }
@@ -94,6 +96,22 @@ describe("IdentityPicker", () => {
   it("shows the selected identity with its default marker in the trigger", () => {
     const wrapper = mountPicker(fakeManager());
     expect(wrapper.find(".ls-value").text()).toContain("Alpha (default)");
+  });
+
+  it("shows the level of identities whose public key is known and asks the gateway for the missing keys", () => {
+    const identities: StoredIdentity[] = [
+      { id: "a", label: "Alpha", privateMaterial: "x:5", publicKey: "omega", createdAt: 0, lastUsedAt: 0 },
+      { id: "b", label: "", privateMaterial: "y:0", createdAt: 0, lastUsedAt: 0 },
+    ];
+    const manager = fakeManager({ identities: ref(identities) });
+    const wrapper = mountPicker(manager);
+    const level = `Level ${securityLevel("omega", "5")}`;
+    const rows = wrapper.findAll(".ls-item");
+    expect(rows[0].text()).not.toContain("Level");
+    expect(rows[1].text()).toContain(level);
+    expect(rows[2].text()).not.toContain("Level");
+    expect(wrapper.find(".ls-value").text()).toContain(level);
+    expect(manager.fillMissingKeys).toHaveBeenCalled();
   });
 
   it("shows the queue position while a mint is waiting", () => {

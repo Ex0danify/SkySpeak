@@ -8,6 +8,7 @@ export {
   type ExportedIdentity,
 } from "@/features/identity/useIdentityManager";
 export { downloadIdentity } from "@/features/identity/downloadIdentity";
+export { identityLevel } from "@/features/identity/identityLevel";
 export {
   mintIdentity,
   validateIdentity,

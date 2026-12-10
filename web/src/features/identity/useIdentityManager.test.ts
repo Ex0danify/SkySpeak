@@ -30,7 +30,7 @@ const MINT_FRAMES = [
   'event: position\ndata: {"ahead":1}\n\n',
   'event: minting\ndata: {"level":8}\n\n',
   'event: identity\ndata: {"identity":"minted-material",',
-  '"level":8}\n\n',
+  '"level":8,"publicKey":"omega"}\n\n',
 ];
 
 beforeAll(() => {
@@ -87,6 +87,7 @@ describe("useIdentityManager", () => {
     expect(result).toMatchObject({ ok: true });
     if (!result.ok) throw new Error("expected mint to succeed");
     expect(result.identity.privateMaterial).toBe("minted-material");
+    expect(result.identity.publicKey).toBe("omega");
     expect(result.identity.label).toBe("Minted");
     expect(manager.selectedId.value).toBe(result.identity.id);
     expect(manager.mintState.value.phase).toBe("done");
@@ -125,7 +126,10 @@ describe("useIdentityManager", () => {
     const result = await manager.raiseLevel(24);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/identity/validate");
     expect(raiseMock).toHaveBeenCalledWith("a-material", "omega", 24, expect.anything());
-    expect(result).toMatchObject({ ok: true, identity: { id: "a", label: "Alpha", createdAt: 1, privateMaterial: "a-raised" } });
+    expect(result).toMatchObject({
+      ok: true,
+      identity: { id: "a", label: "Alpha", createdAt: 1, privateMaterial: "a-raised", publicKey: "omega" },
+    });
     expect(manager.identities.value).toEqual([expect.objectContaining({ id: "a", privateMaterial: "a-raised" })]);
     expect(manager.mintState.value.phase).toBe("done");
   });
@@ -159,6 +163,28 @@ describe("useIdentityManager", () => {
     if (!result.ok) throw new Error("expected the raise to succeed");
     expect(result.identity.privateMaterial).toBe("minted-raised");
     expect(manager.selectedId.value).toBe(result.identity.id);
+  });
+
+  it("fills in missing public keys one at a time and does not ask again for one that failed", async () => {
+    await seed("a");
+    await seed("b");
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      const { identity } = JSON.parse(init.body as string) as { identity: string };
+      if (identity === "a-material") return validateResponse(8);
+      return new Response(JSON.stringify({ ok: false, code: "RATE_LIMITED" }), {
+        status: 429,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const manager = useIdentityManager();
+    await manager.init();
+
+    await manager.fillMissingKeys();
+    await manager.fillMissingKeys();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(manager.identities.value.find((entry) => entry.id === "a")?.publicKey).toBe("omega");
+    expect(manager.identities.value.find((entry) => entry.id === "b")?.publicKey).toBeUndefined();
   });
 
   it("keeps the stored identity when the search is cancelled or fails", async () => {
@@ -244,17 +270,15 @@ describe("useIdentityManager", () => {
     expect(manager.exportIdentity("missing")).toBeNull();
   });
 
-  it("imports material only after the gateway validates it", async () => {
+  it("imports material only after the gateway validates it, keeping the public key it reports", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () => new Response(JSON.stringify({ ok: true, level: 8 }), { status: 200, headers: { "content-type": "application/json" } }),
-      ),
+      vi.fn(async () => validateResponse(8)),
     );
     const manager = useIdentityManager();
     await manager.init();
     const result = await manager.importIdentity("valid-material", "Imported");
-    expect(result).toMatchObject({ ok: true });
+    expect(result).toMatchObject({ ok: true, identity: { publicKey: "omega" } });
     if (!result.ok) throw new Error("expected import to succeed");
     expect(manager.selectedId.value).toBe(result.identity.id);
     expect(manager.identities.value.some((entry) => entry.privateMaterial === "valid-material")).toBe(true);

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import IdentityManagerDialog from "@/features/identity/IdentityManagerDialog.vue";
 import type { MintState, useIdentityManager } from "@/features/identity/useIdentityManager";
 import type { StoredIdentity } from "@/shared/services/localPersistence";
+import { securityLevel } from "@/features/identity/offsetSearch";
 
 const toast = vi.fn();
 vi.mock("@/shared/composables/useToast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
@@ -49,6 +50,17 @@ afterEach(() => {
 
 describe("IdentityManagerDialog", () => {
   const clickButton = (label: string) => [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === label)!;
+
+  it("shows the security level of a saved identity once its public key is known", async () => {
+    const identities: StoredIdentity[] = [
+      { id: "a", label: "Alpha", privateMaterial: "x:5", publicKey: "omega", createdAt: 0, lastUsedAt: 0 },
+      { id: "b", label: "Beta", privateMaterial: "y:0", createdAt: 0, lastUsedAt: 0 },
+    ];
+    await mountDialog(fakeManager({ identities: ref(identities) }));
+    const rows = [...document.querySelectorAll("li")].map((row) => row.textContent ?? "");
+    expect(rows[0]).toContain(`Level ${securityLevel("omega", "5")}`);
+    expect(rows[1]).not.toContain("Level");
+  });
 
   it("opens the create form only behind the add button, then returns to the store", async () => {
     const manager = fakeManager();
