@@ -98,21 +98,6 @@ describe("IdentityMintQueue", () => {
     expect(pending[0].signal?.aborted).toBe(true);
   });
 
-  it("hands an identity to raise to the worker instead of minting a new one", () => {
-    const { mint } = deferredMint();
-    const queue = new IdentityMintQueue(policy(), mint);
-
-    void queue.submit(6, { identity: SAMPLE });
-    expect(mint).toHaveBeenCalledWith(6, expect.objectContaining({ identity: SAMPLE }));
-  });
-
-  it("raises an identity through the real search and keeps its key", async () => {
-    const queue = new IdentityMintQueue(policy());
-    const raised = await queue.submit(4, { identity: SAMPLE });
-    expect(raised.publicKeyBase64).toBe(SAMPLE.publicKeyBase64);
-    expect(raised.securityLevel()).toBeGreaterThanOrEqual(4);
-  });
-
   it("rejects an already-aborted submission without starting a worker", async () => {
     const { mint } = deferredMint();
     const queue = new IdentityMintQueue(policy(), mint);

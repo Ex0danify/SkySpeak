@@ -1,5 +1,5 @@
 import type { IdentityMintPolicy } from "../../config/identityMintConfig.js";
-import { generateIdentityAsync, upgradeIdentity, type Identity, type IdentitySearchOptions } from "../teamspeak/index.js";
+import { generateIdentityAsync, type Identity, type IdentitySearchOptions } from "../teamspeak/index.js";
 
 /** Thrown by `submit` when the queue is already at `queueDepth`; the route turns it into a 429. */
 export class QueueFullError extends Error {
@@ -10,8 +10,6 @@ export class QueueFullError extends Error {
 }
 
 export interface MintSubmitOptions {
-  /** Raise this identity instead of minting a new one, which keeps its key and so its UID. */
-  identity?: Identity;
   signal?: AbortSignal;
   /** Called with the number of waiters still ahead while this one sits in the queue. */
   onPosition?: (ahead: number) => void;
@@ -26,11 +24,7 @@ interface Waiter extends MintSubmitOptions {
   onAbort?: () => void;
 }
 
-type MintFn = (level: number, options: IdentitySearchOptions & { identity?: Identity }) => Promise<Identity>;
-
-// Upgrading costs the same search as minting, so both share one set of limits.
-const mintOrUpgrade: MintFn = (level, { identity, ...options }) =>
-  identity ? upgradeIdentity(identity, level, options) : generateIdentityAsync(level, options);
+type MintFn = (level: number, options: IdentitySearchOptions) => Promise<Identity>;
 
 /**
  * Bounds the real CPU cost of minting: at most `concurrency` workers run at once, further requests
@@ -43,7 +37,7 @@ export class IdentityMintQueue {
 
   constructor(
     private readonly policy: () => IdentityMintPolicy,
-    private readonly mint: MintFn = mintOrUpgrade,
+    private readonly mint: MintFn = generateIdentityAsync,
   ) {}
 
   get activeCount(): number {
@@ -84,8 +78,7 @@ export class IdentityMintQueue {
   #start(waiter: Waiter): void {
     this.#active += 1;
     waiter.onStart?.();
-    const options = { ...(waiter.signal ? { signal: waiter.signal } : {}), ...(waiter.identity ? { identity: waiter.identity } : {}) };
-    this.mint(waiter.level, options)
+    this.mint(waiter.level, waiter.signal ? { signal: waiter.signal } : {})
       .then(waiter.resolve, waiter.reject)
       .finally(() => {
         this.#active -= 1;
