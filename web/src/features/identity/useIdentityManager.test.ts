@@ -2,6 +2,17 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearLocalData, loadLocalPreferences, saveIdentity } from "@/shared/services/localPersistence";
 import { useIdentityManager } from "@/features/identity/useIdentityManager";
+import { raiseIdentityLevel } from "@/features/identity/raiseIdentityLevel";
+
+vi.mock("@/features/identity/raiseIdentityLevel", () => ({ raiseIdentityLevel: vi.fn() }));
+const raiseMock = vi.mocked(raiseIdentityLevel);
+
+function validateResponse(level: number): Response {
+  return new Response(JSON.stringify({ ok: true, level, publicKey: "omega" }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
 
 /** An SSE body split across chunks so the client's frame buffering is exercised. */
 function sseResponse(frames: string[]): Response {
@@ -29,6 +40,7 @@ beforeAll(() => {
 beforeEach(async () => {
   await clearLocalData();
   vi.stubGlobal("fetch", vi.fn());
+  raiseMock.mockReset();
 });
 
 async function seed(id: string, label?: string): Promise<void> {
@@ -95,57 +107,72 @@ describe("useIdentityManager", () => {
     expect(manager.mintState.value).toMatchObject({ phase: "error", code: "MINT_BUSY" });
   });
 
-  it("raises the selected identity in place, keeping its entry, label and creation date", async () => {
+  it("raises the selected identity on this device, keeping its entry, label and creation date", async () => {
     await seed("a", "Alpha");
     const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
       void init;
-      return sseResponse(['event: minting\ndata: {"level":24}\n\n', 'event: identity\ndata: {"identity":"a-raised","level":24}\n\n']);
+      return validateResponse(8);
     });
     vi.stubGlobal("fetch", fetchMock);
     const manager = useIdentityManager();
     await manager.init();
+    raiseMock.mockImplementation(async (_material, _publicKey, level, options) => {
+      options?.onRate?.(2 ** level / 90);
+      expect(manager.mintState.value).toEqual({ phase: "searching", seconds: 90 });
+      return "a-raised";
+    });
 
     const result = await manager.raiseLevel(24);
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/identity/upgrade");
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ identity: "a-material", level: 24 });
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/identity/validate");
+    expect(raiseMock).toHaveBeenCalledWith("a-material", "omega", 24, expect.anything());
     expect(result).toMatchObject({ ok: true, identity: { id: "a", label: "Alpha", createdAt: 1, privateMaterial: "a-raised" } });
     expect(manager.identities.value).toEqual([expect.objectContaining({ id: "a", privateMaterial: "a-raised" })]);
     expect(manager.mintState.value.phase).toBe("done");
   });
 
-  it("mints a new identity at the level when none is selected", async () => {
-    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
-      void init;
-      return sseResponse(MINT_FRAMES);
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const manager = useIdentityManager();
-    await manager.init();
-
-    const result = await manager.raiseLevel(12);
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/identity");
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ level: 12 });
-    if (!result.ok) throw new Error("expected mint to succeed");
-    expect(manager.selectedId.value).toBe(result.identity.id);
-  });
-
-  it("keeps the stored identity and reports the gateway limit when the level is too high", async () => {
+  it("skips the search when the identity already reaches the level", async () => {
     await seed("a");
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ ok: false, code: "LEVEL_TOO_HIGH", maxLevel: 8 }), {
-            status: 400,
-            headers: { "content-type": "application/json" },
-          }),
-      ),
+      vi.fn(async () => validateResponse(24)),
     );
     const manager = useIdentityManager();
     await manager.init();
 
-    expect(await manager.raiseLevel(24)).toEqual({ ok: false, code: "LEVEL_TOO_HIGH", maxLevel: 8 });
-    expect(manager.mintState.value).toEqual({ phase: "error", code: "LEVEL_TOO_HIGH", maxLevel: 8 });
+    expect(await manager.raiseLevel(24)).toMatchObject({ ok: true, identity: { privateMaterial: "a-material" } });
+    expect(raiseMock).not.toHaveBeenCalled();
+  });
+
+  it("mints a new identity at the gateway default when none is selected, then raises it on this device", async () => {
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      void init;
+      return url === "/api/identity" ? sseResponse(MINT_FRAMES) : validateResponse(8);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    raiseMock.mockResolvedValue("minted-raised");
+    const manager = useIdentityManager();
+    await manager.init();
+
+    const result = await manager.raiseLevel(12);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({});
+    expect(raiseMock).toHaveBeenCalledWith("minted-material", "omega", 12, expect.anything());
+    if (!result.ok) throw new Error("expected the raise to succeed");
+    expect(result.identity.privateMaterial).toBe("minted-raised");
+    expect(manager.selectedId.value).toBe(result.identity.id);
+  });
+
+  it("keeps the stored identity when the search is cancelled or fails", async () => {
+    await seed("a");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => validateResponse(8)),
+    );
+    raiseMock.mockRejectedValue(new Error("closed"));
+    const manager = useIdentityManager();
+    await manager.init();
+
+    expect(await manager.raiseLevel(24)).toEqual({ ok: false, code: "MINT_FAILED" });
+    expect(manager.mintState.value).toEqual({ phase: "error", code: "MINT_FAILED" });
     expect(manager.identities.value[0].privateMaterial).toBe("a-material");
   });
 

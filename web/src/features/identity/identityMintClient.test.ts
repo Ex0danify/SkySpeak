@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  checkIdentityStatus,
-  IdentityMintError,
-  mintIdentity,
-  upgradeIdentity,
-  validateIdentity,
-} from "@/features/identity/identityMintClient";
+import { checkIdentityStatus, IdentityMintError, mintIdentity, validateIdentity } from "@/features/identity/identityMintClient";
 
 function sseResponse(frames: string[]): Response {
   const stream = new ReadableStream<Uint8Array>({
@@ -78,39 +72,13 @@ describe("mintIdentity", () => {
   });
 });
 
-describe("upgradeIdentity", () => {
-  it("posts the identity and level to the upgrade endpoint and resolves with the raised material", async () => {
-    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
-      void init;
-      return sseResponse(['event: minting\ndata: {"level":24}\n\n', 'event: identity\ndata: {"identity":"raised","level":24}\n\n']);
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const levels: number[] = [];
-    await expect(upgradeIdentity("weak", 24, { onMinting: (level) => levels.push(level) })).resolves.toEqual({
-      identity: "raised",
-      level: 24,
-    });
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/identity/upgrade");
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ identity: "weak", level: 24 });
-    expect(levels).toEqual([24]);
-  });
-
-  it("carries the gateway limit of a LEVEL_TOO_HIGH rejection", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => jsonResponse({ ok: false, code: "LEVEL_TOO_HIGH", maxLevel: 8 }, 400)),
-    );
-    await expect(upgradeIdentity("weak", 24)).rejects.toMatchObject({ code: "LEVEL_TOO_HIGH", maxLevel: 8 });
-  });
-});
-
 describe("validateIdentity", () => {
-  it("returns the reported security level", async () => {
+  it("returns the reported security level and public key", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse({ ok: true, level: 6 }, 200)),
+      vi.fn(async () => jsonResponse({ ok: true, level: 6, publicKey: "omega" }, 200)),
     );
-    expect(await validateIdentity("material")).toBe(6);
+    expect(await validateIdentity("material")).toEqual({ level: 6, publicKey: "omega" });
   });
 
   it("throws the gateway code when rejected", async () => {

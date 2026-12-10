@@ -1,15 +1,10 @@
 const MINT_URL = "/api/identity";
-const UPGRADE_URL = "/api/identity/upgrade";
 const VALIDATE_URL = "/api/identity/validate";
 const STATUS_URL = "/api/identity/status";
 
 /** A gateway identity endpoint rejected the request; `code` is the server's error code. */
 export class IdentityMintError extends Error {
-  /** `maxLevel` is the gateway limit, sent along with `LEVEL_TOO_HIGH`. */
-  constructor(
-    readonly code: string,
-    readonly maxLevel?: number,
-  ) {
+  constructor(readonly code: string) {
     super(code);
     this.name = "IdentityMintError";
   }
@@ -30,42 +25,28 @@ export interface MintResult {
   level: number;
 }
 
-async function rejection(response: Response): Promise<IdentityMintError> {
+async function errorCode(response: Response): Promise<string> {
   try {
-    const body = (await response.json()) as { code?: unknown; maxLevel?: unknown };
-    if (typeof body.code === "string")
-      return new IdentityMintError(body.code, typeof body.maxLevel === "number" ? body.maxLevel : undefined);
+    const body = (await response.json()) as { code?: unknown };
+    if (typeof body.code === "string") return body.code;
   } catch {
     // A non-JSON body leaves only the generic code.
   }
-  return new IdentityMintError("MINT_FAILED");
+  return "MINT_FAILED";
 }
 
 /** Streams a mint from `POST /api/identity`, relaying queue position and minting start to the caller.
  *  Resolves with the identity material, or throws `IdentityMintError` with the gateway's code. */
-export function mintIdentity({ level, ...options }: MintOptions = {}): Promise<MintResult> {
-  return streamSearch(MINT_URL, typeof level === "number" ? { level } : {}, options);
-}
-
-/** Raises `identity` to `level` via `POST /api/identity/upgrade`. The key stays, so the result keeps its UID. */
-export function upgradeIdentity(identity: string, level: number, options: Omit<MintOptions, "level"> = {}): Promise<MintResult> {
-  return streamSearch(UPGRADE_URL, { identity, level }, options);
-}
-
-async function streamSearch(
-  url: string,
-  payload: Record<string, unknown>,
-  { signal, onPosition, onMinting }: Omit<MintOptions, "level">,
-): Promise<MintResult> {
-  const response = await fetch(url, {
+export async function mintIdentity({ level, signal, onPosition, onMinting }: MintOptions = {}): Promise<MintResult> {
+  const response = await fetch(MINT_URL, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(typeof level === "number" ? { level } : {}),
     cache: "no-store",
     signal,
   });
   // Rejections before the stream commits (origin, rate limit, level, busy) arrive as a JSON error.
-  if (!response.ok || !response.body) throw await rejection(response);
+  if (!response.ok || !response.body) throw new IdentityMintError(await errorCode(response));
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -93,9 +74,15 @@ async function streamSearch(
   return result;
 }
 
-/** Validates identity material via `POST /api/identity/validate`, returning its security level.
+export interface IdentityInfo {
+  level: number;
+  /** The public key in TeamSpeak's form, which the level search hashes. */
+  publicKey: string;
+}
+
+/** Validates identity material via `POST /api/identity/validate`, returning its security level and public key.
  *  Throws `IdentityMintError("INVALID_IDENTITY")` when the gateway rejects it. */
-export async function validateIdentity(material: string, signal?: AbortSignal): Promise<number> {
+export async function validateIdentity(material: string, signal?: AbortSignal): Promise<IdentityInfo> {
   const response = await fetch(VALIDATE_URL, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
@@ -103,9 +90,9 @@ export async function validateIdentity(material: string, signal?: AbortSignal): 
     cache: "no-store",
     signal,
   });
-  if (!response.ok) throw await rejection(response);
-  const body = (await response.json()) as { level?: unknown };
-  return typeof body.level === "number" ? body.level : 0;
+  if (!response.ok) throw new IdentityMintError(await errorCode(response));
+  const body = (await response.json()) as { level?: unknown; publicKey?: unknown };
+  return { level: typeof body.level === "number" ? body.level : 0, publicKey: typeof body.publicKey === "string" ? body.publicKey : "" };
 }
 
 /** Best-effort check of whether `material` is already live on the server in another page, via

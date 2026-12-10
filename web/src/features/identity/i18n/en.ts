@@ -54,10 +54,10 @@ export const en = {
     "This server only accepts identities with security level {{level}} or higher. Your identity can be raised to it and keeps its unique ID.",
   identityLevelLeadCreate:
     "This server only accepts identities with security level {{level}} or higher. A new identity at that level will be created and saved on this device.",
-  identityLevelSlowHint: "Higher levels take longer to compute, from a few seconds up to several minutes. Keep this page open.",
+  identityLevelSlowHint:
+    "Your device computes the new level. Higher levels take longer, from a few seconds up to several minutes. Keep this page open.",
   identityLevelUpgrade: "Raise to level {{level}} and join",
   identityLevelCreate: "Create identity and join",
   identityLevelProgress: "Raising security level…",
-  identityLevelAboveLimit:
-    "This gateway raises identities up to level {{max}} only. Ask the gateway administrator to allow level {{level}}.",
+  identityLevelEstimate: "Raising security level… this usually takes about {{duration}} on this device.",
 } satisfies Record<string, string>;

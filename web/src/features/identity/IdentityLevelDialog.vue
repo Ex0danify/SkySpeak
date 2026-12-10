@@ -7,7 +7,7 @@
     </div>
     <template #footer>
       <Button variant="ghost" @click="open = false">{{ t("identityCancel") }}</Button>
-      <Button :loading="running" :disabled="running || aboveLimit" @click="raise">
+      <Button :loading="running" :disabled="running" @click="raise">
         {{ hasSelected ? t("identityLevelUpgrade", { level }) : t("identityLevelCreate") }}
       </Button>
     </template>
@@ -19,6 +19,7 @@ import { computed, ref, watch } from "vue";
 import { Banner } from "@/shared/ui/banner";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
+import { useFormat } from "@/shared/i18n/useFormat.js";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import type { useIdentityManager } from "@/features/identity/useIdentityManager.js";
 import type { MessageKey } from "@/shared/i18n/messageKeys.js";
@@ -29,6 +30,7 @@ const emit = defineEmits<{ raised: [] }>();
 const open = defineModel<boolean>({ required: true });
 
 const { t } = useI18n();
+const format = useFormat();
 // `mintState` is shared with the identity manager, so only the outcome of this dialog's own attempt is shown.
 const running = ref(false);
 const attempted = ref(false);
@@ -40,12 +42,16 @@ const lead = computed(() =>
 );
 const state = computed(() => props.manager.mintState.value);
 const settledError = computed(() => (attempted.value && !running.value && state.value.phase === "error" ? state.value : null));
-const aboveLimit = computed(() => settledError.value?.code === "LEVEL_TOO_HIGH");
 
 const hint = computed(() => {
   if (!running.value) return "";
-  if (state.value.phase === "minting") return t("identityLevelProgress");
-  return state.value.ahead ? t("identityMintAhead", { count: state.value.ahead }) : t("identityMintQueued");
+  const { phase, ahead, seconds } = state.value;
+  if (phase === "searching") {
+    if (seconds === undefined) return t("identityLevelProgress");
+    return t("identityLevelEstimate", { duration: format.duration(Math.max(1, seconds), { style: "long", maxParts: 1 }) });
+  }
+  if (phase === "minting") return t("identityMintProgress");
+  return ahead ? t("identityMintAhead", { count: ahead }) : t("identityMintQueued");
 });
 
 const ERROR_KEYS: Record<string, MessageKey> = {
@@ -57,11 +63,6 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 const failure = computed(() => {
   const error = settledError.value;
   if (!error) return "";
-  if (error.code === "LEVEL_TOO_HIGH") {
-    return error.maxLevel === undefined
-      ? t("identityErrorLevelTooHigh")
-      : t("identityLevelAboveLimit", { max: error.maxLevel, level: props.level });
-  }
   return t(ERROR_KEYS[error.code ?? ""] ?? "identityErrorFailed");
 });
 

@@ -10,7 +10,6 @@ export {
 export { downloadIdentity } from "@/features/identity/downloadIdentity";
 export {
   mintIdentity,
-  upgradeIdentity,
   validateIdentity,
   checkIdentityStatus,
   IdentityMintError,

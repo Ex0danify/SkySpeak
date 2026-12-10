@@ -20,7 +20,7 @@ function fakeManager(raiseLevel: Raise, selectedId = "a") {
     raiseLevel: vi.fn<Raise>(async (level, options) => {
       mintState.value = { phase: "minting" };
       const result = await raiseLevel(level, options);
-      mintState.value = result.ok ? { phase: "done" } : { phase: "error", code: result.code, maxLevel: result.maxLevel };
+      mintState.value = result.ok ? { phase: "done" } : { phase: "error", code: result.code };
       return result;
     }),
   };
@@ -60,14 +60,27 @@ describe("IdentityLevelDialog", () => {
     expect(document.body.textContent).toContain("A new identity at that level");
   });
 
-  it("names the gateway limit and stops offering the raise when the level is above it", async () => {
-    const manager = fakeManager(async () => ({ ok: false, code: "LEVEL_TOO_HIGH", maxLevel: 8 }));
+  it("names a failure and lets the user try again", async () => {
+    const manager = fakeManager(async () => ({ ok: false, code: "MINT_BUSY" }));
     const wrapper = await mountDialog(manager);
     button("Raise to level 24 and join")!.click();
     await flushPromises();
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain("up to level 8 only");
-    expect(button("Raise to level 24 and join")!.disabled).toBe(true);
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("busy");
+    expect(button("Raise to level 24 and join")!.disabled).toBe(false);
     expect(wrapper.emitted("raised")).toBeUndefined();
+  });
+
+  it("tells how long the search usually takes on this device once the speed is known", async () => {
+    const manager = fakeManager(() => new Promise(() => {}));
+    await mountDialog(manager);
+    button("Raise to level 24 and join")!.click();
+    await flushPromises();
+    manager.mintState.value = { phase: "searching" };
+    await flushPromises();
+    expect(document.body.textContent).toContain("Raising security level…");
+    manager.mintState.value = { phase: "searching", seconds: 150 };
+    await flushPromises();
+    expect(document.body.textContent).toContain("usually takes about 2 minutes on this device");
   });
 
   it("aborts a running raise when closed", async () => {
