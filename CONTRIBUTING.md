@@ -1,6 +1,6 @@
 # Contributing
 
-The repository is one gateway (`src/`, Node and TypeScript) and one web app (`web/`, Vue 3, Pinia, Tailwind CSS v4). This file covers how to test it, how to keep it formatted and how to add translations. User documentation lives in `docs/README.*.md`.
+The repository is one gateway (`src/`, Node and TypeScript) and one web app (`web/`, Vue 3, Pinia, Tailwind CSS v4). This file covers how to test it, how to keep it formatted and how to add translations. User documentation lives in the [wiki](https://github.com/Ex0danify/SkySpeak/wiki).
 
 ## Quick start
 
