@@ -12,7 +12,7 @@ export function registerVoiceChat(ctx: VoiceConnection): void {
     // Channel notifications omit target and the SDK reports 0. Bind the message to this session's
     // current channel so it cannot leak into another one after a later switch.
     const effectiveTargetId = scope === "channel" && targetId === 0n ? ctx.tsClient.getChannelId() : targetId;
-    ctx.sendJson({
+    ctx.send({
       type: "chatMessage",
       scope,
       ...(effectiveTargetId !== 0n ? { targetId: String(effectiveTargetId) } : {}),
@@ -33,7 +33,7 @@ export function registerVoiceChat(ctx: VoiceConnection): void {
   ctx.tsClient.on("groupChanged", (change) => announceGroupChange(ctx, change));
 
   ctx.tsClient.on("poked", (event) => {
-    ctx.sendJson({
+    ctx.send({
       type: "pokeReceived",
       invokerId: event.invokerID,
       invokerUid: event.invokerUID,

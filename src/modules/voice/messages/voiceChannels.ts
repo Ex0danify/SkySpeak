@@ -1,4 +1,4 @@
-import type { MessageCode } from "../../../protocol/index.js";
+import type { MessageCode, SendFrame } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import type { TSChannelSettings, TSChannelType } from "../../teamspeak/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
@@ -35,15 +35,13 @@ interface ChannelRequest {
   known: Map<string, KnownChannel>;
   channels: ReturnType<WebClientEntry["tsClient"]["channels"]>;
   refuse: (refusal: Refusal) => false;
-  sendJson: (message: Record<string, unknown>) => void;
+  send: SendFrame;
 }
 
 function knownChannels(entry: WebClientEntry): Map<string, KnownChannel> {
   const known = new Map<string, KnownChannel>();
   for (const channel of entry.channelTree) {
-    if (!isRecord(channel) || typeof channel.id !== "string") continue;
-    const occupied = Array.isArray(channel.members) && channel.members.length > 0;
-    known.set(channel.id, { id: channel.id, parentID: typeof channel.parentID === "string" ? channel.parentID : "0", occupied });
+    known.set(channel.id, { id: channel.id, parentID: channel.parentID, occupied: Boolean(channel.members?.length) });
   }
   return known;
 }
@@ -118,10 +116,10 @@ async function remove({ known, channels }: ChannelRequest, channel: KnownChannel
   return true;
 }
 
-async function details({ channels, refuse, sendJson, requestId }: ChannelRequest, channel: KnownChannel): Promise<boolean> {
+async function details({ channels, refuse, send, requestId }: ChannelRequest, channel: KnownChannel): Promise<boolean> {
   const found = await channels.details(BigInt(channel.id));
   if (!found) return refuse(NOT_FOUND);
-  sendJson({ type: "channelDetails", requestId, channelId: channel.id, details: found });
+  send({ type: "channelDetails", requestId, channelId: channel.id, details: found });
   return false;
 }
 
@@ -144,13 +142,9 @@ async function run(type: string, request: ChannelRequest): Promise<boolean> {
  * the gateway knows. Whether the session may is the server's call. Returns false when it already answered itself, with
  * an error or with the details that were asked for.
  */
-export async function runChannelCommand(
-  entry: WebClientEntry,
-  command: ClientCommand,
-  sendJson: (message: Record<string, unknown>) => void,
-): Promise<boolean> {
+export async function runChannelCommand(entry: WebClientEntry, command: ClientCommand, send: SendFrame): Promise<boolean> {
   const refuse = ({ code, message }: Refusal): false => {
-    sendJson({ type: "error", requestId: command.requestId, error: { code, message, recoverable: false } });
+    send({ type: "error", requestId: command.requestId, error: { code, message, recoverable: false } });
     return false;
   };
   const request: ChannelRequest = {
@@ -159,7 +153,7 @@ export async function runChannelCommand(
     known: knownChannels(entry),
     channels: entry.tsClient.channels(),
     refuse,
-    sendJson,
+    send,
   };
   try {
     return await run(command.type, request);

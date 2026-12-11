@@ -1,4 +1,4 @@
-import type { MessageCode } from "../../../protocol/index.js";
+import type { MessageCode, SendFrame } from "../../../protocol/index.js";
 import type { ChannelMember, WebClientEntry } from "../voiceTypes.js";
 import type { ClientCommand } from "./voiceProtocol.js";
 
@@ -15,13 +15,9 @@ const NOT_FOUND = ["CLIENT_NOT_FOUND", "Client is offline or not visible"] as co
  * administrator may do it is the server's call, its refusal reaches the caller like any other failed command.
  * Returns false when it answered with an error instead of running.
  */
-export async function runModeration(
-  entry: WebClientEntry,
-  command: ClientCommand,
-  sendJson: (message: Record<string, unknown>) => void,
-): Promise<boolean> {
+export async function runModeration(entry: WebClientEntry, command: ClientCommand, send: SendFrame): Promise<boolean> {
   const refuse: Refuse = (code, message) => {
-    sendJson({ type: "error", requestId: command.requestId, error: { code, message, recoverable: false } });
+    send({ type: "error", requestId: command.requestId, error: { code, message, recoverable: false } });
     return false;
   };
   const clientId = command.payload.clientId as number;

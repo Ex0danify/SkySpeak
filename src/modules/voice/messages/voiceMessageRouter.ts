@@ -24,11 +24,11 @@ export function routeTextFrame(ctx: VoiceConnection, data: Buffer | string, deps
   const webRtcOffer = parseWebRtcOffer(rawMessage);
   if (webRtcOffer) {
     if (deps.getWebRtcOptions()?.enabled !== true) {
-      sendProtocolError(ctx.sendJson, "WEBRTC_DISABLED", "WebRTC audio transport is not enabled");
+      sendProtocolError(ctx.send, "WEBRTC_DISABLED", "WebRTC audio transport is not enabled");
       return;
     }
     if (!ctx.state.tsReady || ctx.session.state !== "connected") {
-      sendProtocolError(ctx.sendJson, "SESSION_NOT_READY", "TeamSpeak session is not ready yet");
+      sendProtocolError(ctx.send, "SESSION_NOT_READY", "TeamSpeak session is not ready yet");
       return;
     }
     void handleWebRtcOffer(ctx, webRtcOffer, deps.getWebRtcOptions);
@@ -41,11 +41,11 @@ export function routeTextFrame(ctx: VoiceConnection, data: Buffer | string, deps
   const screenShareMessage = parseScreenShareMessage(rawMessage);
   if (screenShareMessage) {
     if ("error" in screenShareMessage) {
-      sendProtocolError(ctx.sendJson, screenShareMessage.error.code, screenShareMessage.error.message);
+      sendProtocolError(ctx.send, screenShareMessage.error.code, screenShareMessage.error.message);
       return;
     }
     if (!ctx.state.tsReady || ctx.session.state !== "connected") {
-      sendProtocolError(ctx.sendJson, "SESSION_NOT_READY", "TeamSpeak session is not ready yet");
+      sendProtocolError(ctx.send, "SESSION_NOT_READY", "TeamSpeak session is not ready yet");
       return;
     }
     deps.handleScreenShareMessage(ctx.entry, screenShareMessage, ctx.sendJson);
@@ -53,12 +53,12 @@ export function routeTextFrame(ctx: VoiceConnection, data: Buffer | string, deps
   }
   const command = parseClientCommand(rawMessage);
   if ("error" in command) {
-    sendProtocolError(ctx.sendJson, command.error.code, command.error.message);
+    sendProtocolError(ctx.send, command.error.code, command.error.message);
     return;
   }
   if (!ctx.state.tsReady || ctx.session.state !== "connected") {
-    sendProtocolError(ctx.sendJson, "SESSION_NOT_READY", "TeamSpeak session is not ready yet");
+    sendProtocolError(ctx.send, "SESSION_NOT_READY", "TeamSpeak session is not ready yet");
     return;
   }
-  void handleCommand(ctx.entry, command, ctx.sendJson, deps.linkPreviews);
+  void handleCommand(ctx.entry, command, ctx.send, deps.linkPreviews);
 }

@@ -204,9 +204,9 @@ describe("operation errors (classifyOperationError)", () => {
 
 describe("protocol error frame (sendProtocolError)", () => {
   it("is a non-recoverable error frame without a request id", () => {
-    const sendJson = vi.fn();
-    sendProtocolError(sendJson, "INVALID_JSON", "some message");
-    expect(sendJson).toHaveBeenCalledExactlyOnceWith({
+    const send = vi.fn();
+    sendProtocolError(send, "INVALID_JSON", "some message");
+    expect(send).toHaveBeenCalledExactlyOnceWith({
       type: "error",
       error: { code: "INVALID_JSON", message: "some message", recoverable: false },
     });
@@ -215,18 +215,18 @@ describe("protocol error frame (sendProtocolError)", () => {
 
 describe("router and uplink protocol errors", () => {
   const notReady = () => {
-    const sendJson = vi.fn();
-    const ctx = { sendJson, state: { tsReady: false }, session: { state: "idle" }, entry: {} } as unknown as VoiceConnection;
-    return { ctx, sendJson };
+    const send = vi.fn();
+    const ctx = { send, state: { tsReady: false }, session: { state: "idle" }, entry: {} } as unknown as VoiceConnection;
+    return { ctx, send };
   };
   const OFFER = json({ type: "webrtcOffer", payload: { sdp: { type: "offer", sdp: "v=0" } } });
-  const sent = (sendJson: ReturnType<typeof vi.fn>) => sendJson.mock.calls.map((call) => call[0]);
+  const sent = (send: ReturnType<typeof vi.fn>) => send.mock.calls.map((call) => call[0]);
   const error = (code: string, message: string) => ({ type: "error", error: { code, message, recoverable: false } });
 
   it("WEBRTC_DISABLED", () => {
-    const { ctx, sendJson } = notReady();
+    const { ctx, send } = notReady();
     routeTextFrame(ctx, OFFER, { getWebRtcOptions: () => undefined, handleScreenShareMessage: vi.fn() });
-    expect(sent(sendJson)).toEqual([error("WEBRTC_DISABLED", "WebRTC audio transport is not enabled")]);
+    expect(sent(send)).toEqual([error("WEBRTC_DISABLED", "WebRTC audio transport is not enabled")]);
   });
 
   it.each([
@@ -234,17 +234,17 @@ describe("router and uplink protocol errors", () => {
     ["a screen share message", json({ type: "screenShareList" }), undefined],
     ["a command", json({ type: "setAway", payload: { away: false } }), undefined],
   ])("SESSION_NOT_READY for %s", (_what, frame, webrtc) => {
-    const { ctx, sendJson } = notReady();
+    const { ctx, send } = notReady();
     routeTextFrame(ctx, frame, { getWebRtcOptions: () => webrtc as never, handleScreenShareMessage: vi.fn() });
-    expect(sent(sendJson)).toEqual([error("SESSION_NOT_READY", "TeamSpeak session is not ready yet")]);
+    expect(sent(send)).toEqual([error("SESSION_NOT_READY", "TeamSpeak session is not ready yet")]);
   });
 
   it("forwards a command parse error and a screen share parse error through the same frame", () => {
-    const { ctx, sendJson } = notReady();
+    const { ctx, send } = notReady();
     const deps = { getWebRtcOptions: () => undefined, handleScreenShareMessage: vi.fn() };
     routeTextFrame(ctx, "not json", deps);
     routeTextFrame(ctx, json({ type: "screenShareStart", audio: "yes" }), deps);
-    expect(sent(sendJson)).toEqual([
+    expect(sent(send)).toEqual([
       error("INVALID_JSON", "Message is not valid JSON"),
       error("INVALID_SCREEN_SHARE_AUDIO", "Share audio option is invalid"),
     ]);
