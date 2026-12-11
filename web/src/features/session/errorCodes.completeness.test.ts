@@ -1,6 +1,12 @@
 // Every code the gateway can put in front of a user has a text in every language.
 import { describe, expect, it } from "vitest";
-import { BRIDGE_CONNECTION_FAILURE_CODES, CLIENT_CONNECTION_FAILURE_CODES, COMMAND_ERROR_CODES, JOIN_TICKET_ERROR_CODES } from "@protocol";
+import {
+  BRIDGE_CONNECTION_FAILURE_CODES,
+  CLIENT_CONNECTION_FAILURE_CODES,
+  COMMAND_ERROR_CODES,
+  JOIN_TICKET_ERROR_CODES,
+  SCREEN_SHARE_ERROR_CODES,
+} from "@protocol";
 import { translations } from "@/features/session/i18n";
 import {
   GATEWAY_CLOSE_CODE_CODES,
@@ -51,7 +57,11 @@ describe("error code completeness", () => {
 
   it("has a key behind every code the web side lists", () => {
     for (const code of CONNECTION_FAILURE_CODES) expectKey(errorKey(code) as string);
-    for (const code of OPERATION_ERROR_CODES) expectKey(protocolErrorMessage(code, "").key as string);
+    // The screen share codes have their texts in the screen share catalog, screenShareErrors.test.ts checks those.
+    const screenShareCodes = new Set<string>(SCREEN_SHARE_ERROR_CODES);
+    for (const code of OPERATION_ERROR_CODES) {
+      if (!screenShareCodes.has(code)) expectKey(protocolErrorMessage(code, "").key as string);
+    }
   });
 
   it("maps every close code to a code with a text", () => {

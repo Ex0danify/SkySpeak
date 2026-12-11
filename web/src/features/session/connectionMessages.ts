@@ -1,4 +1,11 @@
-import { CLOSE_REASON, COMMAND_ERROR_CODES, GATEWAY_CLOSE, type GatewayCloseCode, type JoinTicketErrorCode } from "@protocol";
+import {
+  CLOSE_REASON,
+  COMMAND_ERROR_CODES,
+  GATEWAY_CLOSE,
+  SCREEN_SHARE_ERROR_CODES,
+  type GatewayCloseCode,
+  type JoinTicketErrorCode,
+} from "@protocol";
 import { text, type LocalizedText } from "@/shared/i18n/localizedText";
 import { useFormat } from "@/shared/i18n/useFormat";
 import {
@@ -19,8 +26,9 @@ export const JOIN_TICKET_CODES: ReadonlySet<string> = new Set<JoinTicketErrorCod
 ]);
 
 /** Codes a command refusal (`{ type: "error" }`) can carry. `opErr_<CODE>` where the wording differs
- *  from the same code on a failed connection (OPERATION_CODES_WITH_OWN_TEXT), `err_<CODE>` otherwise. */
-export const OPERATION_ERROR_CODES: ReadonlySet<string> = new Set<string>(COMMAND_ERROR_CODES);
+ *  from the same code on a failed connection (OPERATION_CODES_WITH_OWN_TEXT), `err_<CODE>` otherwise. A screen share
+ *  message the gateway cannot parse is refused the same way, its texts live with the screen share feature. */
+export const OPERATION_ERROR_CODES: ReadonlySet<string> = new Set<string>([...COMMAND_ERROR_CODES, ...SCREEN_SHARE_ERROR_CODES]);
 const OPERATION_CODES_WITH_OWN_TEXT: ReadonlySet<string> = new Set([
   "NICKNAME_IN_USE",
   "CLIENT_VERSION_OUTDATED",

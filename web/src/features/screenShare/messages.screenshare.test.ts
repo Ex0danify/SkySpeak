@@ -237,6 +237,17 @@ describe("screenShareLeft", () => {
 });
 
 describe("screenShareError", () => {
+  it("shows the text of a screen share code that comes as a command refusal", async () => {
+    const socket = await connected();
+    await push(socket, {
+      type: "error",
+      requestId: "r1",
+      error: { code: "INVALID_SCREEN_SHARE_STREAM", message: "Screen share id is invalid", recoverable: false },
+    });
+    expect(harness.voice.session.state.errorCode).toBe("INVALID_SCREEN_SHARE_STREAM");
+    expect(harness.voice.session.state.error).toEqual({ key: "err_INVALID_SCREEN_SHARE_STREAM" });
+  });
+
   it("records the code and message and abandons a pending start", async () => {
     const socket = await connected();
     await harness.voice.screenShare.startScreenShare();
