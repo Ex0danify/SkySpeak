@@ -1,6 +1,6 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and support
-    url: https://github.com/Ex0danify/WebSpeak/discussions/categories/q-a
+    url: https://github.com/Ex0danify/SkySpeak/discussions/categories/q-a
     about: Setup, deployment, and "is this supposed to work?" questions belong in Discussions, not issues.
   # GitHub adds its own "Report a security vulnerability" entry from SECURITY.md, so we do not repeat it here.

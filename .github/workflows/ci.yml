@@ -163,12 +163,12 @@ jobs:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - run: docker build --tag webspeak:ci .
+      - run: docker build --tag skyspeak:ci .
       - name: Health smoke test
         run: |
           set -euo pipefail
-          docker run --detach --name webspeak-ci --publish 3040:3040 --env-file .env.example --env SKYSPEAK_DATA_DIR=/data --env SKYSPEAK_ADMIN_PASSWORD=ci-smoke-test-password webspeak:ci
-          trap 'docker logs webspeak-ci; docker rm --force webspeak-ci' EXIT
+          docker run --detach --name skyspeak-ci --publish 3040:3040 --env-file .env.example --env SKYSPEAK_DATA_DIR=/data --env SKYSPEAK_ADMIN_PASSWORD=ci-smoke-test-password skyspeak:ci
+          trap 'docker logs skyspeak-ci; docker rm --force skyspeak-ci' EXIT
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3040/api/health | grep -q '"status":"ok"'; then exit 0; fi
             sleep 2

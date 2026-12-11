@@ -1,11 +1,11 @@
 name: Bug report
-description: Report a reproducible problem with WebSpeak
+description: Report a reproducible problem with SkySpeak
 labels: ["type: bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug. For setup questions or "is this supposed to work?", use [Discussions](https://github.com/Ex0danify/WebSpeak/discussions/categories/q-a) instead.
+        Thanks for taking the time to report a bug. For setup questions or "is this supposed to work?", use [Discussions](https://github.com/Ex0danify/SkySpeak/discussions/categories/q-a) instead.
 
   - type: dropdown
     id: component
@@ -58,7 +58,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: WebSpeak version
+      label: SkySpeak version
       description: Release, image tag and digest, or Git commit. For a moving tag such as "latest", include the digest or commit if you can.
     validations:
       required: true

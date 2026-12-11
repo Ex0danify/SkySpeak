@@ -1,11 +1,11 @@
 name: Feature request
-description: Propose a specific, actionable change to WebSpeak
+description: Propose a specific, actionable change to SkySpeak
 labels: ["type: feature-request"]
 body:
   - type: markdown
     attributes:
       value: |
-        For rough ideas that are not yet a concrete proposal, start in [Discussions → Ideas](https://github.com/Ex0danify/WebSpeak/discussions/categories/ideas). Open a feature request once you can describe what should change.
+        For rough ideas that are not yet a concrete proposal, start in [Discussions → Ideas](https://github.com/Ex0danify/SkySpeak/discussions/categories/ideas). Open a feature request once you can describe what should change.
 
   - type: dropdown
     id: component
@@ -32,7 +32,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: What should WebSpeak do? Describe the behavior from a user's point of view.
+      description: What should SkySpeak do? Describe the behavior from a user's point of view.
     validations:
       required: true
 
