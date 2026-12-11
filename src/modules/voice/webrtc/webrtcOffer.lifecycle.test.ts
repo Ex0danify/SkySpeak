@@ -51,7 +51,7 @@ function fixture() {
       sendWhisper() {},
     },
   };
-  const ctx = { entry, sendJson: () => undefined, logger } as unknown as VoiceConnection;
+  const ctx = { entry, send: () => undefined, logger } as unknown as VoiceConnection;
   const options = () => ({ enabled: true, udpPortRange: [41_000, 41_020] as [number, number] });
   return { entry, ctx, mutes, options };
 }

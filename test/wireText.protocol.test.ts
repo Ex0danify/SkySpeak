@@ -251,13 +251,13 @@ describe("router and uplink protocol errors", () => {
   });
 
   it("INVALID_AUDIO_FRAME", () => {
-    const sendJson = vi.fn();
+    const send = vi.fn();
     const ctx = {
-      sendJson,
+      send,
       state: { tsReady: true },
       entry: { audio: { ingressDroppedFrames: 0 }, invalidFrameWarnedAt: 0 },
     } as unknown as VoiceConnection;
     handleUplinkFrame(ctx, Buffer.alloc(10));
-    expect(sent(sendJson)).toEqual([error("INVALID_AUDIO_FRAME", "Audio frame format is invalid")]);
+    expect(sent(send)).toEqual([error("INVALID_AUDIO_FRAME", "Audio frame format is invalid")]);
   });
 });
