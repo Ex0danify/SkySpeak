@@ -8,3 +8,6 @@ import type { ScreenShareFrame } from "./screenShareFrames.js";
 export type ServerFrame = ConnectionFrame | RosterFrame | ChatFrame | MediaFrame | ScreenShareFrame;
 
 export type ServerFrameType = ServerFrame["type"];
+
+/** How the gateway puts a frame on a browser's socket. */
+export type SendFrame = (frame: ServerFrame) => void;

@@ -33,7 +33,7 @@ import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceR
 import { readUserAgent, resolveWebRtcPublicHost } from "./session/voiceRequestInfo.js";
 import { routeTextFrame } from "./messages/voiceMessageRouter.js";
 import { LinkPreviewBudget, type LinkPreviewService } from "../linkPreview/index.js";
-import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../protocol/index.js";
+import { GATEWAY_CLOSE, type ScreenShareIceServer, type ServerFrame } from "../../protocol/index.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
@@ -66,6 +66,10 @@ export interface AdmissionDeps {
   cleanupEntry(entry: WebClientEntry, reason: SessionTeardownReason): Promise<void>;
 }
 
+function sendFrame(ws: WebSocket, frame: ServerFrame): void {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+}
+
 /** Resolves the join ticket, admits the session and wires one connection, or closes the socket. */
 export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: IncomingMessage): void {
   const url = new URL(req.url ?? "/", `https://${req.headers.host ?? "localhost"}`);
@@ -90,8 +94,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     identity = connection.identity ? identityFromString(connection.identity) : undefined;
   } catch {
     // Structured failure before the close so the browser can tell a bad remembered identity from a real failure.
-    if (ws.readyState === WebSocket.OPEN)
-      ws.send(JSON.stringify({ type: "connectionFailed", code: "IDENTITY_INVALID", detail: "Invalid identity" }));
+    sendFrame(ws, { type: "connectionFailed", code: "IDENTITY_INVALID", detail: "Invalid identity" });
     ws.close(GATEWAY_CLOSE.CONNECT_FAILED, "IDENTITY_INVALID");
     return;
   }
@@ -170,8 +173,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
       audio: null,
     });
     void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
-    if (ws.readyState === WebSocket.OPEN)
-      ws.send(JSON.stringify({ type: "connectionFailed", code: "TEAM_SPEAK_CLIENT_UNAVAILABLE", detail: "TeamSpeak client unavailable" }));
+    sendFrame(ws, { type: "connectionFailed", code: "TEAM_SPEAK_CLIENT_UNAVAILABLE", detail: "TeamSpeak client unavailable" });
     ws.close(GATEWAY_CLOSE.CONNECT_FAILED, "TEAM_SPEAK_CLIENT_UNAVAILABLE");
     return;
   }
@@ -234,6 +236,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     ...(connection.reportPasswordOutcome ? { reportPasswordOutcome: connection.reportPasswordOutcome } : {}),
     directory,
     avatarRequests: new Set<string>(),
+    send: (frame) => sendFrame(ws, frame),
     sendJson: (message) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
     },
@@ -294,7 +297,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
 
     const text = limits.textFrame();
     if (!text.allowed) {
-      if (text.reply) sendProtocolError(ctx.sendJson, "FLOOD_PROTECTION", "Too many messages, slow down");
+      if (text.reply) sendProtocolError(ctx.send, "FLOOD_PROTECTION", "Too many messages, slow down");
       return;
     }
     routeTextFrame(ctx, data, deps.hooks);

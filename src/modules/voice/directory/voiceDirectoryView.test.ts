@@ -67,7 +67,7 @@ describe("mapChannelTree", () => {
   );
 
   it("stringifies ids, groups members and applies fallbacks", () => {
-    const tree = mapChannelTree(snap, new Map([["u7", "data:x"]])) as Array<Record<string, unknown>>;
+    const tree = mapChannelTree(snap, new Map([["u7", "data:x"]]));
     expect(tree.map((c) => [c.id, c.parentID, c.order, c.name])).toEqual([
       ["1", "0", "0", ""],
       ["2", "1", "1", "Two"],
@@ -87,8 +87,8 @@ describe("mapChannelTree", () => {
         serverGroups: [6, 8],
       },
     ]);
-    expect((tree[1]!.members as Array<Record<string, unknown>>)[0]).not.toHaveProperty("avatar");
-    expect((tree[1]!.members as Array<Record<string, unknown>>)[0]).not.toHaveProperty("serverGroups");
+    expect(tree[1]!.members![0]).not.toHaveProperty("avatar");
+    expect(tree[1]!.members![0]).not.toHaveProperty("serverGroups");
   });
 
   it("flags only password protected channels and the default channel", () => {
@@ -100,7 +100,7 @@ describe("mapChannelTree", () => {
         ],
         [],
       ),
-    ) as Array<Record<string, unknown>>;
+    );
     expect(tree[0]).not.toHaveProperty("hasPassword");
     expect(tree[1]!.hasPassword).toBe(true);
     expect(tree[0]!.isDefault).toBe(true);
@@ -108,8 +108,8 @@ describe("mapChannelTree", () => {
   });
 
   it("omits the avatar when the cache holds null", () => {
-    const tree = mapChannelTree(snap, new Map([["u7", null]])) as Array<{ members: Array<Record<string, unknown>> }>;
-    expect(tree[0]!.members[0]).not.toHaveProperty("avatar");
+    const tree = mapChannelTree(snap, new Map([["u7", null]]));
+    expect(tree[0]!.members![0]).not.toHaveProperty("avatar");
   });
 });
 

@@ -1,3 +1,4 @@
+import type { WireChannel } from "../../../protocol/index.js";
 import type { TSDirectorySnapshot } from "../../teamspeak/index.js";
 
 export function isChannelRecord(value: unknown): value is { id: string; name: string } {
@@ -21,7 +22,7 @@ export function memberGroups(client: { serverGroups: readonly string[]; channelG
   };
 }
 
-export function mapChannelTree(snapshot: TSDirectorySnapshot, avatarCache = new Map<string, string | null>()): unknown[] {
+export function mapChannelTree(snapshot: TSDirectorySnapshot, avatarCache = new Map<string, string | null>()): WireChannel[] {
   return snapshot.channels.map((channel) => ({
     id: String(channel.id),
     parentID: String(channel.parentID),

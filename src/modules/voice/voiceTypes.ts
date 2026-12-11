@@ -3,7 +3,7 @@ import type { DirectorySynchronizer, TSClient } from "../teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
 import type { GatewayError } from "../../shared/errors.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import type { ServerEvent } from "../../protocol/index.js";
+import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
 import type { ManagedSession } from "./session/voiceSessionManager.js";
@@ -105,7 +105,7 @@ export interface WebClientEntry {
   acceleration?: AccelerationRelayOptions;
   identityLeaseKey?: string;
   webrtcPublicHost?: string;
-  channelTree: unknown[];
+  channelTree: WireChannel[];
   members: Map<number, ChannelMember>;
   clientChannelId?(clientId: number): bigint | undefined;
   /** The database id the directory knows a client by, kept here because the browser never gets it. */
@@ -172,6 +172,8 @@ export interface VoiceConnection {
   reportPasswordOutcome?: (accepted: boolean) => void;
   directory: DirectorySynchronizer;
   avatarRequests: Set<string>;
+  send: SendFrame;
+  /** The untyped send, until every module uses `send`. */
   sendJson: (message: Record<string, unknown>) => void;
   state: VoiceConnectionState;
 }
