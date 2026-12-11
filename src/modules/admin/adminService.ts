@@ -1,7 +1,7 @@
 import { MAX_ACTIVE_SESSIONS } from "../../shared/constants.js";
 import type { Logger } from "../../shared/logger.js";
 import { formatTeamSpeakTarget, parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import { type AccessMode, WebSpeakDatabase } from "../../infra/persistence/database.js";
+import { type AccessMode, GatewayDatabase } from "../../infra/persistence/database.js";
 import { hashAdminPassword, validateAdminPassword, verifyAdminPassword } from "../../infra/security/adminPassword.js";
 import { decryptSecret } from "../../infra/security/secretCrypto.js";
 import { probeTeamSpeak, TeamSpeakProbeError } from "../teamspeak/index.js";
@@ -33,7 +33,7 @@ export interface ConnectionTestResult {
   /** Round trip of the handshake packet, null when nothing answered. */
   latencyMs: number | null;
   errorCode?: string;
-  /** Ping of the host from the WebSpeak machine. A host that drops ICMP can fail it while the server is fine. */
+  /** Ping of the host from the gateway machine. A host that drops ICMP can fail it while the server is fine. */
   hostPing: {
     ok: boolean;
     latencyMs: number | null;
@@ -65,7 +65,7 @@ export class AdminService {
   private readonly servers: AdminServerService;
 
   constructor(
-    readonly database: WebSpeakDatabase,
+    readonly database: GatewayDatabase,
     private readonly masterSecret: Buffer,
     private readonly logger: Logger,
     private readonly probe: ProbeFunction = probeTeamSpeak,
@@ -86,7 +86,7 @@ export class AdminService {
     if (this.database.hasAdmin()) return;
     if (!bootstrap) {
       throw new AdminBootstrapError(
-        "No administrator account exists yet. Set WEBSPEAK_ADMIN_PASSWORD (at least 12 characters) in .env or the environment.",
+        "No administrator account exists yet. Set SKYSPEAK_ADMIN_PASSWORD (at least 12 characters) in .env or the environment.",
       );
     }
     const credential = await hashAdminPassword(bootstrap.password, { username: bootstrap.username, mustChangePassword: true });

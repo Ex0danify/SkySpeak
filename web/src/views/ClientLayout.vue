@@ -57,9 +57,9 @@ watch(inRoom, (value) => {
 
 onMounted(() => {
   void loadLocalPreferences().then((preferences) => {
-    if (!readStorage("webspeak:language") && isLanguage(preferences.language)) language.value = preferences.language;
+    if (!readStorage("skyspeak:language") && isLanguage(preferences.language)) language.value = preferences.language;
     if (
-      !readStorage("webspeak:theme") &&
+      !readStorage("skyspeak:theme") &&
       (preferences.theme === "system" || preferences.theme === "light" || preferences.theme === "dark")
     ) {
       setThemeMode(preferences.theme);

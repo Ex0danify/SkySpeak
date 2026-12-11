@@ -9,7 +9,7 @@ const posix = process.platform !== "win32";
 let dir: string;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "webspeak-master-secret-"));
+  dir = mkdtempSync(join(tmpdir(), "skyspeak-master-secret-"));
 });
 
 afterEach(() => {

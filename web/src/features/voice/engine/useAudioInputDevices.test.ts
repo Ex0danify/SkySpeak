@@ -63,10 +63,10 @@ describe("refreshAudioDevices", () => {
   it("forgets an unplugged microphone, and restarts capture only when a stream is open", async () => {
     const { audio, deps, mic } = setup();
     audio.selectedInputDeviceId = "gone";
-    window.localStorage.setItem("webspeak:input-device", "gone");
+    window.localStorage.setItem("skyspeak:input-device", "gone");
     await mic.refreshAudioDevices();
     expect(audio.selectedInputDeviceId).toBe("");
-    expect(window.localStorage.getItem("webspeak:input-device")).toBe("");
+    expect(window.localStorage.getItem("skyspeak:input-device")).toBe("");
     expect(deps.saveAudioPreferences).toHaveBeenCalledTimes(1);
     expect(fx.userMedia).not.toHaveBeenCalled();
 
@@ -100,10 +100,10 @@ describe("refreshAudioDevices", () => {
     const { audio, deps, mic } = setup({ existingAudioCtx: vi.fn(() => sink) });
     audio.selectedOutputDeviceId = "gone";
     audio.outputDeviceSupported = true;
-    window.localStorage.setItem("webspeak:output-device", "gone");
+    window.localStorage.setItem("skyspeak:output-device", "gone");
     await mic.refreshAudioDevices();
     expect(audio.selectedOutputDeviceId).toBe("");
-    expect(window.localStorage.getItem("webspeak:output-device")).toBe("");
+    expect(window.localStorage.getItem("skyspeak:output-device")).toBe("");
     expect(deps.saveAudioPreferences).toHaveBeenCalledTimes(1);
     expect(deps.setAudioSink).toHaveBeenCalledWith(sink, "");
   });
@@ -151,7 +151,7 @@ describe("setInputDevice", () => {
     const { audio, deps, mic } = setup();
     await mic.setInputDevice("mic-b");
     expect(audio.selectedInputDeviceId).toBe("mic-b");
-    expect(window.localStorage.getItem("webspeak:input-device")).toBe("mic-b");
+    expect(window.localStorage.getItem("skyspeak:input-device")).toBe("mic-b");
     expect(deps.saveAudioPreferences).toHaveBeenCalledTimes(1);
     expect(fx.userMedia).not.toHaveBeenCalled();
     expect(deps.stopWebRtcTransport).not.toHaveBeenCalled();
@@ -198,9 +198,9 @@ describe("setInputDevice", () => {
     const failure = new Error("device busy");
     fx.userMedia.mockRejectedValueOnce(failure);
     audio.selectedInputDeviceId = "mic-a";
-    window.localStorage.setItem("webspeak:input-device", "mic-a");
+    window.localStorage.setItem("skyspeak:input-device", "mic-a");
     await expect(mic.setInputDevice("mic-b")).rejects.toBe(failure);
     expect(audio.selectedInputDeviceId).toBe("mic-a");
-    expect(window.localStorage.getItem("webspeak:input-device")).toBe("mic-a");
+    expect(window.localStorage.getItem("skyspeak:input-device")).toBe("mic-a");
   });
 });

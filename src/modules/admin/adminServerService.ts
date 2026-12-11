@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Logger } from "../../shared/logger.js";
 import { formatTeamSpeakTarget, parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import type { PersistedServer, WebSpeakDatabase } from "../../infra/persistence/database.js";
+import type { PersistedServer, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
 import { AdminInputError } from "./adminErrors.js";
 import { type AuditChange, diffFields } from "./auditChanges.js";
@@ -35,7 +35,7 @@ export interface ResolvedServer {
 
 export class AdminServerService {
   constructor(
-    private readonly database: WebSpeakDatabase,
+    private readonly database: GatewayDatabase,
     private readonly masterSecret: Buffer,
     private readonly logger: Logger,
   ) {}

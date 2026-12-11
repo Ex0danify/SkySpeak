@@ -1,12 +1,12 @@
 import type { Logger } from "../../shared/logger.js";
-import type { WebSpeakDatabase } from "../../infra/persistence/database.js";
+import type { GatewayDatabase } from "../../infra/persistence/database.js";
 import type { SessionEnd, SessionRecorder, SessionStart } from "../voice/index.js";
 import type { GatewayEvents } from "./adminGatewayEvents.js";
 
 /** Keeps every session as a connection record and writes its start and end to the event log. */
 export class SessionHistoryRecorder implements SessionRecorder {
   constructor(
-    private readonly database: WebSpeakDatabase,
+    private readonly database: GatewayDatabase,
     private readonly gatewayEvents: GatewayEvents,
     private readonly logger: Logger,
   ) {}

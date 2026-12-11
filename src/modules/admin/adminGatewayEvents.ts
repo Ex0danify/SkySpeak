@@ -1,4 +1,4 @@
-import type { WebSpeakDatabase } from "../../infra/persistence/database.js";
+import type { GatewayDatabase } from "../../infra/persistence/database.js";
 
 const THROTTLE_MS = 60_000;
 
@@ -7,7 +7,7 @@ export class GatewayEvents {
   private readonly lastWritten = new Map<string, number>();
 
   constructor(
-    private readonly database: WebSpeakDatabase,
+    private readonly database: GatewayDatabase,
     private readonly now: () => number = Date.now,
   ) {}
 

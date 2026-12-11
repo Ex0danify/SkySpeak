@@ -4,7 +4,7 @@ import { channelIdOf } from "./ui";
 import type { WebQuery } from "./server";
 
 // A person who comes back gets the identity they had, so the server groups that follow the UID are still theirs. The client
-// restores a stored identity only when `webspeak:remember-identity` is "1" (written only when the checkbox is toggled), so an
+// restores a stored identity only when `skyspeak:remember-identity` is "1" (written only when the checkbox is toggled), so an
 // unseeded browser joins as a new client every time. Every other spec of this layer seeds that key, this one uses a browser
 // with nothing stored.
 

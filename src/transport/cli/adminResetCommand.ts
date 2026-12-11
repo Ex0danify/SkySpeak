@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
-import { WebSpeakDatabase } from "../../infra/persistence/database.js";
+import { APP_NAME } from "../../shared/brand.js";
+import { GatewayDatabase } from "../../infra/persistence/database.js";
 import { AdminBootstrapError, resetAdminAccount } from "../../modules/admin/index.js";
 
 export const ADMIN_RESET_COMMAND = "reset-admin-password";
@@ -34,15 +35,15 @@ export async function runAdminResetCommand(
     streams.stderr.write(`${USAGE}\n`);
     return 2;
   }
-  const databasePath = `${dataDir}/webspeak.db`;
+  const databasePath = `${dataDir}/gateway.db`;
   if (!existsSync(databasePath)) {
-    streams.stderr.write(`No WebSpeak database at ${databasePath}. Check WEBSPEAK_DATA_DIR, or start WebSpeak once first.\n`);
+    streams.stderr.write(`No ${APP_NAME} database at ${databasePath}. Check SKYSPEAK_DATA_DIR, or start ${APP_NAME} once first.\n`);
     return 1;
   }
-  let database: WebSpeakDatabase | undefined;
+  let database: GatewayDatabase | undefined;
   try {
     const password = streams.stdin.isTTY ? await promptTwice(streams) : await readFirstLine(streams.stdin);
-    database = new WebSpeakDatabase(databasePath);
+    database = new GatewayDatabase(databasePath);
     const { username } = await resetAdminAccount(database, { password, username: options.username });
     streams.stdout.write(
       `Administrator "${username}" reset. Sign in with the new password, you will be asked to change it. All admin sessions have ended.\n`,

@@ -1,4 +1,5 @@
 import { LANGUAGES, type Language } from "@/shared/i18n/languages.js";
+import { APP_NAME } from "@/shared/lib/brand";
 import { randomHex } from "@/shared/lib/randomId";
 
 export type AccessMode = "fixed" | "open";
@@ -95,7 +96,7 @@ export function createRelayNode(): RelayNodeForm {
 export function initialServerForm() {
   return {
     accessMode: "fixed" as AccessMode,
-    siteName: "WebSpeak",
+    siteName: APP_NAME,
     welcomeTexts: {} as Record<string, string>,
     privacyNoticeUrl: "",
     welcomeDefaults: { ...DEFAULT_WELCOME_TEXTS },

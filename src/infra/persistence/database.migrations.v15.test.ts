@@ -37,7 +37,7 @@ describe("schema 15 migration (the browser of a session)", () => {
   it("ends with the columns of a fresh database and keeps the old rows, without a user agent", () => {
     createSchema14Database(fx.path);
     const database = fx.open();
-    const fresh = join(fx.dir, "fresh", "webspeak.db");
+    const fresh = join(fx.dir, "fresh", "gateway.db");
     mkdirSyncFor(fresh);
     fx.open(fresh).close();
     expect(rows(fx.path, "PRAGMA table_info(connection_records)")).toEqual(rows(fresh, "PRAGMA table_info(connection_records)"));

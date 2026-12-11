@@ -25,7 +25,7 @@ describe("the server list", () => {
       servers: [
         {
           id: DEFAULT_SERVER_ID,
-          name: "WebSpeak",
+          name: "SkySpeak",
           target: "127.0.0.1:9987",
           hasPassword: false,
           lastTestAt: null,
@@ -63,7 +63,7 @@ describe("the server list", () => {
     const [updated] = gateway.database.listAudit({ limit: 1, offset: 0 }).events;
     expect(updated?.details).toMatchObject({
       changes: [
-        { field: "name", from: "WebSpeak", to: "Renamed" },
+        { field: "name", from: "SkySpeak", to: "Renamed" },
         { field: "target", from: "127.0.0.1:9987", to: "other.example.org:9987" },
         { field: "password" },
       ],
@@ -92,7 +92,7 @@ describe("the server list", () => {
       ["no target", { target: undefined }, "INVALID_REQUEST"],
       ["target over 300 characters", { target: "t".repeat(301) }, "INVALID_REQUEST"],
       ["target that is not one", { target: "not a target:::" }, "INVALID_TARGET"],
-      ["name in use", { name: "WebSpeak" }, "SERVER_NAME_TAKEN"],
+      ["name in use", { name: "SkySpeak" }, "SERVER_NAME_TAKEN"],
     ];
     for (const [label, override, code] of cases) {
       const response = await create(admin, override);

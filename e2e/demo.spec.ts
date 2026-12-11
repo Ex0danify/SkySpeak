@@ -98,16 +98,16 @@ test.describe("demo page", () => {
     await page.goto("/demo");
     const tabs = page.getByRole("radiogroup", { name: "chat" });
     await expect(tabs.getByRole("radio", { name: "Channel" })).toBeChecked();
-    await expect(page.getByText("Hello everyone, welcome to WebSpeak.")).toBeVisible();
+    await expect(page.getByText("Hello everyone, welcome to SkySpeak.")).toBeVisible();
 
     await tabs.getByRole("radio", { name: "Server" }).click();
     await expect(tabs.getByRole("radio", { name: "Server" })).toBeChecked();
     await expect(page.getByText("No messages yet")).toBeVisible();
-    await expect(page.getByText("Hello everyone, welcome to WebSpeak.")).toBeHidden();
+    await expect(page.getByText("Hello everyone, welcome to SkySpeak.")).toBeHidden();
 
     await page.getByRole("button", { name: /^Lounge 1$/ }).click();
     await expect(tabs.getByRole("radio", { name: "Channel" })).toBeChecked();
-    await expect(page.getByText("Hello everyone, welcome to WebSpeak.")).toBeVisible();
+    await expect(page.getByText("Hello everyone, welcome to SkySpeak.")).toBeVisible();
   });
 
   test("the composer sends a trimmed message and empties the box", async ({ page }) => {
@@ -138,7 +138,7 @@ test.describe("demo page", () => {
     // The menu is a bottom sheet of buttons on a phone.
     await page.getByRole(isMobile ? "button" : "menuitem", { name: /Deutsch/ }).click();
     await expect(page.getByRole("button", { name: "Anstupsen", exact: true })).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem("webspeak:language"))).toBe("de");
+    expect(await page.evaluate(() => localStorage.getItem("skyspeak:language"))).toBe("de");
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Anstupsen", exact: true })).toBeVisible();
@@ -179,7 +179,7 @@ test.describe("demo page language", () => {
     const germanPage = await german.newPage();
     await germanPage.goto("/demo");
     await expect(germanPage.getByRole("link", { name: "Zur Startseite" })).toBeVisible();
-    await germanPage.evaluate(() => localStorage.setItem("webspeak:language", "en"));
+    await germanPage.evaluate(() => localStorage.setItem("skyspeak:language", "en"));
     await germanPage.goto("/demo");
     await expect(germanPage.getByRole("button", { name: "Poke", exact: true })).toBeVisible();
     await german.close();

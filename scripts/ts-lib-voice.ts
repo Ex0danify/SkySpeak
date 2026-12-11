@@ -92,9 +92,9 @@ async function join(nickname: string, counts: Map<string, WireCount>) {
 
 const countsA = new Map<string, WireCount>();
 const countsB = new Map<string, WireCount>();
-const a = await join("WebSpeak voice A", countsA);
+const a = await join("SkySpeak voice A", countsA);
 await sleep(1_000);
-const b = await join("WebSpeak voice B", countsB);
+const b = await join("SkySpeak voice B", countsB);
 // A learns about B from its own enter view, which can come after B's connect resolved.
 await sleep(1_000);
 const { session } = a.connection;

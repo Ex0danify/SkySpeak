@@ -95,8 +95,8 @@ const messages = ref<DemoMessage[]>([
     author: "illusia",
     time: "10:24",
     text: "",
-    enText: "Hello everyone, welcome to WebSpeak.",
-    deText: "Hallo zusammen, willkommen bei WebSpeak.",
+    enText: "Hello everyone, welcome to SkySpeak.",
+    deText: "Hallo zusammen, willkommen bei SkySpeak.",
     mine: true,
   },
   {

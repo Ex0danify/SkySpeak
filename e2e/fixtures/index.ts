@@ -56,7 +56,7 @@ async function pinLanguage(context: BrowserContext, language: string | null): Pr
   if (language === null) return;
   await context.addInitScript((code) => {
     try {
-      if (!localStorage.getItem("webspeak:language")) localStorage.setItem("webspeak:language", code);
+      if (!localStorage.getItem("skyspeak:language")) localStorage.setItem("skyspeak:language", code);
     } catch {
       // storage unavailable
     }

@@ -59,7 +59,7 @@ jobs:
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ github.ref_name }}
-          name: WebSpeak ${{ github.ref_name }}
+          name: SkySpeak ${{ github.ref_name }}
           files: |
             release-assets/*-x64.*
             release-assets/SHA256SUMS

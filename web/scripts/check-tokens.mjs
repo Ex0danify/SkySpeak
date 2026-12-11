@@ -1,5 +1,5 @@
 // The `@theme` in src/shared/styles/tokens.css is the only source of font sizes, radii, shadows, z-indexes, breakpoints and
-// colors. Per file this counts `var(--ws-` reads and arbitrary values (text-[..], rounded-[..], shadow-[..], z-[..],
+// colors. Per file this counts `var(--theme-` reads and arbitrary values (text-[..], rounded-[..], shadow-[..], z-[..],
 // min-[..]:). Everything but plain `arbitrary` fails on any hit, `arbitrary` is a ratchet in token-budget.json that `--update`
 // lowers.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const budgetPath = join(root, "scripts", "token-budget.json");
 const update = process.argv.includes("--update");
-const KEYS = ["ws", "fontSize", "radius", "shadow", "zIndex", "viewport", "arbitrary"];
+const KEYS = ["theme", "fontSize", "radius", "shadow", "zIndex", "viewport", "arbitrary"];
 
 // Utility with an arbitrary value: `name-[value]`. A variant (`data-[state=on]:`,
 // `min-[740px]:`) is followed by `:` and is not a value.
@@ -32,7 +32,7 @@ function sourceFiles(dir) {
 
 function count(source) {
   const result = Object.fromEntries(KEYS.map((key) => [key, 0]));
-  result.ws = (source.match(/var\(--ws-/g) ?? []).length;
+  result.theme = (source.match(/var\(--theme-/g) ?? []).length;
   result.viewport = (source.match(/(?<![\w[-])(?:min|max)-\[[\d.]+px\]:/g) ?? []).length;
   for (const [, name, value] of source.matchAll(ARBITRARY)) {
     if (FONT_SIZE.test(name) && /^[\d.]+(?:px|rem|em)$/.test(value)) result.fontSize += 1;

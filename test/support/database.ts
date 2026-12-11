@@ -4,34 +4,34 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, vi } from "vitest";
 import type { AdminCredential } from "../../src/infra/security/adminPassword.js";
-import { type ManagedInviteRecord, type SettingsUpdate, WebSpeakDatabase } from "../../src/infra/persistence/database.js";
+import { type ManagedInviteRecord, type SettingsUpdate, GatewayDatabase } from "../../src/infra/persistence/database.js";
 
 export interface DatabaseFixture {
   readonly dir: string;
   readonly path: string;
   /** Opens a database that is closed after the test. */
-  open(file?: string): WebSpeakDatabase;
+  open(file?: string): GatewayDatabase;
 }
 
 /** Registers hooks that give every test a fresh temporary directory and close what it opened. */
 export function useDatabaseFixture(): DatabaseFixture {
   let root = "";
-  let opened: WebSpeakDatabase[] = [];
+  let opened: GatewayDatabase[] = [];
   const fixture: DatabaseFixture = {
     get dir() {
       return join(root, "nested");
     },
     get path() {
-      return join(root, "nested", "webspeak.db");
+      return join(root, "nested", "gateway.db");
     },
     open(file = fixture.path) {
-      const database = new WebSpeakDatabase(file, { synchronous: "off" });
+      const database = new GatewayDatabase(file, { synchronous: "off" });
       opened.push(database);
       return database;
     },
   };
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "webspeak-database-"));
+    root = mkdtempSync(join(tmpdir(), "skyspeak-database-"));
     opened = [];
   });
   afterEach(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WebSpeakError } from "../../shared/errors.js";
+import { GatewayError } from "../../shared/errors.js";
 import { RECONNECT_DELAYS_MS, RECONNECT_WINDOW_MS, isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "./reconnectPolicy.js";
 
 const middle = () => 0.5;
@@ -70,8 +70,8 @@ describe("reconnectWindowOpen", () => {
 
 describe("isRecoverable", () => {
   it("follows the retryable flag of the error", () => {
-    expect(isRecoverable(new WebSpeakError("unreachable", "x", true))).toBe(true);
-    expect(isRecoverable(new WebSpeakError("invalid_target", "x", false))).toBe(false);
+    expect(isRecoverable(new GatewayError("unreachable", "x", true))).toBe(true);
+    expect(isRecoverable(new GatewayError("invalid_target", "x", false))).toBe(false);
   });
 
   it("treats a missing error as recoverable", () => {

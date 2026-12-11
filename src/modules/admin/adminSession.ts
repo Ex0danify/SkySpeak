@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 
-const COOKIE_NAME = "webspeak_admin";
+const COOKIE_NAME = "skyspeak_admin";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 interface AdminSession {

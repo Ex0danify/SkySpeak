@@ -42,7 +42,7 @@ describe("/api/public-config", () => {
     expect(config).toMatchObject({
       version: "9.9.9",
       initialized: true,
-      siteName: "WebSpeak",
+      siteName: "SkySpeak",
       privacyNoticeUrl: "",
       accelerationAvailable: false,
       accelerationRelays: [],
@@ -119,23 +119,23 @@ describe("/api/public-config", () => {
     const gateway = await gateways.start();
     const first = await gateway.request("/api/public-config");
     const cookie = first.headers.get("set-cookie") ?? "";
-    expect(cookie).toMatch(/^webspeak_visitor_number=1; Max-Age=31536000; Path=\/; SameSite=Lax$/);
+    expect(cookie).toMatch(/^skyspeak_visitor_number=1; Max-Age=31536000; Path=\/; SameSite=Lax$/);
     expect(await first.json()).toMatchObject({ visitorNumber: 1, visitorTotal: 1 });
 
-    const returning = await gateway.request("/api/public-config", { headers: { cookie: "webspeak_visitor_number=1" } });
+    const returning = await gateway.request("/api/public-config", { headers: { cookie: "skyspeak_visitor_number=1" } });
     expect(returning.headers.get("set-cookie")).toBeNull();
     expect(await returning.json()).toMatchObject({ visitorNumber: 1, visitorTotal: 1 });
 
     const other = await gateway.request("/api/public-config");
-    expect(other.headers.get("set-cookie")).toContain("webspeak_visitor_number=2");
+    expect(other.headers.get("set-cookie")).toContain("skyspeak_visitor_number=2");
     expect(await other.json()).toMatchObject({ visitorNumber: 2, visitorTotal: 2 });
   });
 
   it("ignores a cookie that is not a positive integer and numbers the visitor again", async () => {
     const gateway = await gateways.start();
     for (const value of ["0", "-3", "abc", ""]) {
-      const response = await gateway.request("/api/public-config", { headers: { cookie: `webspeak_visitor_number=${value}` } });
-      expect(response.headers.get("set-cookie"), JSON.stringify(value)).toContain("webspeak_visitor_number=");
+      const response = await gateway.request("/api/public-config", { headers: { cookie: `skyspeak_visitor_number=${value}` } });
+      expect(response.headers.get("set-cookie"), JSON.stringify(value)).toContain("skyspeak_visitor_number=");
     }
   });
 });
@@ -144,7 +144,7 @@ describe("static frontend", () => {
   let staticDir = "";
   afterEach(() => rmSync(staticDir, { recursive: true, force: true }));
   const makeStaticDir = () => {
-    staticDir = mkdtempSync(join(tmpdir(), "webspeak-static-"));
+    staticDir = mkdtempSync(join(tmpdir(), "skyspeak-static-"));
     mkdirSync(join(staticDir, "assets"));
     writeFileSync(join(staticDir, "index.html"), "<html>the app</html>");
     writeFileSync(join(staticDir, "assets", "app.js"), "console.log('app')");

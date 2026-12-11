@@ -22,11 +22,11 @@ function languageTags(): Plugin {
   };
 }
 
-// The dev server proxies to the gateway on the port the gateway itself reads from WEBSPEAK_PORT (root .env included).
+// The dev server proxies to the gateway on the port the gateway itself reads from SKYSPEAK_PORT (root .env included).
 // Without it there is no proxy rather than a guess: builds and the e2e gallery run without a gateway.
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, fileURLToPath(new URL("..", import.meta.url)), "WEBSPEAK_");
-  const gatewayPort = env.WEBSPEAK_PORT?.trim();
+  const env = loadEnv(mode, fileURLToPath(new URL("..", import.meta.url)), "SKYSPEAK_");
+  const gatewayPort = env.SKYSPEAK_PORT?.trim();
   // 127.0.0.1, not localhost: a 127.0.0.1-bound gateway is unreachable once Node resolves localhost to ::1 first.
   const gatewayHost = `127.0.0.1:${gatewayPort}`;
   return {

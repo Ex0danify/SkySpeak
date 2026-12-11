@@ -20,15 +20,15 @@ export function validateAdminUsername(username: string): string | null {
 }
 
 /**
- * Checks the WEBSPEAK_ADMIN_* values. Without a password there is no bootstrap: the account would otherwise have
+ * Checks the SKYSPEAK_ADMIN_* values. Without a password there is no bootstrap: the account would otherwise have
  * a default anyone knows, so a fresh install refuses to start instead.
  */
 export function parseAdminBootstrap(raw: { username: string; password?: string }): AdminBootstrap | undefined {
   if (raw.password === undefined) return undefined;
   const username = raw.username;
   const usernameError = validateAdminUsername(username);
-  if (usernameError) throw new AdminBootstrapError(`WEBSPEAK_ADMIN_USERNAME: ${usernameError}`);
+  if (usernameError) throw new AdminBootstrapError(`SKYSPEAK_ADMIN_USERNAME: ${usernameError}`);
   const passwordError = validateAdminPassword(raw.password);
-  if (passwordError) throw new AdminBootstrapError(`WEBSPEAK_ADMIN_PASSWORD: ${passwordError}`);
+  if (passwordError) throw new AdminBootstrapError(`SKYSPEAK_ADMIN_PASSWORD: ${passwordError}`);
   return { username, password: raw.password };
 }

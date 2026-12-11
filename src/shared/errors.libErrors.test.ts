@@ -6,10 +6,10 @@ import {
   TeamSpeakTransportError,
   type TeamSpeakTransportErrorCode,
 } from "../lib/teamspeak/index.js";
-import { describeTeamSpeakError, normalizeTeamSpeakError, type WebSpeakErrorCode } from "./errors.js";
+import { describeTeamSpeakError, normalizeTeamSpeakError, type GatewayErrorCode } from "./errors.js";
 
 describe("normalizeTeamSpeakError with the lib error classes", () => {
-  it.each<[number, WebSpeakErrorCode]>([
+  it.each<[number, GatewayErrorCode]>([
     [513, "nickname_in_use"],
     [781, "channel_password_required"],
     [1028, "authentication_failed"],
@@ -62,7 +62,7 @@ describe("normalizeTeamSpeakError with the lib error classes", () => {
     );
   });
 
-  it.each<[TeamSpeakTransportErrorCode, WebSpeakErrorCode]>([
+  it.each<[TeamSpeakTransportErrorCode, GatewayErrorCode]>([
     ["timeout", "timeout"],
     ["ackTimeout", "timeout"],
     ["handshakeFailed", "protocol_negotiation_failed"],
@@ -91,7 +91,7 @@ describe("normalizeTeamSpeakError with the lib error classes", () => {
     expect(normalizeTeamSpeakError(new HandshakeError("initivexpand2", "server proof invalid")).code).toBe("protocol_negotiation_failed");
   });
 
-  it.each<[number, string, WebSpeakErrorCode]>([
+  it.each<[number, string, GatewayErrorCode]>([
     [1028, "invalid server password", "authentication_failed"],
     [3329, "connection failed, you are banned", "banned"],
     [513, "nickname is already in use", "nickname_in_use"],

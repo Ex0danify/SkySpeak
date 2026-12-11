@@ -35,7 +35,7 @@ describe("creating a server", () => {
     ["an empty name", { name: "   " }, "INVALID_SERVER_NAME"],
     ["a name over 80 characters", { name: "x".repeat(81) }, "INVALID_SERVER_NAME"],
     ["an unparsable address", { target: "not a target:::" }, "INVALID_TARGET"],
-    ["a name that exists, whatever its case", { name: "webspeak" }, "SERVER_NAME_TAKEN"],
+    ["a name that exists, whatever its case", { name: "skyspeak" }, "SERVER_NAME_TAKEN"],
   ])("rejects %s and stores nothing", (_name, overrides, code) => {
     const service = ctx.create();
     expect(rejection(() => service.createServer(serverInput(overrides))).code).toBe(code);
@@ -75,7 +75,7 @@ describe("updating a server", () => {
     const service = ctx.create();
     const other = service.createServer(serverInput({ name: "Other" }));
     service.updateServer(other.id, serverInput({ name: "OTHER" }));
-    expect(rejection(() => service.updateServer(other.id, serverInput({ name: "WebSpeak" }))).code).toBe("SERVER_NAME_TAKEN");
+    expect(rejection(() => service.updateServer(other.id, serverInput({ name: "SkySpeak" }))).code).toBe("SERVER_NAME_TAKEN");
   });
 
   it("rejects an unknown server", () => {

@@ -88,7 +88,7 @@ export function createScreenSharePeerLifecycle(ctx: ScreenSharePeerContext) {
     const existing = ctx.peers.get(peerId);
     if (existing) return existing;
     // STUN discovers server-reflexive candidates, it does not carry media. TURN is only used when the deployment configures it,
-    // and then it is that external service, not the WebSpeak gateway.
+    // and then it is that external service, not our gateway.
     const peer = new RTCPeerConnection({ iceServers: getScreenShareIceServers() });
     ctx.peers.set(peerId, peer);
     ctx.peerRoles.set(peerId, role);

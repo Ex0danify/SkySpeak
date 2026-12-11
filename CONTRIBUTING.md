@@ -1,6 +1,6 @@
 # Contributing
 
-The repository is one gateway (`src/`, Node and TypeScript) and one web app (`web/`, Vue 3, Pinia, Tailwind CSS v4). This file covers how to test it, how to keep it formatted and how to add translations. User documentation lives in `docs/README.*.md`.
+The repository is one gateway (`src/`, Node and TypeScript) and one web app (`web/`, Vue 3, Pinia, Tailwind CSS v4). This file covers how to test it, how to keep it formatted and how to add translations. User documentation lives in the [wiki](https://github.com/Ex0danify/SkySpeak/wiki).
 
 ## Quick start
 
@@ -11,7 +11,7 @@ npm run build                     # alias for build:all = build:web + build:gate
 npm run dev                       # gateway (tsx) + Vite dev server with HMR; open http://localhost:5173
 ```
 
-`npm run admin:reset-password` resets a lost admin password (in Docker: `docker compose exec webspeak node dist/index.js reset-admin-password`).
+`npm run admin:reset-password` resets a lost admin password (in Docker: `docker compose exec skyspeak node dist/index.js reset-admin-password`).
 
 ## Architecture
 
@@ -24,7 +24,7 @@ Where code lives, which way imports point, how files are named and which gates e
 | `npm test` | Vitest: gateway project (node) and web project (happy-dom) | nothing |
 | `npm run test:watch`, `test:coverage` | the same, watching or with a v8 report in `test-results/coverage/` | nothing |
 | `npm run test:e2e` | Playwright against the real gateway with a fake TeamSpeak server, desktop (1440x900) and mobile (390x844, touch) | Chromium, a fresh web build |
-| `WEBSPEAK_TEST_TS_LICENSE=accept npm run test:real` | Playwright, serial, real gateway and a disposable TeamSpeak 6 server in Docker | Docker, internet, Chromium, a fresh web build |
+| `SKYSPEAK_TEST_TS_LICENSE=accept npm run test:real` | Playwright, serial, real gateway and a disposable TeamSpeak 6 server in Docker | Docker, internet, Chromium, a fresh web build |
 | `npm run test:visual` | screenshots compared with a local baseline | Chromium, a fresh web build, a baseline |
 | `npm run test:a11y` | axe scans, keyboard, touch targets, overflow, theme flash | Chromium, a fresh web build |
 | `npm run test:full` | build the web app once, then unit, e2e, visual and a11y (not `test:real`) | Chromium |
@@ -63,11 +63,11 @@ Specs import `test` and `expect` from `e2e/fixtures`, not from `@playwright/test
 
 `npm run test:real` starts `teamspeaksystems/teamspeak6-server` from `e2e/real/compose.yml` (voice on UDP 19987, WebQuery on 127.0.0.1:19080, data in a tmpfs) and removes it afterwards.
 
-- **License.** You accept the server's license, the repository does not. Read it (`docker run --rm --entrypoint cat teamspeaksystems/teamspeak6-server /opt/tsserver/LICENSE`) and export `WEBSPEAK_TEST_TS_LICENSE=accept` yourself. Without it the run stops before starting anything.
+- **License.** You accept the server's license, the repository does not. Read it (`docker run --rm --entrypoint cat teamspeaksystems/teamspeak6-server /opt/tsserver/LICENSE`) and export `SKYSPEAK_TEST_TS_LICENSE=accept` yourself. Without it the run stops before starting anything.
 - **Internet.** The server contacts `accounting2.teamspeak.com` on start.
-- **Slots.** A second run or worktree sets `WEBSPEAK_TEST_TS_SLOT=n` (0 to 100); ports, compose project and network move together. Never run two against one server.
+- **Slots.** A second run or worktree sets `SKYSPEAK_TEST_TS_SLOT=n` (0 to 100); ports, compose project and network move together. Never run two against one server.
 - **Flood ban.** With the server's default limits the fifth join in a row is banned. Global setup raises the antiflood points, and `flood.spec.ts` fails if that stops working.
-- **Leftovers** of a killed run are removed by the next run, or by hand with `docker compose -p webspeak-test-ts-0 down -v`.
+- **Leftovers** of a killed run are removed by the next run, or by hand with `docker compose -p skyspeak-test-ts-0 down -v`.
 
 ### Visual and accessibility tests
 
@@ -105,7 +105,7 @@ There is no changelog file to write. `.github/workflows/release-please.yml` keep
 
 ## Translations (i18n)
 
-WebSpeak ships English (`en`, default and fallback) and German (`de`). A language is a set of files, one `<code>.ts` per i18n folder, so adding one needs no list, switcher or config edit.
+SkySpeak ships English (`en`, default and fallback) and German (`de`). A language is a set of files, one `<code>.ts` per i18n folder, so adding one needs no list, switcher or config edit.
 
 ### How text works
 
@@ -142,7 +142,7 @@ Strings live in `web/src/features/<feature>/i18n/{en,de}.ts` and `web/src/shared
 2. Translate the values in place in all the new files.
    - Copy every `{{placeholder}}` exactly. It may move within the sentence.
    - Follow the English string's punctuation per key.
-   - Leave `TeamSpeak`, `WebSpeak`, `WebRTC`, `WebSocket`, `Opus`, `RNNoise` and acronyms such as `VOX` untranslated.
+   - Leave `TeamSpeak`, `SkySpeak`, `WebRTC`, `WebSocket`, `Opus`, `RNNoise` and acronyms such as `VOX` untranslated.
    - Pick one word per concept and use it everywhere (channel, member, whisper, poke, away, mute, identity, relay, screen share, kick, ban, ...). Look at how `de` does it.
    - No CJK characters, unless the language itself is CJK (`zh`, `ja`, `ko`, listed in `web/src/shared/i18n/cjkLanguages.ts`; add a new CJK language there). The parity test rejects them for every other language.
 
@@ -196,30 +196,3 @@ A new server event kind needs the same: `kind` and `params` on the wire, an `eve
 | `npm run test:e2e` | `language.matrix.spec.ts` loads the main pages in every discovered language (build the web app first) |
 
 The first four run inside the `build` scripts.
-
-### German style
-
-Register is informal "du" (`Wähle`, `Gib ein`, `dein`), never "Sie". Short sentences; the instruction follows the cause. Punctuation follows `en` per key (a full stop only where `en` has one). German quotes `„…“` around names, ellipsis `…`, dash ` – `. Nouns are capitalised, all-caps labels stay all caps, compounds are one word, and brand and technical names are hyphenated compounds (`TeamSpeak-Server`, `Relay-Knoten`). The nickname is **Name** everywhere unless TeamSpeak's own client says otherwise, **das Relay** is neuter, **Token** covers both the relay token and the voice-session ticket, and labels say **speichern** (`Identität speichern`).
-
-| English | German |
-|---|---|
-| channel | Kanal (`Sprachkanal`, `Textkanal`, `Zielkanal`, `Kanaladministrator`) |
-| member / visitor | Mitglied / Besucher |
-| whisper | Flüstern, `Flüsterziel` |
-| poke | Anstupsen, Anstupser (`hat dich angestupst`) |
-| away | Abwesend, `Abwesenheitsnachricht` |
-| mute / unmute | stummschalten / einschalten (mic), Ton wiederherstellen (output) |
-| microphone / input device | Mikrofon / Eingabegerät |
-| speakers / output device | Lautsprecher / Ausgabegerät |
-| identity | Identität |
-| invite link | Einladungslink |
-| favorite / recent | Favorit / Zuletzt verwendet |
-| screen share | Bildschirm teilen, `Freigabe beenden`, `ansehen` |
-| accompaniment | Begleitung |
-| relay / acceleration | Relay / Relay-Beschleunigung |
-| connect / reconnect | Verbindung herstellen / neu verbinden |
-| kick / ban | entfernt / gebannt |
-| flood protection | Flood-Schutz |
-| settings / profile / privacy | Einstellungen / Profil / Datenschutz |
-| admin console | Administrationskonsole |
-| live | LIVE |

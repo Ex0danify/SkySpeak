@@ -6,7 +6,7 @@ export type LinkPreviewState = { status: "loading" } | { status: "ready"; previe
 
 type Request = (url: string, full?: boolean) => Promise<LinkPreviewData>;
 
-const STORAGE_KEY = "webspeak:link-previews";
+const STORAGE_KEY = "skyspeak:link-previews";
 const CONCURRENCY = 2;
 const RATE_LIMIT_CODE = "LINK_PREVIEW_RATE_LIMITED";
 const RETRY_DELAYS_MS = [2000, 5000];

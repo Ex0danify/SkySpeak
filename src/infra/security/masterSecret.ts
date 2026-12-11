@@ -20,7 +20,7 @@ export function loadOrCreateMasterSecret(path: string): Buffer {
 
   const key = readFileSync(path);
   if (key.length !== MASTER_KEY_BYTES) {
-    throw new Error(`Invalid WebSpeak master secret: expected ${MASTER_KEY_BYTES} bytes`);
+    throw new Error(`Invalid master secret: expected ${MASTER_KEY_BYTES} bytes`);
   }
   try {
     chmodSync(path, 0o600);

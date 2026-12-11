@@ -2,8 +2,8 @@ export const en = {
   selfSuffix: " (You)",
   unnamedMember: "Unnamed user",
   unnamedChannel: "Unnamed channel",
-  err_ORIGIN_REJECTED: "The request origin is not trusted. Reopen the official WebSpeak page",
-  err_NOT_INITIALIZED: "WebSpeak has not been configured yet. Contact the administrator",
+  err_ORIGIN_REJECTED: "The request origin is not trusted. Reopen the official SkySpeak page",
+  err_NOT_INITIALIZED: "SkySpeak has not been configured yet. Contact the administrator",
   err_RATE_LIMITED: "Too many requests. Try again shortly",
   err_INVALID_TARGET: "The TeamSpeak server address is invalid",
   err_INVALID_NICKNAME:

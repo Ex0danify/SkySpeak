@@ -29,7 +29,7 @@ describe("initialize", () => {
 
   it("refuses to start a fresh database without bootstrap credentials", async () => {
     const service = ctx.create();
-    await expect(service.initialize()).rejects.toThrow(/WEBSPEAK_ADMIN_PASSWORD/);
+    await expect(service.initialize()).rejects.toThrow(/SKYSPEAK_ADMIN_PASSWORD/);
     expect(service.isInitialized()).toBe(false);
     expect(await service.verifyPassword("admin", BOOTSTRAP.password)).toBe(false);
   });

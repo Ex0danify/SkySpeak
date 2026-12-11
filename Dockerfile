@@ -31,7 +31,7 @@ RUN apt-get update \
   && chown node:node /data
 
 ENV NODE_ENV=production
-ENV WEBSPEAK_DATA_DIR=/data
+ENV SKYSPEAK_DATA_DIR=/data
 
 COPY --from=build --chown=node:node /app/package.json /app/package-lock.json ./
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
@@ -40,9 +40,9 @@ COPY --from=build --chown=node:node /app/web/dist ./web/dist
 
 USER node
 VOLUME ["/data"]
-# Documentation only: the port is WEBSPEAK_PORT (3040 in .env.example).
+# Documentation only: the port is SKYSPEAK_PORT (3040 in .env.example).
 EXPOSE 3040/tcp 39087/udp 40000-40099/udp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD ["sh", "-c", "if [ \"$WEBSPEAK_MODE\" = \"relay\" ]; then node -e \"process.exit(0)\"; else node -e \"fetch('http://127.0.0.1:'+process.env.WEBSPEAK_PORT+'/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))\"; fi"]
+  CMD ["sh", "-c", "if [ \"$SKYSPEAK_MODE\" = \"relay\" ]; then node -e \"process.exit(0)\"; else node -e \"fetch('http://127.0.0.1:'+process.env.SKYSPEAK_PORT+'/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))\"; fi"]
 
 CMD ["node", "dist/index.js"]

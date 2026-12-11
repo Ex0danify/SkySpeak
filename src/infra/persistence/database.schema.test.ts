@@ -186,7 +186,7 @@ describe("schema snapshot", () => {
   it("a schema 10 database upgrades to the same objects as a fresh one and keeps its row", () => {
     fx.open().close();
     const fresh = dumpSchema(fx.path);
-    const v10Path = join(fx.dir, "v10", "webspeak.db");
+    const v10Path = join(fx.dir, "v10", "gateway.db");
     createSchema10Database(v10Path);
     const database = fx.open(v10Path);
     expect(database.getSettings()).toMatchObject({ siteName: "Ten" });

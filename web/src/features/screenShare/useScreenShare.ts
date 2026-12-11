@@ -62,11 +62,11 @@ export function useScreenShare(options: UseScreenShareOptions) {
     { value: "1080p", width: 1920, height: 1080, label: "screenShareResolution1080p" },
   ];
   const screenShareFrameRateOptions = [5, 10, 15, 24, 30, 60];
-  const storedScreenShareResolution = readStorage("webspeak:screen-share-resolution") as ScreenShareResolutionPreset | null;
+  const storedScreenShareResolution = readStorage("skyspeak:screen-share-resolution") as ScreenShareResolutionPreset | null;
   const screenShareResolutionPreset = ref<ScreenShareResolutionPreset>(
     screenShareResolutionOptions.some((option) => option.value === storedScreenShareResolution) ? storedScreenShareResolution! : "1080p",
   );
-  const storedScreenShareFrameRate = Number(readStorage("webspeak:screen-share-framerate"));
+  const storedScreenShareFrameRate = Number(readStorage("skyspeak:screen-share-framerate"));
   const screenShareFrameRate = ref(screenShareFrameRateOptions.includes(storedScreenShareFrameRate) ? storedScreenShareFrameRate : 15);
   const screenShareSettingsOpen = ref(false);
 
@@ -147,8 +147,8 @@ export function useScreenShare(options: UseScreenShareOptions) {
       ...(preset?.width && preset.height ? { maxWidth: preset.width, maxHeight: preset.height } : {}),
       maxFrameRate: screenShareFrameRate.value,
     };
-    writeStorage("webspeak:screen-share-resolution", screenShareResolutionPreset.value);
-    writeStorage("webspeak:screen-share-framerate", String(screenShareFrameRate.value));
+    writeStorage("skyspeak:screen-share-resolution", screenShareResolutionPreset.value);
+    writeStorage("skyspeak:screen-share-framerate", String(screenShareFrameRate.value));
     screenShareSettingsOpen.value = false;
     await startScreenShare(true, settings);
   }

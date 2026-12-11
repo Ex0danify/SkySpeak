@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { defineComponent } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const KEY = "webspeak:theme";
+const KEY = "skyspeak:theme";
 
 /** Stand-in for the OS setting, read through matchMedia at call time. */
 function osPrefersDark(initial: boolean) {

@@ -5,7 +5,7 @@ import { AdminSessionStore } from "./adminSession.js";
 function cookieJar() {
   const cookies: string[] = [];
   const response = { cookie: (_name: string, value: string) => cookies.push(value) } as unknown as Response;
-  const request = (index: number) => ({ headers: { cookie: `webspeak_admin=${cookies[index]}` } }) as Request;
+  const request = (index: number) => ({ headers: { cookie: `skyspeak_admin=${cookies[index]}` } }) as Request;
   return { response, request };
 }
 

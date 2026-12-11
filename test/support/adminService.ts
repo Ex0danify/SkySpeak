@@ -5,7 +5,7 @@ import { useDatabaseFixture } from "./database.js";
 
 export const MASTER_SECRET = Buffer.alloc(32, 7);
 
-/** What `WEBSPEAK_ADMIN_USERNAME` and `WEBSPEAK_ADMIN_PASSWORD` hold in the tests that start from a fresh database. */
+/** What `SKYSPEAK_ADMIN_USERNAME` and `SKYSPEAK_ADMIN_PASSWORD` hold in the tests that start from a fresh database. */
 export const BOOTSTRAP = { username: "admin", password: "initial test password 1" };
 
 export type StubLogger = Logger & Record<"debug" | "info" | "warn" | "error", Mock>;

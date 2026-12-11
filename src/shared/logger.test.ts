@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 function logDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "webspeak-log-"));
+  const dir = mkdtempSync(join(tmpdir(), "skyspeak-log-"));
   dirs.push(dir);
   return dir;
 }
@@ -36,7 +36,7 @@ function open(path: string): RotatingFileStream {
 
 describe("log retention", () => {
   it("leaves every file alone until a retention is set", () => {
-    const path = join(logDir(), "webspeak.log");
+    const path = join(logDir(), "gateway.log");
     file(path, line(40), 40);
     file(`${path}.1`, line(50), 50);
     open(path);
@@ -45,13 +45,13 @@ describe("log retention", () => {
   });
 
   it("rotates a file once its oldest line is half the retention old, and keeps a younger one", () => {
-    const old = join(logDir(), "webspeak.log");
+    const old = join(logDir(), "gateway.log");
     file(old, line(6) + line(0), 0);
     open(old).setRetentionDays(10);
     expect(existsSync(old)).toBe(false);
     expect(readFileSync(`${old}.1`, "utf8")).toContain('"msg":"x"');
 
-    const young = join(logDir(), "webspeak.log");
+    const young = join(logDir(), "gateway.log");
     file(young, line(4) + line(0));
     open(young).setRetentionDays(10);
     expect(existsSync(young)).toBe(true);
@@ -59,7 +59,7 @@ describe("log retention", () => {
   });
 
   it("deletes rotated files whose newest line is half the retention old, and only those", () => {
-    const path = join(logDir(), "webspeak.log");
+    const path = join(logDir(), "gateway.log");
     file(`${path}.1`, line(1), 1);
     file(`${path}.2`, line(6), 6);
     file(`${path}.3`, line(30), 30);
@@ -68,7 +68,7 @@ describe("log retention", () => {
   });
 
   it("applies a shorter retention at once and a longer one keeps what is left", () => {
-    const path = join(logDir(), "webspeak.log");
+    const path = join(logDir(), "gateway.log");
     file(`${path}.1`, line(4), 4);
     const stream = open(path);
     stream.setRetentionDays(30);
@@ -78,7 +78,7 @@ describe("log retention", () => {
   });
 
   it("starts a fresh file after a rotation for age and writes the next line into it", async () => {
-    const path = join(logDir(), "webspeak.log");
+    const path = join(logDir(), "gateway.log");
     file(path, line(9));
     const stream = open(path);
     stream.setRetentionDays(10);
@@ -88,7 +88,7 @@ describe("log retention", () => {
   });
 
   it("takes a file without a readable time as written when it was last touched, so an old one is gone entirely", () => {
-    const path = join(logDir(), "webspeak.log");
+    const path = join(logDir(), "gateway.log");
     file(path, "not json at all\n", 8);
     open(path).setRetentionDays(10);
     expect(existsSync(path)).toBe(false);

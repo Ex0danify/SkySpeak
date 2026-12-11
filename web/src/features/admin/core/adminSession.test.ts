@@ -171,7 +171,7 @@ describe("useAdminSessionStore", () => {
     expect(invites.inviteDialogOpen).toBe(false);
     expect(diagnostics.diagnostics.facts.version).toBe("");
     expect(events.list.items).toEqual([]);
-    expect(server.serverForm.siteName).toBe("WebSpeak");
+    expect(server.serverForm.siteName).toBe("SkySpeak");
     expect(server.welcomeLanguage).toBe("en");
     expect(servers.servers).toEqual([]);
     expect(dialog.testResult).toBeNull();

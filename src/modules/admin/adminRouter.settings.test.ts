@@ -49,7 +49,7 @@ describe("GET /server", () => {
       servers: [{ id: DEFAULT_SERVER_ID, hasPassword: false }],
       relayNodes: [],
       webRtcEnabled: false,
-      siteName: "WebSpeak",
+      siteName: "SkySpeak",
       linkPreviewImageKib: 1024,
       linkPreviewClickImageKib: 8192,
       linkPreviewSvgKib: 128,
@@ -84,7 +84,7 @@ describe("PUT /server", () => {
     await admin.put("server", settingsInput({ siteName: "Renamed", accessMode: "open", welcomeTexts: { en: "hello" } }));
     const details = () => gateway.database.listAudit({ limit: 1, offset: 0 }).events[0]?.details;
     expect(details()).toMatchObject({
-      changes: expect.arrayContaining([{ field: "siteName", from: "WebSpeak", to: "Renamed" }, { field: "welcomeTexts" }]),
+      changes: expect.arrayContaining([{ field: "siteName", from: "SkySpeak", to: "Renamed" }, { field: "welcomeTexts" }]),
       ip: expect.stringMatching(/\S/),
     });
     await admin.put("server", settingsInput({ siteName: "Renamed", accessMode: "open", welcomeTexts: { en: "hello" } }));

@@ -2,7 +2,7 @@ import { banSecondsFromNotice } from "./banNotice.js";
 import { requiredLevelFromNotice } from "./identityLevelNotice.js";
 import { collectDiagnostics, diagnosticText, type TeamSpeakErrorDiagnostics } from "./errorDiagnostics.js";
 
-export type WebSpeakErrorCode =
+export type GatewayErrorCode =
   | "invalid_target"
   | "invalid_nickname"
   | "nickname_in_use"
@@ -56,15 +56,15 @@ export type ClientConnectionFailureCode = (typeof CLIENT_CONNECTION_FAILURE_CODE
 /** connectionFailed codes the bridge sends before a TeamSpeak session exists, they skip clientConnectionFailureCode. */
 export const BRIDGE_CONNECTION_FAILURE_CODES = ["IDENTITY_INVALID", "TEAM_SPEAK_CLIENT_UNAVAILABLE"] as const;
 
-export class WebSpeakError extends Error {
-  readonly code: WebSpeakErrorCode;
+export class GatewayError extends Error {
+  readonly code: GatewayErrorCode;
   readonly retryable: boolean;
   readonly cause?: unknown;
   readonly diagnostics: TeamSpeakErrorDiagnostics;
 
-  constructor(code: WebSpeakErrorCode, message: string, retryable: boolean, cause?: unknown, diagnostics: TeamSpeakErrorDiagnostics = {}) {
+  constructor(code: GatewayErrorCode, message: string, retryable: boolean, cause?: unknown, diagnostics: TeamSpeakErrorDiagnostics = {}) {
     super(message);
-    this.name = "WebSpeakError";
+    this.name = "GatewayError";
     this.code = code;
     this.retryable = retryable;
     this.cause = cause;
@@ -76,7 +76,7 @@ export class WebSpeakError extends Error {
  * TeamSpeak server error ids (SDK public_errors.h, same for TS3 and TS6) we can name exactly.
  * Missing ids fall through to the text heuristics and end up as unknown with the raw detail.
  */
-export const TEAMSPEAK_SERVER_ERROR_IDS: Readonly<Record<string, WebSpeakErrorCode>> = {
+export const TEAMSPEAK_SERVER_ERROR_IDS: Readonly<Record<string, GatewayErrorCode>> = {
   "513": "nickname_in_use",
   "515": "server_full",
   "519": "identity_security_level_too_low",
@@ -111,7 +111,7 @@ export const TEAMSPEAK_SERVER_ERROR_IDS: Readonly<Record<string, WebSpeakErrorCo
 };
 
 /** English message per code, for logs. The browser renders its own text from the code, raw server detail goes in diagnostics. */
-export const WEBSPEAK_ERROR_MESSAGES: Readonly<Record<WebSpeakErrorCode, string>> = {
+export const GATEWAY_ERROR_MESSAGES: Readonly<Record<GatewayErrorCode, string>> = {
   invalid_target: "The TeamSpeak server address is invalid",
   invalid_nickname: "TeamSpeak refused the nickname: it must be 3-30 characters long",
   nickname_in_use: "This nickname is already used by another user on the TeamSpeak server",
@@ -137,7 +137,7 @@ export const WEBSPEAK_ERROR_MESSAGES: Readonly<Record<WebSpeakErrorCode, string>
 };
 
 /** Codes where reconnecting unchanged cannot work. unknown stays out so an unmapped refusal never becomes a reconnect loop. */
-const NON_RETRYABLE_CODES: ReadonlySet<WebSpeakErrorCode> = new Set<WebSpeakErrorCode>([
+const NON_RETRYABLE_CODES: ReadonlySet<GatewayErrorCode> = new Set<GatewayErrorCode>([
   "invalid_target",
   "invalid_nickname",
   "nickname_in_use",
@@ -155,7 +155,7 @@ const NON_RETRYABLE_CODES: ReadonlySet<WebSpeakErrorCode> = new Set<WebSpeakErro
 
 // TeamSpeakTransportError codes of lib/teamspeak, by name because shared/ does not import the lib.
 // socketError is left out, the socket error in its cause tells more.
-const LIB_TRANSPORT_ERROR_CODES: Readonly<Record<string, WebSpeakErrorCode>> = {
+const LIB_TRANSPORT_ERROR_CODES: Readonly<Record<string, GatewayErrorCode>> = {
   timeout: "timeout",
   ackTimeout: "timeout",
   handshakeFailed: "protocol_negotiation_failed",
@@ -165,7 +165,7 @@ const LIB_TRANSPORT_ERROR_CODES: Readonly<Record<string, WebSpeakErrorCode>> = {
   closed: "connection_reset",
 };
 
-function createTeamSpeakError(code: WebSpeakErrorCode, cause: unknown, diagnostics: TeamSpeakErrorDiagnostics): WebSpeakError {
+function createTeamSpeakError(code: GatewayErrorCode, cause: unknown, diagnostics: TeamSpeakErrorDiagnostics): GatewayError {
   if (code === "banned" && diagnostics.banSeconds === undefined) {
     const banSeconds = banSecondsFromNotice(diagnostics.extraMessage);
     if (banSeconds !== undefined) diagnostics.banSeconds = banSeconds;
@@ -174,11 +174,11 @@ function createTeamSpeakError(code: WebSpeakErrorCode, cause: unknown, diagnosti
     const requiredLevel = requiredLevelFromNotice(diagnostics.extraMessage);
     if (requiredLevel !== undefined) diagnostics.requiredLevel = requiredLevel;
   }
-  return new WebSpeakError(code, WEBSPEAK_ERROR_MESSAGES[code], !NON_RETRYABLE_CODES.has(code), cause, diagnostics);
+  return new GatewayError(code, GATEWAY_ERROR_MESSAGES[code], !NON_RETRYABLE_CODES.has(code), cause, diagnostics);
 }
 
 /** Raw server error id to normalized code. Takes decimal (err.id, id=515) and hex (0x0203) because both show up in logs. */
-export function teamSpeakServerErrorCode(id: unknown): WebSpeakErrorCode | null {
+export function teamSpeakServerErrorCode(id: unknown): GatewayErrorCode | null {
   if (id === undefined || id === null) return null;
   const text = String(id).trim().toLowerCase();
   if (/^\d{1,6}$/.test(text)) return TEAMSPEAK_SERVER_ERROR_IDS[String(Number(text))] ?? null;
@@ -188,8 +188,8 @@ export function teamSpeakServerErrorCode(id: unknown): WebSpeakErrorCode | null 
 }
 
 // Tries the server error id first, then keywords, the exception class name and transport traits.
-export function normalizeTeamSpeakError(error: unknown): WebSpeakError {
-  if (error instanceof WebSpeakError) return error;
+export function normalizeTeamSpeakError(error: unknown): GatewayError {
+  if (error instanceof GatewayError) return error;
   const diagnostics = collectDiagnostics(error);
   const text = diagnosticText(error).toLowerCase();
 
@@ -288,11 +288,11 @@ export function normalizeTeamSpeakError(error: unknown): WebSpeakError {
   return createTeamSpeakError("unknown", error, diagnostics);
 }
 
-export function clientConnectionFailureCode(error: WebSpeakError, serverPassword = ""): ClientConnectionFailureCode {
+export function clientConnectionFailureCode(error: GatewayError, serverPassword = ""): ClientConnectionFailureCode {
   if (error.code === "authentication_failed") {
     return serverPassword.trim() ? "INVALID_SERVER_PASSWORD" : "SERVER_PASSWORD_REQUIRED";
   }
-  const mapping: Record<WebSpeakErrorCode, ClientConnectionFailureCode> = {
+  const mapping: Record<GatewayErrorCode, ClientConnectionFailureCode> = {
     invalid_target: "INVALID_TARGET",
     invalid_nickname: "INVALID_NICKNAME",
     nickname_in_use: "NICKNAME_IN_USE",
@@ -324,7 +324,7 @@ export function clientConnectionFailureCode(error: WebSpeakError, serverPassword
  * A kick from the server arrives as our own clientleftview with reason id 5, a ban with 6, both with the admin's message.
  * A ban text (a retry time) also counts as a ban.
  */
-export function normalizeTeamSpeakKickedReason(reasonMsg: unknown, reasonId?: unknown, banSeconds?: number): WebSpeakError {
+export function normalizeTeamSpeakKickedReason(reasonMsg: unknown, reasonId?: unknown, banSeconds?: number): GatewayError {
   const text = typeof reasonMsg === "string" ? reasonMsg.trim() : "";
   const hasReasonId = reasonId !== null && reasonId !== undefined && reasonId !== "";
   const numericReasonId = !hasReasonId ? Number.NaN : typeof reasonId === "number" ? reasonId : Number(reasonId);
@@ -337,7 +337,7 @@ export function normalizeTeamSpeakKickedReason(reasonMsg: unknown, reasonId?: un
 }
 
 /** Compact error detail for log fields. */
-export function describeTeamSpeakError(error: WebSpeakError): string {
+export function describeTeamSpeakError(error: GatewayError): string {
   const details = error.diagnostics;
   const parts = [
     details.name,

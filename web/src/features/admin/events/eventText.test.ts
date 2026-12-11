@@ -112,7 +112,7 @@ describe("createEventText", () => {
     const changed = detail(
       entry("SETTINGS_CHANGED", {
         changes: [
-          { field: "siteName", from: "WebSpeak", to: "Clan" },
+          { field: "siteName", from: "SkySpeak", to: "Clan" },
           { field: "accessMode", from: "fixed", to: "open" },
           { field: "webRtcEnabled", from: false, to: true },
           { field: "welcomeTexts" },
@@ -123,7 +123,7 @@ describe("createEventText", () => {
     );
     expect(changed.summary).toBe("IP 10.0.0.2");
     expect(changed.changes).toEqual([
-      "Site display name: WebSpeak → Clan",
+      "Site display name: SkySpeak → Clan",
       "Server access: Only the configured servers → Also allow other TeamSpeak servers",
       "Enable WebRTC: off → on",
       "Welcome message changed",

@@ -4,8 +4,8 @@ import {
   clientConnectionFailureCode,
   describeTeamSpeakError,
   normalizeTeamSpeakError,
-  WEBSPEAK_ERROR_MESSAGES,
-  WebSpeakError,
+  GATEWAY_ERROR_MESSAGES,
+  GatewayError,
 } from "../../../shared/errors.js";
 import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
 import { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "../../teamspeak/index.js";
@@ -32,7 +32,7 @@ export function registerVoiceConnection(ctx: VoiceConnection, hooks: VoiceConnec
   // A kick or ban is terminal, replay the server's reason instead of reconnecting into it.
   // The kick can follow the transport drop, so it also acts while a reconnect is pending.
   // That includes the settling states: a kick between authenticating and the first directory snapshot is just as final.
-  ctx.tsClient.on("kicked", (kick: WebSpeakError) => {
+  ctx.tsClient.on("kicked", (kick: GatewayError) => {
     const state = ctx.session.state;
     const settling = isSettling(state);
     if (!settling && (!ctx.state.hasConnectedOnce || (state !== "connected" && state !== "interrupted" && state !== "reconnecting")))
@@ -222,7 +222,7 @@ export async function connectTeamSpeak(ctx: VoiceConnection, hooks: VoiceConnect
         handleConnectFailure(
           ctx,
           hooks,
-          new WebSpeakError("timeout", WEBSPEAK_ERROR_MESSAGES.timeout, true, undefined, {
+          new GatewayError("timeout", GATEWAY_ERROR_MESSAGES.timeout, true, undefined, {
             name: "DirectorySnapshotTimeout",
             message: "TeamSpeak did not deliver a directory snapshot",
           }),

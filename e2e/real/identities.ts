@@ -4,7 +4,7 @@ import type { BrowserContextOptions } from "@playwright/test";
 import { generateIdentity, identityFromString, ts6Uid } from "../../src/lib/teamspeak/index.js";
 
 /**
- * Seeded, not persisted by a browser profile, because the client only restores an identity when `webspeak:remember-identity` is
+ * Seeded, not persisted by a browser profile, because the client only restores an identity when `skyspeak:remember-identity` is
  * "1" and never writes it unless the checkbox is toggled. This also keeps the TeamSpeak UID stable so granted rights survive.
  */
 export interface SeededIdentity {
@@ -65,7 +65,7 @@ interface SeededStorageState extends StorageState {
 const STORES = ["identities", "preferences", "favorites", "recent"];
 
 /**
- * Storage state for a returning browser, with remember-identity on and identity `index` in `webspeak-local` as the client
+ * Storage state for a returning browser, with remember-identity on and identity `index` in `skyspeak-local` as the client
  * saves it. All four stores are created because the client only does that when the database doesn't exist yet.
  */
 export function storageStateFor(index: number, origin: string, store: IdentityStore = identities): SeededStorageState {
@@ -76,10 +76,10 @@ export function storageStateFor(index: number, origin: string, store: IdentitySt
     origins: [
       {
         origin,
-        localStorage: [{ name: "webspeak:remember-identity", value: "1" }],
+        localStorage: [{ name: "skyspeak:remember-identity", value: "1" }],
         indexedDB: [
           {
-            name: "webspeak-local",
+            name: "skyspeak-local",
             version: 1,
             stores: STORES.map((name) => ({
               name,

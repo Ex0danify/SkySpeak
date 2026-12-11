@@ -134,7 +134,7 @@ test("choosing an output device hands its id to the browser and is remembered, a
     { message: "setSinkId with the chosen device" },
   );
   await expect(select).toHaveValue(PROBE_SPEAKER_ID);
-  expect(await bob.page.evaluate(() => window.localStorage.getItem("webspeak:output-device"))).toBe(PROBE_SPEAKER_ID);
+  expect(await bob.page.evaluate(() => window.localStorage.getItem("skyspeak:output-device"))).toBe(PROBE_SPEAKER_ID);
 
   await select.selectOption("");
   await poll(
@@ -142,5 +142,5 @@ test("choosing an output device hands its id to the browser and is remembered, a
     (calls) => calls.at(-1) === "default",
     { message: "setSinkId back to the default" },
   );
-  expect(await bob.page.evaluate(() => window.localStorage.getItem("webspeak:output-device"))).toBe("");
+  expect(await bob.page.evaluate(() => window.localStorage.getItem("skyspeak:output-device"))).toBe("");
 });

@@ -6,7 +6,7 @@ import { cmd } from "../../../test/support/tsSessionScript.js";
 import { silentLogger } from "../../../test/support/fakeTsBackend.js";
 import { generateIdentity, TeamSpeakConnection, TeamSpeakServerError } from "../../lib/teamspeak/index.js";
 import { PacketFlag, PacketType } from "../../lib/teamspeak/transport/packetTypes.js";
-import { WebSpeakError } from "../../shared/errors.js";
+import { GatewayError } from "../../shared/errors.js";
 import { NativeBackend } from "./nativeBackend.js";
 import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
 
@@ -214,8 +214,8 @@ describe("NativeBackend on the loopback server", () => {
     events.length = 0;
     await push(cmd("notifyclientleftview", { cfid: 1, ctid: 0, reasonid: 5, reasonmsg: "bye", clid: 3, invokerid: 7 }));
     expect(events.map((event) => event.type)).toEqual(["clientLeave", "kicked", "disconnected"]);
-    const kick = events[1]!.payload as WebSpeakError;
-    expect(kick).toBeInstanceOf(WebSpeakError);
+    const kick = events[1]!.payload as GatewayError;
+    expect(kick).toBeInstanceOf(GatewayError);
     expect(kick.diagnostics).toMatchObject({ id: "5", serverMessage: "bye" });
     expect(events[2]!.payload).toBeUndefined();
   });

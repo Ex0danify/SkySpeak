@@ -14,7 +14,7 @@ describe("parseAdminBootstrap", () => {
   });
 
   it("has no default username: an empty one is refused", () => {
-    expect(() => parseAdminBootstrap({ username: "", password: "a long enough password" })).toThrow(/^WEBSPEAK_ADMIN_USERNAME: /);
+    expect(() => parseAdminBootstrap({ username: "", password: "a long enough password" })).toThrow(/^SKYSPEAK_ADMIN_USERNAME: /);
   });
 
   it("takes the configured username", () => {
@@ -23,11 +23,11 @@ describe("parseAdminBootstrap", () => {
 
   it("names the variable when the password is too short", () => {
     expect(() => parseAdminBootstrap({ username: "admin", password: "short" })).toThrow(AdminBootstrapError);
-    expect(() => parseAdminBootstrap({ username: "admin", password: "short" })).toThrow(/^WEBSPEAK_ADMIN_PASSWORD: /);
+    expect(() => parseAdminBootstrap({ username: "admin", password: "short" })).toThrow(/^SKYSPEAK_ADMIN_PASSWORD: /);
   });
 
   it("names the variable when the username is not usable", () => {
-    expect(() => parseAdminBootstrap({ username: "has space", password: "a long enough password" })).toThrow(/^WEBSPEAK_ADMIN_USERNAME: /);
+    expect(() => parseAdminBootstrap({ username: "has space", password: "a long enough password" })).toThrow(/^SKYSPEAK_ADMIN_USERNAME: /);
   });
 });
 

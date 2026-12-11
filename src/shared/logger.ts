@@ -33,7 +33,7 @@ export function createLogger(logDir?: string): Logger & LogRetention {
       censor: "[Redacted]",
     },
   };
-  const file = logDir ? createFileLogger(loggerOptions, `${logDir}/webspeak.log`) : undefined;
+  const file = logDir ? createFileLogger(loggerOptions, `${logDir}/gateway.log`) : undefined;
   const baseLogger = file ? file.logger : pino(loggerOptions, pino.destination(1));
 
   function wrap(l: pino.Logger): Logger {

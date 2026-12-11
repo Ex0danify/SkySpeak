@@ -7,7 +7,7 @@ export const en = {
   channels: "Channels",
   channel: "Channel",
   simulated: "Simulation",
-  heroLead: "A preview of WebSpeak channels, voice, and chat interactions.",
+  heroLead: "A preview of SkySpeak channels, voice, and chat interactions.",
   demoOnline: "online",
   chat: "chat",
   emptyChat: "No messages yet",

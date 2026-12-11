@@ -45,7 +45,7 @@ describe("schema 11 migration (single-relay columns dropped)", () => {
     createSchema10Database(fx.path);
     expect(settingsColumns(fx.path)).toContain("relay_port");
     fx.open().close();
-    const fresh = join(fx.dir, "fresh", "webspeak.db");
+    const fresh = join(fx.dir, "fresh", "gateway.db");
     mkdirSyncFor(fresh);
     fx.open(fresh).close();
     expect(settingsColumns(fx.path).sort()).toEqual(settingsColumns(fresh).sort());
@@ -90,7 +90,7 @@ describe("schema 11 migration (single-relay columns dropped)", () => {
   it("exports a backup from the upgraded database that opens with the same data", () => {
     createSchema10Database(fx.path);
     const exported = fx.open().exportBackup();
-    const restoredPath = join(fx.dir, "restored", "webspeak.db");
+    const restoredPath = join(fx.dir, "restored", "gateway.db");
     mkdirSyncFor(restoredPath);
     writeFileSync(restoredPath, exported);
     const restored = fx.open(restoredPath);
@@ -101,9 +101,9 @@ describe("schema 11 migration (single-relay columns dropped)", () => {
   });
 
   it("restoring a schema 10 backup file upgrades it on the next start", () => {
-    const backupPath = join(fx.dir, "restore", "webspeak.db");
+    const backupPath = join(fx.dir, "restore", "gateway.db");
     createSchema10Database(backupPath);
-    const target = join(fx.dir, "restored-v10", "webspeak.db");
+    const target = join(fx.dir, "restored-v10", "gateway.db");
     mkdirSyncFor(target);
     writeFileSync(target, readFileSync(backupPath));
     const database = fx.open(target);

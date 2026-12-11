@@ -85,7 +85,7 @@ export function useWebRtcAccompaniment(deps: WebRtcAccompanimentDeps) {
       await audioTrack.applyConstraints(captureProcessingConstraints);
     } catch {
       // Some browsers expose display audio but reject optional processing constraints. The capture still proceeds, without
-      // adding a WebSpeak-side gain stage.
+      // adding a gain stage of our own.
     }
     if ("contentHint" in audioTrack) audioTrack.contentHint = "music";
 

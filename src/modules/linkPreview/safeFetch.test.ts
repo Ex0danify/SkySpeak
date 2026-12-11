@@ -203,6 +203,6 @@ describe("safeGet against a local server", () => {
     expect(seen.cookie).toBeUndefined();
     expect(seen.authorization).toBeUndefined();
     expect(seen["accept-encoding"]).toBe("identity");
-    expect(String(seen["user-agent"])).toContain("WebSpeak");
+    expect(String(seen["user-agent"])).toContain("SkySpeak");
   });
 });

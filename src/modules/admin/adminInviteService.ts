@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Logger } from "../../shared/logger.js";
 import { formatTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import { type ManagedInviteRecord, WebSpeakDatabase } from "../../infra/persistence/database.js";
+import { type ManagedInviteRecord, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret } from "../../infra/security/secretCrypto.js";
 import type { ManagedInviteStatus } from "../../infra/persistence/managedInviteRepository.js";
 import { AdminInputError } from "./adminErrors.js";
@@ -39,7 +39,7 @@ export interface ManagedInviteView {
 
 export class AdminInviteService {
   constructor(
-    private readonly database: WebSpeakDatabase,
+    private readonly database: GatewayDatabase,
     private readonly masterSecret: Buffer,
     private readonly logger: Logger,
   ) {}

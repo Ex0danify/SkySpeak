@@ -2,6 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, unlinkSync } fr
 import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { APP_NAME } from "../../shared/brand.js";
 import type { AdminCredential } from "../security/adminPassword.js";
 import { DATABASE_SCHEMA_VERSION, MINIMUM_SCHEMA_VERSION, runMigrations } from "./databaseMigrations.js";
 import type { ManagedInviteRecord, PersistedRelayNode, PersistedServer, PersistedSettings, SettingsUpdate } from "./databaseTypes.js";
@@ -39,7 +40,7 @@ export type {
 
 const ADMIN_SESSION_EPOCH_KEY = "admin_session_epoch";
 
-export class WebSpeakDatabase {
+export class GatewayDatabase {
   private readonly database: DatabaseSync;
   private readonly adminCredentials: AdminCredentialRepository;
   private readonly settings: SettingsRepository;
@@ -96,7 +97,7 @@ export class WebSpeakDatabase {
 
   initializeAdmin(credential: AdminCredential, settings: SettingsUpdate): void {
     this.transaction(() => {
-      if (this.hasAdmin()) throw new Error("WebSpeak is already initialized");
+      if (this.hasAdmin()) throw new Error(`${APP_NAME} is already initialized`);
       const now = new Date().toISOString();
       this.adminCredentials.insert(credential, now);
       this.settings.write(settings, now);
@@ -333,11 +334,11 @@ export class WebSpeakDatabase {
   private migrate(existed: boolean): void {
     const version = this.schemaVersion;
     if (version > DATABASE_SCHEMA_VERSION) {
-      throw new Error(`Database schema ${version} is newer than this WebSpeak build`);
+      throw new Error(`Database schema ${version} is newer than this ${APP_NAME} build`);
     }
     if (version > 0 && version < MINIMUM_SCHEMA_VERSION) {
       throw new Error(
-        `Database schema ${version} is older than the oldest this WebSpeak build upgrades (${MINIMUM_SCHEMA_VERSION}). Start it once with WebSpeak 0.7.0 to upgrade it first.`,
+        `Database schema ${version} is older than the oldest this ${APP_NAME} build upgrades (${MINIMUM_SCHEMA_VERSION}). Start it once with WebSpeak 0.7.0 to upgrade it first.`,
       );
     }
     if (existed && version > 0) {

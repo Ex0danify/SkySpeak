@@ -3,6 +3,7 @@ import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
 import { isRestrictedAddress } from "../../infra/security/openTargetPolicy.js";
+import { APP_NAME, REPOSITORY_URL } from "../../shared/brand.js";
 
 /** Why a page could not be fetched. `blocked` is the SSRF policy, the rest is the remote side or the limits. */
 export type FetchFailure = "blocked" | "failed" | "too-large" | "unsupported";
@@ -55,7 +56,7 @@ export interface FetchRequest {
   cutAtLimit?: boolean;
 }
 
-const USER_AGENT = "WebSpeak-LinkPreview (+https://github.com/Ex0danify/WebSpeak)";
+const USER_AGENT = `${APP_NAME}-LinkPreview (+${REPOSITORY_URL})`;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 type Answer = { address: string; family: number };

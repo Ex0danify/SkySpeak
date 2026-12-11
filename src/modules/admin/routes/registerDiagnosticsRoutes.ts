@@ -69,7 +69,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
       response.setHeader("Content-Type", "application/zip");
       response.setHeader(
         "Content-Disposition",
-        `attachment; filename="webspeak-diagnostics-${version}-${new Date().toISOString().slice(0, 10)}.zip"`,
+        `attachment; filename="skyspeak-diagnostics-${version}-${new Date().toISOString().slice(0, 10)}.zip"`,
       );
       response.send(Buffer.from(zipBundle(files)));
     } catch (error: unknown) {
@@ -83,7 +83,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
       const backup = options.service.database.exportBackup();
       options.service.database.addAudit("ADMIN_BACKUP_EXPORTED", { ip: resolveClientIp(request) });
       response.setHeader("Content-Type", "application/octet-stream");
-      response.setHeader("Content-Disposition", `attachment; filename="webspeak-backup-${new Date().toISOString().slice(0, 10)}.db"`);
+      response.setHeader("Content-Disposition", `attachment; filename="skyspeak-backup-${new Date().toISOString().slice(0, 10)}.db"`);
       response.send(backup);
     } catch {
       response.status(500).json({ ok: false, code: "BACKUP_FAILED" });

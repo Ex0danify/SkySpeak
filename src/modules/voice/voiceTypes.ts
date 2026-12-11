@@ -1,7 +1,7 @@
 import type { WebSocket } from "ws";
 import type { DirectorySynchronizer, TSClient } from "../teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
-import type { WebSpeakError } from "../../shared/errors.js";
+import type { GatewayError } from "../../shared/errors.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type { MessageParams } from "../../shared/messageCodes.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";
@@ -169,7 +169,7 @@ export interface VoiceConnectionState {
   hasConnectedOnce: boolean;
   // Set when the server kicks or bans this client. Kick and transport drop can arrive in either
   // order, so the reason waits here for whichever handler runs second.
-  pendingKickReason: WebSpeakError | null;
+  pendingKickReason: GatewayError | null;
   reconnectStartedAt: number;
   reconnectAttempt: number;
   directoryTimer: NodeJS.Timeout | null;

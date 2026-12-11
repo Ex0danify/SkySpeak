@@ -1,6 +1,6 @@
 export const de: Record<string, string> = {
-  appDescription: "WebSpeak – TeamSpeak-Sprachraum im Browser",
-  appTitle: "WebSpeak · TeamSpeak-Webclient",
+  appDescription: "SkySpeak – TeamSpeak-Sprachraum im Browser",
+  appTitle: "SkySpeak · TeamSpeak-Webclient",
   close: "Schließen",
   connected: "Verbunden",
   languageMenu: "Sprache",

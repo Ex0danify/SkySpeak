@@ -122,13 +122,13 @@ export function useAudioOutput(deps: AudioOutputDeps) {
       throw new LocalizedError(text("speakerUnavailable"), "SPEAKER_UNAVAILABLE");
     }
     selectedOutputDeviceId.value = deviceId;
-    writeStorage("webspeak:output-device", deviceId);
+    writeStorage("skyspeak:output-device", deviceId);
     try {
       await setAudioSink(getAudioCtx(), deviceId);
       await deps.saveAudioPreferences();
     } catch (error) {
       selectedOutputDeviceId.value = previousDeviceId;
-      writeStorage("webspeak:output-device", previousDeviceId);
+      writeStorage("skyspeak:output-device", previousDeviceId);
       throw error;
     }
   }

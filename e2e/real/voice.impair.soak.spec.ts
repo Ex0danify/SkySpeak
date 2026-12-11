@@ -7,12 +7,12 @@ import { realServerFromEnv } from "./server";
 // Voice over a lossy link to the server: a UDP proxy in front of the disposable container drops,
 // duplicates, reorders and delays datagrams, and the connection must stay up and keep delivering.
 // Opt-in and never against a shared server (see the plan's test-server note).
-//   WEBSPEAK_TEST_SOAK=1 WEBSPEAK_TEST_TS_LICENSE=accept npm run test:real -- voice.impair.soak
-// WEBSPEAK_TEST_SOAK_MS raises the default minute, e.g. 1800000 for the half-hour soak.
+//   SKYSPEAK_TEST_SOAK=1 SKYSPEAK_TEST_TS_LICENSE=accept npm run test:real -- voice.impair.soak
+// SKYSPEAK_TEST_SOAK_MS raises the default minute, e.g. 1800000 for the half-hour soak.
 test.use(withAudioTone({ frequencyHz: 1000 }));
-test.skip(process.env.WEBSPEAK_TEST_SOAK !== "1", "the impairment soak runs only with WEBSPEAK_TEST_SOAK=1");
+test.skip(process.env.SKYSPEAK_TEST_SOAK !== "1", "the impairment soak runs only with SKYSPEAK_TEST_SOAK=1");
 
-const SOAK_MS = Number(process.env.WEBSPEAK_TEST_SOAK_MS ?? 60_000);
+const SOAK_MS = Number(process.env.SKYSPEAK_TEST_SOAK_MS ?? 60_000);
 /** One frame is 20 ms. Loss is not resent for voice, so well under the theoretical count is fine. */
 const MIN_FRAMES = Math.floor((SOAK_MS / 20) * 0.6);
 const MAX_HEAP_GROWTH_BYTES = 96 * 1024 * 1024;

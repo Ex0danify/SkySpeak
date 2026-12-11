@@ -151,7 +151,7 @@ describe("startMicrophone", () => {
       rnnoise: false,
     });
     const worklet = FakeAudioWorkletNode.instances.at(-1);
-    expect(worklet?.name).toBe("webspeak-mic-capture");
+    expect(worklet?.name).toBe("mic-capture");
     expect(worklet?.options).toEqual({ numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     expect(deps.syncAudioContextNotice).toHaveBeenCalledTimes(1);
     expect(mic.getMicStream()).not.toBeNull();
@@ -211,7 +211,7 @@ describe("startMicrophone", () => {
     await mic.startMicrophone();
     expect(audio.microphoneProcessing.rnnoise).toBe(false);
     expect(mic.getMicStream()).not.toBeNull();
-    expect(FakeAudioWorkletNode.instances.at(-1)?.name).toBe("webspeak-mic-capture");
+    expect(FakeAudioWorkletNode.instances.at(-1)?.name).toBe("mic-capture");
   });
 
   it("replaces the previous graph without closing the context", async () => {

@@ -53,7 +53,7 @@ function stackOf(staticDir?: string): string[] {
 
 describe("web server layer order", () => {
   it("registers body parser, public routes, join ticket, identity, admin mount, API 404, static, SPA fallback, error handler in that order", () => {
-    const dir = mkdtempSync(join(tmpdir(), "webspeak-static-"));
+    const dir = mkdtempSync(join(tmpdir(), "skyspeak-static-"));
     dirs.push(dir);
     writeFileSync(join(dir, "index.html"), "<html></html>");
     const stack = stackOf(dir);

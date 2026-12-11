@@ -45,7 +45,7 @@ export function toneWav({ frequencyHz = 440, amplitude = 0.5, seconds = 5 }: Ton
  */
 export function withAudioTone(options: ToneOptions = {}): { launchOptions: LaunchOptions } {
   const { frequencyHz = 440, amplitude = 0.5, seconds = 5, extraArgs = [] } = options;
-  const dir = join(tmpdir(), "webspeak-e2e-tones");
+  const dir = join(tmpdir(), "skyspeak-e2e-tones");
   mkdirSync(dir, { recursive: true });
   const path = join(dir, `tone-${frequencyHz}hz-${amplitude}a-${seconds}s.wav`);
   writeFileSync(path, toneWav({ frequencyHz, amplitude, seconds }));

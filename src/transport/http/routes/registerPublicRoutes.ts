@@ -3,7 +3,7 @@ import type { Logger } from "../../../shared/logger.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { resolveAccelerationOptions } from "./accelerationOptions.js";
 
-const VISITOR_NUMBER_COOKIE = "webspeak_visitor_number";
+const VISITOR_NUMBER_COOKIE = "skyspeak_visitor_number";
 
 /** The unauthenticated read-only routes: `/health`, `/api/health`, `/api/public-config`. */
 export function registerPublicRoutes(app: express.Express, options: WebServerOptions, logger: Logger): void {

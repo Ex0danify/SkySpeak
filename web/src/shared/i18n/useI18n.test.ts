@@ -6,7 +6,7 @@ import { testKey } from "@/testSupport/testKey";
 // The fresh graph has its own `translations`, so it is returned for tests that edit it.
 async function load(options: { stored?: string; browser?: string; languages?: string[] } = {}) {
   localStorage.clear();
-  if (options.stored !== undefined) localStorage.setItem("webspeak:language", options.stored);
+  if (options.stored !== undefined) localStorage.setItem("skyspeak:language", options.stored);
   const browser = options.browser ?? options.languages?.[0] ?? "en-US";
   vi.spyOn(navigator, "language", "get").mockReturnValue(browser);
   vi.spyOn(navigator, "languages", "get").mockReturnValue(options.languages ?? (browser ? [browser] : []));
@@ -72,11 +72,11 @@ describe("isLanguage", () => {
 });
 
 describe("setLanguage and loadLanguage", () => {
-  it("persists the choice under webspeak:language", async () => {
+  it("persists the choice under skyspeak:language", async () => {
     const { useI18n } = await load();
     useI18n().setLanguage("de");
     expect(useI18n().language.value).toBe("de");
-    expect(localStorage.getItem("webspeak:language")).toBe("de");
+    expect(localStorage.getItem("skyspeak:language")).toBe("de");
   });
 
   it("a later import restores what setLanguage stored", async () => {
@@ -100,7 +100,7 @@ describe("setLanguage and loadLanguage", () => {
     const { useI18n } = await load({ browser: "en-US" });
     const i18n = useI18n();
     expect(i18n.language.value).toBe("en");
-    localStorage.setItem("webspeak:language", "de");
+    localStorage.setItem("skyspeak:language", "de");
     expect(i18n.language.value).toBe("en");
     i18n.loadLanguage();
     expect(i18n.language.value).toBe("de");
@@ -122,7 +122,7 @@ describe("document language", () => {
     expect(document.documentElement.lang).toBe("en");
     i18n.setLanguage("de");
     expect(document.documentElement.lang).toBe("de");
-    localStorage.setItem("webspeak:language", "en");
+    localStorage.setItem("skyspeak:language", "en");
     i18n.loadLanguage();
     expect(document.documentElement.lang).toBe("en");
     i18n.language.value = "de";
@@ -142,7 +142,7 @@ describe("document title and description", () => {
     expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toBe(translations.de.appDescription);
     i18n.setSiteName("Raid Night");
     expect(document.title).toBe("Raid Night");
-    i18n.setSiteName("WebSpeak");
+    i18n.setSiteName("SkySpeak");
     expect(document.title).toBe(translations.de.appTitle);
   });
 });

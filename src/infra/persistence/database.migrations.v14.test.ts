@@ -22,7 +22,7 @@ describe("schema 14 migration (sessions, retention settings)", () => {
   it("ends at the objects of a fresh database for the event log and the connection records", () => {
     createSchema13Database(fx.path);
     fx.open().close();
-    const fresh = join(fx.dir, "fresh", "webspeak.db");
+    const fresh = join(fx.dir, "fresh", "gateway.db");
     mkdirSyncFor(fresh);
     fx.open(fresh).close();
     expect(rows(fx.path, OBJECTS("audit_events"))).toEqual(rows(fresh, OBJECTS("audit_events")));

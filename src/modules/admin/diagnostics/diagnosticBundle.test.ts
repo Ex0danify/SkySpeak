@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { unzipSync, strFromU8 } from "fflate";
 import { afterEach, describe, expect, it } from "vitest";
-import { WebSpeakDatabase } from "../../../infra/persistence/database.js";
+import { GatewayDatabase } from "../../../infra/persistence/database.js";
 import { buildBundleFiles, zipBundle, BUNDLE_FORMAT } from "./diagnosticBundle.js";
 import { readLogTail } from "./logTail.js";
 import { Pseudonyms } from "./pseudonyms.js";
@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "webspeak-bundle-"));
+  const dir = mkdtempSync(join(tmpdir(), "skyspeak-bundle-"));
   dirs.push(dir);
   return dir;
 }
@@ -26,8 +26,8 @@ const overview = {
   invites: { active: 0 },
 };
 
-function seededDatabase(dir: string): WebSpeakDatabase {
-  const database = new WebSpeakDatabase(join(dir, "webspeak.db"), { synchronous: "off" });
+function seededDatabase(dir: string): GatewayDatabase {
+  const database = new GatewayDatabase(join(dir, "gateway.db"), { synchronous: "off" });
   database.addServer({
     id: "server-1",
     name: "Clan Server",
@@ -60,7 +60,7 @@ describe("buildBundleFiles", () => {
     const logDir = join(dir, "logs");
     mkdirSync(logDir);
     writeFileSync(
-      join(logDir, "webspeak.log"),
+      join(logDir, "gateway.log"),
       [
         JSON.stringify({ level: 30, msg: "WebClient connecting", nickname: "Mallory", clientIp: "203.0.113.9", password: "pw-in-log" }),
         "plain line from 203.0.113.9 about Mallory",
@@ -208,8 +208,8 @@ describe("readLogTail", () => {
   it("reads the newest lines across rotated files and drops a cut first line", () => {
     const dir = tempDir();
     const line = (n: number) => JSON.stringify({ n, pad: "x".repeat(40) });
-    writeFileSync(join(dir, "webspeak.log.1"), `${line(1)}\n${line(2)}\n`);
-    writeFileSync(join(dir, "webspeak.log"), `${line(3)}\n${line(4)}\n`);
+    writeFileSync(join(dir, "gateway.log.1"), `${line(1)}\n${line(2)}\n`);
+    writeFileSync(join(dir, "gateway.log"), `${line(3)}\n${line(4)}\n`);
     const all = readLogTail(dir, new Pseudonyms())
       .split("\n")
       .map((entry) => JSON.parse(entry).n);

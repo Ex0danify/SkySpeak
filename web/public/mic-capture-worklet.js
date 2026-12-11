@@ -1,6 +1,6 @@
 const FRAME_SAMPLES = 960;
 
-class WebSpeakMicCaptureProcessor extends AudioWorkletProcessor {
+class MicCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.frame = new Float32Array(FRAME_SAMPLES);
@@ -32,4 +32,4 @@ class WebSpeakMicCaptureProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("webspeak-mic-capture", WebSpeakMicCaptureProcessor);
+registerProcessor("mic-capture", MicCaptureProcessor);

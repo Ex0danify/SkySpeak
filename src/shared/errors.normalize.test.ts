@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  WEBSPEAK_ERROR_MESSAGES,
-  WebSpeakError,
+  GATEWAY_ERROR_MESSAGES,
+  GatewayError,
   describeTeamSpeakError,
   normalizeTeamSpeakError,
   normalizeTeamSpeakKickedReason,
-  type WebSpeakErrorCode,
+  type GatewayErrorCode,
 } from "./errors.js";
 
 function named(name: string, message = "", extra: Record<string, unknown> = {}): Error {
@@ -13,8 +13,8 @@ function named(name: string, message = "", extra: Record<string, unknown> = {}):
 }
 
 describe("normalizeTeamSpeakError: precedence", () => {
-  it("returns a WebSpeakError unchanged", () => {
-    const original = new WebSpeakError("banned", "custom", false);
+  it("returns a GatewayError unchanged", () => {
+    const original = new GatewayError("banned", "custom", false);
     expect(normalizeTeamSpeakError(original)).toBe(original);
   });
 
@@ -45,7 +45,7 @@ describe("normalizeTeamSpeakError: precedence", () => {
 });
 
 describe("normalizeTeamSpeakError: message heuristics", () => {
-  it.each<[string, WebSpeakErrorCode]>([
+  it.each<[string, GatewayErrorCode]>([
     ["Nickname length is invalid", "invalid_nickname"],
     ["nickname size out of range", "invalid_nickname"],
     ["invalid parameter size", "invalid_parameter_size"],
@@ -88,7 +88,7 @@ describe("normalizeTeamSpeakError: message heuristics", () => {
 });
 
 describe("normalizeTeamSpeakError: error classes and transport", () => {
-  it.each<[string, WebSpeakErrorCode]>([
+  it.each<[string, GatewayErrorCode]>([
     ["EaxTagMismatchError", "protocol_negotiation_failed"],
     ["FakeSignatureMismatch", "protocol_negotiation_failed"],
     ["CryptoInitError", "protocol_negotiation_failed"],
@@ -100,7 +100,7 @@ describe("normalizeTeamSpeakError: error classes and transport", () => {
     expect(normalizeTeamSpeakError(named(name, "opaque")).code).toBe(code);
   });
 
-  it.each<[string, WebSpeakErrorCode]>([
+  it.each<[string, GatewayErrorCode]>([
     ["getaddrinfo ENOTFOUND ts.example", "host_not_found"],
     ["EAI_AGAIN", "host_not_found"],
     ["name or service not known", "host_not_found"],
@@ -205,7 +205,7 @@ describe("normalizeTeamSpeakKickedReason", () => {
 
   it("treats reason id 5 as a kick and 6 as a ban", () => {
     const kick = normalizeTeamSpeakKickedReason("Slow down!", 5);
-    expect(kick).toMatchObject({ code: "kicked", retryable: false, message: WEBSPEAK_ERROR_MESSAGES.kicked });
+    expect(kick).toMatchObject({ code: "kicked", retryable: false, message: GATEWAY_ERROR_MESSAGES.kicked });
     expect(kick.diagnostics).toEqual({ name: "TeamSpeakKick", serverMessage: "Slow down!", id: "5" });
     const ban = normalizeTeamSpeakKickedReason("bye", 6);
     expect(ban).toMatchObject({ code: "banned", retryable: false });
@@ -257,12 +257,12 @@ describe("describeTeamSpeakError", () => {
   });
 
   it("prints port 0 and skips empty parts", () => {
-    const error = new WebSpeakError("unknown", "x", false, undefined, { name: "N", port: 0 });
+    const error = new GatewayError("unknown", "x", false, undefined, { name: "N", port: 0 });
     expect(describeTeamSpeakError(error)).toBe("N; port=0");
   });
 
   it("falls back to the message when there are no diagnostics", () => {
-    expect(describeTeamSpeakError(new WebSpeakError("timeout", "TeamSpeak connection timed out", true))).toBe(
+    expect(describeTeamSpeakError(new GatewayError("timeout", "TeamSpeak connection timed out", true))).toBe(
       "TeamSpeak connection timed out",
     );
   });

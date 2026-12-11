@@ -7,7 +7,7 @@ import { IdentityStore, serverUidOf, storageStateFor } from "../e2e/real/identit
 
 const dirs: string[] = [];
 function tempStore(): { store: IdentityStore; file: string } {
-  const dir = mkdtempSync(join(tmpdir(), "webspeak-identities-"));
+  const dir = mkdtempSync(join(tmpdir(), "skyspeak-identities-"));
   dirs.push(dir);
   const file = join(dir, "identities.json");
   return { store: new IdentityStore(file), file };
@@ -70,13 +70,13 @@ describe("storage state of a returning user", () => {
     const state = storageStateFor(1, "http://127.0.0.1:1234", store);
     const [origin] = state.origins;
     expect(origin.origin).toBe("http://127.0.0.1:1234");
-    expect(origin.localStorage).toEqual([{ name: "webspeak:remember-identity", value: "1" }]);
+    expect(origin.localStorage).toEqual([{ name: "skyspeak:remember-identity", value: "1" }]);
     const [database] = origin.indexedDB as {
       name: string;
       version: number;
       stores: { name: string; keyPath: string; records: { value: Record<string, unknown> }[] }[];
     }[];
-    expect(database).toMatchObject({ name: "webspeak-local", version: 1 });
+    expect(database).toMatchObject({ name: "skyspeak-local", version: 1 });
     expect(database.stores.map((s) => s.name).sort()).toEqual(["favorites", "identities", "preferences", "recent"]);
     const identities = database.stores.find((s) => s.name === "identities")!;
     expect(identities.keyPath).toBe("id");

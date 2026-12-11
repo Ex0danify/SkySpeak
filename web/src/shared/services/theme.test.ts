@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const KEY = "webspeak:theme";
+const KEY = "skyspeak:theme";
 
 /** The module applies the stored theme when it loads, so each test loads a fresh copy. */
 async function load(stored?: string) {

@@ -195,7 +195,7 @@ export const en = {
   audioUnavailable: "Audio unavailable (microphone failure)",
   audioSuspended: "Audio paused by the browser",
   audioUnknown: "Not initialized",
-  audioPrivacy: "WebSpeak processes audio in the browser's secure context and does not save recordings.",
+  audioPrivacy: "SkySpeak processes audio in the browser's secure context and does not save recordings.",
   mobileNavigation: "Mobile navigation",
   mobileChannels: "Channels",
   mobileChat: "Chat",

@@ -9,7 +9,7 @@ import { TEST_ADMIN_PASSWORD, type Gateway } from "../../test/support/gateway";
 // (`ownGateway`), because it changes the settings or ends a session. The console is asked for English.
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("webspeak:language", "en"));
+  await page.addInitScript(() => localStorage.setItem("skyspeak:language", "en"));
 });
 
 async function openAdmin(page: Page, gateway: Gateway, path: "/gateway" | "/users"): Promise<void> {

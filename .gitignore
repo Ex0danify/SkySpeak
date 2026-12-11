@@ -4,7 +4,6 @@ web/dist/
 data/
 *.log
 .env
-webspeak-update.tar.gz
 claude.pem
 .idea
 .snapshots/

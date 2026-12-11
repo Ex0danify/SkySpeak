@@ -185,7 +185,7 @@ describe("setOutputDevice", () => {
     audio.outputDevices.push({ deviceId: "spk-1", label: "Speakers", groupId: "g" });
     await output.setOutputDevice("spk-1");
     expect(audio.selectedOutputDeviceId).toBe("spk-1");
-    expect(window.localStorage.getItem("webspeak:output-device")).toBe("spk-1");
+    expect(window.localStorage.getItem("skyspeak:output-device")).toBe("spk-1");
     expect(saveAudioPreferences).toHaveBeenCalledTimes(1);
   });
 

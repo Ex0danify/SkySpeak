@@ -61,7 +61,7 @@ export const useAdminDiagnosticsStore = defineStore("adminDiagnostics", () => {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `webspeak-backup-${new Date().toISOString().slice(0, 10)}.db`;
+      anchor.download = `skyspeak-backup-${new Date().toISOString().slice(0, 10)}.db`;
       anchor.click();
       URL.revokeObjectURL(url);
       // The export is written to the event log, which the page shows.

@@ -2,6 +2,7 @@ import { storeToRefs } from "pinia";
 import { computed, onMounted, reactive, ref, type Ref } from "vue";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import type { LocalizedText, MaybeLocalizedText } from "@/shared/i18n/localizedText.js";
+import { APP_NAME } from "@/shared/lib/brand.js";
 import { serverKey } from "@/shared/lib/format.js";
 import { removeStorage, writeStorage } from "@/shared/services/safeStorage.js";
 import { toast as raiseToast } from "@/shared/composables/useToast.js";
@@ -67,7 +68,7 @@ export function useJoinForm(options: UseJoinFormOptions) {
   const favoriteServers = ref<FavoriteServer[]>([]);
   const recentServers = ref<RecentServer[]>([]);
   const initialized = ref(lastKnownInitialized);
-  const siteName = ref("WebSpeak");
+  const siteName = ref(APP_NAME);
   const welcomeTexts = ref<Record<string, string>>({});
   const privacyNoticeUrl = ref("");
   const appVersion = ref("0.2.4");
@@ -151,12 +152,12 @@ export function useJoinForm(options: UseJoinFormOptions) {
     if (!ok) return;
     await clearStoredLocalData();
     for (const key of [
-      "webspeak:nickname",
-      "webspeak:language",
-      "webspeak:theme",
-      "webspeak:input-device",
-      "webspeak:output-device",
-      "webspeak:remember-identity",
+      "skyspeak:nickname",
+      "skyspeak:language",
+      "skyspeak:theme",
+      "skyspeak:input-device",
+      "skyspeak:output-device",
+      "skyspeak:remember-identity",
     ])
       removeStorage(key);
     setThemeMode("system");
@@ -249,7 +250,7 @@ export function useJoinForm(options: UseJoinFormOptions) {
     if (!canJoin.value || voiceState.connecting) return;
     clearError();
     nickname.value = nickname.value.trim();
-    writeStorage("webspeak:nickname", nickname.value);
+    writeStorage("skyspeak:nickname", nickname.value);
     void saveLocalPreferences({ schemaVersion: 1, lastNickname: nickname.value });
     if (!serverId.value) {
       serverHost.value = serverHost.value.trim();

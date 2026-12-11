@@ -76,7 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           release_version="$RELEASE_VERSION"
-          package_name="webspeak-webclient-v${release_version}-linux-x64"
+          package_name="skyspeak-v${release_version}-linux-x64"
           package_root="$RUNNER_TEMP/$package_name"
           runtime_root="$(dirname "$(dirname "$(command -v node)")")"
           mkdir -p "$package_root/web" "$package_root/runtime"
@@ -87,18 +87,18 @@ jobs:
           cp "$runtime_root/bin/node" "$package_root/runtime/node"
           cp "$runtime_root/LICENSE" "$package_root/runtime/NODE-LICENSE"
           chmod 0755 "$package_root/runtime/node"
-          cat > "$package_root/start-webspeak.sh" <<'LAUNCHER'
+          cat > "$package_root/start-skyspeak.sh" <<'LAUNCHER'
           #!/usr/bin/env sh
           set -eu
           cd -- "$(dirname -- "$0")"
           exec "$PWD/runtime/node" "$PWD/dist/index.js"
           LAUNCHER
-          chmod 0755 "$package_root/start-webspeak.sh"
+          chmod 0755 "$package_root/start-skyspeak.sh"
 
           smoke_root="$RUNNER_TEMP/${package_name}-smoke"
           cp -a "$package_root" "$smoke_root"
           cp "$smoke_root/.env.example" "$smoke_root/.env"
-          export WEBSPEAK_ADMIN_PASSWORD="release-smoke-test-password"
+          export SKYSPEAK_ADMIN_PASSWORD="release-smoke-test-password"
           (
             cd "$smoke_root"
             "$smoke_root/runtime/node" dist/index.js >"$RUNNER_TEMP/linux-smoke.log" 2>&1 &
@@ -118,6 +118,6 @@ jobs:
         if: ${{ inputs.upload }}
         with:
           name: linux-x64
-          path: webspeak-webclient-v*-linux-x64.tar.gz
+          path: skyspeak-v*-linux-x64.tar.gz
           if-no-files-found: error
           compression-level: 0

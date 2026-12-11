@@ -21,7 +21,7 @@ export interface GalleryServer {
 export async function startGalleryServer(): Promise<GalleryServer> {
   // The web app's own Vite (the root has another one, from Vitest).
   const vite = (await import(pathToFileURL(createRequire(join(webDir, "package.json")).resolve("vite")).href)) as typeof import("vite");
-  const cacheDir = mkdtempSync(join(tmpdir(), "webspeak-gallery-"));
+  const cacheDir = mkdtempSync(join(tmpdir(), "skyspeak-gallery-"));
   const port = await freePort();
   const server = await vite.createServer({
     root: webDir,

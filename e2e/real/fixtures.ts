@@ -70,7 +70,7 @@ async function startRealGateway(server: RealServer, options: { webRtc?: boolean;
   const gateway = await startGateway({ staticDir, realTeamSpeak: true });
   gateway.adminService.updateSettings({
     accessMode: "fixed",
-    siteName: "WebSpeak real-server test",
+    siteName: "SkySpeak real-server test",
     webRtcEnabled: options.webRtc === true,
   });
   gateway.adminService.updateServer("server-default", {
