@@ -41,7 +41,7 @@ export type ChatFrame =
       type: "chatMessage";
       scope: ChatScope;
       targetId?: string;
-      senderUid?: string;
+      senderUid: string;
       timestamp: number;
       invokerName: string;
       invokerId: number;

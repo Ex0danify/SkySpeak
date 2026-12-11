@@ -4,7 +4,8 @@ export interface WireMember {
   nickname: string;
   /** Sent with an empty `nickname`, the browser shows its own word for an unnamed member. */
   unnamed?: boolean;
-  uid?: string;
+  /** Empty when the server did not tell it. */
+  uid: string;
   avatar?: string;
   away?: boolean;
   awayMessage?: string;
@@ -22,7 +23,7 @@ export interface WireMember {
 export interface WireChannel {
   id: string;
   parentID: string;
-  order?: string;
+  order: string;
   name: string;
   /** Sent with an empty `name`, the browser shows its own word for an unnamed channel. */
   unnamed?: boolean;
@@ -30,8 +31,8 @@ export interface WireChannel {
   hasPassword?: boolean;
   /** Where the server puts whoever asks for no channel. It cannot be deleted. */
   isDefault?: boolean;
-  description?: string;
-  members?: WireMember[];
+  description: string;
+  members: WireMember[];
 }
 
 /** A server group as the server lists it, in display order. `iconId` 0 means no icon. */
@@ -78,16 +79,16 @@ export interface PermissionEntry {
 
 /** Who is where, which groups exist, and what the session itself may do. */
 export type RosterFrame =
-  | { type: "memberEnter"; id: number; nickname: string; uid?: string; avatar?: string; isSelf?: boolean }
+  | { type: "memberEnter"; id: number; nickname: string; uid: string; avatar?: string; isSelf?: boolean }
   | { type: "memberLeave"; id: number }
-  | { type: "memberAvatar"; id: number; uid?: string; avatar?: string }
-  | { type: "memberUpdate"; id: number; uid?: string; nickname: string; unnamed?: boolean }
+  | { type: "memberAvatar"; id: number; uid: string; avatar?: string }
+  | { type: "memberUpdate"; id: number; uid: string; nickname: string; unnamed?: boolean }
   | { type: "channelList"; channels: WireChannel[] }
   | { type: "serverGroups"; groups: ServerGroup[] }
   | { type: "groupChange"; kind: "server" | "channel"; groupId: number; assigned: boolean; invokerId: number; invokerName: string }
   | { type: "channelGroups"; groups: ChannelGroup[] }
   | { type: "serverGroupIcon"; iconId: number; icon: string }
-  | { type: "channelSwitched"; requestId?: string; channelId: string | number }
+  | { type: "channelSwitched"; requestId?: string; channelId: string }
   | { type: "channelDetails"; requestId?: string; channelId: string; details: ChannelDetails }
   | { type: "talkState"; canSpeak: boolean }
   | { type: "chatState"; canWriteChannel: boolean; canWriteServer: boolean }
