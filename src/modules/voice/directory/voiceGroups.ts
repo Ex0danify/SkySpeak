@@ -7,8 +7,8 @@ export function syncGroups(ctx: VoiceConnection): void {
   if (!ctx.state.initialStateSent) return;
   const serverGroups = summarize(ctx.tsClient.serverGroups());
   const channelGroups = summarize(ctx.tsClient.channelGroups());
-  if (changed(ctx, "serverGroups", serverGroups)) ctx.sendJson({ type: "serverGroups", groups: serverGroups });
-  if (changed(ctx, "channelGroups", channelGroups)) ctx.sendJson({ type: "channelGroups", groups: channelGroups });
+  if (changed(ctx, "serverGroups", serverGroups)) ctx.send({ type: "serverGroups", groups: serverGroups });
+  if (changed(ctx, "channelGroups", channelGroups)) ctx.send({ type: "channelGroups", groups: channelGroups });
   void loadGroupIcons(
     ctx,
     [...serverGroups, ...channelGroups].map((group) => group.iconId),
@@ -19,7 +19,7 @@ export function syncGroups(ctx: VoiceConnection): void {
 export function announceGroupChange(ctx: VoiceConnection, change: TSGroupChange): void {
   if (change.clientId !== ctx.tsClient.getClientId()) return;
   const { kind, groupId, assigned, invokerId, invokerName } = change;
-  ctx.sendJson({ type: "groupChange", kind, groupId, assigned, invokerId, invokerName });
+  ctx.send({ type: "groupChange", kind, groupId, assigned, invokerId, invokerName });
 }
 
 const summarize = (groups: readonly TSGroup[]) =>
@@ -52,7 +52,7 @@ async function loadGroupIcons(ctx: VoiceConnection, iconIds: number[]): Promise<
         const data = await ctx.tsClient.getGroupIcon(iconId);
         const icon = data ? avatarDataUrl(data) : null;
         cache.set(iconId, icon);
-        if (icon) ctx.sendJson({ type: "serverGroupIcon", iconId, icon });
+        if (icon) ctx.send({ type: "serverGroupIcon", iconId, icon });
       } catch (error: unknown) {
         // Icons are optional, a permission or file-transfer failure must never affect joining or voice.
         cache.set(iconId, null);

@@ -1,19 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TSDirectorySnapshot } from "../../teamspeak";
-import { avatarDataUrl, isChannelRecord, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
+import { avatarDataUrl, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
 
 function snapshot(channels: Array<Record<string, unknown>>, clients: Array<Record<string, unknown>>): TSDirectorySnapshot {
   return { channels, clients } as unknown as TSDirectorySnapshot;
 }
-
-describe("isChannelRecord", () => {
-  it("needs a string id and name", () => {
-    expect(isChannelRecord({ id: "1", name: "a" })).toBe(true);
-    expect(isChannelRecord({ id: 1, name: "a" })).toBe(false);
-    expect(isChannelRecord({ id: "1" })).toBe(false);
-    expect(isChannelRecord(null)).toBe(false);
-  });
-});
 
 describe("avatarDataUrl", () => {
   it.each([
