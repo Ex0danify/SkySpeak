@@ -123,8 +123,12 @@ export const COMMAND_ERROR_CODES = Object.keys({ ...PROTOCOL_CODES, ...OPERATION
   typeof PROTOCOL_CODES & typeof OPERATION_CODES & typeof LINK_PREVIEW_CODES
 >[];
 
+export type LinkPreviewErrorCode = CodeOf<typeof LINK_PREVIEW_CODES>;
+
 /** Codes of a refused or failed screen share. */
 export const SCREEN_SHARE_ERROR_CODES = Object.keys(SCREEN_SHARE_CODES) as readonly CodeOf<typeof SCREEN_SHARE_CODES>[];
+
+export type ScreenShareErrorCode = (typeof SCREEN_SHARE_ERROR_CODES)[number];
 
 /** Codes `connectionFailed` and `reconnectFailed` carry once TeamSpeak refused or dropped the connection. */
 export const CLIENT_CONNECTION_FAILURE_CODES = [
@@ -157,6 +161,8 @@ export type ClientConnectionFailureCode = (typeof CLIENT_CONNECTION_FAILURE_CODE
 /** `connectionFailed` codes the gateway sends before a TeamSpeak session exists. */
 export const BRIDGE_CONNECTION_FAILURE_CODES = ["IDENTITY_INVALID", "TEAM_SPEAK_CLIENT_UNAVAILABLE"] as const;
 
+export type BridgeConnectionFailureCode = (typeof BRIDGE_CONNECTION_FAILURE_CODES)[number];
+
 /** Codes `POST /api/join-ticket` refuses a join with. */
 export const JOIN_TICKET_ERROR_CODES = [
   "ORIGIN_REJECTED",
@@ -169,3 +175,19 @@ export const JOIN_TICKET_ERROR_CODES = [
 ] as const;
 
 export type JoinTicketErrorCode = (typeof JOIN_TICKET_ERROR_CODES)[number];
+
+/** The gateway could not encode the browser's microphone audio. */
+export type AudioErrorCode = "AUDIO_ENCODER_UNAVAILABLE";
+
+export type WebRtcErrorCode = "WEBRTC_NEGOTIATION_FAILED";
+
+/** Why a latency probe got no answer from TeamSpeak. The browser shows no text for it. */
+export type TeamSpeakPingErrorCode =
+  | "HOST_NOT_FOUND"
+  | "UNREACHABLE"
+  | "TIMEOUT"
+  | "PING_UNAVAILABLE"
+  | "INVALID_PASSWORD"
+  | "PROTOCOL_NEGOTIATION_FAILED"
+  | "SERVER_REJECTED"
+  | "INTERNAL_ERROR";

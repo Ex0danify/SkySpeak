@@ -19,8 +19,8 @@ import {
   discoverExistingTeamSpeakStreams,
   handleScreenShareMessage,
   normalizeScreenShareIceServers,
-  type ScreenShareIceServer,
 } from "../screenShare/index.js";
+import type { ScreenShareIceServer } from "../../protocol/index.js";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 

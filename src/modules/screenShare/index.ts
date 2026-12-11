@@ -3,11 +3,7 @@ export {
   normalizeScreenShareIceServers,
   parseScreenShareMessage,
   type ScreenShareClientMessage,
-  type ScreenShareIceServer,
   type ScreenShareMessageParseResult,
-  type ScreenSharePeerSignal,
-  type ScreenShareStreamDescription,
-  type ScreenShareViewerDescription,
 } from "./screenShareProtocol.js";
 export {
   discoverExistingTeamSpeakStreams,

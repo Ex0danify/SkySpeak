@@ -1,7 +1,7 @@
 import { isRecord } from "../../shared/typeGuards.js";
 import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
 import type { TSRawNotification } from "../teamspeak/index.js";
-import type { ScreenSharePeerSignal } from "./screenShareProtocol.js";
+import type { ScreenSharePeerSignal } from "../../protocol/index.js";
 import { ScreenShareHub, screenStreamKey, type ScreenStreamRecord } from "./screenShareHub.js";
 import type { ScreenShareParticipant } from "./screenShareTypes.js";
 

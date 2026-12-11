@@ -330,7 +330,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
     commandCompleted: (msg) => settle(msg.requestId),
     error: (msg) => {
       const code = normalizedClientErrorCode(msg.error?.code, "OPERATION_FAILED");
-      const message = deps.protocolErrorMessage(code, String(msg.error?.message || msg.message || ""), msg.error?.params);
+      const message = deps.protocolErrorMessage(code, String(msg.error?.message || ""), msg.error?.params);
       const requestId = typeof msg.requestId === "string" ? msg.requestId : "";
       // Once joined, an error that answers no request is shown by the room and must not look like the answer to a pending
       // channel switch. Before that the join screen reads it from the state.

@@ -1,4 +1,10 @@
 // Everything in src/protocol is wire contract shared with the web app, so every file is re-exported whole.
 export * from "./closeCodes.js";
 export * from "./protocolCodes.js";
+export * from "./connectionFrames.js";
+export * from "./rosterFrames.js";
+export * from "./chatFrames.js";
+export * from "./mediaFrames.js";
+export * from "./screenShareFrames.js";
+export * from "./serverFrame.js";
 export * from "./protocolLimits.js";

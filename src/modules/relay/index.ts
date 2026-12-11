@@ -15,6 +15,5 @@ export {
   type HostPingExecutor,
   type TeamSpeakCommandExecutor,
   type TeamSpeakPingAttempt,
-  type TeamSpeakPingErrorCode,
   type TeamSpeakPingResult,
 } from "./networkProbe.js";

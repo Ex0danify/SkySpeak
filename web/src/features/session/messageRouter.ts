@@ -12,7 +12,8 @@ import {
   pushBounded,
   readAvatar,
 } from "@/features/session/sessionLimits";
-import type { ServerEvent, ServerGroup, ServerMessage, ServerMessageType } from "@/features/session/sessionTypes";
+import type { ServerFrame, ServerFrameType } from "@protocol";
+import type { ServerEvent, ServerGroup } from "@/features/session/sessionTypes";
 
 const GROUP_NOTICE_MS = 10_000;
 const MAX_GROUP_NOTICES = 16;
@@ -37,10 +38,10 @@ function readGroups(groups: unknown): ServerGroup[] {
   );
 }
 
-/** Gateway control frame handlers, keyed by `type`; each one receives the matching `ServerMessage` variant.
+/** Gateway control frame handlers, keyed by `type`; each one receives the matching `ServerFrame` variant.
  *  The JSON is parsed but not validated at runtime, so handlers still guard fields the gateway may omit. */
 export type MessageHandlers = {
-  [K in ServerMessageType]?: (msg: Extract<ServerMessage, { type: K }>) => void;
+  [K in ServerFrameType]?: (msg: Extract<ServerFrame, { type: K }>) => void;
 };
 
 /** Roster, chat, server event and poke frames. They only write the session store, so they belong to no
@@ -162,16 +163,16 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
  *  fooled by "constructor" or an array-valued type). A type claimed by two maps is a wiring bug and throws at construction. */
 export function createMessageRouter(...maps: MessageHandlers[]): (msg: unknown) => void {
   // `msg` is the raw parsed frame (it may even be null), so the entry point takes `unknown` and the table below is typed.
-  const table = new Map<string, (msg: ServerMessage) => void>();
+  const table = new Map<string, (msg: ServerFrame) => void>();
   for (const map of maps) {
-    for (const [type, handler] of Object.entries(map) as [string, (msg: ServerMessage) => void][]) {
+    for (const [type, handler] of Object.entries(map) as [string, (msg: ServerFrame) => void][]) {
       if (table.has(type)) throw new Error(`duplicate message handler: ${type}`);
       table.set(type, handler);
     }
   }
   return (msg) => {
-    const type = (msg as ServerMessage).type;
+    const type = (msg as ServerFrame).type;
     if (typeof type !== "string") return;
-    table.get(type)?.(msg as ServerMessage);
+    table.get(type)?.(msg as ServerFrame);
   };
 }

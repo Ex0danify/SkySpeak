@@ -3,14 +3,8 @@
  * authenticates the TS session and relays SDP and ICE. The ICE servers are for candidate discovery only.
  */
 
-import type { MessageCode } from "../../protocol/index.js";
+import type { MessageCode, ScreenShareIceServer, ScreenSharePeerSignal } from "../../protocol/index.js";
 import { isRecord } from "../../shared/typeGuards.js";
-
-export interface ScreenShareIceServer {
-  urls: string | string[];
-  username?: string;
-  credential?: string;
-}
 
 /** TeamSpeak's public ICE services are STUN-only, so media remains peer-to-peer. */
 export const DEFAULT_SCREEN_SHARE_ICE_SERVERS: readonly ScreenShareIceServer[] = [
@@ -56,43 +50,6 @@ export function normalizeScreenShareIceServers(value?: readonly unknown[]): Scre
   }
   if (normalized.length) return normalized;
   return DEFAULT_SCREEN_SHARE_ICE_SERVERS.map((server) => ({ ...server }));
-}
-
-export type ScreenSharePeerSignal =
-  | {
-      kind: "offer" | "answer";
-      sdp: string;
-    }
-  | {
-      kind: "iceCandidate";
-      candidate: string;
-      sdpMid?: string | null;
-      sdpMLineIndex?: number | null;
-    }
-  | {
-      kind: "close";
-    };
-
-export interface ScreenShareViewerDescription {
-  peerId: string;
-  nickname: string;
-  clientId?: number;
-}
-
-export interface ScreenShareStreamDescription {
-  streamId: string;
-  source: "browser" | "teamspeak";
-  ownerPeerId: string;
-  /** Matches a stream to the member card. */
-  ownerClientId?: number;
-  ownerNickname: string;
-  name: string;
-  /** Set when name is a default the gateway filled in, the browser renders its own text for it. */
-  nameKind?: "teamspeakNative" | "ownerScreen";
-  audio: boolean;
-  createdAt: number;
-  viewerCount: number;
-  viewers: ScreenShareViewerDescription[];
 }
 
 export type ScreenShareClientMessage =

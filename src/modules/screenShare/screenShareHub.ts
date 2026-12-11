@@ -1,7 +1,7 @@
 import { WebSocket } from "ws";
 import { teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
 import { buildTeamSpeakCommand } from "../teamspeak/index.js";
-import type { ScreenShareStreamDescription, ScreenShareViewerDescription } from "./screenShareProtocol.js";
+import type { ScreenShareStreamDescription, ScreenShareViewerDescription } from "../../protocol/index.js";
 import type { ScreenShareHost, ScreenShareParticipant, ScreenShareSendOptions } from "./screenShareTypes.js";
 
 export interface ScreenStreamRecord extends ScreenShareStreamDescription {

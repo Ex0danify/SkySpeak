@@ -8,10 +8,9 @@ import {
   GatewayError,
 } from "../../../shared/errors.js";
 import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
-import { GATEWAY_CLOSE } from "../../../protocol/index.js";
+import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../../protocol/index.js";
 import { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "../../teamspeak/index.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcConfig.js";
-import type { ScreenShareIceServer } from "../../screenShare/index.js";
 import type { SessionTeardownReason } from "./voiceSessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { refreshDirectory, scheduleMemberAvatarRefresh } from "../directory/voiceDirectory.js";

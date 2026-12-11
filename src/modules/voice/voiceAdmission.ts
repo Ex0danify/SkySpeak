@@ -14,12 +14,7 @@ import type { Logger as LoggerType } from "../../shared/logger.js";
 import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
-import {
-  handleRawScreenNotification,
-  type ScreenShareClientMessage,
-  type ScreenShareHub,
-  type ScreenShareIceServer,
-} from "../screenShare/index.js";
+import { handleRawScreenNotification, type ScreenShareClientMessage, type ScreenShareHub } from "../screenShare/index.js";
 import type { WebRtcAudioOptions } from "../../config/webrtcConfig.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { SessionManager, SessionTeardownReason } from "./session/voiceSessionManager.js";
@@ -38,7 +33,7 @@ import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceR
 import { readUserAgent, resolveWebRtcPublicHost } from "./session/voiceRequestInfo.js";
 import { routeTextFrame } from "./messages/voiceMessageRouter.js";
 import { LinkPreviewBudget, type LinkPreviewService } from "../linkPreview/index.js";
-import { GATEWAY_CLOSE } from "../../protocol/index.js";
+import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../protocol/index.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;

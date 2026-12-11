@@ -1,6 +1,6 @@
 import type { Logger } from "../../shared/logger.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import type { ScreenShareIceServer } from "./screenShareProtocol.js";
+import type { ScreenShareIceServer } from "../../protocol/index.js";
 
 /** Mirrors the scheduler options of the TS client, `bulk` commands wait for interactive ones. */
 export interface ScreenShareSendOptions {

@@ -3,7 +3,7 @@ import type { DirectorySynchronizer, TSClient } from "../teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
 import type { GatewayError } from "../../shared/errors.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import type { MessageParams } from "../../protocol/index.js";
+import type { ServerEvent } from "../../protocol/index.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
 import type { ManagedSession } from "./session/voiceSessionManager.js";
@@ -90,24 +90,6 @@ export interface ChannelMember {
   serverGroups?: number[];
   /** The client's channel group in its current channel. */
   channelGroupId?: number;
-}
-
-export interface ServerEvent {
-  id: string;
-  kind:
-    "joined" | "left" | "moved" | "selfMoved" | "renamed" | "poke" | "connection" | "channelCreated" | "channelRenamed" | "channelDeleted";
-  message: string;
-  // message is English and only a fallback, the browser renders event_<kind> and params repeat the values for it.
-  nickname?: string;
-  /** For `renamed`, the name before the change, `nickname` is the new one. */
-  previousNickname?: string;
-  /** The channel the event happened in: where a member joined or left, where a member or you moved to. */
-  channelId?: string;
-  /** For `moved`, the channel the member came from. */
-  fromChannelId?: string;
-  channelName?: string;
-  params?: MessageParams;
-  timestamp: number;
 }
 
 export interface WebClientEntry {

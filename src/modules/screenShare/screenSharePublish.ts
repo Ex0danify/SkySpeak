@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { buildTeamSpeakCommand } from "../teamspeak/index.js";
 import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
-import type { ScreenShareClientMessage, ScreenSharePeerSignal } from "./screenShareProtocol.js";
+import type { ScreenSharePeerSignal } from "../../protocol/index.js";
+import type { ScreenShareClientMessage } from "./screenShareProtocol.js";
 import { ScreenShareHub, screenStreamKey, type ScreenStreamRecord } from "./screenShareHub.js";
 import { parseNativeViewerPeerId } from "./screenShareNative.js";
 import type { ScreenShareParticipant } from "./screenShareTypes.js";
