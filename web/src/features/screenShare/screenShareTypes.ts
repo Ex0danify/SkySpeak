@@ -1,22 +1,12 @@
-export interface ScreenShareStream {
-  streamId: string;
-  source: "browser" | "teamspeak";
-  ownerPeerId: string;
-  ownerClientId?: number;
-  ownerNickname: string;
-  name: string;
-  /** Set when the gateway filled in a default for `name`/`ownerNickname`; the UI renders its own text. */
-  nameKind?: "teamspeakNative" | "ownerScreen";
-  audio: boolean;
-  createdAt: number;
-  viewerCount: number;
+import type { ScreenShareStreamDescription, ScreenShareViewerDescription } from "@protocol";
+
+export type { ScreenSharePeerSignal as ScreenShareSignal } from "@protocol";
+
+export interface ScreenShareStream extends Omit<ScreenShareStreamDescription, "viewers"> {
   viewers: ScreenShareViewer[];
 }
 
-export interface ScreenShareViewer {
-  peerId: string;
-  nickname: string;
-  clientId?: number;
+export interface ScreenShareViewer extends ScreenShareViewerDescription {
   /** Resolved from the member directory before display, never sent by the gateway. */
   avatar?: string;
 }
@@ -59,12 +49,4 @@ export interface ScreenShareWebRtcStats {
   updatedAt: number | null;
   capture: ScreenShareCaptureStats | null;
   peers: ScreenSharePeerStats[];
-}
-
-export interface ScreenShareSignal {
-  kind: "offer" | "answer" | "iceCandidate" | "close";
-  sdp?: string;
-  candidate?: string;
-  sdpMid?: string | null;
-  sdpMLineIndex?: number | null;
 }

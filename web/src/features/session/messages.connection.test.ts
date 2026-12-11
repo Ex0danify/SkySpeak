@@ -285,12 +285,10 @@ describe("disconnected / reconnecting / reconnected / reconnectFailed / connecti
     expect(harness.voice.roster.whisperActive.value).toBe(false);
   });
 
-  it("reconnecting uses the given attempt number, else counts up from the previous one", async () => {
+  it("reconnecting shows the gateway's attempt number", async () => {
     const socket = await connected();
-    await push(socket, { type: "reconnecting", attempt: 3 });
+    await push(socket, { type: "reconnecting", attempt: 3, delayMs: 1000 });
     expect(harness.voice.session.state).toMatchObject({ connected: false, reconnecting: true, reconnectAttempt: 3 });
-    await push(socket, { type: "reconnecting" });
-    expect(harness.voice.session.state.reconnectAttempt).toBe(4);
   });
 
   it("reconnected only clears the reconnecting and failed flags", async () => {

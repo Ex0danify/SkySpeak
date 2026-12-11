@@ -227,7 +227,7 @@ export function usePlayback(deps: PlaybackDeps) {
 
   const handlers = {
     memberLeave: (msg) => {
-      const clientId = Number(msg.id);
+      const clientId = msg.id;
       clearSpeaking(clientId);
       clearRemotePlayback(clientId);
       arrivals.forget(clientId);
@@ -235,11 +235,7 @@ export function usePlayback(deps: PlaybackDeps) {
       if (index >= 0) members.splice(index, 1);
     },
     voiceActivity: (msg) => {
-      if (Array.isArray(msg.clientIds)) {
-        for (const clientId of msg.clientIds) {
-          if (typeof clientId === "number" && Number.isInteger(clientId) && clientId > 0) markSpeaking(clientId);
-        }
-      }
+      for (const clientId of msg.clientIds) markSpeaking(clientId);
     },
   } satisfies MessageHandlers;
 

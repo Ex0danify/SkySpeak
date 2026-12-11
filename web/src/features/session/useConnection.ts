@@ -281,7 +281,7 @@ export function useConnection(deps: ConnectionDeps) {
       state.error = "";
       state.errorCode = "";
       state.channelSwitchedChannelId = "";
-      state.tsClientId = Number(msg.tsClientId) || 0;
+      state.tsClientId = msg.tsClientId;
       // The mute preference is local to the browser. Sending it now makes a muted reconnect show for native users before WebRTC negotiates.
       void syncMuteState(connectionSequence);
       setScreenShareIceServers(msg.screenShareIceServers);
@@ -345,7 +345,7 @@ export function useConnection(deps: ConnectionDeps) {
       state.connecting = false;
       state.reconnecting = true;
       state.reconnectFailed = false;
-      state.reconnectAttempt = Number(msg.attempt) || state.reconnectAttempt + 1;
+      state.reconnectAttempt = msg.attempt;
       deps.stopWebRtcTransport();
       deps.stopScreenShareTransport(false);
       deps.stopMicrophone();

@@ -154,7 +154,18 @@ describe("disconnect", () => {
     const socket = await connected();
     await harness.voice.screenShare.startScreenShare();
     const [{ requestId }] = socket.sentOfType("screenShareStart") as [{ requestId: string }];
-    socket.receive({ type: "screenShareStarted", owner: true, requestId, stream: { streamId: "mine", ownerPeerId: "me" } });
+    const stream = {
+      streamId: "mine",
+      source: "browser",
+      ownerPeerId: "me",
+      ownerNickname: "",
+      name: "",
+      audio: false,
+      createdAt: 1,
+      viewerCount: 0,
+      viewers: [],
+    };
+    socket.receive({ type: "screenShareStarted", owner: true, requestId, stream });
     socket.sent.length = 0;
     harness.voice.session.disconnect();
     expect(socket.sentOfType("screenShareStop")).toEqual([{ type: "screenShareStop", streamId: "mine" }]);

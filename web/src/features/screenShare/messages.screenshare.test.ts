@@ -19,6 +19,7 @@ async function push(socket: FakeWebSocket, message: Record<string, unknown>): Pr
 
 const stream = (overrides: Record<string, unknown> = {}) => ({
   streamId: "s1",
+  source: "browser",
   ownerPeerId: "peer-owner",
   ownerNickname: "Ana",
   name: "Ana's screen",
@@ -32,11 +33,12 @@ const stream = (overrides: Record<string, unknown> = {}) => ({
 afterEach(() => harness?.dispose());
 
 describe("screenShareList", () => {
-  it("replaces the stream list, normalizing fields and skipping invalid entries", async () => {
+  it("replaces the stream list", async () => {
     const socket = await connected();
+    const native = { ownerNickname: "", name: "", audio: false };
     await push(socket, {
       type: "screenShareList",
-      streams: [stream(), { streamId: "bad" }, null, { streamId: "s2", ownerPeerId: "ts-1", source: "teamspeak", ownerClientId: 4 }],
+      streams: [stream(), stream({ streamId: "s2", ownerPeerId: "ts-1", source: "teamspeak", ownerClientId: 4, ...native })],
     });
     expect(harness.voice.screenShare.screenShareStreams.map((s) => s.streamId)).toEqual(["s1", "s2"]);
     expect(harness.voice.screenShare.screenShareStreams[0]).toMatchObject({
@@ -56,7 +58,7 @@ describe("screenShareList", () => {
       audio: false,
       viewerCount: 0,
     });
-    await push(socket, { type: "screenShareList" });
+    await push(socket, { type: "screenShareList", streams: [] });
     expect(harness.voice.screenShare.screenShareStreams).toHaveLength(0);
   });
 
@@ -107,14 +109,12 @@ describe("screenShareStarted", () => {
 });
 
 describe("screenShareViewerCount", () => {
-  it("floors and clamps the count and refreshes the viewers, ignoring unknown streams", async () => {
+  it("updates the count and the viewers, ignoring unknown streams", async () => {
     const socket = await connected();
     await push(socket, { type: "screenShareList", streams: [stream()] });
-    await push(socket, { type: "screenShareViewerCount", streamId: "s1", viewerCount: 2.9, viewers: [{ peerId: "v1", nickname: "Ben" }] });
+    await push(socket, { type: "screenShareViewerCount", streamId: "s1", viewerCount: 2, viewers: [{ peerId: "v1", nickname: "Ben" }] });
     expect(harness.voice.screenShare.screenShareStreams[0]).toMatchObject({ viewerCount: 2, viewers: [{ peerId: "v1", nickname: "Ben" }] });
-    await push(socket, { type: "screenShareViewerCount", streamId: "s1", viewerCount: -4 });
-    expect(harness.voice.screenShare.screenShareStreams[0].viewerCount).toBe(0);
-    await push(socket, { type: "screenShareViewerCount", streamId: "nope", viewerCount: 9 });
+    await push(socket, { type: "screenShareViewerCount", streamId: "nope", viewerCount: 9, viewers: [] });
     expect(harness.voice.screenShare.screenShareStreams).toHaveLength(1);
   });
 });
@@ -219,7 +219,7 @@ describe("screenShareNativeViewerJoined / screenShareViewerLeft", () => {
       { streamId: "mine", targetPeerId: "ts-viewer-1", signal: { kind: "offer" } },
     ]);
     const peer = FakeRTCPeerConnection.instances[0];
-    await push(socket, { type: "screenShareViewerLeft", viewerPeerId: "ts-viewer-1" });
+    await push(socket, { type: "screenShareViewerLeft", streamId: "mine", viewerPeerId: "ts-viewer-1" });
     expect(peer.closed).toBe(true);
   });
 });
@@ -246,12 +246,12 @@ describe("screenShareError", () => {
     expect(harness.voice.screenShare.screenShareStarting.value).toBe(false);
   });
 
-  it("falls back to the default message and leaves a viewed stream", async () => {
+  it("shows the error and leaves a viewed stream", async () => {
     const socket = await connected();
     await push(socket, { type: "screenShareJoined", stream: stream() });
-    await push(socket, { type: "screenShareError" });
-    expect(harness.voice.screenShare.screenShareError.value).toEqual({ key: "screenShareOperationFailed" });
-    expect(harness.voice.screenShare.screenShareErrorCode.value).toBe("");
+    await push(socket, { type: "screenShareError", code: "INVALID_SCREEN_SHARE_STREAM", message: "" });
+    expect(harness.voice.screenShare.screenShareError.value).toEqual({ key: "err_INVALID_SCREEN_SHARE_STREAM" });
+    expect(harness.voice.screenShare.screenShareErrorCode.value).toBe("INVALID_SCREEN_SHARE_STREAM");
     expect(harness.voice.screenShare.screenShareViewing.value).toBe(false);
     expect(socket.sentOfType("screenShareLeave")).toEqual([{ type: "screenShareLeave", streamId: "s1" }]);
   });
