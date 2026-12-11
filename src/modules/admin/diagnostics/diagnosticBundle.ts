@@ -1,6 +1,7 @@
 import { existsSync, statSync } from "node:fs";
 import os from "node:os";
 import { zipSync, strToU8 } from "fflate";
+import { APP_NAME } from "../../../shared/brand.js";
 import { MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
 import { isProxyTrusted } from "../../../shared/http/clientIp.js";
 import type { AuditEntry } from "../../../infra/persistence/auditRepository.js";
@@ -217,8 +218,8 @@ function config(database: GatewayDatabase, serverCount: number) {
 
 function readme(generatedAt: string, version: string, files: string[]): string {
   return [
-    `WebSpeak diagnostic bundle, format ${BUNDLE_FORMAT}`,
-    `WebSpeak ${version}, created ${generatedAt}`,
+    `${APP_NAME} diagnostic bundle, format ${BUNDLE_FORMAT}`,
+    `${APP_NAME} ${version}, created ${generatedAt}`,
     "",
     "Attach this file to the GitHub issue.",
     "",

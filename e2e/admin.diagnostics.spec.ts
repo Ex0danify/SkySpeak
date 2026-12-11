@@ -78,7 +78,7 @@ test.describe("diagnostics", () => {
     await openDiagnostics(page, await ownGateway());
     const download = page.waitForEvent("download");
     await page.getByRole("link", { name: "Download diagnostic bundle" }).click();
-    expect((await download).suggestedFilename()).toMatch(/^webspeak-diagnostics-.+-\d{4}-\d{2}-\d{2}\.zip$/);
+    expect((await download).suggestedFilename()).toMatch(/^skyspeak-diagnostics-.+-\d{4}-\d{2}-\d{2}\.zip$/);
   });
 
   test("Export database backup downloads the file and the page picks up the new event", async ({ page, ownGateway }) => {
@@ -89,7 +89,7 @@ test.describe("diagnostics", () => {
     const before = await events.getByRole("listitem").count();
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export database backup" }).click();
-    expect((await download).suggestedFilename()).toMatch(/^webspeak-backup-\d{4}-\d{2}-\d{2}\.db$/);
+    expect((await download).suggestedFilename()).toMatch(/^skyspeak-backup-\d{4}-\d{2}-\d{2}\.db$/);
     await expect(events.getByRole("listitem")).toHaveCount(before + 1);
   });
 

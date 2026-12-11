@@ -23,7 +23,7 @@ async function measure(page: Page, lang: string): Promise<Measured> {
   const text = (key: string) => (translations[lang]![key] ?? channelTexts[lang]![key])!;
   await useCannedApi(page, { lang, theme: "light" });
   const scripted = await installVoiceFixture(page.context());
-  await page.addInitScript((code) => localStorage.setItem("webspeak:language", code), lang);
+  await page.addInitScript((code) => localStorage.setItem("skyspeak:language", code), lang);
 
   async function joined(tab?: string) {
     await page.goto("/");

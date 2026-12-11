@@ -12,7 +12,7 @@ export interface ScreenStreamRecord extends ScreenShareStreamDescription {
   sourceClientId?: number;
   /** The gateway TS client that publishes a browser-owned stream to TS6. */
   teamSpeakPublisherEntryId?: string;
-  /** The TS6 stream id paired with a browser-owned WebSpeak stream. */
+  /** The TS6 stream id paired with a stream a browser owns. */
   teamSpeakStreamId?: string;
   /** Native TS6 viewer client ids paired with a browser-owned stream. */
   nativeViewerClids: Set<number>;

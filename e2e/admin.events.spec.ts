@@ -163,12 +163,12 @@ test.describe("the full event log", () => {
     gateway.database.addAudit("ADMIN_LOGIN_FAILED", { username: "mallory", ip: "203.0.113.9" });
     gateway.database.addAudit("SETTINGS_CHANGED", {
       accessMode: "open",
-      changes: [{ field: "siteName", from: "WebSpeak", to: "Clan" }],
+      changes: [{ field: "siteName", from: "SkySpeak", to: "Clan" }],
       ip: "198.51.100.2",
     });
     await openAdmin(page, gateway, "/diagnostics/events");
     await expect(rows(page).filter({ hasText: "mallory" })).toContainText("IP 203.0.113.9");
-    await expect(rows(page).filter({ hasText: "Site display name: WebSpeak → Clan" })).toContainText("IP 198.51.100.2");
+    await expect(rows(page).filter({ hasText: "Site display name: SkySpeak → Clan" })).toContainText("IP 198.51.100.2");
   });
 
   test("is on screen at 390 px", async ({ page, ownGateway }) => {

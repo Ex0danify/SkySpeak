@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "webspeak-bundle-"));
+  const dir = mkdtempSync(join(tmpdir(), "skyspeak-bundle-"));
   dirs.push(dir);
   return dir;
 }

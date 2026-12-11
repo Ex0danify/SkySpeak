@@ -89,16 +89,16 @@ describe("resolution and frame-rate presets", () => {
   });
 
   it("restores a valid stored preset and frame rate", async () => {
-    localStorage.setItem("webspeak:screen-share-resolution", "720p");
-    localStorage.setItem("webspeak:screen-share-framerate", "30");
+    localStorage.setItem("skyspeak:screen-share-resolution", "720p");
+    localStorage.setItem("skyspeak:screen-share-framerate", "30");
     const { vm } = await mountUseScreenShare();
     expect(vm.screenShareResolutionPreset).toBe("720p");
     expect(vm.screenShareFrameRate).toBe(30);
   });
 
   it("falls back to defaults for an invalid stored value", async () => {
-    localStorage.setItem("webspeak:screen-share-resolution", "4k");
-    localStorage.setItem("webspeak:screen-share-framerate", "999");
+    localStorage.setItem("skyspeak:screen-share-resolution", "4k");
+    localStorage.setItem("skyspeak:screen-share-framerate", "999");
     const { vm } = await mountUseScreenShare();
     expect(vm.screenShareResolutionPreset).toBe("1080p");
     expect(vm.screenShareFrameRate).toBe(15);
@@ -142,8 +142,8 @@ describe("startScreenShareWithSettings", () => {
     vm.screenShareFrameRate = 30;
     vm.screenShareSettingsOpen = true;
     await vm.startScreenShareWithSettings();
-    expect(localStorage.getItem("webspeak:screen-share-resolution")).toBe("720p");
-    expect(localStorage.getItem("webspeak:screen-share-framerate")).toBe("30");
+    expect(localStorage.getItem("skyspeak:screen-share-resolution")).toBe("720p");
+    expect(localStorage.getItem("skyspeak:screen-share-framerate")).toBe("30");
     expect(vm.screenShareSettingsOpen).toBe(false);
     expect(options.startScreenShare).toHaveBeenCalledWith(true, { maxWidth: 1280, maxHeight: 720, maxFrameRate: 30 });
   });

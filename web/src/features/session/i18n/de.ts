@@ -1,7 +1,7 @@
 export const de: Record<string, string> = {
   selfSuffix: " (Du)",
-  err_ORIGIN_REJECTED: "Die Anfragequelle ist nicht vertrauenswürdig. Öffne die offizielle WebSpeak-Seite erneut",
-  err_NOT_INITIALIZED: "WebSpeak wurde noch nicht konfiguriert. Wende dich an den Administrator",
+  err_ORIGIN_REJECTED: "Die Anfragequelle ist nicht vertrauenswürdig. Öffne die offizielle SkySpeak-Seite erneut",
+  err_NOT_INITIALIZED: "SkySpeak wurde noch nicht konfiguriert. Wende dich an den Administrator",
   err_RATE_LIMITED: "Zu viele Anfragen. Versuche es gleich erneut",
   err_INVALID_TARGET: "Die TeamSpeak-Serveradresse ist ungültig",
   err_INVALID_NICKNAME:

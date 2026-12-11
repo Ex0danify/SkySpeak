@@ -3,7 +3,7 @@ import { notifyEvent } from "@/features/room/shell/roomNotify.js";
 import { readStorage, writeStorage } from "@/shared/services/safeStorage.js";
 import type { ChatMessage } from "@/features/session";
 
-const MUTED_STORAGE_KEY = "webspeak.mutedChats";
+const MUTED_STORAGE_KEY = "skyspeak.mutedChats";
 // One toast per chat in this window, so a lively conversation does not stack them.
 const COOLDOWN_MS = 4000;
 const PREVIEW_CHARS = 100;

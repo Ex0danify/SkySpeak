@@ -22,11 +22,11 @@ export const useJoinFormStore = defineStore("joinForm", () => {
   const query = new URLSearchParams(location.search);
   const initialTarget = initialServerTarget(query);
 
-  const nickname = ref(readStorage("webspeak:nickname") ?? "");
+  const nickname = ref(readStorage("skyspeak:nickname") ?? "");
   const channel = ref(query.get("channel") ?? "");
   const serverHost = ref(initialTarget.address);
   const serverPort = ref(initialTarget.port);
-  const rememberIdentity = ref(readStorage("webspeak:remember-identity") !== "0");
+  const rememberIdentity = ref(readStorage("skyspeak:remember-identity") !== "0");
   /** The configured server picked on the join page. Empty means the address typed above, which only open access allows. */
   const serverId = ref(query.get("serverId") ?? "");
   /** The names of the configured servers from the gateway's public config, their addresses stay on the gateway. */

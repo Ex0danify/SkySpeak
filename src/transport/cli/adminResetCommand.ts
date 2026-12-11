@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
+import { APP_NAME } from "../../shared/brand.js";
 import { GatewayDatabase } from "../../infra/persistence/database.js";
 import { AdminBootstrapError, resetAdminAccount } from "../../modules/admin/index.js";
 
@@ -36,7 +37,7 @@ export async function runAdminResetCommand(
   }
   const databasePath = `${dataDir}/gateway.db`;
   if (!existsSync(databasePath)) {
-    streams.stderr.write(`No WebSpeak database at ${databasePath}. Check SKYSPEAK_DATA_DIR, or start WebSpeak once first.\n`);
+    streams.stderr.write(`No ${APP_NAME} database at ${databasePath}. Check SKYSPEAK_DATA_DIR, or start ${APP_NAME} once first.\n`);
     return 1;
   }
   let database: GatewayDatabase | undefined;

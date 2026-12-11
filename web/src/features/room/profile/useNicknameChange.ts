@@ -9,7 +9,7 @@ export function useNicknameChange(options: { setNickname: (nickname: string) => 
   return async function changeNickname(nickname: string): Promise<void> {
     await options.setNickname(nickname);
     joinForm.nickname = nickname;
-    writeStorage("webspeak:nickname", nickname);
+    writeStorage("skyspeak:nickname", nickname);
     void saveLocalPreferences({ schemaVersion: 1, lastNickname: nickname });
   };
 }

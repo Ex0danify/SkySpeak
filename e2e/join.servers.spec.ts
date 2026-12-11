@@ -37,8 +37,8 @@ test.describe("fixed access", () => {
     gateway.adminService.createServer({ name: "LAN party", target: "192.168.1.20:9987" });
     const bodies = joinTicketBodies(page);
     await openJoinPage(page, gateway, "pick-several");
-    expect(await serverOptions(page)).toEqual(["WebSpeak", "Clan", "LAN party"]);
-    await expect(serverPicker(page)).toContainText("WebSpeak");
+    expect(await serverOptions(page)).toEqual(["SkySpeak", "Clan", "LAN party"]);
+    await expect(serverPicker(page)).toContainText("SkySpeak");
     await expect(page.getByLabel("TeamSpeak server address")).toHaveCount(0);
 
     await pickServer(page, "LAN party");
@@ -89,10 +89,10 @@ test.describe("fixed access", () => {
 test.describe("open access", () => {
   test("offers the typed address next to the configured servers", async ({ page, ownGateway }) => {
     const gateway = await ownGateway();
-    gateway.adminService.updateSettings({ accessMode: "open", siteName: "WebSpeak", webRtcEnabled: false });
+    gateway.adminService.updateSettings({ accessMode: "open", siteName: "SkySpeak", webRtcEnabled: false });
     gateway.adminService.createServer({ name: "Clan", target: "clan.example.test" });
     await openJoinPage(page, gateway, "open-typed");
-    expect(await serverOptions(page)).toEqual(["WebSpeak", "Clan", "Other server…"]);
+    expect(await serverOptions(page)).toEqual(["SkySpeak", "Clan", "Other server…"]);
     await expect(page.getByLabel("TeamSpeak server address")).toHaveCount(0);
 
     await pickServer(page, "Other server…");
@@ -104,7 +104,7 @@ test.describe("open access", () => {
 
   test("a typed loopback address is refused while the administrator's loopback server is not", async ({ page, ownGateway }) => {
     const gateway = await ownGateway();
-    gateway.adminService.updateSettings({ accessMode: "open", siteName: "WebSpeak", webRtcEnabled: false });
+    gateway.adminService.updateSettings({ accessMode: "open", siteName: "SkySpeak", webRtcEnabled: false });
     await openJoinPage(page, gateway, "open-guard");
     await joinButton(page).click();
     await expectInRoom(page, "open-guard");
@@ -119,7 +119,7 @@ test.describe("open access", () => {
 
   test("without any configured server the typed address is all there is", async ({ page, ownGateway }) => {
     const gateway = await ownGateway();
-    gateway.adminService.updateSettings({ accessMode: "open", siteName: "WebSpeak", webRtcEnabled: false });
+    gateway.adminService.updateSettings({ accessMode: "open", siteName: "SkySpeak", webRtcEnabled: false });
     gateway.adminService.removeServer("server-default");
     await page.goto(`${gateway.url}/`);
     await expect(serverPicker(page)).toHaveCount(0);
@@ -128,7 +128,7 @@ test.describe("open access", () => {
 
   test("sends a typed public address as the target and no server id", async ({ page, ownGateway }) => {
     const gateway = await ownGateway();
-    gateway.adminService.updateSettings({ accessMode: "open", siteName: "WebSpeak", webRtcEnabled: false });
+    gateway.adminService.updateSettings({ accessMode: "open", siteName: "SkySpeak", webRtcEnabled: false });
     const bodies = joinTicketBodies(page);
     await openJoinPage(page, gateway, "open-public");
     await pickServer(page, "Other server…");

@@ -62,7 +62,7 @@ function printSession(session: SessionView) {
 const connection = new TeamSpeakConnection({
   address: { host, port },
   identity,
-  nickname: option("nickname") ?? "WebSpeak lib check",
+  nickname: option("nickname") ?? "SkySpeak lib check",
   serverPassword: option("password"),
   versionProfile: profile,
   transport: { logger: { debug: (fields, message) => verbose && console.error(`  debug ${message}`, fields) } },

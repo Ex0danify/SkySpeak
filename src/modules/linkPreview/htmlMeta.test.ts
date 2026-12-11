@@ -8,14 +8,14 @@ describe("readPageMeta", () => {
     const meta = readPageMeta(
       page(`
         <meta property="og:site_name" content="GitHub">
-        <meta property="og:title" content="Ex0danify/WebSpeak">
+        <meta property="og:title" content="Ex0danify/SkySpeak">
         <meta property="og:description" content="A self-hosted web client">
         <meta property="og:image" content="https://opengraph.example/a.png">
         <title>ignored</title>`),
     );
     expect(meta).toEqual({
       siteName: "GitHub",
-      title: "Ex0danify/WebSpeak",
+      title: "Ex0danify/SkySpeak",
       description: "A self-hosted web client",
       image: "https://opengraph.example/a.png",
     });

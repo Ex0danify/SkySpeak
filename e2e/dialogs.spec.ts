@@ -236,7 +236,7 @@ test.describe("About menu", () => {
     // Desktop renders a menu, the phone sheet a dialog with plain buttons.
     const menu = page.getByRole("menu", { name: "About" }).or(page.getByRole("dialog", { name: "About" }));
     await expect(menu).toBeVisible();
-    await expect(menu.getByText(/^WebSpeak v\d/)).toBeVisible();
+    await expect(menu.getByText(/^SkySpeak v\d/)).toBeVisible();
     await expect(menu.getByText("GitHub repository")).toBeVisible();
     await expect(menu.getByText("Admin console")).toBeVisible();
     await page.keyboard.press("Escape");

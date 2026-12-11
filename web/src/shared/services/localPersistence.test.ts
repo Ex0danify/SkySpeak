@@ -270,7 +270,7 @@ describe("when opening the database fails", () => {
 // Call a store function first: opening an unknown database here would create it without stores.
 function rawDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open("webspeak-local", 1);
+    const open = indexedDB.open("skyspeak-local", 1);
     open.onsuccess = () => resolve(open.result);
     open.onerror = () => reject(open.error);
   });

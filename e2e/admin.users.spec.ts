@@ -157,9 +157,9 @@ test.describe("invites", () => {
     await openAdmin(page, gateway, "/users");
     await page.getByRole("button", { name: "Create invite link" }).click();
     const server = page.getByRole("dialog", { name: "Create invite link" }).getByRole("combobox", { name: "Server" });
-    await expect(server).toHaveText("WebSpeak");
+    await expect(server).toHaveText("SkySpeak");
     await server.click();
-    await expect(page.getByRole("option")).toHaveText(["WebSpeak", "Clan"]);
+    await expect(page.getByRole("option")).toHaveText(["SkySpeak", "Clan"]);
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     const created = await createInvite(page, { server: "Clan", channel: "Clan room" });

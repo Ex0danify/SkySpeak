@@ -1,4 +1,4 @@
-/** Default WebRTC media port range used by WebSpeak and its Docker image. */
+/** Default WebRTC media port range used by the gateway and its Docker image. */
 export const DEFAULT_WEBRTC_UDP_PORT_RANGE: [number, number] = [40000, 40099];
 
 // Public alias for callers of the original fixed-range name.

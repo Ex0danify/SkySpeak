@@ -172,7 +172,7 @@ describe("loadEnvFile", () => {
   });
 
   function envFile(text: string): string {
-    const dir = mkdtempSync(join(tmpdir(), "webspeak-env-"));
+    const dir = mkdtempSync(join(tmpdir(), "skyspeak-env-"));
     dirs.push(dir);
     const path = join(dir, ".env");
     writeFileSync(path, text);
@@ -187,7 +187,7 @@ describe("loadEnvFile", () => {
   });
 
   it("reports a missing file instead of failing", () => {
-    expect(loadEnvFile(join(tmpdir(), "webspeak-no-such-dir", ".env"))).toBe(false);
+    expect(loadEnvFile(join(tmpdir(), "skyspeak-no-such-dir", ".env"))).toBe(false);
   });
 });
 

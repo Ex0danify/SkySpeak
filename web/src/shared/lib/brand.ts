@@ -1,8 +1,8 @@
 // Product names and glyphs that are never translated. Templates render these instead of
 // holding the text as a literal, so `check:i18n-literals` can stay at zero.
-export const APP_NAME = "WebSpeak";
+export const APP_NAME = "SkySpeak";
 export const TEAMSPEAK_NAME = "TeamSpeak";
 export const WEB_LABEL = "Web";
 export const VERSION_PREFIX = "v";
-export const GITHUB_URL = "https://github.com/Ex0danify/WebSpeak";
-export const CHANGELOG_URL = "https://github.com/Ex0danify/WebSpeak/releases";
+export const GITHUB_URL = "https://github.com/Ex0danify/SkySpeak";
+export const CHANGELOG_URL = "https://github.com/Ex0danify/SkySpeak/releases";

@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 function logDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "webspeak-log-"));
+  const dir = mkdtempSync(join(tmpdir(), "skyspeak-log-"));
   dirs.push(dir);
   return dir;
 }

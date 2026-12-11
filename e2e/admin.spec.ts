@@ -111,7 +111,7 @@ test.describe("dashboard and navigation", () => {
   }) => {
     const gateway = await ownGateway();
     await login(page, gateway);
-    await expect(page.getByRole("heading", { name: "WebSpeak is running" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "SkySpeak is running" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Server health" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Event log" })).toBeVisible();
     await expect(page.getByText("Administrator signed in")).toBeVisible();
@@ -229,7 +229,7 @@ test.describe("language", () => {
   // The console starts from the same detection as the join page: a stored language, else the browser's, else
   // English.
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.removeItem("webspeak:language"));
+    await page.addInitScript(() => localStorage.removeItem("skyspeak:language"));
   });
 
   test("an English browser gets the console in English, as the join page does", async ({ page, ownGateway }) => {
@@ -247,7 +247,7 @@ test.describe("language", () => {
     const germanPage = await german.newPage();
     await germanPage.goto(`${gateway.url}/admin`);
     await expect(germanPage.getByRole("heading", { name: "Willkommen zurück" })).toBeVisible();
-    await germanPage.evaluate(() => localStorage.setItem("webspeak:language", "en"));
+    await germanPage.evaluate(() => localStorage.setItem("skyspeak:language", "en"));
     await germanPage.goto(`${gateway.url}/admin`);
     await expect(germanPage.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     await german.close();

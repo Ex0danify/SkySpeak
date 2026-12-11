@@ -63,13 +63,13 @@ export function useAudioInputDevices(deps: AudioInputDevicesDeps, mic: AudioInpu
     outputDevices.splice(0, outputDevices.length, ...speakers);
     if (selectedInputDeviceId.value && !microphones.some((device) => device.deviceId === selectedInputDeviceId.value)) {
       selectedInputDeviceId.value = "";
-      writeStorage("webspeak:input-device", selectedInputDeviceId.value);
+      writeStorage("skyspeak:input-device", selectedInputDeviceId.value);
       void deps.saveAudioPreferences();
       if (mic.isOpen()) void mic.startMicrophone().catch(() => undefined);
     }
     if (selectedOutputDeviceId.value && !speakers.some((device) => device.deviceId === selectedOutputDeviceId.value)) {
       selectedOutputDeviceId.value = "";
-      writeStorage("webspeak:output-device", "");
+      writeStorage("skyspeak:output-device", "");
       void deps.saveAudioPreferences();
       const currentAudioCtx = deps.existingAudioCtx();
       if (currentAudioCtx && outputDeviceSupported.value) void deps.setAudioSink(currentAudioCtx, "").catch(() => undefined);
@@ -89,7 +89,7 @@ export function useAudioInputDevices(deps: AudioInputDevicesDeps, mic: AudioInpu
     const previousDeviceId = selectedInputDeviceId.value;
     const shouldRestartWebRtc = webrtcActive.value && Boolean(ws.value);
     selectedInputDeviceId.value = deviceId;
-    writeStorage("webspeak:input-device", deviceId);
+    writeStorage("skyspeak:input-device", deviceId);
     void deps.saveAudioPreferences();
     try {
       if (shouldRestartWebRtc) deps.stopWebRtcTransport();
@@ -101,7 +101,7 @@ export function useAudioInputDevices(deps: AudioInputDevicesDeps, mic: AudioInpu
       await refreshAudioDevices();
     } catch (error) {
       selectedInputDeviceId.value = previousDeviceId;
-      writeStorage("webspeak:input-device", previousDeviceId);
+      writeStorage("skyspeak:input-device", previousDeviceId);
       throw error;
     }
   }

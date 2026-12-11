@@ -7,7 +7,7 @@ export const de: Record<string, string> = {
   channels: "Kanäle",
   channel: "Kanal",
   simulated: "Simulation",
-  heroLead: "Eine Vorschau auf Kanäle, Sprache und Chat von WebSpeak.",
+  heroLead: "Eine Vorschau auf Kanäle, Sprache und Chat von SkySpeak.",
   demoOnline: "online",
   chat: "Chat",
   emptyChat: "Noch keine Nachrichten",

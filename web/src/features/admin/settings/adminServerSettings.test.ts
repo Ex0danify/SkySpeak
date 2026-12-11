@@ -35,7 +35,7 @@ beforeEach(() => {
 function settingsAnswer(changes: Record<string, unknown> = {}) {
   return {
     accessMode: "fixed",
-    siteName: "WebSpeak",
+    siteName: "SkySpeak",
     welcomeTexts: {},
     welcomeDefaults: DEFAULT_WELCOME_TEXTS,
     webRtcEnabled: false,
@@ -332,7 +332,7 @@ describe("autosave", () => {
     await s.st.scheduleSave("web");
     s.st.reset();
     expect(s.st.issues).toEqual({});
-    expect(s.st.serverForm.siteName).toBe("WebSpeak");
+    expect(s.st.serverForm.siteName).toBe("SkySpeak");
     expect(s.st.statuses.web.state).toBe("idle");
   });
 });

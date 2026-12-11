@@ -126,11 +126,11 @@ const MIGRATIONS: Migration[] = [
           CREATE INDEX connection_records_started_idx ON connection_records(started_at);
         `);
       const now = new Date().toISOString();
-      database.prepare("INSERT INTO settings (id, site_name, access_mode, updated_at) VALUES (1, 'WebSpeak', 'fixed', ?)").run(now);
+      database.prepare("INSERT INTO settings (id, site_name, access_mode, updated_at) VALUES (1, 'SkySpeak', 'fixed', ?)").run(now);
       database
         .prepare(
           `INSERT INTO ts_servers (id, name, host, port, password_encrypted, position, created_at, updated_at)
-           VALUES ('server-default', 'WebSpeak', '127.0.0.1', 9987, NULL, 0, ?, ?)`,
+           VALUES ('server-default', 'SkySpeak', '127.0.0.1', 9987, NULL, 0, ?, ?)`,
         )
         .run(now, now);
     },

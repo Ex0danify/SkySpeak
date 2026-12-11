@@ -1,11 +1,12 @@
 import { EnvError, loadEnvFile, readRelayEnv } from "./config/env.js";
+import { APP_NAME } from "./shared/brand.js";
 import { createAccelerationRelayServer } from "./modules/relay/index.js";
 
 loadEnvFile(new URL("../.env", import.meta.url).pathname);
 
 try {
   const server = await createAccelerationRelayServer(readRelayEnv());
-  console.log(`WebSpeak acceleration relay listening on ${server.host}:${server.port}`);
+  console.log(`${APP_NAME} acceleration relay listening on ${server.host}:${server.port}`);
 
   const shutdown = (): void => {
     server.close();

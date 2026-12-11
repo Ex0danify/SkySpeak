@@ -2,7 +2,7 @@ import { readStorage, writeStorage } from "@/shared/services/safeStorage.js";
 
 export type ThemeMode = "system" | "light" | "dark";
 
-const THEME_KEY = "webspeak:theme";
+const THEME_KEY = "skyspeak:theme";
 
 export function getStoredTheme(): ThemeMode {
   const value = readStorage(THEME_KEY);

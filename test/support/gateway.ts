@@ -86,7 +86,7 @@ export interface Gateway {
  * start() does not report the bound port, so it is picked first and nothing else is expected to grab it.
  */
 export async function startGateway(options: GatewayOptions = {}): Promise<Gateway> {
-  const dataDir = mkdtempSync(join(tmpdir(), "webspeak-gateway-"));
+  const dataDir = mkdtempSync(join(tmpdir(), "skyspeak-gateway-"));
   const logger = stubLogger();
   const ts = options.ts ?? new FakeTeamSpeakServer();
   const database = new GatewayDatabase(join(dataDir, "gateway.db"), { synchronous: "off" });

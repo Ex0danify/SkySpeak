@@ -8,7 +8,7 @@ import { Pseudonyms } from "./pseudonyms.js";
 let dir: string;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "webspeak-logtail-"));
+  dir = mkdtempSync(join(tmpdir(), "skyspeak-logtail-"));
 });
 
 afterEach(() => {

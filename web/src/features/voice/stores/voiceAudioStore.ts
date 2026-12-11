@@ -27,8 +27,8 @@ export const useVoiceAudioStore = defineStore("voiceAudio", () => {
   const voxThreshold = ref(DEFAULT_VOX_THRESHOLD);
   const inputDevices = reactive<AudioInputDevice[]>([]);
   const outputDevices = reactive<AudioOutputDevice[]>([]);
-  const selectedInputDeviceId = ref(readStorage("webspeak:input-device") ?? "");
-  const selectedOutputDeviceId = ref(readStorage("webspeak:output-device") ?? "");
+  const selectedInputDeviceId = ref(readStorage("skyspeak:input-device") ?? "");
+  const selectedOutputDeviceId = ref(readStorage("skyspeak:output-device") ?? "");
   const outputDeviceSupported = ref(false);
   const audioPermission = ref<AudioPermission>("unknown");
   const microphoneProcessing = reactive<MicrophoneProcessingSettings>(initialProcessing());
@@ -52,8 +52,8 @@ export const useVoiceAudioStore = defineStore("voiceAudio", () => {
     voxThreshold.value = DEFAULT_VOX_THRESHOLD;
     inputDevices.splice(0);
     outputDevices.splice(0);
-    selectedInputDeviceId.value = readStorage("webspeak:input-device") ?? "";
-    selectedOutputDeviceId.value = readStorage("webspeak:output-device") ?? "";
+    selectedInputDeviceId.value = readStorage("skyspeak:input-device") ?? "";
+    selectedOutputDeviceId.value = readStorage("skyspeak:output-device") ?? "";
     outputDeviceSupported.value = false;
     audioPermission.value = "unknown";
     Object.assign(microphoneProcessing, initialProcessing());

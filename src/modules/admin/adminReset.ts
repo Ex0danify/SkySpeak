@@ -1,4 +1,5 @@
 import type { GatewayDatabase } from "../../infra/persistence/database.js";
+import { APP_NAME } from "../../shared/brand.js";
 import { hashAdminPassword, validateAdminPassword } from "../../infra/security/adminPassword.js";
 import { AdminBootstrapError, validateAdminUsername } from "./adminBootstrap.js";
 
@@ -12,7 +13,7 @@ export async function resetAdminAccount(
 ): Promise<{ username: string }> {
   const existing = database.getAdminCredential();
   if (!existing)
-    throw new AdminBootstrapError("There is no administrator account to reset. Start WebSpeak once with SKYSPEAK_ADMIN_PASSWORD set.");
+    throw new AdminBootstrapError(`There is no administrator account to reset. Start ${APP_NAME} once with SKYSPEAK_ADMIN_PASSWORD set.`);
   const passwordError = validateAdminPassword(input.password);
   if (passwordError) throw new AdminBootstrapError(passwordError);
   const username = input.username ?? existing.username;

@@ -195,7 +195,7 @@ export const de: Record<string, string> = {
   audioUnavailable: "Audio nicht verfügbar (Mikrofonfehler)",
   audioSuspended: "Audio wurde vom Browser pausiert",
   audioUnknown: "Nicht initialisiert",
-  audioPrivacy: "WebSpeak verarbeitet Audio im sicheren Browserkontext und speichert keine Aufnahmen.",
+  audioPrivacy: "SkySpeak verarbeitet Audio im sicheren Browserkontext und speichert keine Aufnahmen.",
   mobileNavigation: "Mobile Navigation",
   mobileChannels: "Kanäle",
   mobileChat: "Chat",

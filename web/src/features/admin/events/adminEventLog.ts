@@ -8,7 +8,7 @@ import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 export const EVENT_PREVIEW = 8;
 export const EVENT_PAGE_SIZE = 25;
 export const EVENT_PAGE_SIZES = [10, 25, 50, 100] as const;
-const PAGE_SIZE_STORAGE_KEY = "webspeak.admin.eventPageSize";
+const PAGE_SIZE_STORAGE_KEY = "skyspeak.admin.eventPageSize";
 
 /** The size chosen last in this browser, the default when there is none or storage is blocked. */
 function storedPageSize(): number {

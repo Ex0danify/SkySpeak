@@ -18,7 +18,7 @@ describe("migrations", () => {
 
   it("seeds the default settings row on first use", () => {
     expect(fx.open().getSettings()).toMatchObject({
-      siteName: "WebSpeak",
+      siteName: "SkySpeak",
       welcomeTexts: {},
       accessMode: "fixed",
       webRtcEnabled: false,
@@ -32,7 +32,7 @@ describe("migrations", () => {
 
   it("seeds the default server on first use", () => {
     expect(fx.open().listServers()).toMatchObject([
-      { id: "server-default", name: "WebSpeak", host: "127.0.0.1", port: 9987, passwordEncrypted: null, lastTestAt: null },
+      { id: "server-default", name: "SkySpeak", host: "127.0.0.1", port: 9987, passwordEncrypted: null, lastTestAt: null },
     ]);
   });
 
@@ -55,7 +55,7 @@ describe("migrations", () => {
     const raw = new DatabaseSync(fx.path);
     raw.exec(`CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL); PRAGMA user_version = ${version}`);
     raw.close();
-    expect(() => new GatewayDatabase(fx.path)).toThrow(/older than the oldest this WebSpeak build upgrades \(10\)/);
+    expect(() => new GatewayDatabase(fx.path)).toThrow(/older than the oldest this SkySpeak build upgrades \(10\)/);
     expect(readdirSync(fx.dir).filter((name) => name.endsWith(".bak"))).toEqual([]);
     const check = new DatabaseSync(fx.path, { readOnly: true });
     try {
@@ -76,6 +76,6 @@ describe("migrations", () => {
     const raw = new DatabaseSync(fx.path);
     raw.exec(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION + 1}`);
     raw.close();
-    expect(() => new GatewayDatabase(fx.path)).toThrow(/newer than this WebSpeak build/);
+    expect(() => new GatewayDatabase(fx.path)).toThrow(/newer than this SkySpeak build/);
   });
 });

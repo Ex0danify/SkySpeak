@@ -26,7 +26,7 @@ async function openSettings(page: Page): Promise<void> {
 
 const dataTheme = (page: Page): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.theme);
 const pageBackground = (page: Page): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const storedTheme = (page: Page): Promise<string | null> => page.evaluate(() => localStorage.getItem("webspeak:theme"));
+const storedTheme = (page: Page): Promise<string | null> => page.evaluate(() => localStorage.getItem("skyspeak:theme"));
 
 test.describe("theme", () => {
   test("the system setting follows the operating system while the page is open", async ({ page }) => {
@@ -219,7 +219,7 @@ test.describe("language", () => {
     await page.getByLabel(text("de", "nickname")).fill("lang-de-room");
     await page.getByRole("button", { name: text("de", "enterVoice") }).click();
     await expect(page.getByRole("textbox", { name: text("de", "searchMembers") })).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem("webspeak:language"))).toBe("de");
+    expect(await page.evaluate(() => localStorage.getItem("skyspeak:language"))).toBe("de");
   });
 
   test("the html lang attribute follows the language of the page", async ({ page }) => {
@@ -228,13 +228,13 @@ test.describe("language", () => {
     await expect(page.getByRole("button", { name: text("de", "enterVoice") })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("de");
     for (const { code, option } of [LANGUAGES[0]]) {
-      await pickLanguage(page, await page.evaluate(() => localStorage.getItem("webspeak:language") ?? "en"), option);
+      await pickLanguage(page, await page.evaluate(() => localStorage.getItem("skyspeak:language") ?? "en"), option);
       await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(code);
     }
   });
 
   test("the html lang attribute is set at startup from the stored language", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("webspeak:language", "de"));
+    await page.addInitScript(() => localStorage.setItem("skyspeak:language", "de"));
     await page.goto("/");
     await expect(page.getByRole("button", { name: text("de", "enterVoice") })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("de");
@@ -245,7 +245,7 @@ test.describe("language", () => {
 // join form and in the room, and on a phone on each of its four tabs.
 for (const { code, name } of [{ code: "de", name: "German" }]) {
   test(`${name}: no text is cut off or off screen on the join form and in the room`, async ({ page, isMobile }) => {
-    await page.addInitScript((language) => localStorage.setItem("webspeak:language", language), code);
+    await page.addInitScript((language) => localStorage.setItem("skyspeak:language", language), code);
     await page.goto("/");
     await expect(page.getByRole("button", { name: text(code, "enterVoice") })).toBeVisible();
     expect(await overflowScan(page), "join form").toEqual({ clipped: [], pageScrolls: false });

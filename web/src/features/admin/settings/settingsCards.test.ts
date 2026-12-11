@@ -21,7 +21,7 @@ const { t } = useI18n();
 
 const settingsAnswer = {
   accessMode: "fixed",
-  siteName: "WebSpeak",
+  siteName: "SkySpeak",
   privacyNoticeUrl: "",
   welcomeTexts: {},
   welcomeDefaults: DEFAULT_WELCOME_TEXTS,

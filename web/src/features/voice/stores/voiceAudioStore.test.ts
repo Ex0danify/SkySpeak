@@ -79,15 +79,15 @@ describe("useVoiceAudioStore", () => {
 
   it("reset() re-reads the stored device ids", () => {
     const a = useVoiceAudioStore();
-    localStorage.setItem("webspeak:input-device", "mic-1");
-    localStorage.setItem("webspeak:output-device", "spk-1");
+    localStorage.setItem("skyspeak:input-device", "mic-1");
+    localStorage.setItem("skyspeak:output-device", "spk-1");
     a.reset();
     expect(a.selectedInputDeviceId).toBe("mic-1");
     expect(a.selectedOutputDeviceId).toBe("spk-1");
   });
 
   it("takes the stored device ids at creation", () => {
-    localStorage.setItem("webspeak:input-device", "mic-2");
+    localStorage.setItem("skyspeak:input-device", "mic-2");
     setActivePinia(createPinia());
     expect(useVoiceAudioStore().selectedInputDeviceId).toBe("mic-2");
   });

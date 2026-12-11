@@ -1,6 +1,6 @@
 export const en = {
-  appDescription: "WebSpeak — TeamSpeak browser voice workspace",
-  appTitle: "WebSpeak · TeamSpeak Web Client",
+  appDescription: "SkySpeak — TeamSpeak browser voice workspace",
+  appTitle: "SkySpeak · TeamSpeak Web Client",
   close: "Close",
   connected: "Connected",
   languageMenu: "Language",

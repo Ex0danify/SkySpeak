@@ -35,7 +35,7 @@ describe("CommandTracker correlation", () => {
     receive("version=3.13.7 build=1655727713 platform=Linux");
     receive(ok(1));
     receive("error id=512 msg=invalid\\sclientID return_code=2");
-    receive("cid=1 client_idle_time=6922 client_nickname=WebSpeak\\sprobe");
+    receive("cid=1 client_idle_time=6922 client_nickname=SkySpeak\\sprobe");
     receive(ok(3));
     receive("notifyclientupdated clid=3 client_input_muted=0");
     receive(ok(4));
@@ -47,7 +47,7 @@ describe("CommandTracker correlation", () => {
     const error = await missing.catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(TeamSpeakServerError);
     expect(error).toMatchObject({ id: 512, serverMessage: "invalid clientID", returnCode: "2" });
-    await expect(self).resolves.toEqual([{ cid: "1", client_idle_time: "6922", client_nickname: "WebSpeak probe" }]);
+    await expect(self).resolves.toEqual([{ cid: "1", client_idle_time: "6922", client_nickname: "SkySpeak probe" }]);
     await expect(mute).resolves.toEqual([]);
     await expect(second).resolves.toHaveLength(1);
     expect(notifications.map((command) => command.name)).toEqual(["notifyclientupdated", "notifyclientupdated"]);
@@ -57,7 +57,7 @@ describe("CommandTracker correlation", () => {
   it("collects the pipe rows of one answer", async () => {
     const { tracker, receive } = setupTracker();
     const clients = tracker.command("clientlist");
-    receive("clid=7 cid=1 client_nickname=WebSpeak\\sprobe client_type=0|clid=6 cid=1 client_nickname=RE_Capture client_type=0");
+    receive("clid=7 cid=1 client_nickname=SkySpeak\\sprobe client_type=0|clid=6 cid=1 client_nickname=RE_Capture client_type=0");
     receive(ok(1));
     expect((await clients).map((row) => row.clid)).toEqual(["7", "6"]);
   });
@@ -65,13 +65,13 @@ describe("CommandTracker correlation", () => {
   it("sends notifications between answers to the events, including CommandLow ones", async () => {
     const { tracker, receive, notifications } = setupTracker();
     const poke = tracker.command("clientpoke clid=3 msg=probe");
-    receive("notifyclientpoke invokerid=3 invokername=WebSpeak\\sprobe msg=probe", true);
+    receive("notifyclientpoke invokerid=3 invokername=SkySpeak\\sprobe msg=probe", true);
     receive("channellist cid=9 cpid=0 channel_name=Late");
     receive("channellistfinished");
     receive(ok(1));
     await expect(poke).resolves.toEqual([]);
     expect(notifications).toEqual([
-      { name: "notifyclientpoke", flags: [], rows: [{ invokerid: "3", invokername: "WebSpeak probe", msg: "probe" }], low: true },
+      { name: "notifyclientpoke", flags: [], rows: [{ invokerid: "3", invokername: "SkySpeak probe", msg: "probe" }], low: true },
       { name: "channellist", flags: [], rows: [{ cid: "9", cpid: "0", channel_name: "Late" }], low: false },
       { name: "channellistfinished", flags: [], rows: [{}], low: false },
     ]);

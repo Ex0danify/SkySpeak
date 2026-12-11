@@ -10,7 +10,7 @@ import { runAdminResetCommand } from "./adminResetCommand.js";
 let dir = "";
 
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), "webspeak-reset-"));
+  dir = mkdtempSync(join(tmpdir(), "skyspeak-reset-"));
   const database = new GatewayDatabase(join(dir, "gateway.db"), { synchronous: "off" });
   database.initializeAdmin(await hashAdminPassword("the password nobody remembers", { username: "ops" }), {
     siteName: "",

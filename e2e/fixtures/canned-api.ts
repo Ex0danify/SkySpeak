@@ -41,8 +41,8 @@ const servers = {
 const server = {
   ...servers,
   accessMode: "fixed",
-  siteName: "WebSpeak",
-  welcomeTexts: { en: "Welcome to WebSpeak", de: "Willkommen bei WebSpeak" },
+  siteName: "SkySpeak",
+  welcomeTexts: { en: "Welcome to SkySpeak", de: "Willkommen bei SkySpeak" },
   privacyNoticeUrl: "",
   webRtcEnabled: true,
   webRtcUdpStart: 40000,
@@ -253,10 +253,10 @@ const audit = {
 export const publicConfig = {
   version: "0.0.0-snapshot",
   initialized: true,
-  siteName: "WebSpeak",
+  siteName: "SkySpeak",
   welcomeTexts: {
-    en: "Welcome to WebSpeak",
-    de: "Willkommen bei WebSpeak",
+    en: "Welcome to SkySpeak",
+    de: "Willkommen bei SkySpeak",
   },
   accessMode: "fixed",
   servers: [
@@ -312,8 +312,8 @@ export async function useCannedApi(page: Page, { lang, theme, admin }: { lang: s
   await page.addInitScript(
     ({ language, themeMode }) => {
       try {
-        localStorage.setItem("webspeak:language", language);
-        localStorage.setItem("webspeak:theme", themeMode);
+        localStorage.setItem("skyspeak:language", language);
+        localStorage.setItem("skyspeak:theme", themeMode);
       } catch {
         // storage unavailable
       }

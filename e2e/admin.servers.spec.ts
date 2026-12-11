@@ -24,7 +24,7 @@ test.describe("the list", () => {
   test("starts with the default server, checked on every visit", async ({ page, ownGateway }) => {
     const gateway = await ownGateway();
     await openGatewayPage(page, gateway);
-    const first = row(page, "WebSpeak");
+    const first = row(page, "SkySpeak");
     await expect(first).toHaveCount(1);
     await expect(first).toContainText("127.0.0.1:9987");
     await expect(first).toContainText("Online");
@@ -42,8 +42,8 @@ test.describe("the list", () => {
     await expect(row(page, "Clan")).toContainText("Unreachable");
     await expect(row(page, "Clan")).toContainText("Password protected");
     await expect(row(page, "Clan")).toContainText("clan.example.test:9988");
-    await expect(row(page, "WebSpeak")).toContainText("Online");
-    await expect(row(page, "WebSpeak")).not.toContainText("Password protected");
+    await expect(row(page, "SkySpeak")).toContainText("Online");
+    await expect(row(page, "SkySpeak")).not.toContainText("Password protected");
     expect(JSON.stringify(await page.content())).not.toContain("s3cret");
   });
 
@@ -52,9 +52,9 @@ test.describe("the list", () => {
     let release: () => void = () => {};
     gateway.probe.mockImplementation(() => new Promise((resolve) => (release = () => resolve({ ok: true, latencyMs: 5 }))));
     await openGatewayPage(page, gateway);
-    await expect(row(page, "WebSpeak")).toContainText("Checking");
+    await expect(row(page, "SkySpeak")).toContainText("Checking");
     release();
-    await expect(row(page, "WebSpeak")).toContainText("Online");
+    await expect(row(page, "SkySpeak")).toContainText("Online");
   });
 });
 
@@ -109,7 +109,7 @@ test.describe("adding a server", () => {
     await openGatewayPage(page, gateway);
     await page.getByRole("button", { name: "Add server" }).click();
     const add = dialog(page, "Add server");
-    await fillServer(page, "webspeak", "other.example.test");
+    await fillServer(page, "skyspeak", "other.example.test");
     await add.getByRole("button", { name: "Save" }).click();
     await expect(add.getByRole("alert")).toContainText("Another server already uses this name.");
     await fillServer(page, "Other", "not a target:::");
@@ -161,10 +161,10 @@ test.describe("changing a server", () => {
     const gateway = await ownGateway();
     await openGatewayPage(page, gateway);
     gateway.probe.mockClear();
-    await page.getByRole("button", { name: "Edit WebSpeak" }).click();
+    await page.getByRole("button", { name: "Edit SkySpeak" }).click();
     await page.getByLabel("TeamSpeak server address").fill("moved.example.test");
     await dialog(page, "Edit server").getByRole("button", { name: "Save" }).click();
-    await expect(row(page, "WebSpeak")).toContainText("moved.example.test:9987");
+    await expect(row(page, "SkySpeak")).toContainText("moved.example.test:9987");
     await expect.poll(() => JSON.stringify(gateway.probe.mock.calls)).toContain("moved.example.test");
   });
 });
@@ -191,10 +191,10 @@ test.describe("removing a server", () => {
   test("the last server stays while guests may only use the list", async ({ page, ownGateway }) => {
     const gateway = await ownGateway();
     await openGatewayPage(page, gateway);
-    await page.getByRole("button", { name: "Remove WebSpeak" }).click();
+    await page.getByRole("button", { name: "Remove SkySpeak" }).click();
     await page.getByRole("dialog", { name: "Remove server" }).getByRole("button", { name: "Remove", exact: true }).click();
     await expect(page.getByRole("alert")).toContainText("Keep at least one server while access is limited to the server list.");
-    await expect(row(page, "WebSpeak")).toHaveCount(1);
+    await expect(row(page, "SkySpeak")).toHaveCount(1);
   });
 
   test("an invite for a removed server stops working", async ({ page, ownGateway }) => {
@@ -246,7 +246,7 @@ test.describe("order", () => {
     gateway.adminService.createServer({ name: "Clan", target: "clan.example.test" });
     gateway.adminService.createServer({ name: "LAN party", target: "lan.example.test" });
     await openGatewayPage(page, gateway);
-    expect(await names(page)).toEqual(["WebSpeak", "Clan", "LAN party"]);
+    expect(await names(page)).toEqual(["SkySpeak", "Clan", "LAN party"]);
 
     const handle = page.getByRole("button", { name: "Reorder LAN party" });
     await handle.focus();
@@ -256,16 +256,16 @@ test.describe("order", () => {
     await page.keyboard.press("ArrowUp");
     await expect(handle).toBeFocused();
     await expect(page.getByText("LAN party moved to position 1 of 3.")).toBeAttached();
-    expect(gateway.adminService.listServers()[0]!.name).toBe("WebSpeak");
+    expect(gateway.adminService.listServers()[0]!.name).toBe("SkySpeak");
     await page.keyboard.press("Space");
     await expect(listSaved(page)).toBeVisible();
-    expect(await names(page)).toEqual(["LAN party", "WebSpeak", "Clan"]);
+    expect(await names(page)).toEqual(["LAN party", "SkySpeak", "Clan"]);
 
     await reloadGatewayPage(page, gateway);
-    expect(await names(page)).toEqual(["LAN party", "WebSpeak", "Clan"]);
+    expect(await names(page)).toEqual(["LAN party", "SkySpeak", "Clan"]);
     await page.goto(`${gateway.url}/`);
     await page.getByLabel("Your nickname").fill("order-check");
-    expect(await serverOptions(page)).toEqual(["LAN party", "WebSpeak", "Clan"]);
+    expect(await serverOptions(page)).toEqual(["LAN party", "SkySpeak", "Clan"]);
   });
 
   test("Escape puts a picked up server back, and nothing is saved", async ({ page, ownGateway, isMobile }) => {
@@ -276,10 +276,10 @@ test.describe("order", () => {
     await page.getByRole("button", { name: "Reorder Clan" }).focus();
     await page.keyboard.press("Space");
     await page.keyboard.press("ArrowUp");
-    expect(await names(page)).toEqual(["Clan", "WebSpeak"]);
+    expect(await names(page)).toEqual(["Clan", "SkySpeak"]);
     await page.keyboard.press("Escape");
-    expect(await names(page)).toEqual(["WebSpeak", "Clan"]);
-    expect(gateway.adminService.listServers().map((server) => server.name)).toEqual(["WebSpeak", "Clan"]);
+    expect(await names(page)).toEqual(["SkySpeak", "Clan"]);
+    expect(gateway.adminService.listServers().map((server) => server.name)).toEqual(["SkySpeak", "Clan"]);
   });
 
   test("a server dragged onto another takes its place and the order is kept", async ({ page, ownGateway, isMobile }) => {
@@ -287,10 +287,10 @@ test.describe("order", () => {
     const gateway = await ownGateway();
     gateway.adminService.createServer({ name: "Clan", target: "clan.example.test" });
     await openGatewayPage(page, gateway);
-    await row(page, "Clan").dragTo(row(page, "WebSpeak"));
+    await row(page, "Clan").dragTo(row(page, "SkySpeak"));
     await expect(listSaved(page)).toBeVisible();
-    expect(await names(page)).toEqual(["Clan", "WebSpeak"]);
-    expect(gateway.adminService.listServers().map((server) => server.name)).toEqual(["Clan", "WebSpeak"]);
+    expect(await names(page)).toEqual(["Clan", "SkySpeak"]);
+    expect(gateway.adminService.listServers().map((server) => server.name)).toEqual(["Clan", "SkySpeak"]);
   });
 
   test("a phone moves a server one step with the buttons", async ({ page, ownGateway, isMobile }) => {
@@ -298,10 +298,10 @@ test.describe("order", () => {
     const gateway = await ownGateway();
     gateway.adminService.createServer({ name: "Clan", target: "clan.example.test" });
     await openGatewayPage(page, gateway);
-    await expect(page.getByRole("button", { name: "Move WebSpeak up" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Move SkySpeak up" })).toBeDisabled();
     await page.getByRole("button", { name: "Move Clan up" }).click();
     await expect(listSaved(page)).toBeVisible();
-    expect(await names(page)).toEqual(["Clan", "WebSpeak"]);
+    expect(await names(page)).toEqual(["Clan", "SkySpeak"]);
   });
 
   test("a single server has nothing to reorder", async ({ page, ownGateway }) => {

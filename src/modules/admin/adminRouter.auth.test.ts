@@ -73,7 +73,7 @@ describe("login", () => {
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ ok: true, csrfToken: expect.any(String), mustChangePassword: false });
     const cookie = response.headers.get("set-cookie") ?? "";
-    expect(cookie).toMatch(/^webspeak_admin=[\w-]{40,}; Max-Age=43200; Path=\/; Expires=.+; HttpOnly; SameSite=Strict$/);
+    expect(cookie).toMatch(/^skyspeak_admin=[\w-]{40,}; Max-Age=43200; Path=\/; Expires=.+; HttpOnly; SameSite=Strict$/);
     expect(audit(gateway)[0]).toBe("ADMIN_LOGIN_SUCCEEDED");
   });
 
@@ -235,7 +235,7 @@ describe("logout", () => {
     const admin = await gateway.adminLogin();
     const response = await admin.post("logout");
     expect(await response.json()).toEqual({ ok: true });
-    expect(response.headers.get("set-cookie")).toMatch(/^webspeak_admin=; Path=\/; Expires=Thu, 01 Jan 1970/);
+    expect(response.headers.get("set-cookie")).toMatch(/^skyspeak_admin=; Path=\/; Expires=Thu, 01 Jan 1970/);
     expect((await admin.get("overview")).status).toBe(401);
     expect(audit(gateway)[0]).toBe("ADMIN_LOGOUT");
   });

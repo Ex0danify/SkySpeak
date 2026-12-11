@@ -1,9 +1,10 @@
 import { ref, watch } from "vue";
 import { DEFAULT_LANGUAGE, LANGUAGES, isLanguage, languageInfo, type Language } from "@/shared/i18n/languages.js";
 import type { MessageKey } from "@/shared/i18n/messageKeys.js";
+import { APP_NAME } from "@/shared/lib/brand.js";
 import { readStorage, writeStorage } from "@/shared/services/safeStorage.js";
 
-const STORAGE_KEY = "webspeak:language";
+const STORAGE_KEY = "skyspeak:language";
 
 type Messages = Record<string, Record<string, string>>;
 
@@ -67,7 +68,7 @@ watch(language, applyDocumentLanguage, { flush: "sync" });
  * page header.
  */
 const siteTitle = ref("");
-const DEFAULT_SITE_NAME = "WebSpeak";
+const DEFAULT_SITE_NAME = APP_NAME;
 
 /**
  * Tab title and description meta in the active language. Runs again when a module registers, the first call is before

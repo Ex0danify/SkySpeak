@@ -31,7 +31,7 @@ export function useDatabaseFixture(): DatabaseFixture {
     },
   };
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "webspeak-database-"));
+    root = mkdtempSync(join(tmpdir(), "skyspeak-database-"));
     opened = [];
   });
   afterEach(() => {

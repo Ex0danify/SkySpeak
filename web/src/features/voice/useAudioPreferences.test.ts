@@ -64,7 +64,7 @@ describe("loading", () => {
   });
 
   it("keeps a device id that was already read from safe-storage", async () => {
-    localStorage.setItem("webspeak:input-device", "from-storage");
+    localStorage.setItem("skyspeak:input-device", "from-storage");
     setActivePinia(createPinia());
     await persistence.saveLocalPreferences({ schemaVersion: 1, preferredInputDeviceId: "from-db" });
     const { prefs, audio } = setup();

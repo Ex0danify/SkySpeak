@@ -178,7 +178,7 @@ describe("invites", () => {
     expect((await admin.post(`invites/${revoked.invite.id}/revoke`)).status).toBe(200);
     expect(gateway.database.listAudit({ limit: 1, offset: 0 }).events[0]).toMatchObject({
       event: "INVITE_REVOKED",
-      details: { id: revoked.invite.id, serverName: "WebSpeak", useCount: 0, ip: expect.stringMatching(/\S/) },
+      details: { id: revoked.invite.id, serverName: "SkySpeak", useCount: 0, ip: expect.stringMatching(/\S/) },
     });
     expect(await statuses()).toEqual({
       [single.invite.id]: "exhausted/1",
@@ -289,7 +289,7 @@ describe("backup", () => {
     const response = await admin.get("backup");
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/octet-stream");
-    expect(response.headers.get("content-disposition")).toMatch(/^attachment; filename="webspeak-backup-\d{4}-\d{2}-\d{2}\.db"$/);
+    expect(response.headers.get("content-disposition")).toMatch(/^attachment; filename="skyspeak-backup-\d{4}-\d{2}-\d{2}\.db"$/);
     const bytes = Buffer.from(await response.arrayBuffer());
     expect(bytes.subarray(0, 15).toString()).toBe("SQLite format 3");
     expect(bytes.includes("s3cret-server-pass")).toBe(false);
@@ -338,7 +338,7 @@ describe("diagnostics", () => {
     const response = await admin.get("diagnostics/bundle");
     expect(response.headers.get("content-type")).toBe("application/zip");
     expect(response.headers.get("content-disposition")).toMatch(
-      /^attachment; filename="webspeak-diagnostics-9\.9\.9-\d{4}-\d{2}-\d{2}\.zip"$/,
+      /^attachment; filename="skyspeak-diagnostics-9\.9\.9-\d{4}-\d{2}-\d{2}\.zip"$/,
     );
     const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
     expect(Object.keys(files).sort()).toEqual([

@@ -33,7 +33,7 @@ export interface ConnectionTestResult {
   /** Round trip of the handshake packet, null when nothing answered. */
   latencyMs: number | null;
   errorCode?: string;
-  /** Ping of the host from the WebSpeak machine. A host that drops ICMP can fail it while the server is fine. */
+  /** Ping of the host from the gateway machine. A host that drops ICMP can fail it while the server is fine. */
   hostPing: {
     ok: boolean;
     latencyMs: number | null;

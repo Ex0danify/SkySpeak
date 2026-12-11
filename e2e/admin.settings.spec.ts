@@ -117,7 +117,7 @@ test.describe("save", () => {
     const fixed = page.getByRole("radio", { name: /Only the configured servers/ });
     const open = page.getByRole("radio", { name: /Also allow other TeamSpeak servers/ });
     expect(await saves(page, () => open.click())).toBe(200);
-    await page.getByRole("button", { name: "Remove WebSpeak" }).click();
+    await page.getByRole("button", { name: "Remove SkySpeak" }).click();
     await page.getByRole("dialog", { name: "Remove server" }).getByRole("button", { name: "Remove", exact: true }).click();
     await expect(page.locator(".server-row")).toHaveCount(0);
 
@@ -174,7 +174,7 @@ test.describe("welcome message", () => {
     await expect(page.getByLabel("Welcome message · English")).toHaveValue("Welcome, night owls");
 
     // A guest's page shows the text of its own language.
-    await page.addInitScript(() => localStorage.setItem("webspeak:language", "de"));
+    await page.addInitScript(() => localStorage.setItem("skyspeak:language", "de"));
     await page.goto(gateway.url);
     await expect(page.getByText("Willkommen bei den Nachteulen")).toBeVisible();
   });

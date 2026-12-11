@@ -10,7 +10,7 @@ test.use({
     "--auto-accept-this-tab-capture",
     "--auto-select-desktop-capture-source=Entire screen",
     "--enable-usermedia-screen-capturing",
-    "--auto-select-tab-capture-source-by-title=WebSpeak",
+    "--auto-select-tab-capture-source-by-title=SkySpeak",
   ]),
 });
 
