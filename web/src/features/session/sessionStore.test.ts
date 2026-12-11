@@ -38,7 +38,7 @@ describe("useSessionStore", () => {
     s.state.connected = true;
     s.state.tsClientId = 9;
     s.state.error = "boom";
-    s.members.push({ id: 1, nickname: "A" });
+    s.members.push({ id: 1, nickname: "A", uid: "" });
     s.channels.push({ id: "1", name: "Lobby" } as never);
     s.chatMessages.push({ id: "m" } as never);
     s.serverEvents.push({ id: "e" } as never);

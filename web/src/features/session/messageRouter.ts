@@ -89,7 +89,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
         member.unnamed = msg.unnamed === true ? true : undefined;
       };
       members.forEach(apply);
-      for (const channel of channels) channel.members?.forEach(apply);
+      for (const channel of channels) channel.members.forEach(apply);
     },
     memberAvatar: (msg) => {
       const { id: clientId, uid } = msg;
@@ -97,7 +97,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
       const member = members.find((candidate) => candidate.id === clientId && (!uid || candidate.uid === uid));
       if (member) member.avatar = avatar || undefined;
       for (const channel of channels) {
-        const channelMember = channel.members?.find((candidate) => candidate.id === clientId && (!uid || candidate.uid === uid));
+        const channelMember = channel.members.find((candidate) => candidate.id === clientId && (!uid || candidate.uid === uid));
         if (channelMember) channelMember.avatar = avatar || undefined;
       }
     },

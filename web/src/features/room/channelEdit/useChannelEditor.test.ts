@@ -22,6 +22,8 @@ const DETAILS: ChannelDetails = {
 const row = (id: string, parentID: string, name: string, extra: Partial<TreeChannel> = {}): TreeChannel => ({
   id,
   parentID,
+  order: "0",
+  description: "",
   name,
   depth: parentID === "0" ? 0 : 1,
   members: [],

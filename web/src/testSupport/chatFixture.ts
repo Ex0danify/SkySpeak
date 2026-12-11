@@ -24,7 +24,7 @@ export type Exposed = {
 };
 
 export function member(id: number, nickname: string): ChannelMember {
-  return { id, nickname };
+  return { id, nickname, uid: "" };
 }
 
 export function makeVoiceState(overrides: Partial<VoiceState> = {}): VoiceState {
@@ -46,7 +46,7 @@ export function makeVoiceState(overrides: Partial<VoiceState> = {}): VoiceState 
 }
 
 export function channel(id: string, name: string): TreeChannel {
-  return { id, parentID: "0", name, depth: 0, members: [], rootId: id, isLastChild: true, ancestorLines: [] };
+  return { id, parentID: "0", order: "0", name, description: "", depth: 0, members: [], rootId: id, isLastChild: true, ancestorLines: [] };
 }
 
 export async function mountUseChat(overrides: Record<string, unknown> = {}) {

@@ -16,7 +16,7 @@ type Exposed = {
 };
 
 function member(id: number, nickname: string, overrides: Partial<ChannelMember> = {}): ChannelMember {
-  return { id, nickname, ...overrides };
+  return { id, nickname, uid: "", ...overrides };
 }
 
 function pointerEvent(pointerId = 1, capture = false): PointerEvent {

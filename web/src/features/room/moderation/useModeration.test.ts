@@ -33,7 +33,9 @@ function setup(overrides: Partial<Parameters<typeof useModeration>[0]["actions"]
     ...overrides,
   };
   // Ana is in the lobby, where the toast of a channel group says it holds.
-  const roster = { channels: [{ id: "1", parentID: "0", name: "Lobby", members: [{ id: 2, nickname: "Ana" }] }] };
+  const roster = {
+    channels: [{ id: "1", parentID: "0", order: "0", name: "Lobby", description: "", members: [{ id: 2, nickname: "Ana", uid: "" }] }],
+  };
   return { actions, moderation: useModeration({ actions, roster }) };
 }
 

@@ -31,7 +31,7 @@ type Exposed = {
 };
 
 function member(id: number, nickname: string): ChannelMember {
-  return { id, nickname };
+  return { id, nickname, uid: "" };
 }
 
 function stream(overrides: Partial<ScreenShareStream> = {}): ScreenShareStream {
@@ -249,7 +249,7 @@ describe("screenShareStreamForMember / toggleScreenShareForMember", () => {
 
 describe("viewer avatars", () => {
   it("are looked up by client id in the member directory, and a viewer nobody knows keeps the initials", async () => {
-    const members = reactive<ChannelMember[]>([{ id: 7, nickname: "Ana", avatar: "data:image/png;base64,QQ==" }]);
+    const members = reactive<ChannelMember[]>([{ id: 7, nickname: "Ana", uid: "", avatar: "data:image/png;base64,QQ==" }]);
     const { vm, screenShareStreams } = await mountUseScreenShare({
       screenShareViewingStreamId: ref("s1"),
       members,

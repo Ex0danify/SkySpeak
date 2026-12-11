@@ -125,8 +125,8 @@ export function useRoomSounds({
   };
 
   const findOwn = () => {
-    const channel = channels.find((candidate) => candidate.members?.some((member) => member.id === voiceState.tsClientId));
-    return { channel, me: channel?.members?.find((member) => member.id === voiceState.tsClientId) };
+    const channel = channels.find((candidate) => candidate.members.some((member) => member.id === voiceState.tsClientId));
+    return { channel, me: channel?.members.find((member) => member.id === voiceState.tsClientId) };
   };
 
   watch(

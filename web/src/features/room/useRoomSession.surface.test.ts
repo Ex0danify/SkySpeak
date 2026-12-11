@@ -228,7 +228,7 @@ describe("useRoomSession public surface", () => {
   it("starts every call from empty state", async () => {
     const { useRoomSession } = await import("@/features/room/useRoomSession");
     const first = useRoomSession();
-    first.roster.members.push({ id: 1, nickname: "A" });
+    first.roster.members.push({ id: 1, nickname: "A", uid: "" });
     first.session.state.connected = true;
     const second = useRoomSession();
     expect(second.roster.members).toHaveLength(0);

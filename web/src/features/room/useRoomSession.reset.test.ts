@@ -12,7 +12,7 @@ describe("useRoomSession reset", () => {
   it("a second useRoomSession() call starts from empty state", async () => {
     const { useRoomSession } = await import("@/features/room/useRoomSession");
     const first = useRoomSession();
-    first.roster.members.push({ id: 1, nickname: "A" });
+    first.roster.members.push({ id: 1, nickname: "A", uid: "" });
     first.session.state.connected = true;
     first.roster.speakingIds.add(1);
     first.roster.whisperActive.value = true;

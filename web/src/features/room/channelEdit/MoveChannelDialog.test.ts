@@ -8,6 +8,8 @@ import MoveChannelDialog from "@/features/room/channelEdit/MoveChannelDialog.vue
 const row = (id: string, parentID: string, name: string, depth = 0, extra: Partial<TreeChannel> = {}): TreeChannel => ({
   id,
   parentID,
+  order: "0",
+  description: "",
   name,
   depth,
   members: [],

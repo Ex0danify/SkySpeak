@@ -195,7 +195,7 @@ describe("chat", () => {
   it("sendTextMessage sends with a request id and shows the message as the person's own, pending", () => {
     const { session, actions } = setup();
     session.state.tsClientId = 7;
-    session.members.push({ id: 7, nickname: "Me", isSelf: true });
+    session.members.push({ id: 7, nickname: "Me", uid: "", isSelf: true });
     actions.sendTextMessage("  hi  ", "chan-1");
     expect(socket.sentJson).toEqual([request("sendTextMessage", { message: "hi" })]);
     expect(session.chatMessages).toHaveLength(1);

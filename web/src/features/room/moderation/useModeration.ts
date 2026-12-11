@@ -48,7 +48,7 @@ export function useModeration({ actions, roster }: UseModerationOptions) {
 
   /** Where a member is now, for the toast of a channel group, which holds per channel. */
   function channelNameOf(member: ChannelMember): string | undefined {
-    const channel = roster.channels.find((candidate) => candidate.members?.some((entry) => entry.id === member.id));
+    const channel = roster.channels.find((candidate) => candidate.members.some((entry) => entry.id === member.id));
     return channel ? channelNameText(channel, t) : undefined;
   }
 

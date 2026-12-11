@@ -81,6 +81,7 @@ export function useChannelTree(options: UseChannelTreeOptions) {
       {
         id: "__current__",
         parentID: "0",
+        order: "0",
         name: currentChannelName.value,
         description: currentChannelDescription.value,
         members: currentMembers.value,

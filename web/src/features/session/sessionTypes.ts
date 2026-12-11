@@ -54,18 +54,14 @@ export interface RoomNotice {
   group?: string;
 }
 
-/** The store's member: the gateway's description, plus `isSelf` from `memberEnter`. Looser than the wire, so the view and
- *  tests can build one without every field the gateway always sends. */
-export interface ChannelMember extends Omit<WireMember, "uid"> {
-  uid?: string;
+/** The store's member: the gateway's description, plus `isSelf` from `memberEnter`. */
+export interface ChannelMember extends WireMember {
   isSelf?: boolean;
 }
 
-/** The store's channel, looser than the wire like `ChannelMember`. */
-export interface ChannelInfo extends Omit<WireChannel, "order" | "description" | "members"> {
-  order?: string;
-  description?: string;
-  members?: ChannelMember[];
+/** The store's channel, whose members carry the flags the web adds. */
+export interface ChannelInfo extends Omit<WireChannel, "members"> {
+  members: ChannelMember[];
 }
 
 /** What a channel is created with or changed to. A key that is absent is left as it is. */
