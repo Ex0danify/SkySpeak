@@ -1,5 +1,5 @@
 /*
- * Source of truth for every color, size and motion value. The --ws-* values switch with the theme and stay
+ * Source of truth for every color, size and motion value. The --theme-* values switch with the theme and stay
  * private to this file, components use the --color-* entries that point at them, so no dark: variants.
  */
 
@@ -9,24 +9,24 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  --color-surface-0: var(--ws-surface-0);
-  --color-surface-1: var(--ws-surface-1);
-  --color-surface-2: var(--ws-surface-2);
-  --color-fg: var(--ws-fg);
-  --color-fg-muted: var(--ws-fg-muted);
-  --color-line: var(--ws-line);
-  --color-line-strong: var(--ws-line-strong);
-  --color-accent: var(--ws-accent);
-  --color-accent-fg: var(--ws-accent-fg);
-  --color-success: var(--ws-success);
-  --color-warning: var(--ws-warning);
-  --color-danger: var(--ws-danger);
-  --color-unread: var(--ws-unread);
-  --color-accent-soft: var(--ws-accent-soft);
-  --color-success-soft: var(--ws-success-soft);
-  --color-warning-soft: var(--ws-warning-soft);
-  --color-danger-soft: var(--ws-danger-soft);
-  --color-scrim: var(--ws-scrim);
+  --color-surface-0: var(--theme-surface-0);
+  --color-surface-1: var(--theme-surface-1);
+  --color-surface-2: var(--theme-surface-2);
+  --color-fg: var(--theme-fg);
+  --color-fg-muted: var(--theme-fg-muted);
+  --color-line: var(--theme-line);
+  --color-line-strong: var(--theme-line-strong);
+  --color-accent: var(--theme-accent);
+  --color-accent-fg: var(--theme-accent-fg);
+  --color-success: var(--theme-success);
+  --color-warning: var(--theme-warning);
+  --color-danger: var(--theme-danger);
+  --color-unread: var(--theme-unread);
+  --color-accent-soft: var(--theme-accent-soft);
+  --color-success-soft: var(--theme-success-soft);
+  --color-warning-soft: var(--theme-warning-soft);
+  --color-danger-soft: var(--theme-danger-soft);
+  --color-scrim: var(--theme-scrim);
 }
 
 /*
@@ -200,61 +200,61 @@
 /* Light (default) */
 :root {
   color-scheme: light;
-  --ws-surface-0: #f2f6f9;
-  --ws-surface-1: #ffffff;
-  --ws-surface-2: #e6eef4;
-  --ws-fg: #101c26;
-  --ws-fg-muted: #556a7a;
-  --ws-line: #d3dfe8;
-  --ws-accent: #065682;
-  --ws-accent-fg: #ffffff;
-  --ws-success: #237347;
-  --ws-warning: #96590a;
-  --ws-danger: #b83c37;
-  --ws-unread: #e8746e;
-  /* Control borders need 3:1 contrast (WCAG 1.4.11), --ws-line is decorative only. */
-  --ws-line-strong: color-mix(in srgb, var(--ws-fg-muted) 80%, var(--ws-surface-1));
+  --theme-surface-0: #f2f6f9;
+  --theme-surface-1: #ffffff;
+  --theme-surface-2: #e6eef4;
+  --theme-fg: #101c26;
+  --theme-fg-muted: #556a7a;
+  --theme-line: #d3dfe8;
+  --theme-accent: #065682;
+  --theme-accent-fg: #ffffff;
+  --theme-success: #237347;
+  --theme-warning: #96590a;
+  --theme-danger: #b83c37;
+  --theme-unread: #e8746e;
+  /* Control borders need 3:1 contrast (WCAG 1.4.11), --theme-line is decorative only. */
+  --theme-line-strong: color-mix(in srgb, var(--theme-fg-muted) 80%, var(--theme-surface-1));
   /* Soft tints (chip, banner and toast backgrounds) and the modal scrim. Derived, so they follow the theme with no per-theme copies. */
-  --ws-accent-soft: color-mix(in srgb, var(--ws-accent) 13%, var(--ws-surface-1));
-  --ws-success-soft: color-mix(in srgb, var(--ws-success) 13%, var(--ws-surface-1));
-  --ws-warning-soft: color-mix(in srgb, var(--ws-warning) 13%, var(--ws-surface-1));
-  --ws-danger-soft: color-mix(in srgb, var(--ws-danger) 13%, var(--ws-surface-1));
-  --ws-scrim: color-mix(in srgb, #04101a 55%, var(--ws-surface-0));
+  --theme-accent-soft: color-mix(in srgb, var(--theme-accent) 13%, var(--theme-surface-1));
+  --theme-success-soft: color-mix(in srgb, var(--theme-success) 13%, var(--theme-surface-1));
+  --theme-warning-soft: color-mix(in srgb, var(--theme-warning) 13%, var(--theme-surface-1));
+  --theme-danger-soft: color-mix(in srgb, var(--theme-danger) 13%, var(--theme-surface-1));
+  --theme-scrim: color-mix(in srgb, #04101a 55%, var(--theme-surface-0));
 }
 
 /* Dark, explicit choice */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ws-surface-0: #0b141c;
-  --ws-surface-1: #0f1a24;
-  --ws-surface-2: #172633;
-  --ws-fg: #e5eef5;
-  --ws-fg-muted: #8fa6b8;
-  --ws-line: #243746;
-  --ws-accent: #6fb8ec;
-  --ws-accent-fg: #04202f;
-  --ws-success: #6ddc8b;
-  --ws-warning: #e5b567;
-  --ws-danger: #f0837c;
-  --ws-unread: #f0837c;
+  --theme-surface-0: #0b141c;
+  --theme-surface-1: #0f1a24;
+  --theme-surface-2: #172633;
+  --theme-fg: #e5eef5;
+  --theme-fg-muted: #8fa6b8;
+  --theme-line: #243746;
+  --theme-accent: #6fb8ec;
+  --theme-accent-fg: #04202f;
+  --theme-success: #6ddc8b;
+  --theme-warning: #e5b567;
+  --theme-danger: #f0837c;
+  --theme-unread: #f0837c;
 }
 
 /* Dark, system preference (data-theme="system" or no attribute) */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]) {
     color-scheme: dark;
-    --ws-surface-0: #0b141c;
-    --ws-surface-1: #0f1a24;
-    --ws-surface-2: #172633;
-    --ws-fg: #e5eef5;
-    --ws-fg-muted: #8fa6b8;
-    --ws-line: #243746;
-    --ws-accent: #6fb8ec;
-    --ws-accent-fg: #04202f;
-    --ws-success: #6ddc8b;
-    --ws-warning: #e5b567;
-    --ws-danger: #f0837c;
-    --ws-unread: #f0837c;
+    --theme-surface-0: #0b141c;
+    --theme-surface-1: #0f1a24;
+    --theme-surface-2: #172633;
+    --theme-fg: #e5eef5;
+    --theme-fg-muted: #8fa6b8;
+    --theme-line: #243746;
+    --theme-accent: #6fb8ec;
+    --theme-accent-fg: #04202f;
+    --theme-success: #6ddc8b;
+    --theme-warning: #e5b567;
+    --theme-danger: #f0837c;
+    --theme-unread: #f0837c;
   }
 }
 

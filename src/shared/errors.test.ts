@@ -3,19 +3,19 @@ import {
   BRIDGE_CONNECTION_FAILURE_CODES,
   CLIENT_CONNECTION_FAILURE_CODES,
   TEAMSPEAK_SERVER_ERROR_IDS,
-  WEBSPEAK_ERROR_MESSAGES,
-  WebSpeakError,
+  GATEWAY_ERROR_MESSAGES,
+  GatewayError,
   clientConnectionFailureCode,
   normalizeTeamSpeakError,
   teamSpeakServerErrorCode,
   type ClientConnectionFailureCode,
-  type WebSpeakErrorCode,
+  type GatewayErrorCode,
 } from "./errors.js";
 
-const ALL_CODES = Object.keys(WEBSPEAK_ERROR_MESSAGES) as WebSpeakErrorCode[];
+const ALL_CODES = Object.keys(GATEWAY_ERROR_MESSAGES) as GatewayErrorCode[];
 
 /** Every server error id the gateway names. A new id in the source table fails the coverage test below until it is listed here. */
-const EXPECTED_SERVER_IDS: Record<string, WebSpeakErrorCode> = {
+const EXPECTED_SERVER_IDS: Record<string, GatewayErrorCode> = {
   "513": "nickname_in_use",
   "515": "server_full",
   "519": "identity_security_level_too_low",
@@ -47,7 +47,7 @@ const EXPECTED_SERVER_IDS: Record<string, WebSpeakErrorCode> = {
 };
 
 /** English messages are pinned so a change is a conscious one. */
-const EXPECTED_MESSAGES: Record<WebSpeakErrorCode, string> = {
+const EXPECTED_MESSAGES: Record<GatewayErrorCode, string> = {
   invalid_target: "The TeamSpeak server address is invalid",
   invalid_nickname: "TeamSpeak refused the nickname: it must be 3-30 characters long",
   nickname_in_use: "This nickname is already used by another user on the TeamSpeak server",
@@ -73,7 +73,7 @@ const EXPECTED_MESSAGES: Record<WebSpeakErrorCode, string> = {
 };
 
 /** Codes for which an unchanged reconnect cannot succeed. */
-const NON_RETRYABLE: ReadonlySet<WebSpeakErrorCode> = new Set([
+const NON_RETRYABLE: ReadonlySet<GatewayErrorCode> = new Set([
   "invalid_target",
   "invalid_nickname",
   "nickname_in_use",
@@ -90,7 +90,7 @@ const NON_RETRYABLE: ReadonlySet<WebSpeakErrorCode> = new Set([
 ]);
 
 /** The code the browser receives for each normalized code (authentication_failed is covered separately, it depends on the password). */
-const EXPECTED_CLIENT_CODES: Record<WebSpeakErrorCode, ClientConnectionFailureCode> = {
+const EXPECTED_CLIENT_CODES: Record<GatewayErrorCode, ClientConnectionFailureCode> = {
   invalid_target: "INVALID_TARGET",
   invalid_nickname: "INVALID_NICKNAME",
   nickname_in_use: "NICKNAME_IN_USE",
@@ -203,11 +203,11 @@ describe("teamSpeakServerErrorCode", () => {
 describe("messages and retry rules", () => {
   it("has a message for every code, and the message text is pinned", () => {
     expect(Object.keys(EXPECTED_MESSAGES).sort()).toEqual([...ALL_CODES].sort());
-    expect(WEBSPEAK_ERROR_MESSAGES).toEqual(EXPECTED_MESSAGES);
+    expect(GATEWAY_ERROR_MESSAGES).toEqual(EXPECTED_MESSAGES);
   });
 
   it("never embeds a raw server id in a message (the raw detail travels in diagnostics)", () => {
-    for (const message of Object.values(WEBSPEAK_ERROR_MESSAGES)) expect(message).not.toMatch(/\bid\b|\d{3,}/i);
+    for (const message of Object.values(GATEWAY_ERROR_MESSAGES)) expect(message).not.toMatch(/\bid\b|\d{3,}/i);
   });
 
   it("has a sample input for every code (a new code fails until it gets one); invalid_target is raised by the caller, not by normalizing", () => {
@@ -217,8 +217,8 @@ describe("messages and retry rules", () => {
   it.each(Object.entries(SAMPLE_INPUT))("%s carries its message and the documented retry rule", (code, input) => {
     const error = normalizeTeamSpeakError(input);
     expect(error.code).toBe(code);
-    expect(error.message).toBe(EXPECTED_MESSAGES[code as WebSpeakErrorCode]);
-    expect(error.retryable).toBe(!NON_RETRYABLE.has(code as WebSpeakErrorCode));
+    expect(error.message).toBe(EXPECTED_MESSAGES[code as GatewayErrorCode]);
+    expect(error.retryable).toBe(!NON_RETRYABLE.has(code as GatewayErrorCode));
   });
 
   it("never lets an unmapped refusal turn into a reconnect loop", () => {
@@ -228,7 +228,7 @@ describe("messages and retry rules", () => {
 
 describe("clientConnectionFailureCode", () => {
   it.each(ALL_CODES.filter((code) => code !== "authentication_failed"))("maps %s", (code) => {
-    expect(clientConnectionFailureCode(new WebSpeakError(code, "x", false))).toBe(EXPECTED_CLIENT_CODES[code]);
+    expect(clientConnectionFailureCode(new GatewayError(code, "x", false))).toBe(EXPECTED_CLIENT_CODES[code]);
   });
 
   it("covers every code (a new code fails until it gets a row)", () => {
@@ -236,7 +236,7 @@ describe("clientConnectionFailureCode", () => {
   });
 
   it("splits authentication_failed on whether the user sent a server password", () => {
-    const error = new WebSpeakError("authentication_failed", "x", false);
+    const error = new GatewayError("authentication_failed", "x", false);
     expect(clientConnectionFailureCode(error)).toBe("SERVER_PASSWORD_REQUIRED");
     expect(clientConnectionFailureCode(error, "")).toBe("SERVER_PASSWORD_REQUIRED");
     expect(clientConnectionFailureCode(error, "   ")).toBe("SERVER_PASSWORD_REQUIRED");
@@ -244,8 +244,8 @@ describe("clientConnectionFailureCode", () => {
   });
 
   it("returns nothing outside the ClientConnectionFailureCode list", () => {
-    const returned = new Set<string>(ALL_CODES.map((code) => clientConnectionFailureCode(new WebSpeakError(code, "x", false), "secret")));
-    returned.add(clientConnectionFailureCode(new WebSpeakError("authentication_failed", "x", false)));
+    const returned = new Set<string>(ALL_CODES.map((code) => clientConnectionFailureCode(new GatewayError(code, "x", false), "secret")));
+    returned.add(clientConnectionFailureCode(new GatewayError("authentication_failed", "x", false)));
     expect([...returned].sort()).toEqual([...CLIENT_CONNECTION_FAILURE_CODES].sort());
   });
 
@@ -255,7 +255,7 @@ describe("clientConnectionFailureCode", () => {
 
   it("keeps the identity, ban and flood families distinct", () => {
     const family = ["identity_security_level_too_low", "identity_limit_reached", "banned", "kicked", "flooding"] as const;
-    const codes = family.map((code) => clientConnectionFailureCode(new WebSpeakError(code, "x", false)));
+    const codes = family.map((code) => clientConnectionFailureCode(new GatewayError(code, "x", false)));
     expect(new Set(codes).size).toBe(family.length);
     expect(codes).toEqual(["IDENTITY_SECURITY_LEVEL_TOO_LOW", "IDENTITY_LIMIT_REACHED", "BANNED", "KICKED", "FLOOD_PROTECTION"]);
   });

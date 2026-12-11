@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { findCjkCells } from "../../../test/support/cjkScan.js";
 import { mkdirSyncFor, useDatabaseFixture } from "../../../test/support/database.js";
-import { DATABASE_SCHEMA_VERSION, WebSpeakDatabase } from "./database.js";
+import { DATABASE_SCHEMA_VERSION, GatewayDatabase } from "./database.js";
 
 const fx = useDatabaseFixture();
 
@@ -55,7 +55,7 @@ describe("migrations", () => {
     const raw = new DatabaseSync(fx.path);
     raw.exec(`CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL); PRAGMA user_version = ${version}`);
     raw.close();
-    expect(() => new WebSpeakDatabase(fx.path)).toThrow(/older than the oldest this WebSpeak build upgrades \(10\)/);
+    expect(() => new GatewayDatabase(fx.path)).toThrow(/older than the oldest this WebSpeak build upgrades \(10\)/);
     expect(readdirSync(fx.dir).filter((name) => name.endsWith(".bak"))).toEqual([]);
     const check = new DatabaseSync(fx.path, { readOnly: true });
     try {
@@ -76,6 +76,6 @@ describe("migrations", () => {
     const raw = new DatabaseSync(fx.path);
     raw.exec(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION + 1}`);
     raw.close();
-    expect(() => new WebSpeakDatabase(fx.path)).toThrow(/newer than this WebSpeak build/);
+    expect(() => new GatewayDatabase(fx.path)).toThrow(/newer than this WebSpeak build/);
   });
 });

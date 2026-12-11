@@ -1,4 +1,4 @@
-import type { WebSpeakDatabase } from "../../infra/persistence/database.js";
+import type { GatewayDatabase } from "../../infra/persistence/database.js";
 import { hashAdminPassword, validateAdminPassword } from "../../infra/security/adminPassword.js";
 import { AdminBootstrapError, validateAdminUsername } from "./adminBootstrap.js";
 
@@ -7,7 +7,7 @@ import { AdminBootstrapError, validateAdminUsername } from "./adminBootstrap.js"
  * again at the next login and every session of the account ends. This is the recovery path for a lost password.
  */
 export async function resetAdminAccount(
-  database: WebSpeakDatabase,
+  database: GatewayDatabase,
   input: { password: string; username?: string },
 ): Promise<{ username: string }> {
   const existing = database.getAdminCredential();

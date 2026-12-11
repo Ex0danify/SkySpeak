@@ -9,7 +9,7 @@ import type {
   VersionProfileName,
 } from "../../lib/teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
-import type { WebSpeakError } from "../../shared/errors.js";
+import type { GatewayError } from "../../shared/errors.js";
 import type { TeamSpeakProtocol } from "../../shared/teamSpeakProtocol.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type {
@@ -49,7 +49,7 @@ export interface TeamSpeakBackendEvents {
   clientLeave: [TSClientLeave];
   clientMoved: [TSClientMoved];
   clientUpdated: [TSDirectoryClient];
-  kicked: [WebSpeakError];
+  kicked: [GatewayError];
   /** Our own permissions changed, see `canSendText`. */
   permissionsChanged: [];
   /** The server sent a server or channel group list, again after an edit. */

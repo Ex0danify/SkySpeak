@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SERVER_ID, serverInput, settingsInput } from "../../../test/support/adminService.js";
 import type { FakeTSClient } from "../../../test/support/fakeTsClient.js";
 import { type AdminApi, type Gateway, TEST_ADMIN_PASSWORD, useGateway } from "../../../test/support/gateway.js";
-import { WebSpeakDatabase } from "../../infra/persistence/database.js";
+import { GatewayDatabase } from "../../infra/persistence/database.js";
 
 const gateways = useGateway();
 const HOUR_MS = 60 * 60 * 1000;
@@ -297,7 +297,7 @@ describe("backup", () => {
     const copyDir = join(gateway.dataDir, "restore");
     mkdirSync(copyDir);
     writeFileSync(join(copyDir, "webspeak.db"), bytes);
-    const copy = new WebSpeakDatabase(join(copyDir, "webspeak.db"));
+    const copy = new GatewayDatabase(join(copyDir, "webspeak.db"));
     try {
       expect(copy.hasAdmin()).toBe(true);
       expect(copy.getSettings()).toMatchObject({ siteName: "Backed up" });

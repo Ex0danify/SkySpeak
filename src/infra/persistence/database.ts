@@ -39,7 +39,7 @@ export type {
 
 const ADMIN_SESSION_EPOCH_KEY = "admin_session_epoch";
 
-export class WebSpeakDatabase {
+export class GatewayDatabase {
   private readonly database: DatabaseSync;
   private readonly adminCredentials: AdminCredentialRepository;
   private readonly settings: SettingsRepository;

@@ -4,7 +4,7 @@ import { zipSync, strToU8 } from "fflate";
 import { MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
 import { isProxyTrusted } from "../../../shared/http/clientIp.js";
 import type { AuditEntry } from "../../../infra/persistence/auditRepository.js";
-import type { WebSpeakDatabase } from "../../../infra/persistence/database.js";
+import type { GatewayDatabase } from "../../../infra/persistence/database.js";
 import type { AdminSessionSummary } from "../../voice/index.js";
 import type { AdminOverview } from "../adminService.js";
 import { withClient, type ConnectionView } from "../clientInfo.js";
@@ -32,7 +32,7 @@ export interface BundleRuntime {
 }
 
 export interface BundleInput {
-  database: WebSpeakDatabase;
+  database: GatewayDatabase;
   overview: AdminOverview;
   version: string;
   runtime: BundleRuntime;
@@ -97,7 +97,7 @@ function withoutUserAgent({ userAgent: _userAgent, ...record }: ConnectionView) 
 }
 
 /** Every failed session in the retention window up to a cap, plus the newest of the rest. */
-function collectConnections(database: WebSpeakDatabase): ConnectionView[] {
+function collectConnections(database: GatewayDatabase): ConnectionView[] {
   const byId = new Map<string, ConnectionView>();
   for (const [statuses, pages] of [
     [["failed"], FAILED_CONNECTION_PAGES],
@@ -113,7 +113,7 @@ function collectConnections(database: WebSpeakDatabase): ConnectionView[] {
 }
 
 /** Every warning and error up to a cap, plus the newest events of any kind for the lead-up. */
-function collectEvents(database: WebSpeakDatabase): AuditEntry[] {
+function collectEvents(database: GatewayDatabase): AuditEntry[] {
   const byId = new Map<number, AuditEntry>();
   for (const [severities, pages] of [
     [["warning", "error"] as const, PROBLEM_EVENT_PAGES],
@@ -188,7 +188,7 @@ function environment(input: BundleInput) {
   };
 }
 
-function config(database: WebSpeakDatabase, serverCount: number) {
+function config(database: GatewayDatabase, serverCount: number) {
   const settings = database.getSettings();
   return {
     siteName: settings.siteName,

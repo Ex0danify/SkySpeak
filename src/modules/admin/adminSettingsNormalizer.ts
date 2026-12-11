@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import type { AccessMode, PersistedRelayNode, SettingsUpdate, WebSpeakDatabase } from "../../infra/persistence/database.js";
+import type { AccessMode, PersistedRelayNode, SettingsUpdate, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
 import { DEFAULT_ACCELERATION_RELAY_PORT } from "../relay/index.js";
 import { DEFAULT_WEBRTC_UDP_PORT_RANGE, WEBRTC_UDP_PORT_MAX, WEBRTC_UDP_PORT_MIN } from "../../config/webrtcConfig.js";
@@ -25,7 +25,7 @@ import {
 } from "../../config/retentionConfig.js";
 import { AdminInputError } from "./adminErrors.js";
 
-type StoredSettings = ReturnType<WebSpeakDatabase["getSettings"]>;
+type StoredSettings = ReturnType<GatewayDatabase["getSettings"]>;
 
 export interface AdminSettingsInput {
   accessMode: AccessMode;

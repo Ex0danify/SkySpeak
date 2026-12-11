@@ -82,7 +82,7 @@ A feature folder past about ten files gets sub-folders by sub-feature, or by rol
 ### Styling and components
 
 - Tailwind CSS v4 through `@tailwindcss/vite`. Tokens live in `web/src/shared/styles/tokens.css`; the default Tailwind palette is removed. Only semantic names exist: `surface-0/1/2`, `fg`, `fg-muted`, `line`, `line-strong`, `accent`, `accent-fg`, `success`, `warning`, `danger` with `-soft` tints, `scrim`, plus the fixed `media-*` and `brand-*` colors. Themes swap the values, so there are no `dark:` variants.
-- A literal color exists only in `tokens.css`, and nothing outside it reads `var(--ws-*)` (the private theme layer).
+- A literal color exists only in `tokens.css`, and nothing outside it reads `var(--theme-*)` (the private theme layer).
 - No `<style>` block in any `.vue` file. A rule no utility can express goes to `shared/styles/main.css` or a `cva` file, with a comment saying why.
 - Font sizes, radii, shadows, z-indexes and breakpoints come from the `@theme` tokens (`text-caption`, `rounded-lg`, `shadow-lg`, `max-compact:`). Arbitrary values are only for layout dimensions and are counted by a ratchet that only shrinks.
 - New UI goes into `web/src/shared/ui/<name>/`: a Vue component, a `cva` variants file merged with `cn()`, and an `index.ts` barrel. Behavior and accessibility come from reka-ui. Parts that share a context live in one family folder (`menu/`, `tabs/`, `field/`). Files used by several `ui/` folders go in `ui/shared/`. Import from the barrel, never from a file inside another folder. Show new components in the dev gallery (`views/gallery/`).

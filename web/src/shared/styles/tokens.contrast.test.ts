@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(join(import.meta.dirname, "tokens.css"), "utf8");
 
-/** The `--ws-*` declarations of the first block that starts with `selector`. */
+/** The `--theme-*` declarations of the first block that starts with `selector`. */
 function declarations(selector: string): Record<string, string> {
   const start = css.indexOf(`${selector} {`);
   if (start < 0) throw new Error(`no block for ${selector}`);
@@ -20,7 +20,7 @@ function declarations(selector: string): Record<string, string> {
     if (css[end] === "}" && --depth === 0) break;
   }
   const found: Record<string, string> = {};
-  for (const match of css.slice(open + 1, end).matchAll(/--(ws-[\w-]+):\s*([^;]+);/g))
+  for (const match of css.slice(open + 1, end).matchAll(/--(theme-[\w-]+):\s*([^;]+);/g))
     found[match[1]!] = match[2]!.replace(/\s+/g, " ").trim();
   return found;
 }
@@ -38,7 +38,7 @@ function parseHex(hex: string): Rgb {
 
 /** A token as sRGB channels, following `var()` and `color-mix(in srgb, A p%, B)` in the given theme. */
 function resolve(value: string, theme: Record<string, string>): Rgb {
-  const variable = /^var\(--(ws-[\w-]+)\)$/.exec(value);
+  const variable = /^var\(--(theme-[\w-]+)\)$/.exec(value);
   if (variable) return resolve(theme[variable[1]!]!, theme);
   if (value.startsWith("#")) return parseHex(value);
   const mix = /^color-mix\(in srgb, (.+?) (\d+)%, (.+)\)$/.exec(value);
@@ -67,7 +67,7 @@ const themes = {
   dark: { ...light, ...dark },
 } as const;
 
-const token = (theme: Record<string, string>, name: string) => resolve(`var(--ws-${name})`, theme);
+const token = (theme: Record<string, string>, name: string) => resolve(`var(--theme-${name})`, theme);
 
 // [foreground, background, minimum ratio]: 4.5 for text (WCAG 1.4.3), 3 for what marks a control or a state (1.4.11).
 const pairs: [string, string, number][] = [

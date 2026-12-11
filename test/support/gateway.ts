@@ -6,7 +6,7 @@ import { afterEach, type Mock, vi } from "vitest";
 import { AdminService } from "../../src/modules/admin/adminService.js";
 import { GatewayEvents } from "../../src/modules/admin/adminGatewayEvents.js";
 import { SessionHistoryRecorder } from "../../src/modules/admin/adminSessionRecorder.js";
-import { WebSpeakDatabase } from "../../src/infra/persistence/database.js";
+import { GatewayDatabase } from "../../src/infra/persistence/database.js";
 import { JoinTicketStore, type JoinTicketPayload } from "../../src/modules/join/joinTicket.js";
 import { createWebServer, type WebServer } from "../../src/transport/http/httpServer.js";
 import { probeTeamSpeak, type TeamSpeakProbeResult } from "../../src/modules/teamspeak/teamSpeakProbe.js";
@@ -61,7 +61,7 @@ export interface Gateway {
   readonly wsUrl: string;
   readonly ts: FakeTeamSpeakServer;
   readonly adminService: AdminService;
-  readonly database: WebSpeakDatabase;
+  readonly database: GatewayDatabase;
   readonly joinTickets: JoinTicketStore;
   readonly logger: StubLogger;
   /** The stubs behind the admin connection test: the handshake probe and the host ping. */
@@ -89,7 +89,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
   const dataDir = mkdtempSync(join(tmpdir(), "webspeak-gateway-"));
   const logger = stubLogger();
   const ts = options.ts ?? new FakeTeamSpeakServer();
-  const database = new WebSpeakDatabase(join(dataDir, "webspeak.db"), { synchronous: "off" });
+  const database = new GatewayDatabase(join(dataDir, "webspeak.db"), { synchronous: "off" });
   const probe = vi.fn(options.probe ?? (async () => ({ ok: true as const, latencyMs: 12 })));
   const ping = vi.fn(
     options.ping ??

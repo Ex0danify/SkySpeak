@@ -1,7 +1,7 @@
 import { MAX_ACTIVE_SESSIONS } from "../../shared/constants.js";
 import type { Logger } from "../../shared/logger.js";
 import { formatTeamSpeakTarget, parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import { type AccessMode, WebSpeakDatabase } from "../../infra/persistence/database.js";
+import { type AccessMode, GatewayDatabase } from "../../infra/persistence/database.js";
 import { hashAdminPassword, validateAdminPassword, verifyAdminPassword } from "../../infra/security/adminPassword.js";
 import { decryptSecret } from "../../infra/security/secretCrypto.js";
 import { probeTeamSpeak, TeamSpeakProbeError } from "../teamspeak/index.js";
@@ -65,7 +65,7 @@ export class AdminService {
   private readonly servers: AdminServerService;
 
   constructor(
-    readonly database: WebSpeakDatabase,
+    readonly database: GatewayDatabase,
     private readonly masterSecret: Buffer,
     private readonly logger: Logger,
     private readonly probe: ProbeFunction = probeTeamSpeak,

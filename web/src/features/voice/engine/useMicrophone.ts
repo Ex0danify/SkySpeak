@@ -217,7 +217,7 @@ export function useMicrophone(deps: MicrophoneDeps) {
           workletModulePromise = ctx.audioWorklet.addModule(micCaptureWorkletUrl);
         }
         await workletModulePromise;
-        workletNode = new AudioWorkletNode(ctx, "webspeak-mic-capture", {
+        workletNode = new AudioWorkletNode(ctx, "mic-capture", {
           numberOfInputs: 1,
           numberOfOutputs: 1,
           outputChannelCount: [1],
