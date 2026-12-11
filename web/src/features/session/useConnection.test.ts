@@ -7,6 +7,7 @@ import { CLOSE_REASON, GATEWAY_CLOSE } from "@protocol";
 import { LocalizedError, text } from "@/shared/i18n/localizedText";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { FakeWebSocket } from "@/testSupport/fakeWebsocket";
+import { CONNECTED_FRAME } from "@/testSupport/harness";
 import { useConnection } from "@/features/session/useConnection";
 
 function setup() {
@@ -351,7 +352,7 @@ describe("reconnectNow and identity", () => {
   it("reconnects with the remembered identity the gateway handed back", async () => {
     const { connection, session, deps } = setup();
     await connectAndOpen(connection, "seed", true);
-    connection.handlers.connected!({ identity: "issued" } as never);
+    connection.handlers.connected!({ ...CONNECTED_FRAME, identity: "issued" } as never);
     session.state.connecting = false;
     connection.reconnectNow();
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));

@@ -13,33 +13,18 @@ import {
   readAvatar,
 } from "@/features/session/sessionLimits";
 import type { FrameOf, ServerFrame, ServerFrameType } from "@protocol";
-import type { ServerEvent, ServerGroup } from "@/features/session/sessionTypes";
+import type { ServerGroup } from "@/features/session/sessionTypes";
 
 const GROUP_NOTICE_MS = 10_000;
 const MAX_GROUP_NOTICES = 16;
 
-/** Group lists replace the one before. Entries without an id or a name are dropped. */
-function readGroups(groups: unknown): ServerGroup[] {
-  if (!Array.isArray(groups)) return [];
-  return groups.flatMap((group: ServerGroup | null) =>
-    Number.isSafeInteger(group?.id) && typeof group?.name === "string"
-      ? [
-          {
-            id: group.id,
-            name: clampText(group.name, MAX_RECEIVED_NAME_LENGTH),
-            iconId: Number(group.iconId) || 0,
-            isDefault: group.isDefault === true,
-            type: Number.isInteger(group.type) ? group.type : 1,
-            addPower: Number(group.addPower) || 0,
-            removePower: Number(group.removePower) || 0,
-          },
-        ]
-      : [],
-  );
-}
+/** Group lists replace the one before. The names come from TeamSpeak and are clamped like member names. */
+const readGroups = (groups: ServerGroup[]): ServerGroup[] =>
+  groups.map((group) => ({ ...group, name: clampText(group.name, MAX_RECEIVED_NAME_LENGTH) }));
 
 /** Gateway control frame handlers, keyed by `type`; each one receives the matching `ServerFrame` variant.
- *  The JSON is parsed but not validated at runtime, so handlers still guard fields the gateway may omit. */
+ *  The JSON is not validated at runtime: gateway and web ship together, so the type is the contract. Handlers only clamp
+ *  what started at TeamSpeak. */
 export type MessageHandlers = {
   [K in ServerFrameType]?: (msg: FrameOf<K>) => void;
 };
@@ -60,7 +45,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
         members.push({
           id: msg.id,
           nickname: msg.nickname,
-          uid: typeof msg.uid === "string" ? msg.uid : undefined,
+          uid: msg.uid,
           avatar: readAvatar(msg.avatar),
           isSelf: Boolean(msg.isSelf),
         });
@@ -69,9 +54,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
     },
     channelList: (msg) => {
       channels.length = 0;
-      if (Array.isArray(msg.channels)) {
-        for (const channel of msg.channels) channels.push(channel);
-      }
+      for (const channel of msg.channels) channels.push(channel);
       syncKnownMemberVolumes();
     },
     serverGroups: (msg) => {
@@ -81,13 +64,12 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
       const now = Date.now();
       // One that no change claimed, like the channel group of a join, lapses.
       groupNotices.splice(0, groupNotices.length, ...groupNotices.filter((notice) => now - notice.at < GROUP_NOTICE_MS));
-      if (!Number.isSafeInteger(msg.groupId) || (msg.kind !== "server" && msg.kind !== "channel")) return;
       pushBounded(groupNotices, MAX_GROUP_NOTICES, {
         kind: msg.kind,
         groupId: msg.groupId,
-        assigned: msg.assigned === true,
-        invokerId: Number(msg.invokerId) || 0,
-        invokerName: clampText(String(msg.invokerName ?? ""), MAX_RECEIVED_NAME_LENGTH),
+        assigned: msg.assigned,
+        invokerId: msg.invokerId,
+        invokerName: clampText(msg.invokerName, MAX_RECEIVED_NAME_LENGTH),
         at: now,
       });
     },
@@ -96,13 +78,13 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
     },
     serverGroupIcon: (msg) => {
       const icon = readAvatar(msg.icon);
-      if (icon && Number.isSafeInteger(msg.iconId)) store.groupIcons = { ...store.groupIcons, [msg.iconId]: icon };
+      if (icon) store.groupIcons = { ...store.groupIcons, [msg.iconId]: icon };
     },
     memberUpdate: (msg) => {
-      const nickname = clampText(String(msg.nickname ?? ""), MAX_RECEIVED_NAME_LENGTH);
-      const uid = typeof msg.uid === "string" ? msg.uid : "";
+      const nickname = clampText(msg.nickname, MAX_RECEIVED_NAME_LENGTH);
+      const { uid } = msg;
       const apply = (member: { id: number; uid?: string; nickname: string; unnamed?: boolean }) => {
-        if (member.id !== Number(msg.id) || (uid && member.uid && member.uid !== uid)) return;
+        if (member.id !== msg.id || (uid && member.uid && member.uid !== uid)) return;
         member.nickname = nickname;
         member.unnamed = msg.unnamed === true ? true : undefined;
       };
@@ -110,8 +92,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
       for (const channel of channels) channel.members?.forEach(apply);
     },
     memberAvatar: (msg) => {
-      const clientId = Number(msg.id);
-      const uid = typeof msg.uid === "string" ? msg.uid : "";
+      const { id: clientId, uid } = msg;
       const avatar = readAvatar(msg.avatar) ?? "";
       const member = members.find((candidate) => candidate.id === clientId && (!uid || candidate.uid === uid));
       if (member) member.avatar = avatar || undefined;
@@ -121,42 +102,30 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
       }
     },
     chatMessage: (msg) => {
-      if (Number(msg.invokerId) === state.tsClientId) return;
-      const incomingScope = msg.scope === "private" || msg.scope === "server" || msg.scope === "channel" ? msg.scope : "system";
-      const rawTargetId = typeof msg.targetId === "string" || typeof msg.targetId === "number" ? String(msg.targetId) : undefined;
-      // Older gateways and TeamSpeak channel notifications may use 0 as
-      // the broadcast sentinel. It must not be compared with a channel id.
-      const incomingTargetId = rawTargetId && rawTargetId !== "0" ? rawTargetId : undefined;
+      if (msg.invokerId === state.tsClientId) return;
       pushBounded(chatMessages, MAX_CHAT_MESSAGES, {
         id: `remote-${Date.now()}-${randomHex()}`,
-        scope: incomingScope,
-        ...(incomingTargetId ? { targetId: incomingTargetId } : {}),
-        ...(incomingScope === "private"
-          ? {
-              conversationId: privateConversationKey(
-                typeof msg.senderUid === "string" ? msg.senderUid : undefined,
-                Number(msg.invokerId) || 0,
-              ),
-            }
-          : {}),
-        senderId: Number(msg.invokerId) || undefined,
-        senderUid: typeof msg.senderUid === "string" ? msg.senderUid : undefined,
-        invokerName: clampText(String(msg.invokerName || "Unknown"), MAX_RECEIVED_NAME_LENGTH),
-        message: clampText(String(msg.message || ""), MAX_CHAT_TEXT_LENGTH),
-        timestamp: typeof msg.timestamp === "number" ? msg.timestamp : Date.now(),
+        scope: msg.scope,
+        ...(msg.targetId ? { targetId: msg.targetId } : {}),
+        ...(msg.scope === "private" ? { conversationId: privateConversationKey(msg.senderUid, msg.invokerId) } : {}),
+        senderId: msg.invokerId || undefined,
+        senderUid: msg.senderUid,
+        invokerName: clampText(msg.invokerName || "Unknown", MAX_RECEIVED_NAME_LENGTH),
+        message: clampText(msg.message, MAX_CHAT_TEXT_LENGTH),
+        timestamp: msg.timestamp,
       });
     },
     serverEvent: (msg) => {
-      if (msg.event && typeof msg.event.id === "string") pushBounded(serverEvents, MAX_SERVER_EVENTS, msg.event as ServerEvent);
+      pushBounded(serverEvents, MAX_SERVER_EVENTS, msg.event);
     },
     pokeReceived: (msg) => {
       pushBounded(pokeNotifications, MAX_POKE_NOTIFICATIONS, {
         id: `poke-${Date.now()}-${randomHex()}`,
-        invokerId: Number(msg.invokerId) || 0,
-        invokerUid: typeof msg.invokerUid === "string" ? msg.invokerUid : "",
-        invokerName: clampText(String(msg.invokerName || "Unknown"), MAX_RECEIVED_NAME_LENGTH),
-        message: clampText(String(msg.message || ""), MAX_POKE_TEXT_LENGTH),
-        timestamp: typeof msg.timestamp === "number" ? msg.timestamp : Date.now(),
+        invokerId: msg.invokerId,
+        invokerUid: msg.invokerUid,
+        invokerName: clampText(msg.invokerName || "Unknown", MAX_RECEIVED_NAME_LENGTH),
+        message: clampText(msg.message, MAX_POKE_TEXT_LENGTH),
+        timestamp: msg.timestamp,
       });
     },
   } satisfies MessageHandlers;

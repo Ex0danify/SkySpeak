@@ -255,7 +255,7 @@ describe("pokes", () => {
   it("shows a toast, plays the poke tone and raises a desktop notification", async () => {
     const view = await mountView();
     const socket = await connected(view);
-    socket.receive({ type: "pokeReceived", invokerId: 9, invokerName: "Alice", message: "wake up" });
+    socket.receive({ type: "pokeReceived", invokerId: 9, invokerUid: "u9", invokerName: "Alice", message: "wake up", timestamp: 1 });
     await flushPromises();
     expect(showToast).toHaveBeenCalledTimes(1);
     expect(String(showToast.mock.calls[0]?.[0])).toContain("Alice");
@@ -269,7 +269,7 @@ describe("pokes", () => {
     FakeNotification.permission = "denied";
     const view = await mountView();
     const socket = await connected(view);
-    socket.receive({ type: "pokeReceived", invokerId: 9, invokerName: "Alice", message: "" });
+    socket.receive({ type: "pokeReceived", invokerId: 9, invokerUid: "u9", invokerName: "Alice", message: "", timestamp: 1 });
     await flushPromises();
     expect(showToast).toHaveBeenCalledTimes(1);
     expect(tones()).toEqual(["connected", "poke"]);
@@ -281,7 +281,15 @@ describe("chat sounds", () => {
   it("plays the private tone for a private message from someone else", async () => {
     const view = await mountView();
     const socket = await connected(view);
-    socket.receive({ type: "chatMessage", scope: "private", invokerId: 9, invokerName: "Alice", message: "psst" });
+    socket.receive({
+      type: "chatMessage",
+      scope: "private",
+      invokerId: 9,
+      invokerName: "Alice",
+      message: "psst",
+      senderUid: "",
+      timestamp: 1,
+    });
     await flushPromises();
     expect(tones()).toEqual(["connected", "private"]);
   });
@@ -289,8 +297,24 @@ describe("chat sounds", () => {
   it("plays nothing for channel and server messages", async () => {
     const view = await mountView();
     const socket = await connected(view);
-    socket.receive({ type: "chatMessage", scope: "channel", invokerId: 9, invokerName: "Alice", message: "hi" });
-    socket.receive({ type: "chatMessage", scope: "server", invokerId: 9, invokerName: "Alice", message: "hi" });
+    socket.receive({
+      type: "chatMessage",
+      scope: "channel",
+      invokerId: 9,
+      invokerName: "Alice",
+      message: "hi",
+      senderUid: "",
+      timestamp: 1,
+    });
+    socket.receive({
+      type: "chatMessage",
+      scope: "server",
+      invokerId: 9,
+      invokerName: "Alice",
+      message: "hi",
+      senderUid: "",
+      timestamp: 1,
+    });
     await flushPromises();
     expect(tones()).toEqual(["connected"]);
   });
@@ -298,7 +322,15 @@ describe("chat sounds", () => {
   it("plays nothing for the user's own private message", async () => {
     const view = await mountView();
     const socket = await connected(view);
-    socket.receive({ type: "chatMessage", scope: "private", invokerId: 7, invokerName: "Tester", message: "me" });
+    socket.receive({
+      type: "chatMessage",
+      scope: "private",
+      invokerId: 7,
+      invokerName: "Tester",
+      message: "me",
+      senderUid: "",
+      timestamp: 1,
+    });
     await flushPromises();
     expect(tones()).toEqual(["connected"]);
   });

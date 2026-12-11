@@ -29,7 +29,7 @@ export interface ConnectionDeps {
   stopScreenShareTransport: (clearStreams: boolean) => void;
   stopWebRtcTransport: () => void;
   resetDownlink: () => void;
-  applyWhisperState: (targetIds: unknown, active: unknown) => void;
+  applyWhisperState: (targetIds: readonly number[], active: boolean) => void;
   syncKnownMemberVolumes: () => void;
   ensureMicrophone: () => Promise<void>;
   setMicrophoneError: (error: unknown) => LocalizedText;
@@ -286,20 +286,18 @@ export function useConnection(deps: ConnectionDeps) {
       void syncMuteState(connectionSequence);
       setScreenShareIceServers(msg.screenShareIceServers);
       deps.applyWhisperState(msg.whisperTargetIds, msg.whisperActive);
-      canSpeak.value = msg.canSpeak !== false;
-      canWriteChannel.value = msg.canWriteChannel !== false;
-      canWriteServer.value = msg.canWriteServer !== false;
-      webrtcAvailable.value = msg.webrtcAvailable === true;
-      serverName.value = typeof msg.serverName === "string" ? msg.serverName : "";
-      if (Array.isArray(msg.members)) {
-        members.length = 0;
-        for (const member of msg.members) {
-          members.push({ ...member, avatar: readAvatar(member.avatar), isSelf: Number(member.id) === state.tsClientId });
-        }
-        deps.syncKnownMemberVolumes();
+      canSpeak.value = msg.canSpeak;
+      canWriteChannel.value = msg.canWriteChannel;
+      canWriteServer.value = msg.canWriteServer;
+      webrtcAvailable.value = msg.webrtcAvailable;
+      serverName.value = msg.serverName;
+      members.length = 0;
+      for (const member of msg.members) {
+        members.push({ ...member, avatar: readAvatar(member.avatar), isSelf: member.id === state.tsClientId });
       }
+      deps.syncKnownMemberVolumes();
       serverEvents.length = 0;
-      if (Array.isArray(msg.serverEventLog)) pushBounded(serverEvents, MAX_SERVER_EVENTS, ...msg.serverEventLog);
+      pushBounded(serverEvents, MAX_SERVER_EVENTS, ...msg.serverEventLog);
       const identity = readIdentity(msg.identity);
       if (identity !== undefined) {
         deps.identityMaterial.value = identity;
@@ -374,7 +372,7 @@ export function useConnection(deps: ConnectionDeps) {
       // First connection attempt, not a failed reconnect, so stay on the welcome form instead of an empty voice room.
       state.reconnectFailed = false;
       failureAlreadyReported = true;
-      state.requiredIdentityLevel = typeof msg.requiredLevel === "number" ? msg.requiredLevel : 0;
+      state.requiredIdentityLevel = msg.requiredLevel ?? 0;
       state.errorCode = normalizedClientErrorCode(msg.code);
       state.error = connectionFailureMessage(state.errorCode, msg.detail, msg.banSeconds);
       deps.stopScreenShareTransport(false);

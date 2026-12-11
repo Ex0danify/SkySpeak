@@ -276,51 +276,40 @@ export function useSessionActions(deps: RoomActionsDeps) {
     }
   }
 
-  function applyWhisperState(targetIds: unknown, active: unknown): void {
+  function applyWhisperState(targetIds: readonly number[], active: boolean): void {
     whisperTargetIds.clear();
-    if (Array.isArray(targetIds)) {
-      for (const clientId of targetIds) {
-        if (
-          typeof clientId === "number" &&
-          Number.isInteger(clientId) &&
-          clientId > 0 &&
-          clientId <= 65535 &&
-          clientId !== state.tsClientId
-        )
-          whisperTargetIds.add(clientId);
-      }
-    }
-    whisperActive.value = active === true && whisperTargetIds.size > 0;
+    for (const clientId of targetIds) if (clientId !== state.tsClientId) whisperTargetIds.add(clientId);
+    whisperActive.value = active && whisperTargetIds.size > 0;
   }
 
   const handlers = {
     channelSwitched: (msg) => {
-      state.channelSwitchedChannelId = typeof msg.channelId === "string" || typeof msg.channelId === "number" ? String(msg.channelId) : "";
+      state.channelSwitchedChannelId = msg.channelId;
       state.error = "";
       state.errorCode = "";
     },
     latencyPong: (msg) => {
-      const sequence = typeof msg.sequence === "string" ? msg.sequence : "";
+      const { sequence } = msg;
       const pending = pendingLatencyProbes.get(sequence);
       if (!pending) return;
       pendingLatencyProbes.delete(sequence);
       clearTimeout(pending.timer);
       pending.resolve({
         browserRttMs: Math.max(0, Math.round(performance.now() - pending.startedAt)),
-        teamSpeakLatencyMs: typeof msg.teamSpeakLatencyMs === "number" ? msg.teamSpeakLatencyMs : null,
-        teamSpeakReachable: msg.teamSpeakReachable === true,
-        ...(typeof msg.teamSpeakErrorCode === "string" ? { teamSpeakErrorCode: msg.teamSpeakErrorCode } : {}),
+        teamSpeakLatencyMs: msg.teamSpeakLatencyMs,
+        teamSpeakReachable: msg.teamSpeakReachable,
+        ...(msg.teamSpeakErrorCode === null ? {} : { teamSpeakErrorCode: msg.teamSpeakErrorCode }),
       });
     },
     whisperTargets: (msg) => {
       applyWhisperState(msg.targetIds, msg.active);
     },
     talkState: (msg) => {
-      canSpeak.value = msg.canSpeak !== false;
+      canSpeak.value = msg.canSpeak;
     },
     chatState: (msg) => {
-      canWriteChannel.value = msg.canWriteChannel !== false;
-      canWriteServer.value = msg.canWriteServer !== false;
+      canWriteChannel.value = msg.canWriteChannel;
+      canWriteServer.value = msg.canWriteServer;
     },
     permissions: (msg) => {
       permissions.value = msg.entries;
@@ -336,9 +325,9 @@ export function useSessionActions(deps: RoomActionsDeps) {
     },
     commandCompleted: (msg) => settle(msg.requestId),
     error: (msg) => {
-      const code = normalizedClientErrorCode(msg.error?.code, "OPERATION_FAILED");
-      const message = deps.protocolErrorMessage(code, String(msg.error?.message || ""), msg.error?.params);
-      const requestId = typeof msg.requestId === "string" ? msg.requestId : "";
+      const code = normalizedClientErrorCode(msg.error.code, "OPERATION_FAILED");
+      const message = deps.protocolErrorMessage(code, msg.error.message, msg.error.params);
+      const requestId = msg.requestId ?? "";
       // Once joined, an error that answers no request is shown by the room and must not look like the answer to a pending
       // channel switch. Before that the join screen reads it from the state.
       if (requestId || !state.connected) {

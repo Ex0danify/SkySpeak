@@ -375,18 +375,14 @@ describe("whisper", () => {
     ]);
   });
 
-  it("applyWhisperState filters ids and only stays active with targets", () => {
+  it("applyWhisperState leaves out the own id and only stays active with targets", () => {
     const { session, actions } = setup();
     session.state.tsClientId = 5;
-    actions.applyWhisperState([1, 5, "x", 0, 2], true);
+    actions.applyWhisperState([1, 5, 2], true);
     expect([...session.whisperTargetIds]).toEqual([1, 2]);
     expect(session.whisperActive).toBe(true);
     actions.applyWhisperState([5], true);
     expect(session.whisperTargetIds.size).toBe(0);
-    expect(session.whisperActive).toBe(false);
-    actions.applyWhisperState("nope", true);
-    expect(session.whisperActive).toBe(false);
-    actions.applyWhisperState([1], "yes");
     expect(session.whisperActive).toBe(false);
   });
 });

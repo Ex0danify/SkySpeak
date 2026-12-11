@@ -18,6 +18,23 @@ export interface VoiceHarness {
   dispose: () => void;
 }
 
+/** A `connected` frame as the gateway sends it, every field present. */
+export const CONNECTED_FRAME = {
+  type: "connected",
+  tsClientId: 7,
+  serverName: "",
+  members: [],
+  serverEventLog: [],
+  whisperTargetIds: [],
+  whisperActive: false,
+  canSpeak: true,
+  canWriteChannel: true,
+  canWriteServer: true,
+  webrtcAvailable: false,
+  screenShareIceServers: [],
+  accelerated: false,
+} as const;
+
 export async function createVoiceHarness(options: BrowserStubOptions = {}): Promise<VoiceHarness> {
   const stubs = installBrowserStubs(options);
   setActivePinia(createPinia());
@@ -39,7 +56,7 @@ export async function createVoiceHarness(options: BrowserStubOptions = {}): Prom
     join,
     joinAndConnect: async (message = {}) => {
       const socket = await join();
-      socket.receive({ type: "connected", tsClientId: 7, members: [], ...message });
+      socket.receive({ ...CONNECTED_FRAME, ...message });
       await flushPromises();
       return socket;
     },
