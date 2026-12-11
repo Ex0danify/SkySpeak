@@ -196,30 +196,3 @@ A new server event kind needs the same: `kind` and `params` on the wire, an `eve
 | `npm run test:e2e` | `language.matrix.spec.ts` loads the main pages in every discovered language (build the web app first) |
 
 The first four run inside the `build` scripts.
-
-### German style
-
-Register is informal "du" (`Wähle`, `Gib ein`, `dein`), never "Sie". Short sentences; the instruction follows the cause. Punctuation follows `en` per key (a full stop only where `en` has one). German quotes `„…“` around names, ellipsis `…`, dash ` – `. Nouns are capitalised, all-caps labels stay all caps, compounds are one word, and brand and technical names are hyphenated compounds (`TeamSpeak-Server`, `Relay-Knoten`). The nickname is **Name** everywhere unless TeamSpeak's own client says otherwise, **das Relay** is neuter, **Token** covers both the relay token and the voice-session ticket, and labels say **speichern** (`Identität speichern`).
-
-| English | German |
-|---|---|
-| channel | Kanal (`Sprachkanal`, `Textkanal`, `Zielkanal`, `Kanaladministrator`) |
-| member / visitor | Mitglied / Besucher |
-| whisper | Flüstern, `Flüsterziel` |
-| poke | Anstupsen, Anstupser (`hat dich angestupst`) |
-| away | Abwesend, `Abwesenheitsnachricht` |
-| mute / unmute | stummschalten / einschalten (mic), Ton wiederherstellen (output) |
-| microphone / input device | Mikrofon / Eingabegerät |
-| speakers / output device | Lautsprecher / Ausgabegerät |
-| identity | Identität |
-| invite link | Einladungslink |
-| favorite / recent | Favorit / Zuletzt verwendet |
-| screen share | Bildschirm teilen, `Freigabe beenden`, `ansehen` |
-| accompaniment | Begleitung |
-| relay / acceleration | Relay / Relay-Beschleunigung |
-| connect / reconnect | Verbindung herstellen / neu verbinden |
-| kick / ban | entfernt / gebannt |
-| flood protection | Flood-Schutz |
-| settings / profile / privacy | Einstellungen / Profil / Datenschutz |
-| admin console | Administrationskonsole |
-| live | LIVE |
