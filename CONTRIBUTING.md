@@ -105,7 +105,7 @@ There is no changelog file to write. `.github/workflows/release-please.yml` keep
 
 ## Translations (i18n)
 
-WebSpeak ships English (`en`, default and fallback) and German (`de`). A language is a set of files, one `<code>.ts` per i18n folder, so adding one needs no list, switcher or config edit.
+SkySpeak ships English (`en`, default and fallback) and German (`de`). A language is a set of files, one `<code>.ts` per i18n folder, so adding one needs no list, switcher or config edit.
 
 ### How text works
 
@@ -142,7 +142,7 @@ Strings live in `web/src/features/<feature>/i18n/{en,de}.ts` and `web/src/shared
 2. Translate the values in place in all the new files.
    - Copy every `{{placeholder}}` exactly. It may move within the sentence.
    - Follow the English string's punctuation per key.
-   - Leave `TeamSpeak`, `WebSpeak`, `WebRTC`, `WebSocket`, `Opus`, `RNNoise` and acronyms such as `VOX` untranslated.
+   - Leave `TeamSpeak`, `SkySpeak`, `WebRTC`, `WebSocket`, `Opus`, `RNNoise` and acronyms such as `VOX` untranslated.
    - Pick one word per concept and use it everywhere (channel, member, whisper, poke, away, mute, identity, relay, screen share, kick, ban, ...). Look at how `de` does it.
    - No CJK characters, unless the language itself is CJK (`zh`, `ja`, `ko`, listed in `web/src/shared/i18n/cjkLanguages.ts`; add a new CJK language there). The parity test rejects them for every other language.
 

@@ -4,7 +4,7 @@
 
 Please report security vulnerabilities privately through GitHub's advisory flow:
 
-**[Report a vulnerability](https://github.com/Ex0danify/WebSpeak/security/advisories/new)**
+**[Report a vulnerability](https://github.com/Ex0danify/SkySpeak/security/advisories/new)**
 
 Do not open a public issue, pull request, or discussion for a suspected vulnerability.
 
@@ -19,7 +19,7 @@ Please remove passwords, tokens, and session cookies from anything you send.
 
 ## Supported versions
 
-WebSpeak ships the gateway and web app together, and only the latest release is supported. Fixes land on `master` and go out in the next release; there are no backports to older versions.
+SkySpeak ships the gateway and web app together, and only the latest release is supported. Fixes land on `master` and go out in the next release; there are no backports to older versions.
 
 ## Disclosure
 
