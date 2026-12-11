@@ -27,8 +27,10 @@ export function createChannelActions(request: Request) {
     request(type, payload).then(() => undefined);
   return {
     /** `order` is the sibling to sit below, the first place without one. */
-    createChannel: (settings: ChannelSettings & { name: string }, place: { parentId?: string; order?: string } = {}) =>
-      run("createChannel", { ...settings, ...place }),
+    createChannel: (
+      settings: Omit<ClientCommandPayloads["createChannel"], "parentId" | "order">,
+      place: { parentId?: string; order?: string } = {},
+    ) => run("createChannel", { ...settings, ...place }),
     editChannel: (channelId: string, settings: ChannelSettings) => run("editChannel", { channelId, ...settings }),
     /** To the parent, "0" for the top level, below the sibling `order` or first. The same parent reorders. */
     moveChannel: (channelId: string, parentId: string, order = "0") => run("moveChannel", { channelId, parentId, order }),

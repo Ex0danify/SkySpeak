@@ -119,8 +119,13 @@ export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
     dialog.submitting = true;
     dialog.error = null;
     try {
-      if (creating) await actions.createChannel({ ...settings, name: settings.name ?? "" }, placeOfNew(atTop));
-      else await actions.editChannel(dialog.channelId, settings);
+      if (creating) {
+        // The form offers the join power only for a channel that exists, it is a permission of the channel.
+        const { neededJoinPower: _neededJoinPower, ...created } = settings;
+        await actions.createChannel({ ...created, name: settings.name ?? "" }, placeOfNew(atTop));
+      } else {
+        await actions.editChannel(dialog.channelId, settings);
+      }
       dialog.open = false;
       toast({ title: creating ? t("toastChannelCreated") : t("toastChannelSaved"), description: name, variant: "success" });
     } catch (error: unknown) {

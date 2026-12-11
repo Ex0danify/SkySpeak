@@ -112,6 +112,13 @@ describe("adding a channel", () => {
     expect(lastToast()).toMatchObject({ title: "Channel created", description: "Late", variant: "success" });
   });
 
+  it("never creates with a join power, which the gateway refuses for a channel that does not exist yet", async () => {
+    const { actions, editor } = setup();
+    editor.api.addChannel(channel("2") as never);
+    await editor.submit({ name: "Late", channelType: "temporary", neededJoinPower: 50 });
+    expect(actions.createChannel).toHaveBeenCalledWith({ name: "Late", channelType: "temporary" }, { parentId: "2" });
+  });
+
   it("names no place for a channel that goes last, which is where the server puts it", async () => {
     grant("b_channel_create_permanent", "b_channel_create_with_sortorder");
     const { actions, editor } = setup();

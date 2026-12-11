@@ -36,7 +36,7 @@ export interface ClientCommandPayloads {
   setServerGroup: { clientId: number; groupId: number; assigned: boolean };
   setChannelGroup: { clientId: number; groupId: number };
   /** `order` is the sibling to sit below, the first place without one. The join power needs a channel that exists. */
-  createChannel: Omit<ChannelSettings, "neededJoinPower"> & { name: string; parentId?: string; order?: string };
+  createChannel: Omit<ChannelSettings, "neededJoinPower"> & { name: string; parentId?: string; order?: string; neededJoinPower?: never };
   editChannel: ChannelSettings & { channelId: string };
   /** To `parentId`, "0" for the top level. The same parent reorders. */
   moveChannel: { channelId: string; parentId: string; order?: string };
