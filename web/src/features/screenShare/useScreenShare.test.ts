@@ -59,7 +59,6 @@ async function mountUseScreenShare(overrides: Record<string, unknown> = {}) {
     screenShareRemoteStream: ref<MediaStream | null>(null),
     screenShareRemoteVolume: ref(1),
     screenShareError: ref(""),
-    screenShareErrorCode: ref(""),
     startScreenShare: vi.fn(async () => undefined) as (audio: boolean, settings?: ScreenShareOutputSettings) => Promise<void>,
     joinScreenShare: vi.fn(),
     leaveScreenShare: vi.fn(),
@@ -157,14 +156,8 @@ describe("startScreenShareWithSettings", () => {
 });
 
 describe("screenShareErrorText", () => {
-  it("maps the native-bridge error code to a localized message", async () => {
-    const { vm, options } = await mountUseScreenShare({ screenShareErrorCode: ref("SCREEN_SHARE_NATIVE_BRIDGE_REQUIRED") });
-    expect(vm.screenShareErrorText).not.toBe("");
-    expect(vm.screenShareErrorText).not.toBe(options.screenShareError.value);
-  });
-
-  it("passes through any other error message unchanged", async () => {
-    const { vm } = await mountUseScreenShare({ screenShareError: ref("boom"), screenShareErrorCode: ref("") });
+  it("passes the error message through", async () => {
+    const { vm } = await mountUseScreenShare({ screenShareError: ref("boom") });
     expect(vm.screenShareErrorText).toBe("boom");
   });
 });
