@@ -8,7 +8,7 @@
         <Avatar :name="avatarSamples[lang].name" size="md" />
         <Avatar :name="avatarSamples[lang].name" size="lg" />
         <Avatar :name="avatarSamples[lang].name" size="xl" />
-        <Avatar name="Logo" src="/site-icon.jpg" size="lg" /><Avatar name="Broken" src="/missing.png" size="lg" /><Avatar
+        <Avatar name="Logo" src="/apple-touch-icon.png" size="lg" /><Avatar name="Broken" src="/missing.png" size="lg" /><Avatar
           :name="avatarSamples[lang].name"
           size="row"
           tint
@@ -31,7 +31,7 @@
         />
         <Avatar :name="avatarSamples[lang].name" size="md" speaking />
         <Avatar :name="avatarSamples[lang].name" size="lg" speaking /><Avatar :name="avatarSamples[lang].name" size="xl" speaking />
-        <Avatar name="Logo" src="/site-icon.jpg" size="lg" speaking />
+        <Avatar name="Logo" src="/apple-touch-icon.png" size="lg" speaking />
       </div>
       <div class="flex flex-col gap-1 rounded-lg border border-line bg-surface-0 p-2">
         <div class="flex items-center gap-2 rounded-md p-2">

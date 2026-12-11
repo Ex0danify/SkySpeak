@@ -3,11 +3,7 @@
     <div
       class="flex items-center gap-3 max-phone-lg:min-w-0 max-phone-lg:flex-auto max-phone-lg:gap-1.75 max-phone-xs:w-8 max-phone-xs:flex-none"
     >
-      <img
-        class="block size-10 rounded-lg bg-accent object-cover shadow-sm max-phone-lg:size-8 max-phone-lg:rounded-md"
-        src="/site-icon.jpg"
-        :alt="APP_NAME"
-      />
+      <BrandMark :label="APP_NAME" class="size-10 max-phone-lg:size-8" />
       <div class="max-phone-xs:hidden">
         <strong class="block text-xl tracking-brand text-accent max-phone-lg:truncate max-phone-lg:text-ui">{{ siteName }}</strong>
         <small class="mt-0.5 block text-caption tracking-label text-fg-muted uppercase max-phone-lg:hidden">{{
@@ -49,6 +45,7 @@ import { Button } from "@/shared/ui/button";
 import { Tooltip } from "@/shared/ui/tooltip";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { Menu, MenuItem, MenuLabel } from "@/shared/ui/menu";
+import BrandMark from "@/shared/components/BrandMark.vue";
 import LanguageSwitcher from "@/shared/components/LanguageSwitcher.vue";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 

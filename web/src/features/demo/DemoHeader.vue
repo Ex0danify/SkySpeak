@@ -1,7 +1,7 @@
 <template>
   <header class="mx-auto flex min-h-20.5 w-full max-w-345 items-center justify-between max-demo:min-h-17">
     <div class="flex items-center gap-2.5">
-      <span class="grid size-9.75 place-items-center rounded-lg bg-accent text-accent-fg"><Icon name="waveform" :size="21" /></span>
+      <BrandMark class="size-9.75" />
       <div class="flex items-center">
         <div>
           <strong class="block text-lg text-accent">{{ APP_NAME }}</strong
@@ -31,6 +31,7 @@ import { APP_NAME } from "@/shared/lib/brand";
 import { Button } from "@/shared/ui/button";
 import { Tooltip } from "@/shared/ui/tooltip";
 import { Icon } from "@/shared/ui/icon";
+import BrandMark from "@/shared/components/BrandMark.vue";
 import LanguageSwitcher from "@/shared/components/LanguageSwitcher.vue";
 import { useI18n } from "@/shared/i18n/useI18n";
 
