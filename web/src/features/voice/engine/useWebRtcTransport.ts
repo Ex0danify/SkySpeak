@@ -363,7 +363,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
   });
   const { startAccompaniment, stopAccompaniment, releaseAccompanimentStream } = accompaniment;
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     webrtcAnswer: (msg) => {
       void applyWebRtcAnswer(msg.payload?.sdp);
     },
@@ -371,7 +371,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
       if (ws.value)
         void fallbackFromWebRtc(deps.connectionSequence(), ws.value, safeClientErrorCode(msg.code) || "WEBRTC_NEGOTIATION_FAILED");
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

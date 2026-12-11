@@ -269,7 +269,7 @@ export function useConnection(deps: ConnectionDeps) {
     whisperActive.value = false;
   }
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     connected: (msg) => {
       const wasReconnecting = state.reconnecting;
       state.connected = true;
@@ -379,7 +379,7 @@ export function useConnection(deps: ConnectionDeps) {
       deps.stopScreenShareTransport(false);
       endWhisper();
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

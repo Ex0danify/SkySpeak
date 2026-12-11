@@ -225,7 +225,7 @@ export function usePlayback(deps: PlaybackDeps) {
     arrivals.reset();
   }
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     memberLeave: (msg) => {
       const clientId = Number(msg.id);
       clearSpeaking(clientId);
@@ -241,7 +241,7 @@ export function usePlayback(deps: PlaybackDeps) {
         }
       }
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

@@ -199,7 +199,7 @@ export function useScreenSharePeers() {
     screenShareOutputSettings = null;
   }
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     screenShareList: (msg) => {
       screenShareStreams.length = 0;
       if (Array.isArray(msg.streams)) for (const raw of msg.streams) upsertScreenShareStream(raw);
@@ -253,6 +253,10 @@ export function useScreenSharePeers() {
       if (!stream) return;
       void startScreenShareViewer(stream);
     },
+    // A browser viewer opens the connection with its own offer, and the roster comes with screenShareViewerCount.
+    screenShareViewerJoined: () => undefined,
+    // Answers a stop or leave that carried a requestId, which this client never sends.
+    screenShareCompleted: () => undefined,
     screenShareNativeViewerJoined: (msg) => {
       if (typeof msg.streamId === "string" && typeof msg.viewerPeerId === "string") {
         void startNativeScreenShareViewer(msg.streamId, msg.viewerPeerId);
@@ -287,7 +291,7 @@ export function useScreenSharePeers() {
         screenShareRemoteStream.value = null;
       }
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

@@ -206,7 +206,7 @@ export function useAudioOutput(deps: AudioOutputDeps) {
     }
   }
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     audioError: (msg) => {
       // The gateway could not encode our microphone audio (its Opus encoder is unavailable), so say it instead of dropping
       // frames silently.
@@ -214,7 +214,7 @@ export function useAudioOutput(deps: AudioOutputDeps) {
       const detail = safeClientErrorDetail(msg.detail);
       setAudioNotice(audioCode, detail ? { detail } : undefined);
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

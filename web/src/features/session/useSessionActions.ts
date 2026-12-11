@@ -286,7 +286,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
     whisperActive.value = active === true && whisperTargetIds.size > 0;
   }
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     channelSwitched: (msg) => {
       state.channelSwitchedChannelId = typeof msg.channelId === "string" || typeof msg.channelId === "number" ? String(msg.channelId) : "";
       state.error = "";
@@ -347,7 +347,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
       // An answer to a request has its caller to tell the user. Only one without an id would otherwise go unseen.
       if (!requestId) state.unattributedError = { code, text: message };
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

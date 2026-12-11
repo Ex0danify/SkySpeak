@@ -12,7 +12,7 @@ import {
   pushBounded,
   readAvatar,
 } from "@/features/session/sessionLimits";
-import type { ServerFrame, ServerFrameType } from "@protocol";
+import type { FrameOf, ServerFrame, ServerFrameType } from "@protocol";
 import type { ServerEvent, ServerGroup } from "@/features/session/sessionTypes";
 
 const GROUP_NOTICE_MS = 10_000;
@@ -41,12 +41,15 @@ function readGroups(groups: unknown): ServerGroup[] {
 /** Gateway control frame handlers, keyed by `type`; each one receives the matching `ServerFrame` variant.
  *  The JSON is parsed but not validated at runtime, so handlers still guard fields the gateway may omit. */
 export type MessageHandlers = {
-  [K in ServerFrameType]?: (msg: Extract<ServerFrame, { type: K }>) => void;
+  [K in ServerFrameType]?: (msg: FrameOf<K>) => void;
 };
+
+type KeysOf<T> = T extends unknown ? keyof T : never;
+type Unhandled<M extends readonly MessageHandlers[]> = Exclude<ServerFrameType, KeysOf<M[number]>>;
 
 /** Roster, chat, server event and poke frames. They only write the session store, so they belong to no
  *  audio or transport module. */
-export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void }): MessageHandlers {
+export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void }) {
   const store = useSessionStore();
   const { state, members, channels, chatMessages, serverEvents, pokeNotifications, groupNotices } = store;
   const { syncKnownMemberVolumes } = deps;
@@ -156,12 +159,16 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
         timestamp: typeof msg.timestamp === "number" ? msg.timestamp : Date.now(),
       });
     },
-  };
+  } satisfies MessageHandlers;
 }
 
-/** Merges the per-module handler maps into one dispatcher. An unknown, missing or non-string `type` is ignored (a Map cannot be
- *  fooled by "constructor" or an array-valued type). A type claimed by two maps is a wiring bug and throws at construction. */
-export function createMessageRouter(...maps: MessageHandlers[]): (msg: unknown) => void {
+/** Merges the per-module handler maps into one dispatcher. Together they must handle every frame type, or the call does not
+ *  compile, so each map keeps its own keys (`satisfies MessageHandlers`, not a `MessageHandlers` annotation). An unknown,
+ *  missing or non-string `type` is ignored (a Map cannot be fooled by "constructor" or an array-valued type). A type claimed by
+ *  two maps is a wiring bug and throws at construction. */
+export function createMessageRouter<const M extends readonly MessageHandlers[]>(
+  ...maps: M & ([Unhandled<M>] extends [never] ? unknown : { unhandled: Unhandled<M> })
+): (msg: unknown) => void {
   // `msg` is the raw parsed frame (it may even be null), so the entry point takes `unknown` and the table below is typed.
   const table = new Map<string, (msg: ServerFrame) => void>();
   for (const map of maps) {
