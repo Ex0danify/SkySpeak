@@ -313,13 +313,13 @@ describe("disconnected / reconnecting / reconnected / reconnectFailed / connecti
 
   it("reconnectFailed sets the failed flag with a mapped error", async () => {
     const socket = await connected();
-    await push(socket, { type: "reconnectFailed", code: "SERVER_REJECTED" });
+    await push(socket, { type: "reconnectFailed", code: "SERVER_FULL" });
     expect(harness.voice.session.state).toMatchObject({
       connected: false,
       connecting: false,
       reconnecting: false,
       reconnectFailed: true,
-      errorCode: "SERVER_REJECTED",
+      errorCode: "SERVER_FULL",
     });
     expect(harness.voice.session.state.error).not.toBe("");
   });

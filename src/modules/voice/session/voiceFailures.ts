@@ -1,5 +1,5 @@
 import { normalizeTeamSpeakError, teamSpeakServerErrorCode } from "../../../shared/errors.js";
-import type { MessageCode, MessageParams } from "../../../shared/messageCodes.js";
+import type { MessageCode, MessageParams } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 
 export function publicFailureDetail(error: ReturnType<typeof normalizeTeamSpeakError>): string | undefined {

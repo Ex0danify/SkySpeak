@@ -1,4 +1,4 @@
-import { CLOSE_REASON, GATEWAY_CLOSE, type GatewayCloseCode } from "@protocol";
+import { CLOSE_REASON, COMMAND_ERROR_CODES, GATEWAY_CLOSE, type GatewayCloseCode, type JoinTicketErrorCode } from "@protocol";
 import { text, type LocalizedText } from "@/shared/i18n/localizedText";
 import { useFormat } from "@/shared/i18n/useFormat";
 import {
@@ -10,9 +10,8 @@ import {
   safeClientErrorDetail,
 } from "@/features/session/sessionErrors";
 
-/** Codes `/api/join-ticket` answers with. Each has its own text (`joinErr_<CODE>`) or falls through
- *  to the connection-failure text of the same code. */
-export const JOIN_TICKET_CODES: ReadonlySet<string> = new Set([
+/** Join-ticket refusals with a text of their own (`joinErr_<CODE>`). The others fall through to the connection-failure text. */
+export const JOIN_TICKET_CODES: ReadonlySet<string> = new Set<JoinTicketErrorCode>([
   "TARGET_NOT_ALLOWED",
   "ACCELERATION_UNAVAILABLE",
   "INVALID_NICKNAME",
@@ -21,63 +20,7 @@ export const JOIN_TICKET_CODES: ReadonlySet<string> = new Set([
 
 /** Codes a command refusal (`{ type: "error" }`) can carry. `opErr_<CODE>` where the wording differs
  *  from the same code on a failed connection (OPERATION_CODES_WITH_OWN_TEXT), `err_<CODE>` otherwise. */
-export const OPERATION_ERROR_CODES: ReadonlySet<string> = new Set([
-  "INVALID_JSON",
-  "INVALID_MESSAGE",
-  "INVALID_REQUEST_ID",
-  "UNKNOWN_MESSAGE_TYPE",
-  "INVALID_PAYLOAD",
-  "INVALID_CHANNEL_ID",
-  "INVALID_CHANNEL_PASSWORD",
-  "INVALID_CLIENT_ID",
-  "INVALID_TEXT_MESSAGE",
-  "INVALID_POKE_MESSAGE",
-  "INVALID_MODERATION_REQUEST",
-  "INVALID_CHANNEL_REQUEST",
-  "INVALID_AWAY_STATUS",
-  "INVALID_NICKNAME",
-  "INVALID_MICROPHONE_STATE",
-  "INVALID_OUTPUT_STATE",
-  "INVALID_ACCOMPANIMENT_STATE",
-  "INVALID_LATENCY_PROBE",
-  "INVALID_LINK_PREVIEW_REQUEST",
-  "LINK_PREVIEW_INVALID",
-  "LINK_PREVIEW_BLOCKED",
-  "LINK_PREVIEW_FAILED",
-  "LINK_PREVIEW_TOO_LARGE",
-  "LINK_PREVIEW_UNSUPPORTED",
-  "LINK_PREVIEW_RATE_LIMITED",
-  "INVALID_AUDIO_FRAME",
-  "INVALID_MEMBER_VOLUME",
-  "INVALID_WHISPER_TARGETS",
-  "INVALID_WHISPER_STATE",
-  "NO_WHISPER_TARGETS",
-  "WEBRTC_DISABLED",
-  "SESSION_NOT_READY",
-  "CHANNEL_SWITCH_FAILED",
-  "CHANNEL_PASSWORD_REQUIRED",
-  "CHANNEL_FULL",
-  "ALREADY_IN_CHANNEL",
-  "CANNOT_MOVE_SELF",
-  "CANNOT_MODERATE_SELF",
-  "GROUP_NOT_FOUND",
-  "CHANNEL_NOT_FOUND",
-  "CHANNEL_MOVE_INTO_ITSELF",
-  "CHANNEL_NAME_IN_USE",
-  "CHANNEL_NAME_TOO_LONG",
-  "CHANNEL_DEFAULT_NOT_PERMANENT",
-  "CHANNEL_SETTINGS_CONFLICT",
-  "CHANNEL_PARENT_NOT_PERMANENT",
-  "NICKNAME_IN_USE",
-  "CLIENT_VERSION_OUTDATED",
-  "FLOOD_PROTECTION",
-  "BANNED",
-  "KICKED",
-  "PERMISSION_DENIED",
-  "CLIENT_NOT_FOUND",
-  "CONNECTION_INITIALISATION_FAILED",
-  "OPERATION_FAILED",
-]);
+export const OPERATION_ERROR_CODES: ReadonlySet<string> = new Set<string>(COMMAND_ERROR_CODES);
 const OPERATION_CODES_WITH_OWN_TEXT: ReadonlySet<string> = new Set([
   "NICKNAME_IN_USE",
   "CLIENT_VERSION_OUTDATED",

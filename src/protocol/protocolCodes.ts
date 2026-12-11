@@ -115,3 +115,57 @@ const KNOWN_CODES: ReadonlySet<string> = new Set(MESSAGE_CODES);
 export function isMessageCode(value: unknown): value is MessageCode {
   return typeof value === "string" && KNOWN_CODES.has(value);
 }
+
+type CodeOf<T> = Extract<keyof T, string>;
+
+/** Codes an `error` frame answers a command with. */
+export const COMMAND_ERROR_CODES = Object.keys({ ...PROTOCOL_CODES, ...OPERATION_CODES, ...LINK_PREVIEW_CODES }) as readonly CodeOf<
+  typeof PROTOCOL_CODES & typeof OPERATION_CODES & typeof LINK_PREVIEW_CODES
+>[];
+
+/** Codes of a refused or failed screen share. */
+export const SCREEN_SHARE_ERROR_CODES = Object.keys(SCREEN_SHARE_CODES) as readonly CodeOf<typeof SCREEN_SHARE_CODES>[];
+
+/** Codes `connectionFailed` and `reconnectFailed` carry once TeamSpeak refused or dropped the connection. */
+export const CLIENT_CONNECTION_FAILURE_CODES = [
+  "INVALID_TARGET",
+  "INVALID_NICKNAME",
+  "NICKNAME_IN_USE",
+  "HOST_NOT_FOUND",
+  "UNREACHABLE",
+  "CONNECTION_REFUSED",
+  "CONNECTION_RESET",
+  "TIMEOUT",
+  "SERVER_PASSWORD_REQUIRED",
+  "INVALID_SERVER_PASSWORD",
+  "CHANNEL_PASSWORD_REQUIRED",
+  "IDENTITY_SECURITY_LEVEL_TOO_LOW",
+  "IDENTITY_LIMIT_REACHED",
+  "CLIENT_VERSION_OUTDATED",
+  "FLOOD_PROTECTION",
+  "BANNED",
+  "KICKED",
+  "SERVER_SHUTTING_DOWN",
+  "SERVER_FULL",
+  "PROTOCOL_NEGOTIATION_FAILED",
+  "CONNECTION_INITIALISATION_FAILED",
+  "CONNECTION_FAILED",
+] as const;
+
+export type ClientConnectionFailureCode = (typeof CLIENT_CONNECTION_FAILURE_CODES)[number];
+
+/** `connectionFailed` codes the gateway sends before a TeamSpeak session exists. */
+export const BRIDGE_CONNECTION_FAILURE_CODES = ["IDENTITY_INVALID", "TEAM_SPEAK_CLIENT_UNAVAILABLE"] as const;
+
+/** Codes `POST /api/join-ticket` refuses a join with. */
+export const JOIN_TICKET_ERROR_CODES = [
+  "ORIGIN_REJECTED",
+  "NOT_INITIALIZED",
+  "RATE_LIMITED",
+  "INVALID_NICKNAME",
+  "ACCELERATION_UNAVAILABLE",
+  "INVITE_INVALID",
+  "TARGET_NOT_ALLOWED",
+] as const;
+
+export type JoinTicketErrorCode = (typeof JOIN_TICKET_ERROR_CODES)[number];

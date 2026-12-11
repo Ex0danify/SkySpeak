@@ -6,8 +6,8 @@ import {
   MAX_POKE_MESSAGE_LENGTH,
   MAX_TEXT_MESSAGE_LENGTH,
   MIN_NICKNAME_LENGTH,
+  type ProtocolCode,
 } from "../../../protocol/index.js";
-import type { ProtocolCode } from "../../../shared/messageCodes.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import { CHANNEL_COMMAND_TYPES, channelCommandError } from "./voiceChannelProtocol.js";
 

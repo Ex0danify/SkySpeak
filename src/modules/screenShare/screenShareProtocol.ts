@@ -3,7 +3,7 @@
  * authenticates the TS session and relays SDP and ICE. The ICE servers are for candidate discovery only.
  */
 
-import type { MessageCode } from "../../shared/messageCodes.js";
+import type { MessageCode } from "../../protocol/index.js";
 import { isRecord } from "../../shared/typeGuards.js";
 
 export interface ScreenShareIceServer {

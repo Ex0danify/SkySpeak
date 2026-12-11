@@ -1,5 +1,4 @@
-import { MAX_CHANNEL_NAME_LENGTH, MAX_CHANNEL_PASSWORD_LENGTH } from "../../../protocol/index.js";
-import type { ProtocolCode } from "../../../shared/messageCodes.js";
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHANNEL_PASSWORD_LENGTH, type ProtocolCode } from "../../../protocol/index.js";
 
 const MAX_I32 = 2 ** 31 - 1;
 

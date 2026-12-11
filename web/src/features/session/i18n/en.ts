@@ -16,7 +16,6 @@ export const en = {
   err_SERVER_PASSWORD_REQUIRED: "This server requires a password. Enter it and try again",
   err_INVALID_SERVER_PASSWORD: "The server password is incorrect. Enter it again",
   err_PROTOCOL_NEGOTIATION_FAILED: "TeamSpeak protocol negotiation failed",
-  err_SERVER_REJECTED: "The TeamSpeak server rejected the connection",
   err_CHANNEL_PASSWORD_REQUIRED: "This channel requires a password",
   err_NICKNAME_IN_USE: "This nickname is already in use on the server. Choose another one",
   err_IDENTITY_SECURITY_LEVEL_TOO_LOW: "Your identity security level is below what this server requires. Raise it and try again",

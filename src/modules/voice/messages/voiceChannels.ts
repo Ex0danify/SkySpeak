@@ -1,4 +1,4 @@
-import type { MessageCode } from "../../../shared/messageCodes.js";
+import type { MessageCode } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import type { TSChannelSettings, TSChannelType } from "../../teamspeak/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";

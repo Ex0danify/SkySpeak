@@ -14,7 +14,6 @@ export const de: Record<string, string> = {
   err_SERVER_PASSWORD_REQUIRED: "Dieser Server benötigt ein Passwort. Gib es ein und versuche es erneut",
   err_INVALID_SERVER_PASSWORD: "Das Serverpasswort ist falsch. Gib es erneut ein",
   err_PROTOCOL_NEGOTIATION_FAILED: "Die Aushandlung des TeamSpeak-Protokolls ist fehlgeschlagen",
-  err_SERVER_REJECTED: "Der TeamSpeak-Server hat die Verbindung abgelehnt",
   err_CHANNEL_PASSWORD_REQUIRED: "Dieser Kanal erfordert ein Passwort",
   err_NICKNAME_IN_USE: "Dieser Spitzname wird auf dem Server bereits verwendet. Wähle einen anderen",
   err_IDENTITY_SECURITY_LEVEL_TOO_LOW:

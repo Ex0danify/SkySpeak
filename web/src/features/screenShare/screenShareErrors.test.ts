@@ -1,24 +1,13 @@
-// Every code the gateway can send in a screenShareError frame has a text.
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+// Every code the gateway can send for a refused or failed screen share has a text.
 import { describe, expect, it } from "vitest";
+import { SCREEN_SHARE_ERROR_CODES } from "@protocol";
 import { resolveText } from "@/shared/i18n/localizedText";
 import { useI18n } from "@/shared/i18n/useI18n";
 import { translations } from "@/features/screenShare/i18n";
-import { SCREEN_SHARE_ERROR_CODES, screenShareErrorMessage } from "@/features/screenShare/screenShareErrors";
-
-const repoRoot = existsSync(resolve(process.cwd(), "src/shared/messageCodes.ts")) ? process.cwd() : resolve(process.cwd(), "..");
-const catalog = readFileSync(resolve(repoRoot, "src/shared/messageCodes.ts"), "utf8");
-const group = catalog.slice(catalog.indexOf("const SCREEN_SHARE_CODES"));
-const gatewayCodes = [...group.slice(0, group.indexOf("\n};")).matchAll(/^ {2}([A-Z][A-Z0-9_]+): \{\} as /gm)].map((match) => match[1]);
+import { screenShareErrorMessage } from "@/features/screenShare/screenShareErrors";
 
 describe("screen share error texts", () => {
-  it("lists exactly the codes of the gateway catalog", () => {
-    expect(gatewayCodes.length).toBe(19);
-    expect([...SCREEN_SHARE_ERROR_CODES].sort()).toEqual([...gatewayCodes].sort());
-  });
-
-  it.each(gatewayCodes)("%s has a text in every language", (code) => {
+  it.each(SCREEN_SHARE_ERROR_CODES)("%s has a text in every language", (code) => {
     const { key } = screenShareErrorMessage(code);
     expect(translations.en[key as string], `en ${key}`).toBeTruthy();
     expect(translations.de[key as string], `de ${key}`).toBeTruthy();
@@ -38,7 +27,7 @@ describe("screen share error texts", () => {
     const { setLanguage } = useI18n();
     for (const language of ["en", "de"]) {
       setLanguage(language);
-      for (const code of gatewayCodes)
+      for (const code of SCREEN_SHARE_ERROR_CODES)
         expect(resolveText(screenShareErrorMessage(code, { detail: "x" })), `${language} ${code}`).not.toMatch(/\{\{|^err_/);
     }
     setLanguage("en");

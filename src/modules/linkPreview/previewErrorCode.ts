@@ -1,4 +1,4 @@
-import type { MessageCode } from "../../shared/messageCodes.js";
+import type { MessageCode } from "../../protocol/index.js";
 import type { LinkPreviewFailure } from "./linkPreviewService.js";
 
 /** The code the browser renders for each reason a preview failed. */

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { TSDirectorySnapshot } from "../../teamspeak/index.js";
-import type { MessageParams } from "../../../shared/messageCodes.js";
+import type { MessageParams } from "../../../protocol/index.js";
 import type { ServerEvent, VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { syncTalkState } from "../selfActivity.js";
 import { avatarDataUrl, isChannelRecord, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";

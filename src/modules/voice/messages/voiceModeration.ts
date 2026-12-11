@@ -1,4 +1,4 @@
-import type { MessageCode } from "../../../shared/messageCodes.js";
+import type { MessageCode } from "../../../protocol/index.js";
 import type { ChannelMember, WebClientEntry } from "../voiceTypes.js";
 import type { ClientCommand } from "./voiceProtocol.js";
 

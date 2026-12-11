@@ -325,7 +325,7 @@ describe("socket close", () => {
   it("does not raise a second failure after connectionFailed reported this attempt", async () => {
     const { connection, session } = setup();
     const socket = await connectAndOpen(connection);
-    connection.handlers.connectionFailed!({ type: "connectionFailed", code: "SERVER_REJECTED" });
+    connection.handlers.connectionFailed!({ type: "connectionFailed", code: "SERVER_FULL" });
     connection.clearError();
     socket.onclose?.({ code: GATEWAY_CLOSE.GATEWAY_FULL, reason: "" });
     expect(session.state.errorCode).toBe("");

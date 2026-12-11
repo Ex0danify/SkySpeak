@@ -3,7 +3,7 @@ import type { DirectorySynchronizer, TSClient } from "../teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
 import type { GatewayError } from "../../shared/errors.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import type { MessageParams } from "../../shared/messageCodes.js";
+import type { MessageParams } from "../../protocol/index.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
 import type { ManagedSession } from "./session/voiceSessionManager.js";

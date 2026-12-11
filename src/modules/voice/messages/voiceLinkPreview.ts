@@ -1,5 +1,5 @@
 import { LinkPreviewError, PREVIEW_ERROR_CODES, type LinkPreviewService } from "../../linkPreview/index.js";
-import type { MessageCode } from "../../../shared/messageCodes.js";
+import type { MessageCode } from "../../../protocol/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
 import type { ClientCommand } from "./voiceProtocol.js";
 

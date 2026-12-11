@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isMessageCode, MESSAGE_CODES } from "./messageCodes.js";
+import { isMessageCode, MESSAGE_CODES } from "./protocolCodes.js";
 
 // Every file that puts a user-visible code on the wire.
 const SEND_SITES = [

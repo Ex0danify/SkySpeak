@@ -5,10 +5,14 @@ import { isRecord } from "../../../shared/typeGuards.js";
 import { clientRateLimitKey, resolveClientIp } from "../../../shared/http/clientIp.js";
 import { isSameOrigin } from "../../../shared/http/sameOrigin.js";
 import { teamSpeakTargetKey } from "../../../shared/teamSpeakTarget.js";
-import { MAX_IDENTITY_LENGTH, MAX_NICKNAME_LENGTH } from "../../../protocol/index.js";
+import { MAX_IDENTITY_LENGTH, MAX_NICKNAME_LENGTH, type JoinTicketErrorCode } from "../../../protocol/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { resolveAccelerationOptions } from "./accelerationOptions.js";
 import { resolveVisitorTarget } from "./visitorTarget.js";
+
+function refuse(response: express.Response, status: number, code: JoinTicketErrorCode): void {
+  response.status(status).json({ ok: false, code });
+}
 
 /** `POST /api/join-ticket`: validates the request, applies the access policy and issues a ticket. */
 export function registerJoinRoutes(
@@ -20,15 +24,15 @@ export function registerJoinRoutes(
   app.post("/api/join-ticket", async (request, response) => {
     response.setHeader("Cache-Control", "no-store");
     if (!request.is("application/json") || !isSameOrigin(request)) {
-      response.status(403).json({ ok: false, code: "ORIGIN_REJECTED" });
+      refuse(response, 403, "ORIGIN_REJECTED");
       return;
     }
     if (!options.adminService.isInitialized()) {
-      response.status(503).json({ ok: false, code: "NOT_INITIALIZED" });
+      refuse(response, 503, "NOT_INITIALIZED");
       return;
     }
     if (!joinRateLimiter.allow(clientRateLimitKey(request))) {
-      response.status(429).json({ ok: false, code: "RATE_LIMITED" });
+      refuse(response, 429, "RATE_LIMITED");
       return;
     }
     const body = isRecord(request.body) ? request.body : {};
@@ -46,7 +50,7 @@ export function registerJoinRoutes(
       }
     }
     if (!nickname) {
-      response.status(400).json({ ok: false, code: "INVALID_NICKNAME" });
+      refuse(response, 400, "INVALID_NICKNAME");
       return;
     }
 
@@ -55,17 +59,17 @@ export function registerJoinRoutes(
     const accelerationRequested = body.accelerated === true || Boolean(requestedRelayId);
     const acceleration = resolveAccelerationOptions(options.voiceBridgeOptions.acceleration);
     if (accelerationRequested && acceleration.length === 0) {
-      response.status(400).json({ ok: false, code: "ACCELERATION_UNAVAILABLE" });
+      refuse(response, 400, "ACCELERATION_UNAVAILABLE");
       return;
     }
     if (requestedRelayId && !acceleration.some((relay) => relay.id === requestedRelayId)) {
-      response.status(400).json({ ok: false, code: "ACCELERATION_UNAVAILABLE" });
+      refuse(response, 400, "ACCELERATION_UNAVAILABLE");
       return;
     }
 
     const managedInvite = inviteToken ? options.adminService.consumeManagedInvite(inviteToken, resolveClientIp(request)) : null;
     if (inviteToken && !managedInvite) {
-      response.status(400).json({ ok: false, code: "INVITE_INVALID" });
+      refuse(response, 400, "INVITE_INVALID");
       return;
     }
     let target = managedInvite?.target;
@@ -81,12 +85,12 @@ export function registerJoinRoutes(
         serverPassword = visitor.listed && !typed.trim() ? visitor.serverPassword : typed;
         passwordFromVisitor = typed.trim() !== "";
       } catch {
-        response.status(400).json({ ok: false, code: "TARGET_NOT_ALLOWED" });
+        refuse(response, 400, "TARGET_NOT_ALLOWED");
         return;
       }
     }
     if (!target) {
-      response.status(400).json({ ok: false, code: "TARGET_NOT_ALLOWED" });
+      refuse(response, 400, "TARGET_NOT_ALLOWED");
       return;
     }
 
@@ -95,7 +99,7 @@ export function registerJoinRoutes(
       const waitMs = passwordBackoff.retryAfterMs(targetKey);
       if (waitMs > 0) {
         response.setHeader("Retry-After", String(Math.ceil(waitMs / 1000)));
-        response.status(429).json({ ok: false, code: "RATE_LIMITED" });
+        refuse(response, 429, "RATE_LIMITED");
         return;
       }
     }
