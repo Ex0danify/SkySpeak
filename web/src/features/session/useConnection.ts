@@ -198,8 +198,7 @@ export function useConnection(deps: ConnectionDeps) {
       deps.stopMicrophone();
       deps.clearMicrophoneError();
       session.clearRoomNotice();
-      whisperTargetIds.clear();
-      whisperActive.value = false;
+      endWhisper();
     };
     socket.onerror = () => {
       // The close event that follows has the actionable code, so don't overwrite it with the generic browser error.
@@ -233,8 +232,7 @@ export function useConnection(deps: ConnectionDeps) {
     channels.length = 0;
     chatMessages.length = 0;
     deps.resetDownlink();
-    whisperTargetIds.clear();
-    whisperActive.value = false;
+    endWhisper();
     deps.clearMemberVolumes();
   }
 
@@ -270,6 +268,11 @@ export function useConnection(deps: ConnectionDeps) {
       if (closed || sequence !== connectionSequence || !state.connected) return;
       deps.reportMuteSyncFailure(error);
     }
+  }
+
+  function endWhisper(): void {
+    whisperTargetIds.clear();
+    whisperActive.value = false;
   }
 
   const handlers: MessageHandlers = {
@@ -341,8 +344,7 @@ export function useConnection(deps: ConnectionDeps) {
       deps.stopScreenShareTransport(false);
       deps.stopMicrophone();
       deps.clearAudioNotice("VOICE_CONNECTING");
-      whisperTargetIds.clear();
-      whisperActive.value = false;
+      endWhisper();
     },
     reconnecting: (msg) => {
       state.connected = false;
@@ -353,8 +355,7 @@ export function useConnection(deps: ConnectionDeps) {
       deps.stopWebRtcTransport();
       deps.stopScreenShareTransport(false);
       deps.stopMicrophone();
-      whisperTargetIds.clear();
-      whisperActive.value = false;
+      endWhisper();
     },
     reconnected: () => {
       state.reconnecting = false;
@@ -368,8 +369,7 @@ export function useConnection(deps: ConnectionDeps) {
       state.errorCode = normalizedClientErrorCode(msg.code);
       state.error = connectionFailureMessage(state.errorCode, msg.detail);
       deps.stopScreenShareTransport(false);
-      whisperTargetIds.clear();
-      whisperActive.value = false;
+      endWhisper();
     },
     connectionFailed: (msg) => {
       state.connected = false;
@@ -378,11 +378,11 @@ export function useConnection(deps: ConnectionDeps) {
       // First connection attempt, not a failed reconnect, so stay on the welcome form instead of an empty voice room.
       state.reconnectFailed = false;
       failureAlreadyReported = true;
+      state.requiredIdentityLevel = typeof msg.requiredLevel === "number" ? msg.requiredLevel : 0;
       state.errorCode = normalizedClientErrorCode(msg.code);
       state.error = connectionFailureMessage(state.errorCode, msg.detail, msg.banSeconds);
       deps.stopScreenShareTransport(false);
-      whisperTargetIds.clear();
-      whisperActive.value = false;
+      endWhisper();
     },
   };
 

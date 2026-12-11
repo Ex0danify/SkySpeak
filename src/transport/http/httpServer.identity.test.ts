@@ -16,8 +16,8 @@ async function postJson(gateway: Gateway, path: string, body: unknown, headers =
 }
 
 /** Collects the `event: …\ndata: …` blocks of an SSE body into `{ event, data }` pairs. */
-async function stream(gateway: Gateway, body: unknown) {
-  const response = await gateway.request("/api/identity", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+async function stream(gateway: Gateway, body: unknown, path = "/api/identity") {
+  const response = await gateway.request(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
   const text = await response.text();
   const events = text
     .split("\n\n")
@@ -50,7 +50,10 @@ describe("POST /api/identity (mint)", () => {
   it("caps the requested level at the admin maximum with LEVEL_TOO_HIGH", async () => {
     const gateway = await gateways.start();
     configure(gateway, { identityMintMaxLevel: 2 });
-    expect(await postJson(gateway, "/api/identity", { level: 5 })).toMatchObject({ status: 400, body: { code: "LEVEL_TOO_HIGH" } });
+    expect(await postJson(gateway, "/api/identity", { level: 5 })).toMatchObject({
+      status: 400,
+      body: { code: "LEVEL_TOO_HIGH" },
+    });
   });
 
   it("rejects a level below the minimum with INVALID_LEVEL", async () => {
@@ -83,16 +86,19 @@ describe("POST /api/identity (mint)", () => {
     expect(final).toBeDefined();
     const identity = identityFromString(final!.data.identity as string);
     expect(identity.securityLevel()).toBeGreaterThanOrEqual(2);
+    expect(final!.data.publicKey).toBe(identity.publicKeyBase64);
   });
 });
 
 describe("POST /api/identity/validate", () => {
-  it("accepts a well-formed identity and reports its level", async () => {
+  it("accepts a well-formed identity and reports its level and the public key the browser searches with", async () => {
     const gateway = await gateways.start();
-    const identity = generateIdentity(0).toString();
-    const result = await postJson(gateway, "/api/identity/validate", { identity });
-    expect(result).toMatchObject({ status: 200, body: { ok: true } });
-    expect(typeof result.body.level).toBe("number");
+    const identity = generateIdentity(3);
+    const result = await postJson(gateway, "/api/identity/validate", { identity: identity.toString() });
+    expect(result).toMatchObject({
+      status: 200,
+      body: { ok: true, level: identity.securityLevel(), publicKey: identity.publicKeyBase64 },
+    });
   });
 
   it("rejects malformed material with 400 INVALID_IDENTITY", async () => {

@@ -6,12 +6,14 @@ import {
   renameIdentity as renameStoredIdentity,
   saveIdentity,
   saveLocalPreferences,
+  setIdentityPublicKey,
   type StoredIdentity,
 } from "@/shared/services/localPersistence.js";
 import { IdentityMintError, mintIdentity, validateIdentity } from "@/features/identity/identityMintClient.js";
+import { raiseIdentityLevel } from "@/features/identity/raiseIdentityLevel.js";
 import { randomHex } from "@/shared/lib/randomId";
 
-export type MintPhase = "idle" | "queued" | "minting" | "done" | "error";
+export type MintPhase = "idle" | "queued" | "minting" | "searching" | "done" | "error";
 
 /** Progress of the in-flight mint, for the picker UI to bind to. */
 export interface MintState {
@@ -20,6 +22,8 @@ export interface MintState {
   ahead?: number;
   /** The gateway error code when `phase` is "error". */
   code?: string;
+  /** Usual search time on this device while `phase` is "searching", once the first chunk measured its speed. */
+  seconds?: number;
 }
 
 export interface CreateOptions {
@@ -83,6 +87,12 @@ export function useIdentityManager() {
     else await setDefault(id);
   }
 
+  function failed(error: unknown): { ok: false; code: string } {
+    const code = error instanceof IdentityMintError ? error.code : "MINT_FAILED";
+    mintState.value = { phase: "error", code };
+    return { ok: false, code };
+  }
+
   async function create({ label, level, signal }: CreateOptions = {}): Promise<CreateResult> {
     mintState.value = { phase: "queued" };
     try {
@@ -93,7 +103,14 @@ export function useIdentityManager() {
         onMinting: () => (mintState.value = { phase: "minting" }),
       });
       const now = Date.now();
-      const identity: StoredIdentity = { id: newId(), label, privateMaterial: minted.identity, createdAt: now, lastUsedAt: now };
+      const identity: StoredIdentity = {
+        id: newId(),
+        label,
+        privateMaterial: minted.identity,
+        publicKey: minted.publicKey,
+        createdAt: now,
+        lastUsedAt: now,
+      };
       await saveIdentity(identity);
       await refresh();
       await select(identity.id);
@@ -101,10 +118,60 @@ export function useIdentityManager() {
       mintState.value = { phase: "done" };
       return { ok: true, identity };
     } catch (error) {
-      const code = error instanceof IdentityMintError ? error.code : "MINT_FAILED";
-      mintState.value = { phase: "error", code };
-      return { ok: false, code };
+      return failed(error);
     }
+  }
+
+  /**
+   * Brings the selected identity up to `level` for a server that refused it, keeping its key and so its UID and the
+   * groups the server gave it. Without a selected identity a new one is minted first. The search runs on this device, the
+   * gateway only reports the level and public key.
+   */
+  async function raiseLevel(level: number, { label, signal }: Omit<CreateOptions, "level"> = {}): Promise<CreateResult> {
+    let current = identities.value.find((entry) => entry.id === selectedId.value);
+    if (!current) {
+      const created = await create({ label, signal });
+      if (!created.ok) return created;
+      current = created.identity;
+    }
+    try {
+      const info = await validateIdentity(current.privateMaterial, signal);
+      if (info.level >= level) {
+        mintState.value = { phase: "done" };
+        return { ok: true, identity: current };
+      }
+      mintState.value = { phase: "searching" };
+      const material = await raiseIdentityLevel(current.privateMaterial, info.publicKey, level, {
+        signal,
+        // About 2^level tries are needed on average, however many have already failed.
+        onRate: (perSecond) => (mintState.value = { phase: "searching", seconds: 2 ** level / perSecond }),
+      });
+      const identity: StoredIdentity = { ...current, privateMaterial: material, publicKey: info.publicKey, lastUsedAt: Date.now() };
+      if (!(await saveIdentity(identity))) return failed(new IdentityMintError("SAVE_FAILED"));
+      await refresh();
+      mintState.value = { phase: "done" };
+      return { ok: true, identity };
+    } catch (error) {
+      return failed(error);
+    }
+  }
+
+  // Identities saved before the public key was kept get it once, one request at a time so a long list stays under the
+  // gateway's rate limit. A failed lookup is not retried before the next visit.
+  const keyLookups = new Set<string>();
+  async function fillMissingKeys(): Promise<void> {
+    let filled = false;
+    for (const entry of identities.value) {
+      if (entry.publicKey || keyLookups.has(entry.id)) continue;
+      keyLookups.add(entry.id);
+      try {
+        const { publicKey } = await validateIdentity(entry.privateMaterial);
+        if (await setIdentityPublicKey(entry.id, publicKey)) filled = true;
+      } catch {
+        break;
+      }
+    }
+    if (filled) await refresh();
   }
 
   async function rename(id: string, label: string): Promise<void> {
@@ -125,13 +192,14 @@ export function useIdentityManager() {
   }
 
   async function importIdentity(privateMaterial: string, label?: string): Promise<ImportResult> {
+    let publicKey: string;
     try {
-      await validateIdentity(privateMaterial);
+      ({ publicKey } = await validateIdentity(privateMaterial));
     } catch (error) {
       return { ok: false, code: error instanceof IdentityMintError ? error.code : "INVALID_IDENTITY" };
     }
     const now = Date.now();
-    const identity: StoredIdentity = { id: newId(), label, privateMaterial, createdAt: now, lastUsedAt: now };
+    const identity: StoredIdentity = { id: newId(), label, privateMaterial, publicKey, createdAt: now, lastUsedAt: now };
     const saved = await saveIdentity(identity);
     if (!saved) return { ok: false, code: "SAVE_FAILED" };
     await refresh();
@@ -150,6 +218,8 @@ export function useIdentityManager() {
     select,
     setDefault,
     create,
+    raiseLevel,
+    fillMissingKeys,
     rename,
     remove,
     exportIdentity,

@@ -23,6 +23,7 @@ export interface MintOptions {
 export interface MintResult {
   identity: string;
   level: number;
+  publicKey: string;
 }
 
 async function errorCode(response: Response): Promise<string> {
@@ -65,7 +66,8 @@ export async function mintIdentity({ level, signal, onPosition, onMinting }: Min
       const data = JSON.parse(/^data: (.+)$/m.exec(frame)?.[1] ?? "null") as Record<string, unknown>;
       if (event === "position") onPosition?.(data.ahead as number);
       else if (event === "minting") onMinting?.(data.level as number);
-      else if (event === "identity") result = { identity: data.identity as string, level: data.level as number };
+      else if (event === "identity")
+        result = { identity: data.identity as string, level: data.level as number, publicKey: data.publicKey as string };
       else if (event === "error") throw new IdentityMintError((data.code as string) ?? "MINT_FAILED");
     }
   }
@@ -74,9 +76,15 @@ export async function mintIdentity({ level, signal, onPosition, onMinting }: Min
   return result;
 }
 
-/** Validates identity material via `POST /api/identity/validate`, returning its security level.
+export interface IdentityInfo {
+  level: number;
+  /** The public key in TeamSpeak's form, which the level search hashes. */
+  publicKey: string;
+}
+
+/** Validates identity material via `POST /api/identity/validate`, returning its security level and public key.
  *  Throws `IdentityMintError("INVALID_IDENTITY")` when the gateway rejects it. */
-export async function validateIdentity(material: string, signal?: AbortSignal): Promise<number> {
+export async function validateIdentity(material: string, signal?: AbortSignal): Promise<IdentityInfo> {
   const response = await fetch(VALIDATE_URL, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
@@ -85,8 +93,8 @@ export async function validateIdentity(material: string, signal?: AbortSignal): 
     signal,
   });
   if (!response.ok) throw new IdentityMintError(await errorCode(response));
-  const body = (await response.json()) as { level?: unknown };
-  return typeof body.level === "number" ? body.level : 0;
+  const body = (await response.json()) as { level?: unknown; publicKey?: unknown };
+  return { level: typeof body.level === "number" ? body.level : 0, publicKey: typeof body.publicKey === "string" ? body.publicKey : "" };
 }
 
 /** Best-effort check of whether `material` is already live on the server in another page, via

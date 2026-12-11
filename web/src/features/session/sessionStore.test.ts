@@ -21,6 +21,7 @@ describe("useSessionStore", () => {
       tsClientId: 0,
       error: "",
       errorCode: "",
+      requiredIdentityLevel: 0,
       unattributedError: null,
       microphoneError: "",
       microphoneErrorCode: "",

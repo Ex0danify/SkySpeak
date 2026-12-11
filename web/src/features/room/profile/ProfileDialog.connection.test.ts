@@ -8,7 +8,15 @@ import { fakeConnection } from "@/testSupport/connectionFixture";
 
 vi.mock("@/features/identity", async () => {
   const { ref } = await import("vue");
-  return { downloadIdentity: vi.fn(), useIdentityManager: () => ({ identities: ref([]), refresh: vi.fn().mockResolvedValue(undefined) }) };
+  return {
+    downloadIdentity: vi.fn(),
+    identityLevel: () => undefined,
+    useIdentityManager: () => ({
+      identities: ref([]),
+      refresh: vi.fn().mockResolvedValue(undefined),
+      fillMissingKeys: vi.fn().mockResolvedValue(undefined),
+    }),
+  };
 });
 
 const member: ChannelMember = { id: 7, nickname: "roka", uid: "dWlkLWJhc2U2NA==", isSelf: true };

@@ -8,6 +8,8 @@ export interface StoredIdentity {
   id: string;
   label?: string;
   privateMaterial: string;
+  /** The public key in TeamSpeak's form, from the gateway. Missing on identities saved before it was kept. */
+  publicKey?: string;
   createdAt: number;
   lastUsedAt: number;
 }
@@ -149,6 +151,13 @@ export async function renameIdentity(id: string, label: string): Promise<boolean
   const existing = await getIdentity(id);
   if (!existing) return false;
   return saveIdentity({ ...existing, label });
+}
+
+/** Adds the public key to a saved identity, reading it fresh so a rename meanwhile is kept. */
+export async function setIdentityPublicKey(id: string, publicKey: string): Promise<boolean> {
+  const existing = await getIdentity(id);
+  if (!existing) return false;
+  return saveIdentity({ ...existing, publicKey });
 }
 
 export async function removeIdentity(id: string): Promise<void> {

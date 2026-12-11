@@ -73,12 +73,12 @@ describe("mintIdentity", () => {
 });
 
 describe("validateIdentity", () => {
-  it("returns the reported security level", async () => {
+  it("returns the reported security level and public key", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse({ ok: true, level: 6 }, 200)),
+      vi.fn(async () => jsonResponse({ ok: true, level: 6, publicKey: "omega" }, 200)),
     );
-    expect(await validateIdentity("material")).toBe(6);
+    expect(await validateIdentity("material")).toEqual({ level: 6, publicKey: "omega" });
   });
 
   it("throws the gateway code when rejected", async () => {

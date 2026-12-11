@@ -35,7 +35,10 @@
               </Button>
               <div class="min-w-0 flex-1">
                 <p class="m-0 truncate font-medium text-fg">{{ identity.label || t("identityUnnamed") }}</p>
-                <p class="m-0 text-2xs text-fg-muted">{{ t("identityCreatedOn", { date: formatDate(identity.createdAt) }) }}</p>
+                <p class="m-0 flex flex-wrap gap-x-3 text-2xs text-fg-muted">
+                  <span>{{ t("identityCreatedOn", { date: formatDate(identity.createdAt) }) }}</span>
+                  <span v-if="levelText(identity)">{{ levelText(identity) }}</span>
+                </p>
               </div>
               <Button type="button" size="sm" variant="soft" @click="startRename(identity)">{{ t("identityRename") }}</Button>
               <Button type="button" size="sm" variant="soft" @click="exportIdentity(identity.id)">{{ t("identityExport") }}</Button>
@@ -104,6 +107,7 @@ import { toast } from "@/shared/composables/useToast.js";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import type { StoredIdentity } from "@/shared/services/localPersistence.js";
 import { downloadIdentity } from "@/features/identity/downloadIdentity.js";
+import { identityLevel } from "@/features/identity/identityLevel.js";
 import type { useIdentityManager } from "@/features/identity/useIdentityManager.js";
 import type { MessageKey } from "@/shared/i18n/messageKeys.js";
 
@@ -151,6 +155,11 @@ function errorMessage(code: string): string {
 
 function formatDate(ms: number): string {
   return new Date(ms).toLocaleDateString();
+}
+
+function levelText(identity: StoredIdentity): string {
+  const level = identityLevel(identity);
+  return level === undefined ? "" : t("identityLevelValue", { level });
 }
 
 function startCreate(): void {

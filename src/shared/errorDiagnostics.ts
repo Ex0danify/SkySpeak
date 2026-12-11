@@ -8,6 +8,8 @@ export interface TeamSpeakErrorDiagnostics {
   extraMessage?: string;
   /** For a ban: how long it lasts in seconds as the server announced it, 0 for good. */
   banSeconds?: number;
+  /** For a too-low identity: the security level the server asks for. */
+  requiredLevel?: number;
   message?: string;
   syscall?: string;
   address?: string;

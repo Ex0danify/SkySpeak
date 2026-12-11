@@ -142,6 +142,10 @@
       ]
     },
     {
+      "file": "features/identity/IdentityLevelDialog.vue",
+      "keys": ["identityErrorBusy", "identityErrorNotReady", "identityErrorSave", "identityErrorFailed"]
+    },
+    {
       "file": "features/room/channelEdit/ChannelDialog.vue",
       "sources": ["features/room/channelEdit/ChannelDialog.vue", "features/room/channelEdit/channelForm.ts"],
       "keys": [

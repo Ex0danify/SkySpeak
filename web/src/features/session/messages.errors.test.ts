@@ -18,6 +18,17 @@ async function push(socket: FakeWebSocket, message: Record<string, unknown>): Pr
 
 afterEach(() => harness?.dispose());
 
+describe("connectionFailed", () => {
+  it("keeps the level a server asked of a too weak identity, and a later failure without one clears it", async () => {
+    harness = await createVoiceHarness();
+    const socket = await harness.join();
+    await push(socket, { type: "connectionFailed", code: "IDENTITY_SECURITY_LEVEL_TOO_LOW", requiredLevel: 24 });
+    expect(harness.voice.session.state).toMatchObject({ errorCode: "IDENTITY_SECURITY_LEVEL_TOO_LOW", requiredIdentityLevel: 24 });
+    await push(socket, { type: "connectionFailed", code: "IDENTITY_SECURITY_LEVEL_TOO_LOW" });
+    expect(harness.voice.session.state.requiredIdentityLevel).toBe(0);
+  });
+});
+
 describe("error", () => {
   it("maps the protocol error code and message of a request into state", async () => {
     const socket = await connected();

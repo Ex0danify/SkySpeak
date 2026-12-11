@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { identityFromString } from "../src/lib/teamspeak/index.js";
 import { expect, test } from "./fixtures";
 import { installVoiceFixture, type ScriptedGatewayOptions } from "./fixtures/scripted-gateway";
 import { expectInRoom, submitJoin } from "./helpers";
@@ -59,6 +60,18 @@ test("a server that wants a password asks for it and joins with the second ticke
   await page.keyboard.press("Enter");
   await expectInRoom(page, "Snapshot Tester");
   expect(scripted.tickets.map((ticket) => ticket.serverPassword)).toEqual(["", "hunter2"]);
+  expect(scripted.connections).toBe(2);
+});
+
+test("a server that wants a stronger identity gets one and the join is retried with it", async ({ page }) => {
+  // A first-time browser has no saved identity, so the gateway mints one at its default level 8 and the page raises it.
+  const scripted = await scriptedJoin(page, { firstConnectionFails: "IDENTITY_SECURITY_LEVEL_TOO_LOW", requiredLevel: 12 });
+  const dialog = page.getByRole("dialog", { name: "Higher security level needed" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Create identity and join" }).click();
+  await expectInRoom(page, "Snapshot Tester");
+  expect(scripted.tickets[0].identity ?? "").toBe("");
+  expect(identityFromString(scripted.tickets[1].identity!).securityLevel()).toBeGreaterThanOrEqual(12);
   expect(scripted.connections).toBe(2);
 });
 

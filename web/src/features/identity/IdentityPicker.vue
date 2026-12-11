@@ -5,15 +5,17 @@
         <ListSelect v-model="selectValue" :items="items">
           <template #value="{ item }">
             <span :class="{ italic: isEphemeral(item?.value) }">{{ item?.label ?? t("identityEphemeral") }}</span
-            ><span v-if="isDefault(item?.value)" class="italic"> ({{ t("identityDefault") }})</span>
+            ><span v-if="isDefault(item?.value)" class="italic"> ({{ t("identityDefault") }})</span
+            ><span v-if="levelText(item?.value)" class="ml-2 text-fg-muted">{{ levelText(item?.value) }}</span>
           </template>
           <template #item="{ item }">
-            <span class="flex items-center gap-1.5">
+            <span class="flex w-full items-center gap-1.5">
               <span
                 ><span :class="{ italic: isEphemeral(item.value) }">{{ item.label }}</span
                 ><span v-if="isDefault(item.value)" class="italic"> ({{ t("identityDefault") }})</span></span
               >
               <Icon v-if="isDefault(item.value)" name="star" :size="13" class="shrink-0 fill-current text-accent" />
+              <span v-if="levelText(item.value)" class="ml-auto shrink-0 pl-3 text-fg-muted">{{ levelText(item.value) }}</span>
             </span>
           </template>
         </ListSelect>
@@ -36,6 +38,7 @@ import { Icon } from "@/shared/ui/icon";
 import { ListSelect, type ListSelectItem } from "@/shared/ui/select";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import IdentityManagerDialog from "@/features/identity/IdentityManagerDialog.vue";
+import { identityLevel } from "@/features/identity/identityLevel.js";
 import { checkIdentityStatus } from "@/features/identity/identityMintClient.js";
 import type { useIdentityManager } from "@/features/identity/useIdentityManager.js";
 
@@ -83,6 +86,20 @@ const items = computed<ListSelectItem[]>(() => [
   { value: EPHEMERAL, label: t("identityEphemeral") },
   ...props.manager.identities.value.map((identity) => ({ value: identity.id, label: identity.label || t("identityUnnamed") })),
 ]);
+
+// The temporary identity is made by the gateway at join time, so it has no level to show.
+const levels = computed(() => new Map(props.manager.identities.value.map((identity) => [identity.id, identityLevel(identity)])));
+const levelText = (value: string | undefined): string => {
+  const level = value === undefined ? undefined : levels.value.get(value);
+  return level === undefined ? "" : t("identityLevelValue", { level });
+};
+
+// Saved identities without a known public key get it from the gateway, so their level can show.
+watch(
+  () => props.manager.identities.value,
+  () => void props.manager.fillMissingKeys(),
+  { immediate: true },
+);
 
 const selectValue = computed({
   get: () => props.manager.selectedId.value ?? EPHEMERAL,
