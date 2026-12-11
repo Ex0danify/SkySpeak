@@ -35,8 +35,6 @@ export interface ScreenShareParticipant {
   clientChannelId?(clientId: number): bigint | undefined;
 }
 
-export type ScreenShareSendJson = (message: Record<string, unknown>) => void;
-
 /** What the hub needs from its bridge: live session lookups (as functions, the registry is not shared) and the ICE servers. */
 export interface ScreenShareHost {
   getParticipant(entryId: string): ScreenShareParticipant | undefined;

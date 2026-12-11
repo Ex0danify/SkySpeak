@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { buildTeamSpeakCommand } from "../teamspeak/index.js";
 import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
-import type { ScreenSharePeerSignal } from "../../protocol/index.js";
+import type { FrameOf, ScreenSharePeerSignal, SendFrame } from "../../protocol/index.js";
 import type { ScreenShareClientMessage } from "./screenShareProtocol.js";
 import { ScreenShareHub, screenStreamKey, type ScreenStreamRecord } from "./screenShareHub.js";
 import { parseNativeViewerPeerId } from "./screenShareNative.js";
@@ -11,16 +11,16 @@ export function handleScreenShareMessage(
   hub: ScreenShareHub,
   entry: ScreenShareParticipant,
   message: ScreenShareClientMessage,
-  sendJson: (message: Record<string, unknown>) => void,
+  send: SendFrame,
 ): void {
   if (message.type === "screenShareList") {
-    sendJson({ type: "screenShareList", streams: hub.listScreenStreamsFor(entry) });
+    send({ type: "screenShareList", streams: hub.listScreenStreamsFor(entry) });
     return;
   }
 
   if (message.type === "screenShareStart") {
     if ([...hub.screenStreams.values()].some((stream) => stream.source === "browser" && stream.ownerEntryId === entry.id)) {
-      sendJson({
+      send({
         type: "screenShareError",
         requestId: message.requestId,
         code: "SCREEN_SHARE_ALREADY_ACTIVE",
@@ -48,7 +48,7 @@ export function handleScreenShareMessage(
       nativeViewerClids: new Set(),
     };
     hub.screenStreams.set(screenStreamKey(stream.targetKey, stream.streamId), stream);
-    sendJson({ type: "screenShareStarted", requestId: message.requestId, stream: hub.describeScreenStream(stream), owner: true });
+    send({ type: "screenShareStarted", requestId: message.requestId, stream: hub.describeScreenStream(stream), owner: true });
     hub.broadcastScreenMessage(
       stream,
       {
@@ -64,7 +64,7 @@ export function handleScreenShareMessage(
 
   const stream = hub.screenStreams.get(screenStreamKey(teamSpeakTargetKey(entry.target), message.streamId));
   if (!stream) {
-    sendJson({
+    send({
       type: "screenShareError",
       requestId: "requestId" in message ? message.requestId : undefined,
       code: "SCREEN_SHARE_NOT_FOUND",
@@ -73,7 +73,7 @@ export function handleScreenShareMessage(
     return;
   }
   if (stream.targetKey !== teamSpeakTargetKey(entry.target) || stream.channelId !== entry.tsClient.getChannelId()) {
-    sendJson({
+    send({
       type: "screenShareError",
       requestId: "requestId" in message ? message.requestId : undefined,
       code: "SCREEN_SHARE_TARGET_MISMATCH",
@@ -84,7 +84,7 @@ export function handleScreenShareMessage(
 
   if (message.type === "screenShareStop") {
     if (stream.ownerEntryId !== entry.id) {
-      sendJson({
+      send({
         type: "screenShareError",
         requestId: message.requestId,
         code: "SCREEN_SHARE_NOT_OWNER",
@@ -93,13 +93,13 @@ export function handleScreenShareMessage(
       return;
     }
     hub.stopScreenStream(stream, "owner-stopped");
-    if (message.requestId) sendJson({ type: "screenShareCompleted", requestId: message.requestId });
+    if (message.requestId) send({ type: "screenShareCompleted", requestId: message.requestId });
     return;
   }
 
   if (message.type === "screenShareJoin") {
     if (stream.ownerEntryId === entry.id) {
-      sendJson({
+      send({
         type: "screenShareError",
         requestId: message.requestId,
         code: "SCREEN_SHARE_OWNER_CANNOT_JOIN",
@@ -110,7 +110,7 @@ export function handleScreenShareMessage(
     const alreadyJoined = stream.viewerEntryIds.has(entry.id);
     if (!alreadyJoined) stream.viewerEntryIds.add(entry.id);
     stream.viewerCount = hub.screenShareViewerCount(stream);
-    sendJson({
+    send({
       type: "screenShareJoined",
       requestId: message.requestId,
       stream: hub.describeScreenStream(stream),
@@ -125,7 +125,7 @@ export function handleScreenShareMessage(
         viewerNickname: entry.nickname,
       });
     } else if (stream.source === "teamspeak" && !alreadyJoined) {
-      void joinNativeScreenStream(hub, entry, stream, sendJson, message.requestId);
+      void joinNativeScreenStream(hub, entry, stream, send, message.requestId);
     }
     if (!alreadyJoined) {
       hub.broadcastScreenMessage(stream, hub.screenShareViewerCountMessage(stream));
@@ -135,12 +135,12 @@ export function handleScreenShareMessage(
 
   if (message.type === "screenShareLeave") {
     hub.leaveScreenStream(entry, stream);
-    if (message.requestId) sendJson({ type: "screenShareCompleted", requestId: message.requestId });
+    if (message.requestId) send({ type: "screenShareCompleted", requestId: message.requestId });
     return;
   }
 
   if (message.type === "screenShareSignal") {
-    relayScreenShareSignal(hub, entry, stream, message.targetPeerId, message.signal, sendJson);
+    relayScreenShareSignal(hub, entry, stream, message.targetPeerId, message.signal, send);
   }
 }
 
@@ -150,11 +150,11 @@ function relayScreenShareSignal(
   stream: ScreenStreamRecord,
   targetPeerId: string,
   signal: ScreenSharePeerSignal,
-  sendJson: (message: Record<string, unknown>) => void,
+  send: SendFrame,
 ): void {
   if (stream.source === "teamspeak") {
     if (!stream.viewerEntryIds.has(entry.id) || targetPeerId !== stream.ownerPeerId) {
-      sendJson({
+      send({
         type: "screenShareError",
         code: "SCREEN_SHARE_SIGNAL_FORBIDDEN",
         message: "Not allowed to send signals for this screen share",
@@ -163,7 +163,7 @@ function relayScreenShareSignal(
     }
     const sourceClientId = stream.sourceClientId;
     if (!sourceClientId) {
-      sendJson({
+      send({
         type: "screenShareError",
         code: "SCREEN_SHARE_SOURCE_UNAVAILABLE",
         message: "The share source is temporarily unavailable",
@@ -175,7 +175,7 @@ function relayScreenShareSignal(
       return;
     }
     if (signal.kind === "offer") {
-      sendJson({
+      send({
         type: "screenShareError",
         code: "SCREEN_SHARE_INVALID_SIGNAL",
         message: "A viewer cannot send an offer to a TeamSpeak source",
@@ -203,7 +203,7 @@ function relayScreenShareSignal(
         hub.signalSendOptions(stream, entry.id, sourceClientId),
       )
       .catch((error: unknown) => {
-        sendJson(failureFrame("SCREEN_SHARE_SIGNAL_FAILED", error, "Failed to send the screen share signal"));
+        send(failureFrame("SCREEN_SHARE_SIGNAL_FAILED", error, "Failed to send the screen share signal"));
       });
     return;
   }
@@ -212,7 +212,7 @@ function relayScreenShareSignal(
     const viewerClid = parseNativeViewerPeerId(targetPeerId);
     const publisher = stream.teamSpeakPublisherEntryId ? hub.host.getParticipant(stream.teamSpeakPublisherEntryId) : undefined;
     if (!viewerClid || !publisher || !stream.teamSpeakStreamId || !stream.nativeViewerClids.has(viewerClid)) {
-      sendJson({ type: "screenShareError", code: "SCREEN_SHARE_PEER_NOT_FOUND", message: "The viewer has left" });
+      send({ type: "screenShareError", code: "SCREEN_SHARE_PEER_NOT_FOUND", message: "The viewer has left" });
       return;
     }
     if (signal.kind === "close") {
@@ -233,7 +233,7 @@ function relayScreenShareSignal(
       return;
     }
     if (signal.kind === "answer") {
-      sendJson({
+      send({
         type: "screenShareError",
         code: "SCREEN_SHARE_INVALID_SIGNAL",
         message: "A TeamSpeak viewer cannot send an answer first",
@@ -268,7 +268,7 @@ function relayScreenShareSignal(
     // The answer to a join request is not part of the candidate burst.
     const options = signal.kind === "iceCandidate" ? hub.signalSendOptions(stream, publisher.id, viewerClid) : undefined;
     void publisher.tsClient.sendProtocolCommand(command, options).catch((error: unknown) => {
-      sendJson(failureFrame("SCREEN_SHARE_SIGNAL_FAILED", error, "Failed to send the screen share signal"));
+      send(failureFrame("SCREEN_SHARE_SIGNAL_FAILED", error, "Failed to send the screen share signal"));
     });
     return;
   }
@@ -277,7 +277,7 @@ function relayScreenShareSignal(
   const isOwner = entry.id === stream.ownerEntryId;
   const isViewer = stream.viewerEntryIds.has(entry.id);
   if (!owner || (!isOwner && !isViewer)) {
-    sendJson({
+    send({
       type: "screenShareError",
       code: "SCREEN_SHARE_SIGNAL_FORBIDDEN",
       message: "Not allowed to send signals for this screen share",
@@ -292,7 +292,7 @@ function relayScreenShareSignal(
       ? owner
       : undefined;
   if (!targetEntry || targetEntry.id === entry.id) {
-    sendJson({ type: "screenShareError", code: "SCREEN_SHARE_PEER_NOT_FOUND", message: "The viewer has left" });
+    send({ type: "screenShareError", code: "SCREEN_SHARE_PEER_NOT_FOUND", message: "The viewer has left" });
     return;
   }
   hub.sendToEntry(targetEntry.id, { type: "screenShareSignal", streamId: stream.streamId, fromPeerId: entry.screenPeerId, signal });
@@ -327,12 +327,12 @@ async function joinNativeScreenStream(
   hub: ScreenShareHub,
   entry: ScreenShareParticipant,
   stream: ScreenStreamRecord,
-  sendJson: (message: Record<string, unknown>) => void,
+  send: SendFrame,
   requestId?: string,
 ): Promise<void> {
   const sourceClientId = stream.sourceClientId;
   if (!entry.tsClient.getClientId() || !sourceClientId) {
-    sendJson({
+    send({
       type: "screenShareError",
       requestId,
       code: "SCREEN_SHARE_SOURCE_UNAVAILABLE",
@@ -356,7 +356,7 @@ async function joinNativeScreenStream(
     );
   } catch (error: unknown) {
     hub.leaveScreenStream(entry, stream);
-    sendJson(failureFrame("SCREEN_SHARE_JOIN_FAILED", error, "Could not join the screen share", requestId));
+    send(failureFrame("SCREEN_SHARE_JOIN_FAILED", error, "Could not join the screen share", requestId));
   }
 }
 
@@ -371,7 +371,7 @@ function failureFrame(
   error: unknown,
   fallback: string,
   requestId?: string,
-): Record<string, unknown> {
+): FrameOf<"screenShareError"> {
   const detail =
     error instanceof Error
       ? error.message

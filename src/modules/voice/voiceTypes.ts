@@ -173,7 +173,5 @@ export interface VoiceConnection {
   directory: DirectorySynchronizer;
   avatarRequests: Set<string>;
   send: SendFrame;
-  /** The untyped send, until every module uses `send`. */
-  sendJson: (message: Record<string, unknown>) => void;
   state: VoiceConnectionState;
 }

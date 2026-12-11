@@ -31,9 +31,9 @@ describe("command errors (voiceCommands)", () => {
     } as unknown as WebClientEntry;
   }
   const run = async (entry: WebClientEntry, type: ClientCommand["type"], payload: Record<string, unknown>) => {
-    const sendJson = vi.fn();
-    await handleCommand(entry, { type, requestId: "r", payload }, sendJson);
-    return sendJson.mock.calls.map((call) => call[0]);
+    const send = vi.fn();
+    await handleCommand(entry, { type, requestId: "r", payload }, send);
+    return send.mock.calls.map((call) => call[0]);
   };
   const failure = (code: string, message: string) => [{ type: "error", requestId: "r", error: { code, message, recoverable: false } }];
 

@@ -33,16 +33,12 @@ import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceR
 import { readUserAgent, resolveWebRtcPublicHost } from "./session/voiceRequestInfo.js";
 import { routeTextFrame } from "./messages/voiceMessageRouter.js";
 import { LinkPreviewBudget, type LinkPreviewService } from "../linkPreview/index.js";
-import { GATEWAY_CLOSE, type ScreenShareIceServer, type ServerFrame } from "../../protocol/index.js";
+import { GATEWAY_CLOSE, type ScreenShareIceServer, type SendFrame, type ServerFrame } from "../../protocol/index.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
   getWebRtcOptions(): WebRtcAudioOptions | undefined;
-  handleScreenShareMessage(
-    entry: WebClientEntry,
-    message: ScreenShareClientMessage,
-    sendJson: (message: Record<string, unknown>) => void,
-  ): void;
+  handleScreenShareMessage(entry: WebClientEntry, message: ScreenShareClientMessage, send: SendFrame): void;
   getScreenShareIceServers(): ScreenShareIceServer[];
   directorySyncTimeoutMs(): number;
   discoverExistingTeamSpeakStreams(entry: WebClientEntry): Promise<void>;
@@ -237,9 +233,6 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     directory,
     avatarRequests: new Set<string>(),
     send: (frame) => sendFrame(ws, frame),
-    sendJson: (message) => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
-    },
     state: {
       tsReady: false,
       selfId: 0,

@@ -1,3 +1,4 @@
+import type { SendFrame } from "../../../protocol/index.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcConfig.js";
 import type { LinkPreviewService } from "../../linkPreview/index.js";
@@ -11,11 +12,7 @@ import { parseClientCommand } from "./voiceProtocol.js";
 export interface VoiceMessageRouterDeps {
   getWebRtcOptions(): WebRtcAudioOptions | undefined;
   linkPreviews?: LinkPreviewService;
-  handleScreenShareMessage(
-    entry: WebClientEntry,
-    message: ScreenShareClientMessage,
-    sendJson: (message: Record<string, unknown>) => void,
-  ): void;
+  handleScreenShareMessage(entry: WebClientEntry, message: ScreenShareClientMessage, send: SendFrame): void;
 }
 
 /** Routes one text frame in order: WebRTC offer, stop, screen share, client command. */
@@ -48,7 +45,7 @@ export function routeTextFrame(ctx: VoiceConnection, data: Buffer | string, deps
       sendProtocolError(ctx.send, "SESSION_NOT_READY", "TeamSpeak session is not ready yet");
       return;
     }
-    deps.handleScreenShareMessage(ctx.entry, screenShareMessage, ctx.sendJson);
+    deps.handleScreenShareMessage(ctx.entry, screenShareMessage, ctx.send);
     return;
   }
   const command = parseClientCommand(rawMessage);
