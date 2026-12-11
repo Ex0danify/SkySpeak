@@ -1,9 +1,10 @@
-import type { ChannelType, ChatScope, WireChannel, WireMember } from "@protocol";
+import type { ChatScope, ClientCommandPayloads, ClientCommandType, WireChannel, WireMember } from "@protocol";
 import type { MaybeLocalizedText } from "@/shared/i18n/localizedText";
 
 export type {
   ChannelDetails,
   ChannelGroup,
+  ChannelSettings,
   ChannelType,
   LinkPreviewData,
   LinkPreviewImage,
@@ -11,7 +12,13 @@ export type {
   ServerEvent,
   ServerEventKind,
   ServerGroup,
+  WebRtcMessage,
 } from "@protocol";
+
+/** Sends a command without waiting for its answer. */
+export type SendCommand = <K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K]) => void;
+/** Sends a command and settles once the gateway completes it, rejects on its refusal or a timeout. */
+export type RequestCommand = <K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K]) => Promise<void>;
 
 export interface VoiceState {
   connected: boolean;
@@ -62,20 +69,6 @@ export interface ChannelInfo extends Omit<WireChannel, "order" | "description" |
 }
 
 /** What a channel is created with or changed to. A key that is absent is left as it is. */
-export interface ChannelSettings {
-  name?: string;
-  /** Empty removes the password. */
-  password?: string;
-  codec?: number;
-  codecQuality?: number;
-  channelType?: ChannelType;
-  /** The default moves here, it cannot be taken away. */
-  makeDefault?: true;
-  maxClients?: number | null;
-  neededTalkPower?: number;
-  neededJoinPower?: number;
-}
-
 /** Who gave or took one of our own groups. It comes ahead of the member update that shows the change and is used up by it. */
 export interface GroupNotice {
   kind: "server" | "channel";

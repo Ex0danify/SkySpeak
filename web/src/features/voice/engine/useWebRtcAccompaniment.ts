@@ -1,13 +1,12 @@
 import { storeToRefs } from "pinia";
 import type { Ref } from "vue";
-import { useSessionStore } from "@/features/session";
+import { useSessionStore, type RequestCommand } from "@/features/session";
 import { useVoiceAudioStore } from "@/features/voice/stores/voiceAudioStore";
 
 /** What the accompaniment needs from the transport that owns the peer and the mix. */
 export interface WebRtcAccompanimentDeps {
   getMicStream(): MediaStream | null;
-  /** Resolves once the gateway completed the command, rejects when it refuses or stays silent. */
-  sendCommand(type: string, payload: Record<string, unknown>): Promise<void>;
+  sendCommand: RequestCommand;
   webrtcActive: Ref<boolean>;
   hasPeer(): boolean;
   replaceWebRtcAudioTrack(): Promise<void>;

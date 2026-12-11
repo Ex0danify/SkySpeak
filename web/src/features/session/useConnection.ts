@@ -13,6 +13,7 @@ import {
 import { MAX_SERVER_EVENTS, pushBounded, readAvatar, readIdentity } from "@/features/session/sessionLimits";
 import { setScreenShareIceServers } from "@/features/session/iceServers";
 import type { MessageHandlers } from "@/features/session/messageRouter";
+import type { ScreenShareMessage } from "@protocol";
 
 export interface ConnectionDeps {
   audioPreferencesReady: Promise<void>;
@@ -33,7 +34,7 @@ export interface ConnectionDeps {
   ensureMicrophone: () => Promise<void>;
   setMicrophoneError: (error: unknown) => LocalizedText;
   startWebRtcTransport: (sequence: number, socket: WebSocket) => Promise<void>;
-  sendScreenShareMessage: (payload: Record<string, unknown>) => void;
+  sendScreenShareMessage: (message: ScreenShareMessage) => void;
   /** Sends the local mute and deafen state and rejects when the gateway refuses or does not answer. */
   syncMuteState: () => Promise<void>;
   reportMuteSyncFailure: (error: unknown) => void;

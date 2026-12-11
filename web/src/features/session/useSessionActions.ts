@@ -1,6 +1,13 @@
 import { storeToRefs } from "pinia";
 import { useSessionStore } from "@/features/session/sessionStore";
-import { MAX_AWAY_MESSAGE_LENGTH, MAX_MODERATION_REASON_LENGTH, MAX_POKE_MESSAGE_LENGTH, MAX_TEXT_MESSAGE_LENGTH } from "@protocol";
+import {
+  MAX_AWAY_MESSAGE_LENGTH,
+  MAX_MODERATION_REASON_LENGTH,
+  MAX_POKE_MESSAGE_LENGTH,
+  MAX_TEXT_MESSAGE_LENGTH,
+  type ClientCommandPayloads,
+  type ClientCommandType,
+} from "@protocol";
 import { MAX_CHAT_MESSAGES, pushBounded } from "@/features/session/sessionLimits";
 import { LocalizedError, text, type LocalizedText } from "@/shared/i18n/localizedText";
 import { normalizedClientErrorCode } from "@/features/session/sessionErrors";
@@ -37,7 +44,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   type PendingPreview = { resolve: (value: LinkPreviewData) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
   const pendingPreviews = new Map<string, PendingPreview>();
 
-  function sendCmd(type: string, payload: Record<string, unknown> = {}, requestId = ""): void {
+  function sendCmd<K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K], requestId = ""): void {
     if (ws.value?.readyState === WebSocket.OPEN) ws.value.send(JSON.stringify({ type, payload, ...(requestId ? { requestId } : {}) }));
   }
 
@@ -46,7 +53,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   /** Sends a command and settles with what answers its id: the value of a reply frame, nothing for a plain completion. */
-  function request(type: string, payload: Record<string, unknown> = {}, timeoutMs = 8_000): Promise<unknown> {
+  function request<K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K], timeoutMs = 8_000): Promise<unknown> {
     if (ws.value?.readyState !== WebSocket.OPEN)
       return Promise.reject(new LocalizedError(text("voiceConnectionNotReady"), "VOICE_CONNECTION_NOT_READY"));
     const requestId = nextRequestId();
@@ -69,7 +76,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   // A plain completion settles with nothing.
-  const sendCommandAndWait = (type: string, payload: Record<string, unknown>, timeoutMs?: number) =>
+  const sendCommandAndWait = <K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K], timeoutMs?: number) =>
     request(type, payload, timeoutMs) as Promise<void>;
 
   /** The private key of the identity in use. Asked for only when the user wants it, the gateway never pushes it. */
@@ -152,9 +159,9 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   /** Shows the message at once as pending, then marks it failed if the gateway refuses it or does not answer, denied if TeamSpeak lacks the permission. */
-  function sendChat(
-    type: string,
-    payload: Record<string, unknown>,
+  function sendChat<K extends "sendTextMessage" | "sendServerMessage" | "sendPrivateMessage">(
+    type: K,
+    payload: ClientCommandPayloads[K],
     shown: Omit<ChatMessage, "id" | "timestamp" | "isSelf" | "status">,
   ): void {
     const id = `self-${Date.now()}-${randomHex()}`;

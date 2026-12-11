@@ -6,7 +6,7 @@ import { MIC_LEVEL_GAIN } from "@/features/voice/audioConstants";
 import { safeClientErrorCode } from "@/features/session";
 import type { LocalizedText, TextParams } from "@/shared/i18n/localizedText";
 import type { SinkAudioContext, SinkAudioElement } from "@/features/voice/voiceTypes";
-import type { MessageHandlers } from "@/features/session";
+import type { MessageHandlers, RequestCommand, SendCommand, WebRtcMessage } from "@/features/session";
 import { useWebRtcAccompaniment } from "@/features/voice/engine/useWebRtcAccompaniment";
 import { readVoiceStats, type VoiceStats, type VoiceStatsCounters } from "@/features/voice/engine/voiceStats";
 import { requestStereoOpus } from "@/features/voice/engine/opusSdp";
@@ -28,8 +28,8 @@ export interface WebRtcTransportDeps {
   syncWebRtcPlayback(): Promise<void>;
   setAudioNotice(code: string, params?: TextParams): void;
   clearAudioNotice(code?: string): void;
-  sendCmd(type: string, payload?: Record<string, unknown>): void;
-  sendCommand(type: string, payload: Record<string, unknown>): Promise<void>;
+  sendCmd: SendCommand;
+  sendCommand: RequestCommand;
   connectionSequence(): number;
   hasLastConnection(): boolean;
   /** The transport's flag, PCM is not sent over the WebSocket while WebRTC carries the microphone. */
@@ -176,7 +176,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
       await waitForIceGathering(peer);
       if (sequence !== deps.connectionSequence() || webrtcPeer !== peer || socket.readyState !== WebSocket.OPEN) return;
       const description = peer.localDescription;
-      if (!description) throw new Error("WebRTC offer was not created");
+      if (description?.type !== "offer") throw new Error("WebRTC offer was not created");
       socket.send(
         JSON.stringify({
           type: "webrtcOffer",
@@ -185,7 +185,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
             muted: microphoneMuted.value,
             accompanimentActive: accompanimentActive.value,
           },
-        }),
+        } satisfies WebRtcMessage),
       );
       window.setTimeout(() => {
         if (webrtcPeer === peer && !peer.remoteDescription) void fallbackFromWebRtc(sequence, socket, "WEBRTC_ANSWER_TIMEOUT");
@@ -243,7 +243,7 @@ export function useWebRtcTransport(deps: WebRtcTransportDeps) {
     if (sequence !== deps.connectionSequence() || webrtcFallbackStarted) return;
     webrtcFallbackStarted = true;
     webrtcActive.value = false;
-    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "webrtcStop" }));
+    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "webrtcStop" } satisfies WebRtcMessage));
     stopWebRtcTransport();
     if (socket.readyState === WebSocket.OPEN && state.connected) {
       // Falling back to the compatibility transport must be visible, the user stays connected but with different latency and

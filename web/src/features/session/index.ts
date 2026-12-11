@@ -18,11 +18,14 @@ export type {
   LinkPreviewData,
   LinkPreviewImage,
   PermissionEntry,
+  RequestCommand,
   RoomNotice,
+  SendCommand,
   ServerEvent,
   ServerEventKind,
   ServerGroup,
   VoiceState,
+  WebRtcMessage,
 } from "@/features/session/sessionTypes";
 export {
   channelNameText,

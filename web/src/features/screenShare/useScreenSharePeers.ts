@@ -5,6 +5,7 @@ import { useScreenShareStore } from "@/features/screenShare/stores/screenShareSt
 import { useSessionStore } from "@/features/session";
 import type { ScreenShareOutputSettings, ScreenShareSignal, ScreenShareStream } from "@/features/screenShare/screenShareTypes";
 import type { MessageHandlers } from "@/features/session";
+import type { ScreenShareMessage } from "@protocol";
 import { useScreenShareStats } from "@/features/screenShare/useScreenShareStats";
 import { createScreenSharePeerLifecycle } from "@/features/screenShare/screenSharePeerLifecycle";
 import { createScreenShareSignalling } from "@/features/screenShare/screenShareSignalling";
@@ -67,7 +68,7 @@ export function useScreenSharePeers() {
     activeStreamId: screenShareActiveStreamId,
   });
 
-  function sendScreenShareMessage(message: Record<string, unknown>): void {
+  function sendScreenShareMessage(message: ScreenShareMessage): void {
     if (ws.value?.readyState === WebSocket.OPEN) ws.value.send(JSON.stringify(message));
   }
 
