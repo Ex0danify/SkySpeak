@@ -296,8 +296,8 @@ describe("backup", () => {
     expect(bytes.includes(TEST_ADMIN_PASSWORD)).toBe(false);
     const copyDir = join(gateway.dataDir, "restore");
     mkdirSync(copyDir);
-    writeFileSync(join(copyDir, "webspeak.db"), bytes);
-    const copy = new GatewayDatabase(join(copyDir, "webspeak.db"));
+    writeFileSync(join(copyDir, "gateway.db"), bytes);
+    const copy = new GatewayDatabase(join(copyDir, "gateway.db"));
     try {
       expect(copy.hasAdmin()).toBe(true);
       expect(copy.getSettings()).toMatchObject({ siteName: "Backed up" });

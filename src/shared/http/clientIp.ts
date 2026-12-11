@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 
 /** Forwarded headers are only believed when the operator says a reverse proxy sits in front. */
 export function isProxyTrusted(env: NodeJS.ProcessEnv = process.env): boolean {
-  return /^(1|true|yes|on)$/i.test(env.WEBSPEAK_TRUST_PROXY?.trim() ?? "");
+  return /^(1|true|yes|on)$/i.test(env.SKYSPEAK_TRUST_PROXY?.trim() ?? "");
 }
 
 /**

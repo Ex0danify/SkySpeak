@@ -181,7 +181,7 @@ function environment(input: BundleInput) {
     listen: { host: input.runtime.host ?? null, port: input.runtime.port ?? null, tls: input.runtime.tls },
     // A proxy in front with trustProxy off shows every guest as the proxy's address.
     proxy: { trustProxy: isProxyTrusted(), forwardedForOnThisRequest: input.requester?.forwardedFor ?? false },
-    screenShareIceServersSet: Boolean(process.env.WEBSPEAK_SCREEN_SHARE_ICE_SERVERS?.trim()),
+    screenShareIceServersSet: Boolean(process.env.SKYSPEAK_SCREEN_SHARE_ICE_SERVERS?.trim()),
     adminBrowser: input.requester?.userAgent ?? null,
     database: { schemaVersion: input.database.schemaVersion },
     logDirectoryPresent: Boolean(input.runtime.logDir && existsSync(input.runtime.logDir) && statSync(input.runtime.logDir).isDirectory()),

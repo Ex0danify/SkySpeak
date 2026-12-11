@@ -28,7 +28,7 @@ describe("license of the disposable TeamSpeak server", () => {
 
 describe("server slots", () => {
   it("slot 0 is the plan's port for voice, and every slot has its own ports, project and network", () => {
-    expect(slotFor(0)).toMatchObject({ voicePort: 19987, project: "webspeak-test-ts-0", subnet: "172.29.87.0/24", gateway: "172.29.87.1" });
+    expect(slotFor(0)).toMatchObject({ voicePort: 19987, project: "skyspeak-test-ts-0", subnet: "172.29.87.0/24", gateway: "172.29.87.1" });
     const slots = [0, 1, 2, 3].map(slotFor);
     for (const key of ["voicePort", "queryPort", "project", "subnet"] as const) {
       expect(new Set(slots.map((s) => s[key])).size).toBe(slots.length);
@@ -44,7 +44,7 @@ describe("server slots", () => {
   });
 
   it.each([-1, 101, 1.5, Number.NaN])("refuses slot %s", (n) => {
-    expect(() => slotFor(n)).toThrow(/WEBSPEAK_TEST_TS_SLOT/);
+    expect(() => slotFor(n)).toThrow(/SKYSPEAK_TEST_TS_SLOT/);
   });
 
   it("allow-lists the loopback and the slot's bridge gateway, one address per line", () => {

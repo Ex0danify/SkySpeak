@@ -110,7 +110,7 @@ jobs:
           $smokeRoot = Join-Path $env:RUNNER_TEMP ($packageName + "-smoke")
           Copy-Item -Recurse -LiteralPath $packageRoot -Destination $smokeRoot
           Copy-Item -LiteralPath (Join-Path $smokeRoot ".env.example") -Destination (Join-Path $smokeRoot ".env")
-          $env:WEBSPEAK_ADMIN_PASSWORD = "release-smoke-test-password"
+          $env:SKYSPEAK_ADMIN_PASSWORD = "release-smoke-test-password"
           $process = $null
           try {
             $process = Start-Process -FilePath (Join-Path $smokeRoot "runtime/node.exe") -ArgumentList "dist/index.js" -WorkingDirectory $smokeRoot -WindowStyle Hidden -PassThru

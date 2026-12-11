@@ -12,7 +12,7 @@ const runRoot = fileURLToPath(new URL("../../test-results/real", import.meta.url
 export const silentLogger: Logger = { debug() {}, info() {}, warn() {}, error() {}, child: () => silentLogger };
 
 /** The one variable that starts the server. A person sets it, no file in the repository does. */
-export const LICENSE_VARIABLE = "WEBSPEAK_TEST_TS_LICENSE";
+export const LICENSE_VARIABLE = "SKYSPEAK_TEST_TS_LICENSE";
 
 export function requireLicenseAccepted(env: NodeJS.ProcessEnv = process.env): void {
   if (env[LICENSE_VARIABLE] === "accept") return;
@@ -32,7 +32,7 @@ export function requireLicenseAccepted(env: NodeJS.ProcessEnv = process.env): vo
 
 /**
  * Everything that differs between two servers on one machine. Slot 0 is the default, another worktree or a second run picks
- * another with `WEBSPEAK_TEST_TS_SLOT`, which moves the ports, the compose project and the network together.
+ * another with `SKYSPEAK_TEST_TS_SLOT`, which moves the ports, the compose project and the network together.
  */
 export interface Slot {
   slot: number;
@@ -46,11 +46,11 @@ export interface Slot {
 
 export function slotFor(slot: number): Slot {
   if (!Number.isInteger(slot) || slot < 0 || slot > 100)
-    throw new Error(`WEBSPEAK_TEST_TS_SLOT must be an integer from 0 to 100, got ${slot}`);
+    throw new Error(`SKYSPEAK_TEST_TS_SLOT must be an integer from 0 to 100, got ${slot}`);
   const net = 87 + slot;
   return {
     slot,
-    project: `webspeak-test-ts-${slot}`,
+    project: `skyspeak-test-ts-${slot}`,
     voicePort: 19987 + slot,
     queryPort: 19080 + slot,
     subnet: `172.29.${net}.0/24`,
@@ -70,7 +70,7 @@ export interface RealServer extends Slot {
   runDir: string;
 }
 
-const ENV_KEY = "WEBSPEAK_REAL_TS";
+const ENV_KEY = "SKYSPEAK_REAL_TS";
 
 export function realServerFromEnv(): RealServer {
   const raw = process.env[ENV_KEY];
@@ -83,12 +83,12 @@ function compose(server: RealServer, args: string[], options: { allowFailure?: b
     encoding: "utf8",
     env: {
       ...process.env,
-      WEBSPEAK_TEST_TS_PROJECT: server.project,
-      WEBSPEAK_TEST_TS_API_KEY: server.apiKey,
-      WEBSPEAK_TEST_TS_VOICE_PORT: String(server.voicePort),
-      WEBSPEAK_TEST_TS_QUERY_PORT: String(server.queryPort),
-      WEBSPEAK_TEST_TS_SUBNET: server.subnet,
-      WEBSPEAK_TEST_TS_RUN_DIR: server.runDir,
+      SKYSPEAK_TEST_TS_PROJECT: server.project,
+      SKYSPEAK_TEST_TS_API_KEY: server.apiKey,
+      SKYSPEAK_TEST_TS_VOICE_PORT: String(server.voicePort),
+      SKYSPEAK_TEST_TS_QUERY_PORT: String(server.queryPort),
+      SKYSPEAK_TEST_TS_SUBNET: server.subnet,
+      SKYSPEAK_TEST_TS_RUN_DIR: server.runDir,
     },
   });
   if (result.status !== 0 && !options.allowFailure) {
@@ -142,7 +142,7 @@ export class WebQuery {
  * Starts the server and waits until WebQuery answers with this run's key. The compose project is
  * removed first, so a run that was killed before its teardown does not leave a server behind.
  */
-export async function startServer(slotNumber = Number(process.env.WEBSPEAK_TEST_TS_SLOT ?? 0)): Promise<RealServer> {
+export async function startServer(slotNumber = Number(process.env.SKYSPEAK_TEST_TS_SLOT ?? 0)): Promise<RealServer> {
   requireLicenseAccepted();
   try {
     execFileSync("docker", ["info"], { stdio: "ignore" });

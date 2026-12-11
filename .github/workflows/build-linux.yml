@@ -98,7 +98,7 @@ jobs:
           smoke_root="$RUNNER_TEMP/${package_name}-smoke"
           cp -a "$package_root" "$smoke_root"
           cp "$smoke_root/.env.example" "$smoke_root/.env"
-          export WEBSPEAK_ADMIN_PASSWORD="release-smoke-test-password"
+          export SKYSPEAK_ADMIN_PASSWORD="release-smoke-test-password"
           (
             cd "$smoke_root"
             "$smoke_root/runtime/node" dist/index.js >"$RUNNER_TEMP/linux-smoke.log" 2>&1 &

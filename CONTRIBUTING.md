@@ -11,7 +11,7 @@ npm run build                     # alias for build:all = build:web + build:gate
 npm run dev                       # gateway (tsx) + Vite dev server with HMR; open http://localhost:5173
 ```
 
-`npm run admin:reset-password` resets a lost admin password (in Docker: `docker compose exec webspeak node dist/index.js reset-admin-password`).
+`npm run admin:reset-password` resets a lost admin password (in Docker: `docker compose exec skyspeak node dist/index.js reset-admin-password`).
 
 ## Architecture
 
@@ -24,7 +24,7 @@ Where code lives, which way imports point, how files are named and which gates e
 | `npm test` | Vitest: gateway project (node) and web project (happy-dom) | nothing |
 | `npm run test:watch`, `test:coverage` | the same, watching or with a v8 report in `test-results/coverage/` | nothing |
 | `npm run test:e2e` | Playwright against the real gateway with a fake TeamSpeak server, desktop (1440x900) and mobile (390x844, touch) | Chromium, a fresh web build |
-| `WEBSPEAK_TEST_TS_LICENSE=accept npm run test:real` | Playwright, serial, real gateway and a disposable TeamSpeak 6 server in Docker | Docker, internet, Chromium, a fresh web build |
+| `SKYSPEAK_TEST_TS_LICENSE=accept npm run test:real` | Playwright, serial, real gateway and a disposable TeamSpeak 6 server in Docker | Docker, internet, Chromium, a fresh web build |
 | `npm run test:visual` | screenshots compared with a local baseline | Chromium, a fresh web build, a baseline |
 | `npm run test:a11y` | axe scans, keyboard, touch targets, overflow, theme flash | Chromium, a fresh web build |
 | `npm run test:full` | build the web app once, then unit, e2e, visual and a11y (not `test:real`) | Chromium |
@@ -63,11 +63,11 @@ Specs import `test` and `expect` from `e2e/fixtures`, not from `@playwright/test
 
 `npm run test:real` starts `teamspeaksystems/teamspeak6-server` from `e2e/real/compose.yml` (voice on UDP 19987, WebQuery on 127.0.0.1:19080, data in a tmpfs) and removes it afterwards.
 
-- **License.** You accept the server's license, the repository does not. Read it (`docker run --rm --entrypoint cat teamspeaksystems/teamspeak6-server /opt/tsserver/LICENSE`) and export `WEBSPEAK_TEST_TS_LICENSE=accept` yourself. Without it the run stops before starting anything.
+- **License.** You accept the server's license, the repository does not. Read it (`docker run --rm --entrypoint cat teamspeaksystems/teamspeak6-server /opt/tsserver/LICENSE`) and export `SKYSPEAK_TEST_TS_LICENSE=accept` yourself. Without it the run stops before starting anything.
 - **Internet.** The server contacts `accounting2.teamspeak.com` on start.
-- **Slots.** A second run or worktree sets `WEBSPEAK_TEST_TS_SLOT=n` (0 to 100); ports, compose project and network move together. Never run two against one server.
+- **Slots.** A second run or worktree sets `SKYSPEAK_TEST_TS_SLOT=n` (0 to 100); ports, compose project and network move together. Never run two against one server.
 - **Flood ban.** With the server's default limits the fifth join in a row is banned. Global setup raises the antiflood points, and `flood.spec.ts` fails if that stops working.
-- **Leftovers** of a killed run are removed by the next run, or by hand with `docker compose -p webspeak-test-ts-0 down -v`.
+- **Leftovers** of a killed run are removed by the next run, or by hand with `docker compose -p skyspeak-test-ts-0 down -v`.
 
 ### Visual and accessibility tests
 

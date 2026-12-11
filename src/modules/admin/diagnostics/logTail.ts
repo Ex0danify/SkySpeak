@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Pseudonyms } from "./pseudonyms.js";
 import { redact } from "./redactor.js";
 
-const LOG_NAME = "webspeak.log";
+const LOG_NAME = "gateway.log";
 const ROTATED_LOGS = 3;
 export const LOG_TAIL_BYTES = 3 * 1024 * 1024;
 

@@ -15,22 +15,22 @@ import {
 } from "./env.js";
 
 const GATEWAY = {
-  WEBSPEAK_ADMIN_USERNAME: "admin",
-  WEBSPEAK_ADMIN_PASSWORD: "",
-  WEBSPEAK_HOST: "",
-  WEBSPEAK_PORT: "3040",
-  WEBSPEAK_DATA_DIR: "./data",
-  WEBSPEAK_TRUST_PROXY: "0",
-  WEBSPEAK_SCREEN_SHARE_ICE_SERVERS: "",
-  WEBSPEAK_TS_CLIENT_VERSION_PROFILE: "ts3",
-  WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE: "",
+  SKYSPEAK_ADMIN_USERNAME: "admin",
+  SKYSPEAK_ADMIN_PASSWORD: "",
+  SKYSPEAK_HOST: "",
+  SKYSPEAK_PORT: "3040",
+  SKYSPEAK_DATA_DIR: "./data",
+  SKYSPEAK_TRUST_PROXY: "0",
+  SKYSPEAK_SCREEN_SHARE_ICE_SERVERS: "",
+  SKYSPEAK_TS_CLIENT_VERSION_PROFILE: "ts3",
+  SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE: "",
 };
 
 const RELAY = {
-  WEBSPEAK_RELAY_TOKEN: "token",
-  WEBSPEAK_RELAY_HOST: "0.0.0.0",
-  WEBSPEAK_RELAY_PORT: "39087",
-  WEBSPEAK_RELAY_ALLOW_PRIVATE: "0",
+  SKYSPEAK_RELAY_TOKEN: "token",
+  SKYSPEAK_RELAY_HOST: "0.0.0.0",
+  SKYSPEAK_RELAY_PORT: "39087",
+  SKYSPEAK_RELAY_ALLOW_PRIVATE: "0",
 };
 
 describe("parsePort", () => {
@@ -40,7 +40,7 @@ describe("parsePort", () => {
   });
 
   it.each(["", "0", "65536", "-1", "80.5", "http", "1e3", "0x50"])("rejects %j and names the variable", (value) => {
-    expect(() => parsePort(value, "WEBSPEAK_PORT")).toThrow(new EnvError("WEBSPEAK_PORT must be a port between 1 and 65535"));
+    expect(() => parsePort(value, "SKYSPEAK_PORT")).toThrow(new EnvError("SKYSPEAK_PORT must be a port between 1 and 65535"));
   });
 });
 
@@ -48,7 +48,7 @@ describe("parseSwitch", () => {
   it.each(["1", "true", "TRUE", "yes", "on", " On "])("reads %j as on", (value) => expect(parseSwitch(value, "S")).toBe(true));
   it.each(["0", "false", "no", "off", " OFF "])("reads %j as off", (value) => expect(parseSwitch(value, "S")).toBe(false));
   it.each(["", "ture", "2", "enabled"])("rejects %j instead of treating it as off", (value) => {
-    expect(() => parseSwitch(value, "WEBSPEAK_TRUST_PROXY")).toThrow(new EnvError("WEBSPEAK_TRUST_PROXY must be 1 or 0"));
+    expect(() => parseSwitch(value, "SKYSPEAK_TRUST_PROXY")).toThrow(new EnvError("SKYSPEAK_TRUST_PROXY must be 1 or 0"));
   });
 });
 
@@ -70,11 +70,11 @@ describe("readGatewayEnv", () => {
     expect(
       readGatewayEnv({
         ...GATEWAY,
-        WEBSPEAK_HOST: " 127.0.0.1 ",
-        WEBSPEAK_PORT: "4000",
-        WEBSPEAK_TRUST_PROXY: "1",
-        WEBSPEAK_SCREEN_SHARE_ICE_SERVERS: "stun:stun.example.org:3478",
-        WEBSPEAK_ADMIN_PASSWORD: " pass phrase with spaces ",
+        SKYSPEAK_HOST: " 127.0.0.1 ",
+        SKYSPEAK_PORT: "4000",
+        SKYSPEAK_TRUST_PROXY: "1",
+        SKYSPEAK_SCREEN_SHARE_ICE_SERVERS: "stun:stun.example.org:3478",
+        SKYSPEAK_ADMIN_PASSWORD: " pass phrase with spaces ",
       }),
     ).toMatchObject({
       host: "127.0.0.1",
@@ -88,7 +88,7 @@ describe("readGatewayEnv", () => {
   it("has no defaults: every unset variable is reported at once", () => {
     expect(() => readGatewayEnv({})).toThrow(EnvError);
     expect(() => readGatewayEnv({})).toThrow(
-      /^WEBSPEAK_ADMIN_USERNAME, WEBSPEAK_ADMIN_PASSWORD, WEBSPEAK_HOST, WEBSPEAK_PORT, WEBSPEAK_DATA_DIR, WEBSPEAK_TRUST_PROXY, WEBSPEAK_SCREEN_SHARE_ICE_SERVERS, WEBSPEAK_TS_CLIENT_VERSION_PROFILE, WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE are not set\. Copy \.env\.example to \.env/,
+      /^SKYSPEAK_ADMIN_USERNAME, SKYSPEAK_ADMIN_PASSWORD, SKYSPEAK_HOST, SKYSPEAK_PORT, SKYSPEAK_DATA_DIR, SKYSPEAK_TRUST_PROXY, SKYSPEAK_SCREEN_SHARE_ICE_SERVERS, SKYSPEAK_TS_CLIENT_VERSION_PROFILE, SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE are not set\. Copy \.env\.example to \.env/,
     );
   });
 
@@ -99,46 +99,57 @@ describe("readGatewayEnv", () => {
 
   it("accepts an empty value only where .env.example leaves it empty", () => {
     for (const name of [
-      "WEBSPEAK_ADMIN_PASSWORD",
-      "WEBSPEAK_HOST",
-      "WEBSPEAK_SCREEN_SHARE_ICE_SERVERS",
-      "WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE",
+      "SKYSPEAK_ADMIN_PASSWORD",
+      "SKYSPEAK_HOST",
+      "SKYSPEAK_SCREEN_SHARE_ICE_SERVERS",
+      "SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE",
     ]) {
       expect(() => readGatewayEnv({ ...GATEWAY, [name]: "" })).not.toThrow();
     }
-    for (const name of ["WEBSPEAK_PORT", "WEBSPEAK_DATA_DIR", "WEBSPEAK_TRUST_PROXY", "WEBSPEAK_TS_CLIENT_VERSION_PROFILE"]) {
+    for (const name of ["SKYSPEAK_PORT", "SKYSPEAK_DATA_DIR", "SKYSPEAK_TRUST_PROXY", "SKYSPEAK_TS_CLIENT_VERSION_PROFILE"]) {
       expect(() => readGatewayEnv({ ...GATEWAY, [name]: "" })).toThrow(EnvError);
     }
   });
 
   it("fails on a bad port or switch, naming the variable", () => {
-    expect(() => readGatewayEnv({ ...GATEWAY, WEBSPEAK_PORT: "abc" })).toThrow("WEBSPEAK_PORT");
-    expect(() => readGatewayEnv({ ...GATEWAY, WEBSPEAK_TRUST_PROXY: "maybe" })).toThrow("WEBSPEAK_TRUST_PROXY");
+    expect(() => readGatewayEnv({ ...GATEWAY, SKYSPEAK_PORT: "abc" })).toThrow("SKYSPEAK_PORT");
+    expect(() => readGatewayEnv({ ...GATEWAY, SKYSPEAK_TRUST_PROXY: "maybe" })).toThrow("SKYSPEAK_TRUST_PROXY");
   });
 });
 
 describe("readMode", () => {
   it("is required and is gateway or relay", () => {
-    expect(readMode({ WEBSPEAK_MODE: "gateway" })).toBe("gateway");
-    expect(readMode({ WEBSPEAK_MODE: " Relay " })).toBe("relay");
-    expect(() => readMode({})).toThrow(/WEBSPEAK_MODE is not set/);
-    expect(() => readMode({ WEBSPEAK_MODE: "" })).toThrow("WEBSPEAK_MODE must be gateway or relay");
-    expect(() => readMode({ WEBSPEAK_MODE: "both" })).toThrow("WEBSPEAK_MODE must be gateway or relay");
+    expect(readMode({ SKYSPEAK_MODE: "gateway" })).toBe("gateway");
+    expect(readMode({ SKYSPEAK_MODE: " Relay " })).toBe("relay");
+    expect(() => readMode({})).toThrow(/SKYSPEAK_MODE is not set/);
+    expect(() => readMode({ SKYSPEAK_MODE: "" })).toThrow("SKYSPEAK_MODE must be gateway or relay");
+    expect(() => readMode({ SKYSPEAK_MODE: "both" })).toThrow("SKYSPEAK_MODE must be gateway or relay");
   });
 });
 
 describe("readDataDir", () => {
   it("needs only the data directory", () => {
-    expect(readDataDir({ WEBSPEAK_DATA_DIR: "/data" })).toBe("/data");
-    expect(() => readDataDir({})).toThrow(/WEBSPEAK_DATA_DIR is not set/);
-    expect(() => readDataDir({ WEBSPEAK_DATA_DIR: " " })).toThrow("must not be empty");
+    expect(readDataDir({ SKYSPEAK_DATA_DIR: "/data" })).toBe("/data");
+    expect(() => readDataDir({})).toThrow(/SKYSPEAK_DATA_DIR is not set/);
+    expect(() => readDataDir({ SKYSPEAK_DATA_DIR: " " })).toThrow("must not be empty");
+  });
+});
+
+describe("old variable names", () => {
+  it("names the rename when an old WEBSPEAK_* variable is set and a new one is missing", () => {
+    expect(() => readMode({ WEBSPEAK_MODE: "gateway" })).toThrow(/^The WEBSPEAK_\* variables are now called SKYSPEAK_\*/);
+    expect(() => readDataDir({ WEBSPEAK_DATA_DIR: "/data" })).toThrow(/are now called SKYSPEAK_\*/);
+  });
+
+  it("ignores old names once the new ones are set", () => {
+    expect(readMode({ WEBSPEAK_MODE: "relay", SKYSPEAK_MODE: "gateway" })).toBe("gateway");
   });
 });
 
 describe("readRelayEnv", () => {
   it("reads the relay variables", () => {
     expect(readRelayEnv(RELAY)).toEqual({ token: "token", host: "0.0.0.0", port: 39087, allowPrivate: false });
-    expect(readRelayEnv({ ...RELAY, WEBSPEAK_RELAY_ALLOW_PRIVATE: "true", WEBSPEAK_RELAY_PORT: "40000" })).toMatchObject({
+    expect(readRelayEnv({ ...RELAY, SKYSPEAK_RELAY_ALLOW_PRIVATE: "true", SKYSPEAK_RELAY_PORT: "40000" })).toMatchObject({
       allowPrivate: true,
       port: 40000,
     });
@@ -146,9 +157,9 @@ describe("readRelayEnv", () => {
 
   it("needs all of them, and a token that is not empty", () => {
     expect(() => readRelayEnv({})).toThrow(
-      /WEBSPEAK_RELAY_TOKEN, WEBSPEAK_RELAY_HOST, WEBSPEAK_RELAY_PORT, WEBSPEAK_RELAY_ALLOW_PRIVATE are not set/,
+      /SKYSPEAK_RELAY_TOKEN, SKYSPEAK_RELAY_HOST, SKYSPEAK_RELAY_PORT, SKYSPEAK_RELAY_ALLOW_PRIVATE are not set/,
     );
-    expect(() => readRelayEnv({ ...RELAY, WEBSPEAK_RELAY_TOKEN: "" })).toThrow("WEBSPEAK_RELAY_TOKEN must not be empty");
+    expect(() => readRelayEnv({ ...RELAY, SKYSPEAK_RELAY_TOKEN: "" })).toThrow("SKYSPEAK_RELAY_TOKEN must not be empty");
   });
 });
 
@@ -156,8 +167,8 @@ describe("loadEnvFile", () => {
   const dirs: string[] = [];
   afterEach(() => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-    delete process.env.WEBSPEAK_TEST_ENV_FILE_A;
-    delete process.env.WEBSPEAK_TEST_ENV_FILE_B;
+    delete process.env.SKYSPEAK_TEST_ENV_FILE_A;
+    delete process.env.SKYSPEAK_TEST_ENV_FILE_B;
   });
 
   function envFile(text: string): string {
@@ -169,10 +180,10 @@ describe("loadEnvFile", () => {
   }
 
   it("fills variables from the file but lets the real environment win", () => {
-    process.env.WEBSPEAK_TEST_ENV_FILE_A = "from-environment";
-    expect(loadEnvFile(envFile('WEBSPEAK_TEST_ENV_FILE_A=from-file\nWEBSPEAK_TEST_ENV_FILE_B="quoted value"\n'))).toBe(true);
-    expect(process.env.WEBSPEAK_TEST_ENV_FILE_A).toBe("from-environment");
-    expect(process.env.WEBSPEAK_TEST_ENV_FILE_B).toBe("quoted value");
+    process.env.SKYSPEAK_TEST_ENV_FILE_A = "from-environment";
+    expect(loadEnvFile(envFile('SKYSPEAK_TEST_ENV_FILE_A=from-file\nSKYSPEAK_TEST_ENV_FILE_B="quoted value"\n'))).toBe(true);
+    expect(process.env.SKYSPEAK_TEST_ENV_FILE_A).toBe("from-environment");
+    expect(process.env.SKYSPEAK_TEST_ENV_FILE_B).toBe("quoted value");
   });
 
   it("reports a missing file instead of failing", () => {
@@ -182,7 +193,7 @@ describe("loadEnvFile", () => {
 
 describe("readTsClientVersion", () => {
   it("takes the named profile without an override", () => {
-    expect(readTsClientVersion({ WEBSPEAK_TS_CLIENT_VERSION_PROFILE: " TS6 ", WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE: "" })).toEqual({
+    expect(readTsClientVersion({ SKYSPEAK_TS_CLIENT_VERSION_PROFILE: " TS6 ", SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE: "" })).toEqual({
       profile: "ts6",
       override: undefined,
     });
@@ -191,21 +202,21 @@ describe("readTsClientVersion", () => {
   it("parses an override into version, platform and sign", () => {
     expect(
       readTsClientVersion({
-        WEBSPEAK_TS_CLIENT_VERSION_PROFILE: "ts3",
-        WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE: "6.1.0 [Build: 9] | Linux | c2ln",
+        SKYSPEAK_TS_CLIENT_VERSION_PROFILE: "ts3",
+        SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE: "6.1.0 [Build: 9] | Linux | c2ln",
       }),
     ).toEqual({ profile: "ts3", override: { version: "6.1.0 [Build: 9]", platform: "Linux", sign: "c2ln" } });
   });
 
   it.each(["", "windows", "ts5"])("rejects the profile %j", (value) => {
-    expect(() => readTsClientVersion({ WEBSPEAK_TS_CLIENT_VERSION_PROFILE: value, WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE: "" })).toThrow(
+    expect(() => readTsClientVersion({ SKYSPEAK_TS_CLIENT_VERSION_PROFILE: value, SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE: "" })).toThrow(
       EnvError,
     );
   });
 
   it.each(["a|b", "a|b|c|d", "a||c"])("rejects the override %j", (value) => {
-    expect(() => readTsClientVersion({ WEBSPEAK_TS_CLIENT_VERSION_PROFILE: "ts3", WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE: value })).toThrow(
-      new EnvError("WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE must be empty or version|platform|sign"),
+    expect(() => readTsClientVersion({ SKYSPEAK_TS_CLIENT_VERSION_PROFILE: "ts3", SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE: value })).toThrow(
+      new EnvError("SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE must be empty or version|platform|sign"),
     );
   });
 });

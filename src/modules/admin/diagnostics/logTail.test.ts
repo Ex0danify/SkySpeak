@@ -26,7 +26,7 @@ describe("readLogTail", () => {
   });
 
   it("redacts JSON lines by key and scrubs other lines", () => {
-    write("webspeak.log", [JSON.stringify({ msg: "joined", nickname: "Mallory", token: "secret" }), "plain line from 203.0.113.9"]);
+    write("gateway.log", [JSON.stringify({ msg: "joined", nickname: "Mallory", token: "secret" }), "plain line from 203.0.113.9"]);
     expect(readLogTail(dir, new Pseudonyms()).split("\n")).toEqual([
       JSON.stringify({ msg: "joined", nickname: "guest-1", token: "[removed]" }),
       "plain line from ip-1/public",
@@ -34,21 +34,21 @@ describe("readLogTail", () => {
   });
 
   it("reads the rotated files oldest first", () => {
-    write("webspeak.log.2", ["oldest"]);
-    write("webspeak.log.1", ["older"]);
-    write("webspeak.log", ["newest"]);
+    write("gateway.log.2", ["oldest"]);
+    write("gateway.log.1", ["older"]);
+    write("gateway.log", ["newest"]);
     expect(readLogTail(dir, new Pseudonyms())).toBe("oldest\nolder\nnewest");
   });
 
   it("ends a file without a final newline on a line of its own", () => {
-    writeFileSync(join(dir, "webspeak.log.1"), "first");
-    write("webspeak.log", ["second"]);
+    writeFileSync(join(dir, "gateway.log.1"), "first");
+    write("gateway.log", ["second"]);
     expect(readLogTail(dir, new Pseudonyms())).toBe("first\nsecond");
   });
 
   it("cuts from the end at a whole line and leaves the older files out", () => {
-    write("webspeak.log.1", ["never read"]);
-    write("webspeak.log", ["aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc"]);
+    write("gateway.log.1", ["never read"]);
+    write("gateway.log", ["aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc"]);
     expect(readLogTail(dir, new Pseudonyms(), 25)).toBe("bbbbbbbbbb\ncccccccccc");
   });
 });

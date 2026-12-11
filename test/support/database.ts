@@ -22,7 +22,7 @@ export function useDatabaseFixture(): DatabaseFixture {
       return join(root, "nested");
     },
     get path() {
-      return join(root, "nested", "webspeak.db");
+      return join(root, "nested", "gateway.db");
     },
     open(file = fixture.path) {
       const database = new GatewayDatabase(file, { synchronous: "off" });

@@ -11,7 +11,7 @@ let dir = "";
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "webspeak-reset-"));
-  const database = new GatewayDatabase(join(dir, "webspeak.db"), { synchronous: "off" });
+  const database = new GatewayDatabase(join(dir, "gateway.db"), { synchronous: "off" });
   database.initializeAdmin(await hashAdminPassword("the password nobody remembers", { username: "ops" }), {
     siteName: "",
     welcomeTexts: {},
@@ -42,7 +42,7 @@ function run(args: string[], stdinText: string) {
 }
 
 async function credential() {
-  const database = new GatewayDatabase(join(dir, "webspeak.db"));
+  const database = new GatewayDatabase(join(dir, "gateway.db"));
   try {
     return database.getAdminCredential()!;
   } finally {
@@ -84,9 +84,9 @@ describe("runAdminResetCommand", () => {
   });
 
   it("names the data directory when there is no database", async () => {
-    rmSync(join(dir, "webspeak.db"));
+    rmSync(join(dir, "gateway.db"));
     const result = await run([], "a fresh recovery password\n");
     expect(result.code).toBe(1);
-    expect(result.err).toContain("WEBSPEAK_DATA_DIR");
+    expect(result.err).toContain("SKYSPEAK_DATA_DIR");
   });
 });

@@ -15,7 +15,7 @@ describe("isProxyTrusted", () => {
     ["", false],
     [undefined, false],
   ])("%j is %s", (value, expected) => {
-    expect(isProxyTrusted({ WEBSPEAK_TRUST_PROXY: value })).toBe(expected);
+    expect(isProxyTrusted({ SKYSPEAK_TRUST_PROXY: value })).toBe(expected);
   });
 });
 

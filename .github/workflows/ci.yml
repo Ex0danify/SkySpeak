@@ -96,7 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      WEBSPEAK_VISUAL_BASELINE: ${{ github.workspace }}/e2e/visual/baseline
+      SKYSPEAK_VISUAL_BASELINE: ${{ github.workspace }}/e2e/visual/baseline
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
@@ -167,7 +167,7 @@ jobs:
       - name: Health smoke test
         run: |
           set -euo pipefail
-          docker run --detach --name webspeak-ci --publish 3040:3040 --env-file .env.example --env WEBSPEAK_DATA_DIR=/data --env WEBSPEAK_ADMIN_PASSWORD=ci-smoke-test-password webspeak:ci
+          docker run --detach --name webspeak-ci --publish 3040:3040 --env-file .env.example --env SKYSPEAK_DATA_DIR=/data --env SKYSPEAK_ADMIN_PASSWORD=ci-smoke-test-password webspeak:ci
           trap 'docker logs webspeak-ci; docker rm --force webspeak-ci' EXIT
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3040/api/health | grep -q '"status":"ok"'; then exit 0; fi

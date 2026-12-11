@@ -51,7 +51,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     import("./modules/join/index.js"),
   ]);
   const logger = createLogger(logDir);
-  const database = new GatewayDatabase(path.join(dataDir, "webspeak.db"));
+  const database = new GatewayDatabase(path.join(dataDir, "gateway.db"));
   // Sessions still open belong to a gateway that is gone, and the logs are trimmed to the retention of the settings.
   database.closeOpenConnections();
   const pruned = database.pruneByRetention();

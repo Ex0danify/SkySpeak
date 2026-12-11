@@ -12,7 +12,7 @@ export async function resetAdminAccount(
 ): Promise<{ username: string }> {
   const existing = database.getAdminCredential();
   if (!existing)
-    throw new AdminBootstrapError("There is no administrator account to reset. Start WebSpeak once with WEBSPEAK_ADMIN_PASSWORD set.");
+    throw new AdminBootstrapError("There is no administrator account to reset. Start WebSpeak once with SKYSPEAK_ADMIN_PASSWORD set.");
   const passwordError = validateAdminPassword(input.password);
   if (passwordError) throw new AdminBootstrapError(passwordError);
   const username = input.username ?? existing.username;

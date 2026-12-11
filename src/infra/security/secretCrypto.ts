@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 const ALGORITHM = "aes-256-gcm";
 const VERSION = "v1";
 const TAG_LENGTH = 16;
-const AAD = Buffer.from("webspeak:teamspeak-password:v1", "utf8");
+const AAD = Buffer.from("gateway:teamspeak-password:v1", "utf8");
 
 export function encryptSecret(value: string, masterKey: Buffer): string {
   if (!value) return "";

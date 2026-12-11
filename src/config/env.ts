@@ -18,6 +18,9 @@ export function loadEnvFile(path: string): boolean {
   return true;
 }
 
+// Before 1.0 the variables were called WEBSPEAK_*, and an old .env would otherwise only show up as missing variables.
+const RENAMED_PREFIX = "WEBSPEAK_";
+
 /**
  * There are no built-in defaults: `.env.example` is the one place they live, and a variable that is not set at all
  * stops the start. An empty value counts as set, for the variables `.env.example` leaves empty.
@@ -25,6 +28,11 @@ export function loadEnvFile(path: string): boolean {
 function requireSet(env: NodeJS.ProcessEnv, names: string[]): void {
   const missing = names.filter((name) => env[name] === undefined);
   if (missing.length === 0) return;
+  if (Object.keys(env).some((name) => name.startsWith(RENAMED_PREFIX))) {
+    throw new EnvError(
+      "The WEBSPEAK_* variables are now called SKYSPEAK_*. Rename them in .env or the environment, .env.example lists all of them.",
+    );
+  }
   throw new EnvError(
     `${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not set. Copy .env.example to .env (next to package.json) and keep ` +
       "every variable in it, or set them in the environment.",
@@ -68,7 +76,7 @@ export interface TsClientVersion {
 function parseTsClientProfile(value: string): TsClientProfile {
   const profile = value.trim().toLowerCase();
   if ((TS_CLIENT_PROFILES as readonly string[]).includes(profile)) return profile as TsClientProfile;
-  throw new EnvError(`WEBSPEAK_TS_CLIENT_VERSION_PROFILE must be one of ${TS_CLIENT_PROFILES.join(", ")}`);
+  throw new EnvError(`SKYSPEAK_TS_CLIENT_VERSION_PROFILE must be one of ${TS_CLIENT_PROFILES.join(", ")}`);
 }
 
 /** `version|platform|sign`, or empty for the profile's own values. */
@@ -77,31 +85,31 @@ function parseTsClientOverride(value: string): TsClientVersion["override"] {
   if (!raw) return undefined;
   const parts = raw.split("|").map((part) => part.trim());
   if (parts.length !== 3 || parts.some((part) => part === "")) {
-    throw new EnvError("WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE must be empty or version|platform|sign");
+    throw new EnvError("SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE must be empty or version|platform|sign");
   }
   return { version: parts[0], platform: parts[1], sign: parts[2] };
 }
 
 export function readTsClientVersion(env: NodeJS.ProcessEnv = process.env): TsClientVersion {
   return {
-    profile: parseTsClientProfile(text(env, "WEBSPEAK_TS_CLIENT_VERSION_PROFILE")),
-    override: parseTsClientOverride(text(env, "WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE")),
+    profile: parseTsClientProfile(text(env, "SKYSPEAK_TS_CLIENT_VERSION_PROFILE")),
+    override: parseTsClientOverride(text(env, "SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE")),
   };
 }
 
 export type RunMode = "gateway" | "relay";
 
 export function readMode(env: NodeJS.ProcessEnv = process.env): RunMode {
-  requireSet(env, ["WEBSPEAK_MODE"]);
-  const mode = text(env, "WEBSPEAK_MODE").toLowerCase();
-  if (mode !== "gateway" && mode !== "relay") throw new EnvError("WEBSPEAK_MODE must be gateway or relay");
+  requireSet(env, ["SKYSPEAK_MODE"]);
+  const mode = text(env, "SKYSPEAK_MODE").toLowerCase();
+  if (mode !== "gateway" && mode !== "relay") throw new EnvError("SKYSPEAK_MODE must be gateway or relay");
   return mode;
 }
 
 /** The data directory alone, for commands that open the database without starting the gateway. */
 export function readDataDir(env: NodeJS.ProcessEnv = process.env): string {
-  requireSet(env, ["WEBSPEAK_DATA_DIR"]);
-  return requireText(env, "WEBSPEAK_DATA_DIR");
+  requireSet(env, ["SKYSPEAK_DATA_DIR"]);
+  return requireText(env, "SKYSPEAK_DATA_DIR");
 }
 
 export interface GatewayEnv {
@@ -121,24 +129,24 @@ export interface GatewayEnv {
 
 export function readGatewayEnv(env: NodeJS.ProcessEnv = process.env): GatewayEnv {
   requireSet(env, [
-    "WEBSPEAK_ADMIN_USERNAME",
-    "WEBSPEAK_ADMIN_PASSWORD",
-    "WEBSPEAK_HOST",
-    "WEBSPEAK_PORT",
-    "WEBSPEAK_DATA_DIR",
-    "WEBSPEAK_TRUST_PROXY",
-    "WEBSPEAK_SCREEN_SHARE_ICE_SERVERS",
-    "WEBSPEAK_TS_CLIENT_VERSION_PROFILE",
-    "WEBSPEAK_TS_CLIENT_VERSION_OVERRIDE",
+    "SKYSPEAK_ADMIN_USERNAME",
+    "SKYSPEAK_ADMIN_PASSWORD",
+    "SKYSPEAK_HOST",
+    "SKYSPEAK_PORT",
+    "SKYSPEAK_DATA_DIR",
+    "SKYSPEAK_TRUST_PROXY",
+    "SKYSPEAK_SCREEN_SHARE_ICE_SERVERS",
+    "SKYSPEAK_TS_CLIENT_VERSION_PROFILE",
+    "SKYSPEAK_TS_CLIENT_VERSION_OVERRIDE",
   ]);
   return {
-    host: text(env, "WEBSPEAK_HOST") || undefined,
-    port: parsePort(text(env, "WEBSPEAK_PORT"), "WEBSPEAK_PORT"),
-    dataDir: requireText(env, "WEBSPEAK_DATA_DIR"),
-    trustProxy: parseSwitch(text(env, "WEBSPEAK_TRUST_PROXY"), "WEBSPEAK_TRUST_PROXY"),
-    screenShareIceServers: text(env, "WEBSPEAK_SCREEN_SHARE_ICE_SERVERS") || undefined,
-    adminUsername: text(env, "WEBSPEAK_ADMIN_USERNAME"),
-    adminPassword: env.WEBSPEAK_ADMIN_PASSWORD || undefined,
+    host: text(env, "SKYSPEAK_HOST") || undefined,
+    port: parsePort(text(env, "SKYSPEAK_PORT"), "SKYSPEAK_PORT"),
+    dataDir: requireText(env, "SKYSPEAK_DATA_DIR"),
+    trustProxy: parseSwitch(text(env, "SKYSPEAK_TRUST_PROXY"), "SKYSPEAK_TRUST_PROXY"),
+    screenShareIceServers: text(env, "SKYSPEAK_SCREEN_SHARE_ICE_SERVERS") || undefined,
+    adminUsername: text(env, "SKYSPEAK_ADMIN_USERNAME"),
+    adminPassword: env.SKYSPEAK_ADMIN_PASSWORD || undefined,
     tsClientVersion: readTsClientVersion(env),
   };
 }
@@ -151,11 +159,11 @@ export interface RelayEnv {
 }
 
 export function readRelayEnv(env: NodeJS.ProcessEnv = process.env): RelayEnv {
-  requireSet(env, ["WEBSPEAK_RELAY_TOKEN", "WEBSPEAK_RELAY_HOST", "WEBSPEAK_RELAY_PORT", "WEBSPEAK_RELAY_ALLOW_PRIVATE"]);
+  requireSet(env, ["SKYSPEAK_RELAY_TOKEN", "SKYSPEAK_RELAY_HOST", "SKYSPEAK_RELAY_PORT", "SKYSPEAK_RELAY_ALLOW_PRIVATE"]);
   return {
-    token: requireText(env, "WEBSPEAK_RELAY_TOKEN"),
-    host: requireText(env, "WEBSPEAK_RELAY_HOST"),
-    port: parsePort(text(env, "WEBSPEAK_RELAY_PORT"), "WEBSPEAK_RELAY_PORT"),
-    allowPrivate: parseSwitch(text(env, "WEBSPEAK_RELAY_ALLOW_PRIVATE"), "WEBSPEAK_RELAY_ALLOW_PRIVATE"),
+    token: requireText(env, "SKYSPEAK_RELAY_TOKEN"),
+    host: requireText(env, "SKYSPEAK_RELAY_HOST"),
+    port: parsePort(text(env, "SKYSPEAK_RELAY_PORT"), "SKYSPEAK_RELAY_PORT"),
+    allowPrivate: parseSwitch(text(env, "SKYSPEAK_RELAY_ALLOW_PRIVATE"), "SKYSPEAK_RELAY_ALLOW_PRIVATE"),
   };
 }

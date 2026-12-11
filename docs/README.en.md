@@ -65,7 +65,7 @@ The port range is locked while WebRTC is enabled. Disable and save WebRTC before
 
 ### Screen-share ICE candidates
 
-Screen-share media still prefers a direct browser-to-browser path; WebSpeak only relays negotiation signaling. By default it uses TeamSpeak's public STUN services to discover server-reflexive candidates; STUN does not carry media. If the deployment has an authorized external TURN service, set `WEBSPEAK_SCREEN_SHARE_ICE_SERVERS` before starting WebSpeak with a JSON array, for example:
+Screen-share media still prefers a direct browser-to-browser path; WebSpeak only relays negotiation signaling. By default it uses TeamSpeak's public STUN services to discover server-reflexive candidates; STUN does not carry media. If the deployment has an authorized external TURN service, set `SKYSPEAK_SCREEN_SHARE_ICE_SERVERS` before starting WebSpeak with a JSON array, for example:
 
 ```json
 [{"urls":"stun:turn.teamspeak.com:3478"},{"urls":"turns:turn.example.com:5349","username":"<username>","credential":"<credential>"}]
@@ -90,22 +90,22 @@ git clone --depth 1 https://github.com/Ex0danify/WebSpeak.git
 cd WebSpeak
 npm ci --ignore-scripts
 npm run build:gateway
-WEBSPEAK_MODE=relay \
-WEBSPEAK_RELAY_TOKEN='replace-with-a-long-random-token' \
-WEBSPEAK_RELAY_HOST='0.0.0.0' \
-WEBSPEAK_RELAY_PORT='39087' \
-WEBSPEAK_RELAY_ALLOW_PRIVATE='0' \
+SKYSPEAK_MODE=relay \
+SKYSPEAK_RELAY_TOKEN='replace-with-a-long-random-token' \
+SKYSPEAK_RELAY_HOST='0.0.0.0' \
+SKYSPEAK_RELAY_PORT='39087' \
+SKYSPEAK_RELAY_ALLOW_PRIVATE='0' \
 node dist/index.js
 ```
 
 Windows PowerShell:
 
 ```powershell
-$env:WEBSPEAK_MODE = "relay"
-$env:WEBSPEAK_RELAY_TOKEN = "replace-with-a-long-random-token"
-$env:WEBSPEAK_RELAY_HOST = "0.0.0.0"
-$env:WEBSPEAK_RELAY_PORT = "39087"
-$env:WEBSPEAK_RELAY_ALLOW_PRIVATE = "0"
+$env:SKYSPEAK_MODE = "relay"
+$env:SKYSPEAK_RELAY_TOKEN = "replace-with-a-long-random-token"
+$env:SKYSPEAK_RELAY_HOST = "0.0.0.0"
+$env:SKYSPEAK_RELAY_PORT = "39087"
+$env:SKYSPEAK_RELAY_ALLOW_PRIVATE = "0"
 node .\dist\index.js
 ```
 
@@ -115,11 +115,11 @@ Download and extract the appropriate package from [Releases](https://github.com/
 
 ```bash
 # Linux
-export WEBSPEAK_MODE=relay
-export WEBSPEAK_RELAY_TOKEN='replace-with-a-long-random-token'
-export WEBSPEAK_RELAY_HOST='0.0.0.0'
-export WEBSPEAK_RELAY_PORT='39087'
-export WEBSPEAK_RELAY_ALLOW_PRIVATE='0'
+export SKYSPEAK_MODE=relay
+export SKYSPEAK_RELAY_TOKEN='replace-with-a-long-random-token'
+export SKYSPEAK_RELAY_HOST='0.0.0.0'
+export SKYSPEAK_RELAY_PORT='39087'
+export SKYSPEAK_RELAY_ALLOW_PRIVATE='0'
 ./runtime/node ./dist/index.js
 ```
 
@@ -129,11 +129,11 @@ On Windows PowerShell, set the same variables and run `.\runtime\node.exe .\dist
 
 ```bash
 docker run -d --name webspeak-relay --restart unless-stopped --network host \
-  -e WEBSPEAK_MODE=relay \
-  -e WEBSPEAK_RELAY_TOKEN='replace-with-a-long-random-token' \
-  -e WEBSPEAK_RELAY_HOST='0.0.0.0' \
-  -e WEBSPEAK_RELAY_PORT='39087' \
-  -e WEBSPEAK_RELAY_ALLOW_PRIVATE='0' \
+  -e SKYSPEAK_MODE=relay \
+  -e SKYSPEAK_RELAY_TOKEN='replace-with-a-long-random-token' \
+  -e SKYSPEAK_RELAY_HOST='0.0.0.0' \
+  -e SKYSPEAK_RELAY_PORT='39087' \
+  -e SKYSPEAK_RELAY_ALLOW_PRIVATE='0' \
   ghcr.io/echosixhiya/webspeak:latest
 ```
 
@@ -186,12 +186,12 @@ See the complete history on the [releases page](https://github.com/Ex0danify/Web
 git clone --depth 1 https://github.com/Ex0danify/WebSpeak.git
 cd WebSpeak
 cp .env.example .env
-# edit .env and set WEBSPEAK_ADMIN_PASSWORD (at least 12 characters)
+# edit .env and set SKYSPEAK_ADMIN_PASSWORD (at least 12 characters)
 mkdir data
 docker compose up -d --build
 ```
 
-WebSpeak refuses to start on a fresh database until `WEBSPEAK_ADMIN_PASSWORD` is set; if the container keeps restarting, check `docker compose logs webspeak`. Open `http://<your-host>:3040` after startup (the port is `WEBSPEAK_PORT`). If using a reverse proxy, point it to that address. When WebRTC is enabled, allow the UDP range shown in the administration console. Data is stored in `WEBSPEAK_DATA_DIR` (`./data` next to `docker-compose.yml` by default); create it before the first start, the container runs as `WEBSPEAK_UID`:`WEBSPEAK_GID` from `.env` (1000 by default, `id -u` and `id -g` show yours) and must be able to write to it.
+WebSpeak refuses to start on a fresh database until `SKYSPEAK_ADMIN_PASSWORD` is set; if the container keeps restarting, check `docker compose logs webspeak`. Open `http://<your-host>:3040` after startup (the port is `SKYSPEAK_PORT`). If using a reverse proxy, point it to that address. When WebRTC is enabled, allow the UDP range shown in the administration console. Data is stored in `SKYSPEAK_DATA_DIR` (`./data` next to `docker-compose.yml` by default); create it before the first start, the container runs as `SKYSPEAK_UID`:`SKYSPEAK_GID` from `.env` (1000 by default, `id -u` and `id -g` show yours) and must be able to write to it.
 
 ```bash
 docker compose ps
@@ -209,7 +209,7 @@ To back up, stop the container and copy `data/` (database and `master.key` belon
 
 ### Release package
 
-Download the matching `windows-x64.zip` or `linux-x64.tar.gz` from [GitHub Releases](https://github.com/Ex0danify/WebSpeak/releases/latest), extract it into a dedicated directory, copy `.env.example` to `.env`, set `WEBSPEAK_ADMIN_PASSWORD` in it, and run `start-webspeak.cmd` on Windows or `./start-webspeak.sh` on Linux. Packages include the Node.js runtime and production dependencies.
+Download the matching `windows-x64.zip` or `linux-x64.tar.gz` from [GitHub Releases](https://github.com/Ex0danify/WebSpeak/releases/latest), extract it into a dedicated directory, copy `.env.example` to `.env`, set `SKYSPEAK_ADMIN_PASSWORD` in it, and run `start-webspeak.cmd` on Windows or `./start-webspeak.sh` on Linux. Packages include the Node.js runtime and production dependencies.
 
 ### From source
 
@@ -219,27 +219,27 @@ cd WebSpeak
 npm ci --ignore-scripts
 npm --prefix web ci
 npm run build
-cp .env.example .env   # then set WEBSPEAK_ADMIN_PASSWORD in it
+cp .env.example .env   # then set SKYSPEAK_ADMIN_PASSWORD in it
 npm start
 ```
 
 ### First-time setup
 
 1. Open `http://<your-host>:3040/admin`.
-2. Sign in with `WEBSPEAK_ADMIN_USERNAME` and the `WEBSPEAK_ADMIN_PASSWORD` from your `.env`, then set a new password of at least 12 characters. That `.env` value only creates the account on a fresh database; changing it later has no effect, and you can remove it once you have signed in.
+2. Sign in with `SKYSPEAK_ADMIN_USERNAME` and the `SKYSPEAK_ADMIN_PASSWORD` from your `.env`, then set a new password of at least 12 characters. That `.env` value only creates the account on a fresh database; changing it later has no effect, and you can remove it once you have signed in.
 3. Add your TeamSpeak servers under **Servers**, for example `voice.example.com:9987`, and choose the access mode. Visitors pick a server by name and never see its address, so a server on a LAN or loopback address is reachable for visitors without opening the gateway to those networks. Open access additionally lets visitors type a public address.
 4. Configure HTTPS for public access; when WebRTC is enabled, allow the UDP range shown in the console.
 
 ### Configuration: `.env` and the admin console
 
-`.env` (copied from [`.env.example`](../.env.example), which also holds every default) holds the deployment settings the process needs before it can serve anything: the bootstrap admin account, `WEBSPEAK_HOST`, `WEBSPEAK_PORT`, `WEBSPEAK_DATA_DIR`, `WEBSPEAK_TRUST_PROXY`, `WEBSPEAK_SCREEN_SHARE_ICE_SERVERS` and the relay variables. WebSpeak has no built-in defaults: it refuses to start if a variable is not set at all (an empty value is fine where `.env.example` leaves it empty). A variable set in the real environment wins over `.env`. Everything an administrator manages (TeamSpeak servers and their passwords, access mode, WebRTC, relays, site texts) lives in the admin console.
+`.env` (copied from [`.env.example`](../.env.example), which also holds every default) holds the deployment settings the process needs before it can serve anything: the bootstrap admin account, `SKYSPEAK_HOST`, `SKYSPEAK_PORT`, `SKYSPEAK_DATA_DIR`, `SKYSPEAK_TRUST_PROXY`, `SKYSPEAK_SCREEN_SHARE_ICE_SERVERS` and the relay variables. WebSpeak has no built-in defaults: it refuses to start if a variable is not set at all (an empty value is fine where `.env.example` leaves it empty). A variable set in the real environment wins over `.env`. Everything an administrator manages (TeamSpeak servers and their passwords, access mode, WebRTC, relays, site texts) lives in the admin console.
 
 ### Lost administrator password
 
 Run the reset command on the host or inside the container. It asks for a new password (at least 12 characters, hidden, asked twice), requires a change at the next sign-in and signs out every admin session. Add `--username <name>` to change the username as well.
 
 ```bash
-docker compose exec webspeak node dist/index.js reset-admin-password   # Docker
+docker compose exec skyspeak node dist/index.js reset-admin-password   # Docker
 npm run admin:reset-password                                            # release package or source
 ```
 
@@ -251,7 +251,7 @@ WebSpeak is self-hosted, so whoever runs a gateway decides what it keeps and is 
 |---|---|---|---|
 | Connection records (database) | Nickname, the guest's IP address, target server and relay, start, end and duration, how it ended, a summary of the audio path (packet counts, longest gaps, ICE connection type and round trip) and the browser's user agent | Show who connected and find out why a connection failed or sounded bad | 30 days and 10,000 records by default |
 | Event log (database) | Session start and end with nickname, IP address and server. Admin sign-ins with the IP address, a failed one also with the user name that was tried. Changes to settings, servers and invites with the admin's IP address | Audit trail and security | 90 days and 5,000 events by default |
-| Log file `data/logs/webspeak.log` | Operating messages with nickname, IP address, server, TeamSpeak client ids and error details | Troubleshooting | 30 days by default, and at most 10 MB per file with the current one and the three before it. The same lines go to standard output, where your container runtime applies its own rules |
+| Log file `data/logs/gateway.log` | Operating messages with nickname, IP address, server, TeamSpeak client ids and error details | Troubleshooting | 30 days by default, and at most 10 MB per file with the current one and the three before it. The same lines go to standard output, where your container runtime applies its own rules |
 | Cookie `webspeak_visitor_number` | A number for the "visitor #N" line on the join page | Cosmetic | One year |
 | The guest's browser | Nickname, language, theme, audio devices and screen-share settings, the remembered TeamSpeak identity, favorites and recent servers, whether link previews are on | Convenience. They stay on the guest's device, **Clear local data** on the join page removes them | Until cleared |
 
@@ -272,7 +272,7 @@ The cookie is not needed for voice to work. In some places, for example under th
 | --- | --- |
 | Browser | Use a current Chrome, Edge, or other modern browser with WebRTC support. Microphone and window audio normally require HTTPS. |
 | TeamSpeak network | The WebSpeak host must reach the target TeamSpeak server; the default voice port is `9987`. |
-| Web network | The service uses `3040/TCP` by default (`WEBSPEAK_PORT`); public deployments should expose the page and WebSocket through an HTTPS reverse proxy. |
+| Web network | The service uses `3040/TCP` by default (`SKYSPEAK_PORT`); public deployments should expose the page and WebSocket through an HTTPS reverse proxy. |
 | IPv6 | Write literal targets as `[2001:db8::1]:9987`. The host/container needs routed IPv6, IPv6 enabled in the OS and Node.js, and the relevant firewall rules. |
 | WebRTC | The default range is `40000–40099/UDP`; allow it and disable WebRTC before changing the range. |
 | Remembered identity | One browser identity can hold one active remembered connection. Disable it for parallel connections or use another browser profile. |

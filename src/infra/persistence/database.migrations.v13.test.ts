@@ -22,7 +22,7 @@ describe("schema 13 migration (the event log stores category and severity)", () 
   it("rebuilds the table to the same DDL as a fresh database", () => {
     createSchema12Database(fx.path);
     fx.open().close();
-    const fresh = join(fx.dir, "fresh", "webspeak.db");
+    const fresh = join(fx.dir, "fresh", "gateway.db");
     mkdirSyncFor(fresh);
     fx.open(fresh).close();
     expect(rows(fx.path, AUDIT_OBJECTS)).toEqual(rows(fresh, AUDIT_OBJECTS));

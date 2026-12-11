@@ -180,7 +180,7 @@ describe("backup export", () => {
     const bytes = database.exportBackup();
     expect(bytes.subarray(0, 15).toString("latin1")).toBe("SQLite format 3");
 
-    const restoredPath = join(fx.dir, "restored", "webspeak.db");
+    const restoredPath = join(fx.dir, "restored", "gateway.db");
     mkdirSyncFor(restoredPath);
     writeFileSync(restoredPath, bytes);
     const restored = fx.open(restoredPath);

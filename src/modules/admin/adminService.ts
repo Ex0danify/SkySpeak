@@ -86,7 +86,7 @@ export class AdminService {
     if (this.database.hasAdmin()) return;
     if (!bootstrap) {
       throw new AdminBootstrapError(
-        "No administrator account exists yet. Set WEBSPEAK_ADMIN_PASSWORD (at least 12 characters) in .env or the environment.",
+        "No administrator account exists yet. Set SKYSPEAK_ADMIN_PASSWORD (at least 12 characters) in .env or the environment.",
       );
     }
     const credential = await hashAdminPassword(bootstrap.password, { username: bootstrap.username, mustChangePassword: true });

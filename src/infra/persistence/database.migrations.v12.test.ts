@@ -23,7 +23,7 @@ describe("schema 12 migration (managed_invites.server_id is NOT NULL)", () => {
   it("rebuilds the table to the same DDL as a fresh database, indexes included", () => {
     createSchema11Database(fx.path);
     fx.open().close();
-    const fresh = join(fx.dir, "fresh", "webspeak.db");
+    const fresh = join(fx.dir, "fresh", "gateway.db");
     mkdirSyncFor(fresh);
     fx.open(fresh).close();
     expect(rows(fx.path, INVITE_OBJECTS)).toEqual(rows(fresh, INVITE_OBJECTS));
