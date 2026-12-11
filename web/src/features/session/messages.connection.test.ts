@@ -2,6 +2,7 @@
 // Each test pins what the composable does, so a change in the router keeps every assertion true.
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
+import { CLOSE_REASON, GATEWAY_CLOSE } from "@protocol";
 import { useToast } from "@/shared/composables/useToast";
 import { createVoiceHarness, type VoiceHarness } from "@/testSupport/harness";
 import type { FakeWebSocket } from "@/testSupport/fakeWebsocket";
@@ -335,7 +336,7 @@ describe("disconnected / reconnecting / reconnected / reconnectFailed / connecti
       errorCode: "IDENTITY_IN_USE",
     });
     harness.voice.session.clearError();
-    socket.serverClose(4004, "");
+    socket.serverClose(GATEWAY_CLOSE.CONNECT_FAILED, "IDENTITY_IN_USE");
     expect(harness.voice.session.state.errorCode).toBe("");
     expect(harness.voice.session.state.error).toBe("");
   });
@@ -352,21 +353,21 @@ describe("disconnected / reconnecting / reconnected / reconnectFailed / connecti
 
   it("without a prior connectionFailed, a non-1000 close raises the code-derived error", async () => {
     const socket = await connected();
-    socket.serverClose(4004, "");
+    socket.serverClose(GATEWAY_CLOSE.GATEWAY_FULL, "");
     expect(harness.voice.session.state).toMatchObject({
       connected: false,
-      errorCode: "SERVER_REJECTED",
-      error: { key: "closeServerFullOrRejected" },
+      errorCode: "GATEWAY_FULL",
+      error: { key: "err_GATEWAY_FULL" },
     });
   });
 
   it("a plain close (1000) stays silent, but admin-terminated does not", async () => {
     const socket = await connected();
-    socket.serverClose(1000, "");
+    socket.serverClose(GATEWAY_CLOSE.NORMAL, "");
     expect(harness.voice.session.state.error).toBe("");
     harness.dispose();
     const second = await connected();
-    second.serverClose(1000, "admin-terminated");
+    second.serverClose(GATEWAY_CLOSE.NORMAL, CLOSE_REASON.ADMIN_TERMINATED);
     expect(harness.voice.session.state.error).not.toBe("");
   });
 });

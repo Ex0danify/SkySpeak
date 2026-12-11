@@ -5,6 +5,7 @@ import { isRecord } from "../../../shared/typeGuards.js";
 import { clientRateLimitKey, resolveClientIp } from "../../../shared/http/clientIp.js";
 import { isSameOrigin } from "../../../shared/http/sameOrigin.js";
 import { teamSpeakTargetKey } from "../../../shared/teamSpeakTarget.js";
+import { MAX_IDENTITY_LENGTH, MAX_NICKNAME_LENGTH } from "../../../protocol/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { resolveAccelerationOptions } from "./accelerationOptions.js";
 import { resolveVisitorTarget } from "./visitorTarget.js";
@@ -31,10 +32,10 @@ export function registerJoinRoutes(
       return;
     }
     const body = isRecord(request.body) ? request.body : {};
-    const nickname = typeof body.nickname === "string" ? body.nickname.trim().slice(0, 30) : "";
+    const nickname = typeof body.nickname === "string" ? body.nickname.trim().slice(0, MAX_NICKNAME_LENGTH) : "";
     const requestedChannel = typeof body.channel === "string" ? body.channel.trim().slice(0, 100) : "";
     const inviteToken = typeof body.invite === "string" ? body.invite.trim().slice(0, 128) : "";
-    const requestedIdentity = typeof body.identity === "string" && body.identity.length <= 8192 ? body.identity : "";
+    const requestedIdentity = typeof body.identity === "string" && body.identity.length <= MAX_IDENTITY_LENGTH ? body.identity : "";
     let identity: string | undefined;
     if (requestedIdentity) {
       try {

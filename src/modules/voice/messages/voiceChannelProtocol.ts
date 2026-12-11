@@ -1,8 +1,6 @@
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHANNEL_PASSWORD_LENGTH } from "../../../protocol/index.js";
 import type { ProtocolCode } from "../../../shared/messageCodes.js";
 
-// What a TeamSpeak server takes as a channel name. The web form enforces the same number.
-const MAX_CHANNEL_NAME_LENGTH = 40;
-const MAX_CHANNEL_PASSWORD_LENGTH = 512;
 const MAX_I32 = 2 ** 31 - 1;
 
 type Payload = Record<string, unknown>;

@@ -88,7 +88,7 @@
               :hint="subject.details?.hasPassword ? t('channelPasswordKeep') : undefined"
               :error="errorText('password')"
             >
-              <Input v-model="form.password" type="password" maxlength="512" autocomplete="new-password" />
+              <Input v-model="form.password" type="password" :maxlength="MAX_CHANNEL_PASSWORD_LENGTH" autocomplete="new-password" />
             </Field>
           </template>
           <template v-if="show.limit">
@@ -143,7 +143,7 @@ import { Segment, Segmented } from "@/shared/ui/tabs";
 import { LocalizedError, resolveText } from "@/shared/i18n/localizedText";
 import { useI18n } from "@/shared/i18n/useI18n";
 import type { SpacerAlign } from "@/shared/lib/parseSpacer";
-import { MAX_CHANNEL_NAME_LENGTH, type ChannelSettings, type ChannelType } from "@/features/session";
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHANNEL_PASSWORD_LENGTH, type ChannelSettings, type ChannelType } from "@/features/session";
 import { failedPermission } from "@/features/room/shell/roomNotify";
 import {
   briefType,

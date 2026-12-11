@@ -4,7 +4,7 @@ import { randomHex } from "@/shared/lib/randomId";
 import {
   MAX_CHAT_MESSAGES,
   MAX_CHAT_TEXT_LENGTH,
-  MAX_NICKNAME_LENGTH,
+  MAX_RECEIVED_NAME_LENGTH,
   MAX_POKE_NOTIFICATIONS,
   MAX_POKE_TEXT_LENGTH,
   MAX_SERVER_EVENTS,
@@ -25,7 +25,7 @@ function readGroups(groups: unknown): ServerGroup[] {
       ? [
           {
             id: group.id,
-            name: clampText(group.name, MAX_NICKNAME_LENGTH),
+            name: clampText(group.name, MAX_RECEIVED_NAME_LENGTH),
             iconId: Number(group.iconId) || 0,
             isDefault: group.isDefault === true,
             type: Number.isInteger(group.type) ? group.type : 1,
@@ -83,7 +83,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
         groupId: msg.groupId,
         assigned: msg.assigned === true,
         invokerId: Number(msg.invokerId) || 0,
-        invokerName: clampText(String(msg.invokerName ?? ""), MAX_NICKNAME_LENGTH),
+        invokerName: clampText(String(msg.invokerName ?? ""), MAX_RECEIVED_NAME_LENGTH),
         at: now,
       });
     },
@@ -95,7 +95,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
       if (icon && Number.isSafeInteger(msg.iconId)) store.groupIcons = { ...store.groupIcons, [msg.iconId]: icon };
     },
     memberUpdate: (msg) => {
-      const nickname = clampText(String(msg.nickname ?? ""), MAX_NICKNAME_LENGTH);
+      const nickname = clampText(String(msg.nickname ?? ""), MAX_RECEIVED_NAME_LENGTH);
       const uid = typeof msg.uid === "string" ? msg.uid : "";
       const apply = (member: { id: number; uid?: string; nickname: string; unnamed?: boolean }) => {
         if (member.id !== Number(msg.id) || (uid && member.uid && member.uid !== uid)) return;
@@ -137,7 +137,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
           : {}),
         senderId: Number(msg.invokerId) || undefined,
         senderUid: typeof msg.senderUid === "string" ? msg.senderUid : undefined,
-        invokerName: clampText(String(msg.invokerName || "Unknown"), MAX_NICKNAME_LENGTH),
+        invokerName: clampText(String(msg.invokerName || "Unknown"), MAX_RECEIVED_NAME_LENGTH),
         message: clampText(String(msg.message || ""), MAX_CHAT_TEXT_LENGTH),
         timestamp: typeof msg.timestamp === "number" ? msg.timestamp : Date.now(),
       });
@@ -150,7 +150,7 @@ export function createRosterHandlers(deps: { syncKnownMemberVolumes: () => void 
         id: `poke-${Date.now()}-${randomHex()}`,
         invokerId: Number(msg.invokerId) || 0,
         invokerUid: typeof msg.invokerUid === "string" ? msg.invokerUid : "",
-        invokerName: clampText(String(msg.invokerName || "Unknown"), MAX_NICKNAME_LENGTH),
+        invokerName: clampText(String(msg.invokerName || "Unknown"), MAX_RECEIVED_NAME_LENGTH),
         message: clampText(String(msg.message || ""), MAX_POKE_TEXT_LENGTH),
         timestamp: typeof msg.timestamp === "number" ? msg.timestamp : Date.now(),
       });

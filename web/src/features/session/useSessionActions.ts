@@ -1,6 +1,7 @@
 import { storeToRefs } from "pinia";
 import { useSessionStore } from "@/features/session/sessionStore";
-import { MAX_CHAT_MESSAGES, MAX_CHAT_SEND_LENGTH, MAX_MODERATION_REASON_LENGTH, pushBounded } from "@/features/session/sessionLimits";
+import { MAX_AWAY_MESSAGE_LENGTH, MAX_MODERATION_REASON_LENGTH, MAX_POKE_MESSAGE_LENGTH, MAX_TEXT_MESSAGE_LENGTH } from "@protocol";
+import { MAX_CHAT_MESSAGES, pushBounded } from "@/features/session/sessionLimits";
 import { LocalizedError, text, type LocalizedText } from "@/shared/i18n/localizedText";
 import { normalizedClientErrorCode } from "@/features/session/sessionErrors";
 import { privateConversationKey } from "@/features/session/format";
@@ -170,7 +171,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
 
   function sendTextMessage(message: string, targetId = ""): void {
     const trimmed = message.trim();
-    if (!trimmed || trimmed.length > MAX_CHAT_SEND_LENGTH) return;
+    if (!trimmed || trimmed.length > MAX_TEXT_MESSAGE_LENGTH) return;
     sendChat(
       "sendTextMessage",
       { message: trimmed },
@@ -180,7 +181,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
 
   function sendServerMessage(message: string): void {
     const trimmed = message.trim();
-    if (!trimmed || trimmed.length > MAX_CHAT_SEND_LENGTH) return;
+    if (!trimmed || trimmed.length > MAX_TEXT_MESSAGE_LENGTH) return;
     sendChat(
       "sendServerMessage",
       { message: trimmed },
@@ -190,7 +191,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
 
   function sendPrivateMessage(clientId: number, message: string, targetId = ""): void {
     const trimmed = message.trim();
-    if (!trimmed || trimmed.length > MAX_CHAT_SEND_LENGTH) return;
+    if (!trimmed || trimmed.length > MAX_TEXT_MESSAGE_LENGTH) return;
     const recipient = members.find((member) => member.id === clientId);
     sendChat(
       "sendPrivateMessage",
@@ -208,7 +209,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   function sendPoke(clientId: number, message = ""): Promise<void> {
-    return sendCommandAndWait("poke", { clientId, message: message.trim().slice(0, 200) });
+    return sendCommandAndWait("poke", { clientId, message: message.trim().slice(0, MAX_POKE_MESSAGE_LENGTH) });
   }
 
   // What an administrator does to another member. Whether the session may is the server's call, its refusal rejects.
@@ -236,7 +237,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   function setAway(away: boolean, message = ""): Promise<void> {
-    return sendCommandAndWait("setAway", { away, message: message.trim().slice(0, 200) });
+    return sendCommandAndWait("setAway", { away, message: message.trim().slice(0, MAX_AWAY_MESSAGE_LENGTH) });
   }
 
   async function setWhisperTargets(clientIds: number[]): Promise<void> {

@@ -9,7 +9,7 @@ import {
 import type { CommandRequest } from "../../src/lib/teamspeak/command/commandTracker.js";
 import { buildCommand } from "../../src/lib/teamspeak/wire/commandText.js";
 import type { TSClient } from "../../src/modules/teamspeak/teamSpeakClient";
-import { MAX_MODERATION_REASON_LENGTH } from "../../src/modules/voice/messages/voiceProtocol";
+import { MAX_MODERATION_REASON_LENGTH } from "../../src/protocol";
 import { normalizeTeamSpeakError } from "../../src/shared/errors";
 import { poll } from "../helpers/poll";
 import { expect, test } from "./fixtures";

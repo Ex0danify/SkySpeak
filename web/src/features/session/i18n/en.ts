@@ -37,8 +37,7 @@ export const en = {
   err_JOIN_TICKET_REQUIRED: "The voice session token is missing or expired. Return to the list and enter the voice space again",
   err_IDENTITY_INVALID:
     "The voice gateway rejected the connection because the identity is invalid. Clear ‘Remember identity’ and try again",
-  err_IDENTITY_REJECTED:
-    "The voice gateway rejected the connection because the identity is invalid or unavailable on this page. Clear ‘Remember identity’ and try again",
+  err_GATEWAY_FULL: "The voice gateway is full. Try again shortly",
   err_ACCELERATION_UNAVAILABLE: "The selected relay is unavailable. Turn off relay mode and try again, or contact the administrator",
   err_GATEWAY_NETWORK_LOST:
     "The voice gateway connection was interrupted (offline or proxy disconnected); the TeamSpeak server did not reject it. Check your network and enter again",
@@ -110,6 +109,5 @@ export const en = {
     "TeamSpeak connection failed (error code: {{code}}): {{detail}}. Check your input, network, and server status",
   operationFailedUnknown: "Operation failed (error code: {{code}}). Check your input, network, and server status",
   operationFailedUnknownDetail: "Operation failed (error code: {{code}}): {{detail}}. Check your input, network, and server status",
-  closeServerFullOrRejected: "The server is full or rejected the connection. Try again shortly",
   connectionClosedTeamSpeak: "The TeamSpeak connection was closed",
 } satisfies Record<string, string>;

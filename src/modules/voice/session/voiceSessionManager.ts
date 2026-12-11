@@ -1,4 +1,5 @@
 import { canAcceptSession, MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
+import type { CLOSE_REASON } from "../../../protocol/index.js";
 
 export type ConnectionState =
   "idle" | "connecting" | "authenticating" | "syncing" | "connected" | "interrupted" | "reconnecting" | "disconnecting" | "failed";
@@ -12,7 +13,7 @@ export type SessionTeardownReason =
   | "teamSpeak-kicked" // session torn down because the TeamSpeak server kicked or banned it
   | "teamSpeak-connect-failed"
   | "heartbeat-timeout"
-  | "admin-terminated"
+  | typeof CLOSE_REASON.ADMIN_TERMINATED
   | "gateway-shutdown";
 
 const ALLOWED_TRANSITIONS: Record<ConnectionState, readonly ConnectionState[]> = {

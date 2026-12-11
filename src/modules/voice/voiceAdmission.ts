@@ -34,10 +34,11 @@ import { connectTeamSpeak, registerVoiceConnection } from "./session/voiceConnec
 import { registerVoiceChat } from "./messages/voiceChat.js";
 import { resolveClientIp } from "../../shared/http/clientIp.js";
 import { sendProtocolError } from "./session/voiceFailures.js";
-import { AUDIO_RATE_LIMIT_CLOSE_REASON, RATE_LIMIT_CLOSE_CODE, VoiceRateLimits } from "./session/voiceRateLimits.js";
+import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceRateLimits.js";
 import { readUserAgent, resolveWebRtcPublicHost } from "./session/voiceRequestInfo.js";
 import { routeTextFrame } from "./messages/voiceMessageRouter.js";
 import { LinkPreviewBudget, type LinkPreviewService } from "../linkPreview/index.js";
+import { GATEWAY_CLOSE } from "../../protocol/index.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
@@ -75,7 +76,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   const url = new URL(req.url ?? "/", `https://${req.headers.host ?? "localhost"}`);
   const connection = deps.resolveConnection(url);
   if (!connection) {
-    ws.close(4001, "Join ticket required");
+    ws.close(GATEWAY_CLOSE.JOIN_TICKET_REQUIRED, "JOIN_TICKET_REQUIRED");
     return;
   }
 
@@ -83,7 +84,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   const channelName = connection.channel;
   const acceleration = connection.accelerated ? deps.getAccelerationOptions(connection.accelerationRelayId) : undefined;
   if (connection.accelerated && !acceleration) {
-    ws.close(4006, "ACCELERATION_UNAVAILABLE");
+    ws.close(GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE, "ACCELERATION_UNAVAILABLE");
     return;
   }
   const clientIp = resolveClientIp(req);
@@ -96,7 +97,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     // Structured failure before the close so the browser can tell a bad remembered identity from a real failure.
     if (ws.readyState === WebSocket.OPEN)
       ws.send(JSON.stringify({ type: "connectionFailed", code: "IDENTITY_INVALID", detail: "Invalid identity" }));
-    ws.close(4003, "IDENTITY_INVALID");
+    ws.close(GATEWAY_CLOSE.CONNECT_FAILED, "IDENTITY_INVALID");
     return;
   }
   const entryId = `w-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
@@ -111,7 +112,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   if (!session) {
     deps.logger.warn({ max: deps.sessionManager.maxSessions }, "Max clients reached");
     deps.hooks.sessionRecorder?.capacityReached(deps.sessionManager.maxSessions);
-    ws.close(4004, "GATEWAY_FULL");
+    ws.close(GATEWAY_CLOSE.GATEWAY_FULL, "GATEWAY_FULL");
     return;
   }
 
@@ -119,7 +120,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   if (identityLeaseKey && !deps.identityLeases.acquire(identityLeaseKey, entryId)) {
     deps.logger.warn({ entryId, nickname, target: formatTeamSpeakTarget(target) }, "TeamSpeak identity already in use");
     void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
-    ws.close(4005, "IDENTITY_IN_USE");
+    ws.close(GATEWAY_CLOSE.IDENTITY_IN_USE, "IDENTITY_IN_USE");
     return;
   }
 
@@ -174,11 +175,9 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
       audio: null,
     });
     void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
-    // A bare 4003 close would read as identity rejected, so send a structured failure saying the
-    // TS client could not be created (server down or unreachable).
     if (ws.readyState === WebSocket.OPEN)
       ws.send(JSON.stringify({ type: "connectionFailed", code: "TEAM_SPEAK_CLIENT_UNAVAILABLE", detail: "TeamSpeak client unavailable" }));
-    ws.close(4003, "TEAM_SPEAK_CLIENT_UNAVAILABLE");
+    ws.close(GATEWAY_CLOSE.CONNECT_FAILED, "TEAM_SPEAK_CLIENT_UNAVAILABLE");
     return;
   }
   const entry: WebClientEntry = {
@@ -293,7 +292,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
       if (verdict === "accept") handleUplinkFrame(ctx, data);
       else {
         ctx.entry.audio.ingressDroppedFrames++;
-        if (verdict === "close") ctx.ws.close(RATE_LIMIT_CLOSE_CODE, AUDIO_RATE_LIMIT_CLOSE_REASON);
+        if (verdict === "close") ctx.ws.close(GATEWAY_CLOSE.POLICY_VIOLATION, AUDIO_RATE_LIMIT_CLOSE_REASON);
       }
       return;
     }

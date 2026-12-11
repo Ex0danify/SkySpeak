@@ -38,8 +38,7 @@ export const de: Record<string, string> = {
     "Der Sprachsitzungs-Token fehlt oder ist abgelaufen. Kehre zur Liste zurück und tritt dem Sprachraum erneut bei",
   err_IDENTITY_INVALID:
     "Das Sprach-Gateway hat die Verbindung abgelehnt: Die Identität ist ungültig. Deaktiviere „Identität merken“ und tritt erneut bei",
-  err_IDENTITY_REJECTED:
-    "Das Sprach-Gateway hat die Verbindung abgelehnt: Die Identität ist ungültig oder kann auf dieser Seite nicht verwendet werden. Deaktiviere „Identität merken“ und tritt erneut bei",
+  err_GATEWAY_FULL: "Das Sprach-Gateway ist derzeit voll. Versuche es später erneut",
   err_ACCELERATION_UNAVAILABLE:
     "Der beschleunigte Relay-Modus ist nicht verfügbar. Deaktiviere ihn und versuche es erneut oder wende dich an den Administrator",
   err_GATEWAY_NETWORK_LOST:
@@ -103,7 +102,6 @@ export const de: Record<string, string> = {
     "TeamSpeak-Verbindung fehlgeschlagen (Fehlercode: {{code}}): {{detail}}. Prüfe Eingaben, Netzwerk und Serverstatus",
   operationFailedUnknown: "Vorgang fehlgeschlagen (Fehlercode: {{code}}). Prüfe Eingaben, Netzwerk und Serverstatus",
   operationFailedUnknownDetail: "Vorgang fehlgeschlagen (Fehlercode: {{code}}): {{detail}}. Prüfe Eingaben, Netzwerk und Serverstatus",
-  closeServerFullOrRejected: "Der Server ist voll oder hat die Verbindung abgelehnt. Versuche es später erneut",
   connectionClosedTeamSpeak: "Die TeamSpeak-Verbindung wurde getrennt",
   unnamedMember: "Unbenannter Benutzer",
   unnamedChannel: "Unbenannter Kanal",

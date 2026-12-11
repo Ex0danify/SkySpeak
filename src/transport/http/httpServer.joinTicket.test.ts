@@ -42,7 +42,7 @@ describe("a normal join", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now() + 31_000);
     const socket = await gateway.openVoice(ticket);
-    expect(await socket.waitForClose()).toEqual({ code: 4001, reason: "Join ticket required" });
+    expect(await socket.waitForClose()).toEqual({ code: 4001, reason: "JOIN_TICKET_REQUIRED" });
   });
 });
 

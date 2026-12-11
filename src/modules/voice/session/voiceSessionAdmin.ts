@@ -2,6 +2,7 @@ import { WebSocket } from "ws";
 import type { IdentityLeaseStore } from "../../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../../shared/logger.js";
 import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
+import { CLOSE_REASON, GATEWAY_CLOSE } from "../../../protocol/index.js";
 import type { SessionManager, SessionTeardownReason } from "./voiceSessionManager.js";
 import type { SessionRecorder } from "./voiceSessionRecorder.js";
 import type { AdminSessionSummary, WebClientEntry } from "../voiceTypes.js";
@@ -58,7 +59,7 @@ export async function terminateSession(
   entryId: string,
 ): Promise<boolean> {
   if (!entries.has(entryId)) return false;
-  await sessionManager.teardown(entryId, "admin-terminated");
+  await sessionManager.teardown(entryId, CLOSE_REASON.ADMIN_TERMINATED);
   return true;
 }
 
@@ -106,8 +107,8 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     // Heartbeat timeout means the peer is dead, a close frame would wait for an ack forever. Shutdown gets
     // a real close code instead of 1006, and index.ts bounds the whole shutdown.
     if (reason === "heartbeat-timeout") entry.ws.terminate();
-    else if (reason === "gateway-shutdown") entry.ws.close(1001, reason);
-    else entry.ws.close(reason === "protocol-error" ? 1008 : 1000, reason);
+    else if (reason === "gateway-shutdown") entry.ws.close(GATEWAY_CLOSE.GOING_AWAY, reason);
+    else entry.ws.close(reason === "protocol-error" ? GATEWAY_CLOSE.POLICY_VIOLATION : GATEWAY_CLOSE.NORMAL, reason);
   }
   logger.info(
     {

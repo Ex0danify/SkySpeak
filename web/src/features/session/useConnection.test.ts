@@ -3,6 +3,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CLOSE_REASON, GATEWAY_CLOSE } from "@protocol";
 import { LocalizedError, text } from "@/shared/i18n/localizedText";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { FakeWebSocket } from "@/testSupport/fakeWebsocket";
@@ -124,7 +125,7 @@ describe("disconnect", () => {
     connection.disconnect();
     expect(connection.getConnectionSequence()).toBe(before + 1);
     deps.stopMicrophone.mockClear();
-    socket.onclose?.({ code: 4004, reason: "" });
+    socket.onclose?.({ code: GATEWAY_CLOSE.GATEWAY_FULL, reason: "" });
     expect(deps.stopMicrophone).not.toHaveBeenCalled();
     expect(session.state.errorCode).toBe("");
   });
@@ -299,7 +300,7 @@ describe("socket close", () => {
     const { connection, session, calls } = setup();
     const socket = await connectAndOpen(connection);
     calls.length = 0;
-    socket.onclose?.({ code: 4005, reason: "" });
+    socket.onclose?.({ code: GATEWAY_CLOSE.IDENTITY_IN_USE, reason: "" });
     expect(session.state.errorCode).toBe("IDENTITY_IN_USE");
     expect(calls).toEqual([
       "clearLatencyProbes",
@@ -312,12 +313,12 @@ describe("socket close", () => {
 
   it("stays silent on a plain 1000 leave but not on admin-terminated", async () => {
     const plain = setup();
-    (await connectAndOpen(plain.connection)).onclose?.({ code: 1000, reason: "" });
+    (await connectAndOpen(plain.connection)).onclose?.({ code: GATEWAY_CLOSE.NORMAL, reason: "" });
     expect(plain.session.state.errorCode).toBe("");
     FakeWebSocket.reset();
     setActivePinia(createPinia());
     const admin = setup();
-    (await connectAndOpen(admin.connection)).onclose?.({ code: 1000, reason: "admin-terminated" });
+    (await connectAndOpen(admin.connection)).onclose?.({ code: GATEWAY_CLOSE.NORMAL, reason: CLOSE_REASON.ADMIN_TERMINATED });
     expect(admin.session.state.errorCode).not.toBe("");
   });
 
@@ -326,14 +327,14 @@ describe("socket close", () => {
     const socket = await connectAndOpen(connection);
     connection.handlers.connectionFailed!({ type: "connectionFailed", code: "SERVER_REJECTED" });
     connection.clearError();
-    socket.onclose?.({ code: 4004, reason: "" });
+    socket.onclose?.({ code: GATEWAY_CLOSE.GATEWAY_FULL, reason: "" });
     expect(session.state.errorCode).toBe("");
   });
 
-  it("uses the full-server message for a bare 4004", async () => {
+  it("names a full gateway for a GATEWAY_FULL close without a reason", async () => {
     const { connection, session } = setup();
-    (await connectAndOpen(connection)).onclose?.({ code: 4004, reason: "" });
-    expect(session.state.error).toEqual({ key: "closeServerFullOrRejected" });
+    (await connectAndOpen(connection)).onclose?.({ code: GATEWAY_CLOSE.GATEWAY_FULL, reason: "" });
+    expect(session.state.error).toEqual({ key: "err_GATEWAY_FULL" });
   });
 });
 

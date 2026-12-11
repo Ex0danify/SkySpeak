@@ -1,17 +1,17 @@
+import {
+  MAX_AWAY_MESSAGE_LENGTH,
+  MAX_LINK_PREVIEW_URL_LENGTH,
+  MAX_MODERATION_REASON_LENGTH,
+  MAX_NICKNAME_LENGTH,
+  MAX_POKE_MESSAGE_LENGTH,
+  MAX_TEXT_MESSAGE_LENGTH,
+  MIN_NICKNAME_LENGTH,
+} from "../../../protocol/index.js";
 import type { ProtocolCode } from "../../../shared/messageCodes.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import { CHANNEL_COMMAND_TYPES, channelCommandError } from "./voiceChannelProtocol.js";
 
-/** The longest chat message the gateway forwards. The web composer enforces the same number (`MAX_CHAT_SEND_LENGTH`). */
-export const MAX_TEXT_MESSAGE_LENGTH = 8192;
-
-/** The longest kick or ban reason the gateway forwards. */
-export const MAX_MODERATION_REASON_LENGTH = 80;
-
 const MAX_U32 = 2 ** 32 - 1;
-
-/** The longest address a preview is made for. */
-export const MAX_LINK_PREVIEW_URL_LENGTH = 2048;
 
 export interface ClientCommand {
   type:
@@ -164,7 +164,7 @@ export function parseClientCommand(raw: string): ClientCommandResult {
   ) {
     return { error: { code: "INVALID_CLIENT_ID", message: "Member id is invalid" } };
   }
-  if (value.type === "poke" && (typeof value.payload.message !== "string" || value.payload.message.length > 200)) {
+  if (value.type === "poke" && (typeof value.payload.message !== "string" || value.payload.message.length > MAX_POKE_MESSAGE_LENGTH)) {
     return { error: { code: "INVALID_POKE_MESSAGE", message: "Poke message is invalid" } };
   }
   const moderation = moderationError(value.type, value.payload);
@@ -174,14 +174,14 @@ export function parseClientCommand(raw: string): ClientCommandResult {
   if (
     value.type === "setAway" &&
     (typeof value.payload.away !== "boolean" ||
-      (value.payload.message !== undefined && (typeof value.payload.message !== "string" || value.payload.message.length > 200)))
+      (value.payload.message !== undefined &&
+        (typeof value.payload.message !== "string" || value.payload.message.length > MAX_AWAY_MESSAGE_LENGTH)))
   ) {
     return { error: { code: "INVALID_AWAY_STATUS", message: "Away status is invalid" } };
   }
-  // The server enforces 3 to 30 characters as well, checking here saves a round trip and a refused command.
   if (value.type === "setNickname") {
     const nickname = typeof value.payload.nickname === "string" ? value.payload.nickname.trim() : "";
-    if (nickname.length < 3 || nickname.length > 30) {
+    if (nickname.length < MIN_NICKNAME_LENGTH || nickname.length > MAX_NICKNAME_LENGTH) {
       return { error: { code: "INVALID_NICKNAME", message: "Nickname must be 3 to 30 characters long" } };
     }
   }

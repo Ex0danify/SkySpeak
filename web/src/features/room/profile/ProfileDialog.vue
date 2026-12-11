@@ -10,13 +10,13 @@
             ref="nicknameInput"
             v-model.trim="nickname"
             look="inline"
-            :maxlength="NICKNAME_MAX"
+            :maxlength="MAX_NICKNAME_LENGTH"
             autocomplete="off"
             :aria-label="t('nicknameInputLabel')"
           >
             <template #trailing
               ><span aria-hidden="true" class="text-2xs font-normal text-fg-muted tabular-nums"
-                >{{ nickname.length }}/{{ NICKNAME_MAX }}</span
+                >{{ nickname.length }}/{{ MAX_NICKNAME_LENGTH }}</span
               ></template
             >
           </Input>
@@ -140,7 +140,7 @@ import { downloadIdentity, identityLevel, useIdentityManager } from "@/features/
 import { useConnectionStats, type UseConnectionStatsOptions } from "@/features/room/profile/useConnectionStats";
 import PermissionList from "@/features/room/profile/PermissionList.vue";
 import type { ScreenShareWebRtcStats } from "@/features/screenShare";
-import { nicknameText, type ChannelMember, type PermissionEntry } from "@/features/session";
+import { MAX_NICKNAME_LENGTH, MIN_NICKNAME_LENGTH, nicknameText, type ChannelMember, type PermissionEntry } from "@/features/session";
 
 const props = defineProps<{
   /** The local user. */
@@ -220,10 +220,8 @@ watch(
 );
 watch(nickname, () => nicknameStatus.clearError());
 
-// The server takes 3 to 30 characters. The field only shows the upper limit as a counter, the lower one keeps Save off.
-const NICKNAME_MIN = 3;
-const NICKNAME_MAX = 30;
-const nicknameChanged = computed(() => nickname.value.length >= NICKNAME_MIN && nickname.value !== currentNickname.value);
+// The field only shows the upper limit as a counter, the lower one keeps Save off.
+const nicknameChanged = computed(() => nickname.value.length >= MIN_NICKNAME_LENGTH && nickname.value !== currentNickname.value);
 
 // Focus follows the swap, so keyboard and screen reader users are not left on a button that is gone.
 async function startEditing(): Promise<void> {

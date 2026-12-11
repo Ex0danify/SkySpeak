@@ -4,12 +4,13 @@ import { LocalizedError, text, type LocalizedText } from "@/shared/i18n/localize
 import { normalizedClientErrorCode } from "@/features/session/sessionErrors";
 import {
   closeErrorCode,
+  closeIsFailure,
   closeReason,
   connectionFailureMessage,
   joinTicketReason,
   protocolErrorMessage,
 } from "@/features/session/connectionMessages";
-import { MAX_SERVER_EVENTS, pushBounded, readAvatar } from "@/features/session/sessionLimits";
+import { MAX_SERVER_EVENTS, pushBounded, readAvatar, readIdentity } from "@/features/session/sessionLimits";
 import { setScreenShareIceServers } from "@/features/session/iceServers";
 import type { MessageHandlers } from "@/features/session/messageRouter";
 
@@ -182,15 +183,8 @@ export function useConnection(deps: ConnectionDeps) {
       state.connected = false;
       state.connecting = false;
       state.reconnecting = false;
-      // Prefer the close code over the generic WebSocket error event. The gateway uses a dedicated code when a remembered
-      // identity is active in another page. Code 1000 is a plain leave and stays silent, unless the reason says an admin ended
-      // the session.
-      if (
-        (event.code !== 1000 || event.reason === "admin-terminated") &&
-        !state.reconnectFailed &&
-        !state.errorCode &&
-        !failureAlreadyReported
-      ) {
+      // Prefer the close code over the generic WebSocket error event, which says nothing.
+      if (closeIsFailure(event.code, event.reason) && !state.reconnectFailed && !state.errorCode && !failureAlreadyReported) {
         state.errorCode = closeErrorCode(event.code, event.reason);
         state.error = closeReason(event.code, event.reason);
       }
@@ -305,9 +299,10 @@ export function useConnection(deps: ConnectionDeps) {
       }
       serverEvents.length = 0;
       if (Array.isArray(msg.serverEventLog)) pushBounded(serverEvents, MAX_SERVER_EVENTS, ...msg.serverEventLog);
-      if (typeof msg.identity === "string" && msg.identity.length <= 8192) {
-        deps.identityMaterial.value = msg.identity;
-        if (lastConnection) lastConnection.identity = msg.identity;
+      const identity = readIdentity(msg.identity);
+      if (identity !== undefined) {
+        deps.identityMaterial.value = identity;
+        if (lastConnection) lastConnection.identity = identity;
       }
       deps.setAudioNotice("VOICE_CONNECTING");
       // A failed microphone must not look like a failed connection, so it becomes an audio diagnostic and the room stays

@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { parseScreenShareMessage } from "../src/modules/screenShare/index.js";
 import { handleUplinkFrame } from "../src/modules/voice/audio/audioUplink.js";
 import { routeTextFrame } from "../src/modules/voice/messages/voiceMessageRouter.js";
-import { MAX_TEXT_MESSAGE_LENGTH, parseClientCommand } from "../src/modules/voice/messages/voiceProtocol.js";
+import { parseClientCommand } from "../src/modules/voice/messages/voiceProtocol.js";
+import { MAX_TEXT_MESSAGE_LENGTH } from "../src/protocol/index.js";
 import { classifyOperationError, sendProtocolError } from "../src/modules/voice/session/voiceFailures.js";
 import type { VoiceConnection } from "../src/modules/voice/voiceTypes.js";
 

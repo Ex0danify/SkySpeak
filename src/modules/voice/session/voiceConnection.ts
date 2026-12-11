@@ -8,6 +8,7 @@ import {
   GatewayError,
 } from "../../../shared/errors.js";
 import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
+import { GATEWAY_CLOSE } from "../../../protocol/index.js";
 import { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "../../teamspeak/index.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcConfig.js";
 import type { ScreenShareIceServer } from "../../screenShare/index.js";
@@ -176,7 +177,7 @@ function handleConnectFailure(ctx: VoiceConnection, hooks: VoiceConnectionDeps, 
       ...banFields(normalized),
       ...identityLevelFields(normalized),
     });
-    if (ctx.ws.readyState === WebSocket.OPEN) ctx.ws.close(4003, failureCode);
+    if (ctx.ws.readyState === WebSocket.OPEN) ctx.ws.close(GATEWAY_CLOSE.CONNECT_FAILED, failureCode);
     void hooks.teardown(ctx.entry.id, "teamSpeak-connect-failed");
     return;
   }

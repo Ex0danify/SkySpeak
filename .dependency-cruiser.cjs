@@ -1,5 +1,5 @@
 // Layer rules for the gateway, from docs/architecture.md. Written against
-// the tree (lib/, shared/, config/, infra/, modules/, transport/). SEVERITY "error" fails the run.
+// the tree (lib/, protocol/, shared/, config/, infra/, modules/, transport/). SEVERITY "error" fails the run.
 const SEVERITY = "error";
 
 // Inside modules/ the order is relay < teamspeak < join < screenShare < voice < admin; a module may
@@ -86,6 +86,13 @@ module.exports = {
     },
     ...libOrderRules,
     ...libLeafRules,
+    {
+      name: "protocol-standalone",
+      severity: SEVERITY,
+      comment: "protocol/ is compiled by the web app too: it imports nothing outside itself, no npm package and no node builtin.",
+      from: { path: "^src/protocol/" },
+      to: { pathNot: "^src/protocol/" },
+    },
     {
       name: "layers-shared",
       severity: SEVERITY,

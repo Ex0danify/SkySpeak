@@ -36,7 +36,7 @@ describe("normalizedClientErrorCode", () => {
     ["PASSWORD_REQUIRED", "SERVER_PASSWORD_REQUIRED"],
     ["invalid_password", "INVALID_SERVER_PASSWORD"],
     ["AUTHENTICATION_FAILED", "INVALID_SERVER_PASSWORD"],
-    ["gateway_full", "SERVER_REJECTED"],
+    ["gateway_full", "GATEWAY_FULL"],
     ["TS_CONNECT_FAILED", "CONNECTION_FAILED"],
     ["team-speak-connect-failed", "TEAM-SPEAK-CONNECT-FAILED"],
     ["ADMIN-TERMINATED", "ADMIN_TERMINATED"],
@@ -91,14 +91,7 @@ describe("CONNECTION_FAILURE_CODES", () => {
   });
 
   it("explains the codes the aliases map to", () => {
-    for (const alias of [
-      "PASSWORD_REQUIRED",
-      "INVALID_PASSWORD",
-      "AUTHENTICATION_FAILED",
-      "GATEWAY_FULL",
-      "TS_CONNECT_FAILED",
-      "ADMIN-TERMINATED",
-    ]) {
+    for (const alias of ["PASSWORD_REQUIRED", "INVALID_PASSWORD", "AUTHENTICATION_FAILED", "TS_CONNECT_FAILED", "ADMIN-TERMINATED"]) {
       expect(CONNECTION_FAILURE_CODES.has(normalizedClientErrorCode(alias))).toBe(true);
     }
   });

@@ -8,13 +8,13 @@ import { teamSpeakTargetKey } from "../../../shared/teamSpeakTarget.js";
 import { clientRateLimitKey } from "../../../shared/http/clientIp.js";
 import { isSameOrigin } from "../../../shared/http/sameOrigin.js";
 import { isRecord } from "../../../shared/typeGuards.js";
+import { MAX_IDENTITY_LENGTH } from "../../../protocol/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { resolveVisitorTarget } from "./visitorTarget.js";
 
 // Matches the web client baseline so a freshly minted identity needs no later upgrade to connect.
 const DEFAULT_MINT_LEVEL = 8;
 const MINT_BUSY_RETRY_SECONDS = 5;
-const MAX_IDENTITY_LENGTH = 8192;
 
 /**
  * Streams a mint through the queue as server-sent events: `position` while waiting, `minting` once a worker runs,

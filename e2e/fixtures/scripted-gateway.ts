@@ -5,6 +5,7 @@
 // stacked pokes, password-required codes). Used by the layer 4 specs and the screenshot tests.
 import type { BrowserContext, WebSocketRoute } from "@playwright/test";
 import type { ClientCommand } from "../../src/modules/voice/messages/voiceProtocol";
+import { GATEWAY_CLOSE } from "../../src/protocol";
 
 /** A JSON message the gateway sends to the browser. */
 export type ServerMessage = { type: string } & Record<string, unknown>;
@@ -14,8 +15,8 @@ export type JoinTicketRequest = Record<string, unknown>;
 
 export interface ScriptedGatewayOptions {
   /**
-   * Refuse the first socket like a gateway whose server wants a password, `connectionFailed` with this code and a close with
-   * 4003. The next socket connects normally.
+   * Refuse the first socket like a gateway whose server wants a password, `connectionFailed` with this code and a
+   * CONNECT_FAILED close. The next socket connects normally.
    */
   firstConnectionFails?: string;
   /** Sent with `firstConnectionFails`, the level a server names when it refuses a too weak identity. */
@@ -189,7 +190,7 @@ export async function installVoiceFixture(context: BrowserContext, options: Scri
         code: options.firstConnectionFails,
         ...(options.requiredLevel === undefined ? {} : { requiredLevel: options.requiredLevel }),
       });
-      void ws.close({ code: 4003, reason: options.firstConnectionFails });
+      void ws.close({ code: GATEWAY_CLOSE.CONNECT_FAILED, reason: options.firstConnectionFails });
       return;
     }
     reply({

@@ -1,3 +1,4 @@
+import { CLOSE_REASON, GATEWAY_CLOSE, type GatewayCloseCode } from "@protocol";
 import { text, type LocalizedText } from "@/shared/i18n/localizedText";
 import { useFormat } from "@/shared/i18n/useFormat";
 import {
@@ -89,23 +90,28 @@ export function joinTicketReason(code: string, detail?: unknown): LocalizedText 
   return JOIN_TICKET_CODES.has(normalized) ? text(errorKey(normalized, "joinErr")) : connectionFailureMessage(normalized, detail);
 }
 
+/** Close codes the gateway never sends: the browser reports a transport drop as 1006, a proxy may answer 1011. */
+const TRANSPORT_CLOSE_CODES = { 1006: "GATEWAY_NETWORK_LOST", 1011: "GATEWAY_SESSION_ENDED" } as const;
+
 /**
- * Gateway close codes. 4000-4003 are gateway/session level, 4004 and 4005 a TeamSpeak rejection and an identity conflict, 4006
- * the acceleration relay, 1001 the gateway going down on purpose, 1006 a transport-level drop that must not be blamed on
- * TeamSpeak.
+ * The failure a close code stands for when its reason is missing or unknown. Every gateway close code needs an entry, a plain
+ * leave (NORMAL) stays silent and needs none.
  */
-export const GATEWAY_CLOSE_CODE_CODES: Record<number, string> = {
-  4000: "CONNECTION_FAILED",
-  4001: "JOIN_TICKET_REQUIRED",
-  4002: "INVALID_TARGET",
-  4003: "IDENTITY_REJECTED",
-  4004: "SERVER_REJECTED",
-  4005: "IDENTITY_IN_USE",
-  4006: "ACCELERATION_UNAVAILABLE",
-  1001: "GATEWAY_RESTARTING",
-  1006: "GATEWAY_NETWORK_LOST",
-  1011: "GATEWAY_SESSION_ENDED",
-};
+export const GATEWAY_CLOSE_CODE_CODES: Readonly<Record<number, string>> = {
+  [GATEWAY_CLOSE.GOING_AWAY]: "GATEWAY_RESTARTING",
+  [GATEWAY_CLOSE.POLICY_VIOLATION]: "CONNECTION_FAILED",
+  [GATEWAY_CLOSE.JOIN_TICKET_REQUIRED]: "JOIN_TICKET_REQUIRED",
+  [GATEWAY_CLOSE.CONNECT_FAILED]: "CONNECTION_FAILED",
+  [GATEWAY_CLOSE.GATEWAY_FULL]: "GATEWAY_FULL",
+  [GATEWAY_CLOSE.IDENTITY_IN_USE]: "IDENTITY_IN_USE",
+  [GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE]: "ACCELERATION_UNAVAILABLE",
+  ...TRANSPORT_CLOSE_CODES,
+} satisfies Record<Exclude<GatewayCloseCode, typeof GATEWAY_CLOSE.NORMAL>, string>;
+
+/** A plain leave stays silent, unless its reason says an admin ended the session. */
+export function closeIsFailure(code: number, reason: string): boolean {
+  return code !== GATEWAY_CLOSE.NORMAL || reason === CLOSE_REASON.ADMIN_TERMINATED;
+}
 
 export function closeErrorCode(code: number, reason = ""): string {
   const closeCode = normalizedClientErrorCode(reason, "");
@@ -140,9 +146,7 @@ export function connectionFailureMessage(code: string, detail?: unknown, banSeco
 }
 
 export function closeReason(code: number, reason = ""): LocalizedText {
-  const failureCode = closeErrorCode(code, reason);
-  if (code === 4004 && failureCode === "SERVER_REJECTED") return text("closeServerFullOrRejected");
-  return connectionFailureMessage(failureCode);
+  return connectionFailureMessage(closeErrorCode(code, reason));
 }
 
 export function protocolErrorMessage(code: string, fallback: string, params?: Record<string, unknown>): LocalizedText {
