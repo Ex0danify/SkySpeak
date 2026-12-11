@@ -7,4 +7,6 @@ export * from "./chatFrames.js";
 export * from "./mediaFrames.js";
 export * from "./screenShareFrames.js";
 export * from "./serverFrame.js";
+export * from "./clientCommands.js";
+export * from "./screenShareMessages.js";
 export * from "./protocolLimits.js";

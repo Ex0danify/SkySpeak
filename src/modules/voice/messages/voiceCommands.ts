@@ -5,8 +5,7 @@ import type { WebClientEntry } from "../voiceTypes.js";
 import { classifyOperationError } from "../session/voiceFailures.js";
 import { isChannelCommand, runChannelCommand } from "./voiceChannels.js";
 import { isModerationCommand, runModeration } from "./voiceModeration.js";
-import type { ClientCommand } from "./voiceProtocol.js";
-import type { SendFrame } from "../../../protocol/index.js";
+import type { ClientCommand, SendFrame } from "../../../protocol/index.js";
 
 export async function handleCommand(
   entry: WebClientEntry,
@@ -20,7 +19,7 @@ export async function handleCommand(
   }
 
   if (command.type === "latencyProbe") {
-    const sequence = command.payload.sequence as string;
+    const { sequence } = command.payload;
     const now = Date.now();
     if (now - entry.lastLatencyProbeAt < 150) return;
     entry.lastLatencyProbeAt = now;
@@ -42,8 +41,8 @@ export async function handleCommand(
   }
 
   if (command.type === "switchChannel") {
-    const rawId = command.payload.channelId as string;
-    const channelPassword = typeof command.payload.password === "string" ? command.payload.password : "";
+    const rawId = command.payload.channelId;
+    const channelPassword = command.payload.password ?? "";
     // A channel that is not in the tree is gone (or was never visible): say so, do not ask for a password.
     if (!entry.channelTree.some((channel) => channel.id === rawId)) {
       send({
@@ -83,8 +82,7 @@ export async function handleCommand(
 
   try {
     if (command.type === "moveClient") {
-      const clientId = command.payload.clientId as number;
-      const channelId = command.payload.channelId as string;
+      const { clientId, channelId } = command.payload;
       if (clientId === entry.tsClient.getClientId()) {
         send({
           type: "error",
@@ -114,13 +112,13 @@ export async function handleCommand(
       // command and don't duplicate that policy. Moving another client is an admin op, no channel password.
       await entry.tsClient.moveClient(clientId, BigInt(channelId));
     } else if (command.type === "sendTextMessage") {
-      const message = (command.payload.message as string).trim();
+      const message = command.payload.message.trim();
       if (message) await entry.tsClient.sendTextMessage("channel", message, entry.tsClient.getChannelId());
     } else if (command.type === "sendServerMessage") {
-      const message = (command.payload.message as string).trim();
+      const message = command.payload.message.trim();
       if (message) await entry.tsClient.sendTextMessage("server", message);
     } else if (command.type === "sendPrivateMessage") {
-      const clientId = command.payload.clientId as number;
+      const { clientId } = command.payload;
       if (!entry.members.has(clientId)) {
         send({
           type: "error",
@@ -129,10 +127,10 @@ export async function handleCommand(
         });
         return;
       }
-      const message = (command.payload.message as string).trim();
+      const message = command.payload.message.trim();
       if (message) await entry.tsClient.sendTextMessage("private", message, BigInt(clientId));
     } else if (command.type === "poke") {
-      const clientId = command.payload.clientId as number;
+      const { clientId } = command.payload;
       if (!entry.members.has(clientId)) {
         send({
           type: "error",
@@ -141,22 +139,19 @@ export async function handleCommand(
         });
         return;
       }
-      await entry.tsClient.poke(clientId, (command.payload.message as string).trim());
+      await entry.tsClient.poke(clientId, command.payload.message.trim());
     } else if (isModerationCommand(command)) {
       if (!(await runModeration(entry, command, send))) return;
     } else if (isChannelCommand(command)) {
       if (!(await runChannelCommand(entry, command, send))) return;
     } else if (command.type === "setAway") {
-      await entry.tsClient.setAway(
-        command.payload.away as boolean,
-        typeof command.payload.message === "string" ? command.payload.message.trim() : "",
-      );
+      await entry.tsClient.setAway(command.payload.away, command.payload.message?.trim() ?? "");
     } else if (command.type === "setNickname") {
-      const nickname = (command.payload.nickname as string).trim();
+      const nickname = command.payload.nickname.trim();
       await entry.tsClient.setNickname(nickname);
       entry.nickname = nickname;
     } else if (command.type === "setWhisperTargets") {
-      const targetIds = command.payload.targetIds as number[];
+      const { targetIds } = command.payload;
       const selfId = entry.tsClient.getClientId();
       if (targetIds.some((clientId) => clientId === selfId || !entry.members.has(clientId))) {
         send({
@@ -170,7 +165,7 @@ export async function handleCommand(
       if (!entry.whisperTargetIds.size) entry.whisperActive = false;
       send({ type: "whisperTargets", targetIds: [...entry.whisperTargetIds], active: entry.whisperActive });
     } else if (command.type === "setWhisperActive") {
-      const active = command.payload.active as boolean;
+      const { active } = command.payload;
       if (active && !entry.whisperTargetIds.size) {
         send({
           type: "error",
@@ -182,18 +177,18 @@ export async function handleCommand(
       entry.whisperActive = active;
       send({ type: "whisperTargets", targetIds: [...entry.whisperTargetIds], active: entry.whisperActive });
     } else if (command.type === "setMicrophoneMuted") {
-      const muted = command.payload.muted as boolean;
+      const { muted } = command.payload;
       await entry.tsClient.setInputMuted(muted);
       entry.webrtc?.setMicrophoneMuted(muted);
     } else if (command.type === "setOutputMuted") {
-      await entry.tsClient.setOutputMuted(command.payload.muted as boolean);
+      await entry.tsClient.setOutputMuted(command.payload.muted);
     } else if (command.type === "setAccompanimentActive") {
-      const active = command.payload.active as boolean;
+      const { active } = command.payload;
       entry.webrtc?.setAccompanimentActive(active);
       await entry.tsClient.setAccompanimentActive(active);
     } else if (command.type === "setMemberVolume") {
-      const clientId = command.payload.clientId as number;
-      entry.webrtc?.setMemberVolume(clientId, command.payload.volume as number);
+      const { clientId } = command.payload;
+      entry.webrtc?.setMemberVolume(clientId, command.payload.volume);
     }
     if (command.requestId) send({ type: "commandCompleted", requestId: command.requestId });
   } catch (error: unknown) {

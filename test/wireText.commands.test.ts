@@ -8,7 +8,7 @@ import { useGateway } from "./support/gateway.js";
 import { joinVoice } from "./support/voice.js";
 import { mapChannelTree } from "../src/modules/voice/directory/voiceDirectoryView.js";
 import { handleCommand } from "../src/modules/voice/messages/voiceCommands.js";
-import type { ClientCommand } from "../src/modules/voice/messages/voiceProtocol.js";
+import type { ClientCommand, ClientCommandType } from "../src/protocol/index.js";
 import type { WebClientEntry } from "../src/modules/voice/voiceTypes.js";
 
 describe("command errors (voiceCommands)", () => {
@@ -30,15 +30,16 @@ describe("command errors (voiceCommands)", () => {
       },
     } as unknown as WebClientEntry;
   }
-  const run = async (entry: WebClientEntry, type: ClientCommand["type"], payload: Record<string, unknown>) => {
+  const run = async (entry: WebClientEntry, type: ClientCommandType, payload: Record<string, unknown>) => {
     const send = vi.fn();
-    await handleCommand(entry, { type, requestId: "r", payload }, send);
+    // The rows hold well-formed payloads, as the parser would pass them on.
+    await handleCommand(entry, { type, requestId: "r", payload } as ClientCommand, send);
     return send.mock.calls.map((call) => call[0]);
   };
   const failure = (code: string, message: string) => [{ type: "error", requestId: "r", error: { code, message, recoverable: false } }];
 
   // [what, command, payload, code, message]
-  const rows: [string, ClientCommand["type"], Record<string, unknown>, string, string][] = [
+  const rows: [string, ClientCommandType, Record<string, unknown>, string, string][] = [
     [
       "switch to a channel that is not in the tree",
       "switchChannel",

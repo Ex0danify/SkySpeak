@@ -1,8 +1,8 @@
-import type { SendFrame } from "../../../protocol/index.js";
+import type { ScreenShareMessage, SendFrame } from "../../../protocol/index.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcConfig.js";
 import type { LinkPreviewService } from "../../linkPreview/index.js";
-import { parseScreenShareMessage, type ScreenShareClientMessage } from "../../screenShare/index.js";
+import { parseScreenShareMessage } from "../../screenShare/index.js";
 import { handleWebRtcOffer, handleWebRtcStop } from "../webrtc/webrtcOffer.js";
 import { handleCommand } from "./voiceCommands.js";
 import { isWebRtcStopMessage, parseWebRtcOffer } from "./voiceParse.js";
@@ -12,7 +12,7 @@ import { parseClientCommand } from "./voiceProtocol.js";
 export interface VoiceMessageRouterDeps {
   getWebRtcOptions(): WebRtcAudioOptions | undefined;
   linkPreviews?: LinkPreviewService;
-  handleScreenShareMessage(entry: WebClientEntry, message: ScreenShareClientMessage, send: SendFrame): void;
+  handleScreenShareMessage(entry: WebClientEntry, message: ScreenShareMessage, send: SendFrame): void;
 }
 
 /** Routes one text frame in order: WebRTC offer, stop, screen share, client command. */

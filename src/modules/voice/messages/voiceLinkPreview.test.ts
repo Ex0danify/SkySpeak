@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { LinkPreviewBudget, LinkPreviewError, type LinkPreview, type LinkPreviewService } from "../../linkPreview/index.js";
+import type { ClientCommandPayloads, CommandOf } from "../../../protocol/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
-import type { ClientCommand } from "./voiceProtocol.js";
 import { handleLinkPreview } from "./voiceLinkPreview.js";
 
-const command = (payload: Record<string, unknown> = { url: "https://example.com/a" }): ClientCommand => ({
+const command = (payload: ClientCommandPayloads["getLinkPreview"] = { url: "https://example.com/a" }): CommandOf<"getLinkPreview"> => ({
   type: "getLinkPreview",
   requestId: "r1",
   payload,

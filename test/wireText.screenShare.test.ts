@@ -7,10 +7,10 @@ import {
   handleScreenShareMessage,
   ScreenShareHub,
   screenStreamKey,
-  type ScreenShareClientMessage,
   type ScreenShareHost,
   type ScreenShareParticipant,
 } from "../src/modules/screenShare/index.js";
+import type { ScreenShareMessage } from "../src/protocol/index.js";
 import { teamSpeakTargetKey } from "../src/shared/teamSpeakTarget.js";
 
 describe("screen share errors (screenSharePublish, screenShareNative)", () => {
@@ -48,7 +48,7 @@ describe("screen share errors (screenSharePublish, screenShareNative)", () => {
     };
     const hub = new ScreenShareHub(host);
     const [owner, viewer, other] = people;
-    const reply = (who: typeof owner, message: ScreenShareClientMessage) => {
+    const reply = (who: typeof owner, message: ScreenShareMessage) => {
       const sent: Record<string, unknown>[] = [];
       handleScreenShareMessage(hub, who.entry, message, (frame) => sent.push(frame));
       return sent;

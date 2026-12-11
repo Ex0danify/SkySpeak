@@ -3,7 +3,7 @@
  * authenticates the TS session and relays SDP and ICE. The ICE servers are for candidate discovery only.
  */
 
-import type { MessageCode, ScreenShareIceServer, ScreenSharePeerSignal } from "../../protocol/index.js";
+import type { MessageCode, ScreenShareIceServer, ScreenShareMessage, ScreenSharePeerSignal } from "../../protocol/index.js";
 import { isRecord } from "../../shared/typeGuards.js";
 
 /** TeamSpeak's public ICE services are STUN-only, so media remains peer-to-peer. */
@@ -52,39 +52,7 @@ export function normalizeScreenShareIceServers(value?: readonly unknown[]): Scre
   return DEFAULT_SCREEN_SHARE_ICE_SERVERS.map((server) => ({ ...server }));
 }
 
-export type ScreenShareClientMessage =
-  | {
-      type: "screenShareList";
-    }
-  | {
-      type: "screenShareStart";
-      requestId?: string;
-      name?: string;
-      audio?: boolean;
-    }
-  | {
-      type: "screenShareStop";
-      requestId?: string;
-      streamId: string;
-    }
-  | {
-      type: "screenShareJoin";
-      requestId?: string;
-      streamId: string;
-    }
-  | {
-      type: "screenShareLeave";
-      requestId?: string;
-      streamId: string;
-    }
-  | {
-      type: "screenShareSignal";
-      streamId: string;
-      targetPeerId: string;
-      signal: ScreenSharePeerSignal;
-    };
-
-export type ScreenShareMessageParseResult = ScreenShareClientMessage | { error: { code: MessageCode; message: string } };
+export type ScreenShareMessageParseResult = ScreenShareMessage | { error: { code: MessageCode; message: string } };
 
 const MAX_STREAM_ID_LENGTH = 128;
 const MAX_PEER_ID_LENGTH = 128;

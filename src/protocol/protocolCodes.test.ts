@@ -27,7 +27,7 @@ function codesIn(source: string): string[] {
   const patterns = [
     /\bcode:\s*"([A-Z][A-Z_]+)"/g,
     /\binvalid\(\s*"([A-Z][A-Z_]+)"/g,
-    /\brefuse\(\s*"([A-Z][A-Z_]+)"/g,
+    /\brefus(?:e|al)\(\s*"([A-Z][A-Z_]+)"/g,
     /sendProtocolError\([^,]+,\s*"([A-Z][A-Z_]+)"/g,
     /classifyOperationError\([^,]+,\s*"([A-Z][A-Z_]+)"/g,
     /failureFrame\(\s*"([A-Z][A-Z_]+)"/g,

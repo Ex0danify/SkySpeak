@@ -2,7 +2,6 @@ export {
   DEFAULT_SCREEN_SHARE_ICE_SERVERS,
   normalizeScreenShareIceServers,
   parseScreenShareMessage,
-  type ScreenShareClientMessage,
   type ScreenShareMessageParseResult,
 } from "./screenShareProtocol.js";
 export {

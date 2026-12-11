@@ -1,7 +1,6 @@
 import { LinkPreviewError, PREVIEW_ERROR_CODES, type LinkPreviewService } from "../../linkPreview/index.js";
-import type { LinkPreviewErrorCode, SendFrame } from "../../../protocol/index.js";
+import type { CommandOf, LinkPreviewErrorCode, SendFrame } from "../../../protocol/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
-import type { ClientCommand } from "./voiceProtocol.js";
 
 /**
  * Answers `getLinkPreview` with a `linkPreview` frame, or a `linkPreviewError` frame that carries only a code. The text of
@@ -9,11 +8,11 @@ import type { ClientCommand } from "./voiceProtocol.js";
  */
 export async function handleLinkPreview(
   entry: WebClientEntry,
-  command: ClientCommand,
+  command: CommandOf<"getLinkPreview">,
   send: SendFrame,
   service: LinkPreviewService | undefined,
 ): Promise<void> {
-  const url = command.payload.url as string;
+  const { url } = command.payload;
   const fail = (code: LinkPreviewErrorCode) => send({ type: "linkPreviewError", requestId: command.requestId, url, code });
   if (!service) {
     fail(PREVIEW_ERROR_CODES.failed);

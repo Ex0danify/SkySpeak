@@ -31,33 +31,23 @@ const SETTINGS = new Map<string, (value: unknown) => boolean>([
 const given = (payload: Payload): string[] => [...SETTINGS.keys()].filter((key) => payload[key] !== undefined);
 const settingsValid = (payload: Payload): boolean => given(payload).every((key) => SETTINGS.get(key)?.(payload[key]) === true);
 
-const RULES = new Map<string, (payload: Payload) => ProtocolError | undefined>([
-  [
-    "createChannel",
-    (payload) => {
-      if (!isOptionalId(payload.parentId) || !isOptionalId(payload.order)) return INVALID_ID;
-      // The join power is a permission of the channel, which has no id before it exists.
-      const complete = payload.name !== undefined && payload.neededJoinPower === undefined;
-      return complete && settingsValid(payload) ? undefined : INVALID_REQUEST;
-    },
-  ],
-  [
-    "editChannel",
-    (payload) => {
-      if (!isId(payload.channelId)) return INVALID_ID;
-      // An empty channel that turns temporary is deleted at once, so no edit asks for that.
-      const sound = given(payload).length > 0 && payload.channelType !== "temporary";
-      return sound && settingsValid(payload) ? undefined : INVALID_REQUEST;
-    },
-  ],
-  ["moveChannel", (payload) => (isId(payload.channelId) && isId(payload.parentId) && isOptionalId(payload.order) ? undefined : INVALID_ID)],
-  ["deleteChannel", (payload) => (isId(payload.channelId) ? undefined : INVALID_ID)],
-  ["getChannelDetails", (payload) => (isId(payload.channelId) ? undefined : INVALID_ID)],
-]);
+export type ChannelCommandType = "createChannel" | "editChannel" | "moveChannel" | "deleteChannel" | "getChannelDetails";
 
-export const CHANNEL_COMMAND_TYPES: readonly string[] = [...RULES.keys()];
-
-/** The checks of the channel commands, undefined for another command or a well-formed one. */
-export function channelCommandError(type: string, payload: Payload): ProtocolError | undefined {
-  return RULES.get(type)?.(payload);
-}
+/** The checks of the channel commands, undefined for a well-formed one. */
+export const CHANNEL_COMMAND_CHECKS = {
+  createChannel: (payload) => {
+    if (!isOptionalId(payload.parentId) || !isOptionalId(payload.order)) return INVALID_ID;
+    // The join power is a permission of the channel, which has no id before it exists.
+    const complete = payload.name !== undefined && payload.neededJoinPower === undefined;
+    return complete && settingsValid(payload) ? undefined : INVALID_REQUEST;
+  },
+  editChannel: (payload) => {
+    if (!isId(payload.channelId)) return INVALID_ID;
+    // An empty channel that turns temporary is deleted at once, so no edit asks for that.
+    const sound = given(payload).length > 0 && payload.channelType !== "temporary";
+    return sound && settingsValid(payload) ? undefined : INVALID_REQUEST;
+  },
+  moveChannel: (payload) => (isId(payload.channelId) && isId(payload.parentId) && isOptionalId(payload.order) ? undefined : INVALID_ID),
+  deleteChannel: (payload) => (isId(payload.channelId) ? undefined : INVALID_ID),
+  getChannelDetails: (payload) => (isId(payload.channelId) ? undefined : INVALID_ID),
+} satisfies Record<ChannelCommandType, (payload: Payload) => ProtocolError | undefined>;

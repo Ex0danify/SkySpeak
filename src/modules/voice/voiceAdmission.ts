@@ -14,7 +14,7 @@ import type { Logger as LoggerType } from "../../shared/logger.js";
 import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
-import { handleRawScreenNotification, type ScreenShareClientMessage, type ScreenShareHub } from "../screenShare/index.js";
+import { handleRawScreenNotification, type ScreenShareHub } from "../screenShare/index.js";
 import type { WebRtcAudioOptions } from "../../config/webrtcConfig.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { SessionManager, SessionTeardownReason } from "./session/voiceSessionManager.js";
@@ -33,12 +33,18 @@ import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceR
 import { readUserAgent, resolveWebRtcPublicHost } from "./session/voiceRequestInfo.js";
 import { routeTextFrame } from "./messages/voiceMessageRouter.js";
 import { LinkPreviewBudget, type LinkPreviewService } from "../linkPreview/index.js";
-import { GATEWAY_CLOSE, type ScreenShareIceServer, type SendFrame, type ServerFrame } from "../../protocol/index.js";
+import {
+  GATEWAY_CLOSE,
+  type ScreenShareIceServer,
+  type ScreenShareMessage,
+  type SendFrame,
+  type ServerFrame,
+} from "../../protocol/index.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
   getWebRtcOptions(): WebRtcAudioOptions | undefined;
-  handleScreenShareMessage(entry: WebClientEntry, message: ScreenShareClientMessage, send: SendFrame): void;
+  handleScreenShareMessage(entry: WebClientEntry, message: ScreenShareMessage, send: SendFrame): void;
   getScreenShareIceServers(): ScreenShareIceServer[];
   directorySyncTimeoutMs(): number;
   discoverExistingTeamSpeakStreams(entry: WebClientEntry): Promise<void>;

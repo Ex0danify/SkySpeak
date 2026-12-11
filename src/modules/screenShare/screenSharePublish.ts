@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { buildTeamSpeakCommand } from "../teamspeak/index.js";
 import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
-import type { FrameOf, ScreenSharePeerSignal, SendFrame } from "../../protocol/index.js";
-import type { ScreenShareClientMessage } from "./screenShareProtocol.js";
+import type { FrameOf, ScreenShareMessage, ScreenSharePeerSignal, SendFrame } from "../../protocol/index.js";
 import { ScreenShareHub, screenStreamKey, type ScreenStreamRecord } from "./screenShareHub.js";
 import { parseNativeViewerPeerId } from "./screenShareNative.js";
 import type { ScreenShareParticipant } from "./screenShareTypes.js";
@@ -10,7 +9,7 @@ import type { ScreenShareParticipant } from "./screenShareTypes.js";
 export function handleScreenShareMessage(
   hub: ScreenShareHub,
   entry: ScreenShareParticipant,
-  message: ScreenShareClientMessage,
+  message: ScreenShareMessage,
   send: SendFrame,
 ): void {
   if (message.type === "screenShareList") {
