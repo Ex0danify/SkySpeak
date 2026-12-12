@@ -1,7 +1,9 @@
-/** A refused admin request. The codes are open text for now, the console has a text for the ones it expects. */
+import type { AdminRefusalCode } from "./adminCodes.js";
+
+/** A refused admin request. */
 export interface AdminRefusal {
   ok: false;
-  code: string;
+  code: AdminRefusalCode;
   /** How long a rate limited sign-in waits. */
   retryAfterMs?: number;
 }

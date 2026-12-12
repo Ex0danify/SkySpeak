@@ -1,10 +1,11 @@
 import { AdminInputError } from "./adminService.js";
+import type { AdminRefusalCode } from "../../protocol/http/index.js";
 
 export const PAGE_MAX = 100;
 export const SEARCH_MAX = 100;
 
 /** Readers for the query string of a paged admin list, every one throws the error its list asks for. */
-export function createQueryReaders(code: string, message: string) {
+export function createQueryReaders(code: AdminRefusalCode, message: string) {
   const invalid = () => new AdminInputError(code, message);
 
   function single(value: unknown): string | undefined {

@@ -167,6 +167,8 @@ The browser names `PROTOCOL_VERSION` when it opens `/ws/voice`. The gateway clos
 
 An HTTP route declares its bodies in `http/`. The gateway types the handler's `response` with the response body, so every `response.json` in it is checked, refusals included, and reads the request body as `UntrustedBody<Request>`: the declared fields, each still checked, because anybody can send one. The web sends with `satisfies` and reads the response as declared. Only a failed response is read with care, because a proxy in front of a gateway that is down answers with a body of its own.
 
+An admin refusal carries a code from `ADMIN_REFUSAL_CODES` (`http/adminCodes.ts`). The gateway cannot raise a code the list lacks, a test fails for a listed code it never raises, and the console's text map (`adminFormat.ts`) needs an entry for every code, so a new code does not compile until it has a text. The texts live in `features/admin/core/i18n/`.
+
 The web does not validate frames at runtime. It keeps the clamps on data that starts at TeamSpeak (names, texts, avatar and list sizes) and drops checks that only repeat the type. The steps to add a frame or command are in [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-frame-or-a-command).
 
 ## Gates

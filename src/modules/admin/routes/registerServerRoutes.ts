@@ -127,8 +127,9 @@ async function runProbe(response: Response<AdminConnectionTest | AdminRefusal>, 
   try {
     response.json(await test());
   } catch (error: unknown) {
+    // The test turns every other probe failure into a result, one that escapes it is internal.
     if (error instanceof TeamSpeakProbeError) {
-      response.status(400).json({ ok: false, code: error.code });
+      response.status(400).json({ ok: false, code: "INTERNAL_ERROR" });
       return;
     }
     sendAdminError(response, error);

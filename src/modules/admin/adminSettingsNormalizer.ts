@@ -14,6 +14,7 @@ import {
   IDENTITY_MINT_QUEUE_DEPTH_MIN,
 } from "../../config/identityMintConfig.js";
 import { DEFAULT_LINK_PREVIEW_KIB, LINK_PREVIEW_KIB_BOUNDS, type LinkPreviewKib } from "../../config/linkPreviewConfig.js";
+import type { AdminRefusalCode } from "../../protocol/http/index.js";
 import {
   CONNECTION_ROWS_MAX,
   CONNECTION_ROWS_MIN,
@@ -64,7 +65,7 @@ export interface RelayNodeInput {
 /** Cap on distinct welcome-text languages, per request and in the stored map. */
 export const WELCOME_LANGUAGE_MAX = 16;
 
-function boundedInteger(value: number, min: number, max: number, code: string, message: string): number {
+function boundedInteger(value: number, min: number, max: number, code: AdminRefusalCode, message: string): number {
   if (!Number.isInteger(value) || value < min || value > max) throw new AdminInputError(code, message);
   return value;
 }
@@ -212,7 +213,7 @@ export function normalizeSettings(input: AdminSettingsInput, current: StoredSett
 }
 
 function normalizeLinkPreview(input: AdminSettingsInput, current: StoredSettings): LinkPreviewKib {
-  const field = (value: number | undefined, kept: number, key: keyof LinkPreviewKib, code: string, label: string) => {
+  const field = (value: number | undefined, kept: number, key: keyof LinkPreviewKib, code: AdminRefusalCode, label: string) => {
     const [min, max] = LINK_PREVIEW_KIB_BOUNDS[key];
     return boundedInteger(value ?? kept ?? DEFAULT_LINK_PREVIEW_KIB[key], min, max, code, `${label} must be between ${min} and ${max} KiB`);
   };

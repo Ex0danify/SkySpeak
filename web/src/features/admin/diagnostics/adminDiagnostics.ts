@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
-import type { AdminDiagnostics } from "@protocol/http";
+import type { AdminDiagnostics, AdminRefusalCode } from "@protocol/http";
 
 interface AdminFacts {
   version: string;
@@ -57,7 +57,7 @@ export const useAdminDiagnosticsStore = defineStore("adminDiagnostics", () => {
   async function downloadBackup() {
     try {
       const response = await fetch("/api/admin/backup", { headers: { accept: "application/octet-stream" } });
-      if (!response.ok) throw new Error("BACKUP_FAILED");
+      if (!response.ok) throw Object.assign(new Error("BACKUP_FAILED"), { code: "BACKUP_FAILED" satisfies AdminRefusalCode });
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
