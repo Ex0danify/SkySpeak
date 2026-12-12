@@ -18,6 +18,7 @@ import {
   type RecentServer,
 } from "@/shared/services/localPersistence.js";
 import { isValidTeamSpeakPort, splitTeamSpeakTarget } from "@/shared/lib/teamspeakTarget.js";
+import type { PublicConfig } from "@protocol/http";
 import type { ThemeMode } from "@/shared/services/theme.js";
 import type { VoiceState } from "@/features/session";
 import { useJoinFormStore } from "@/features/join/stores/joinFormStore";
@@ -176,62 +177,26 @@ export function useJoinForm(options: UseJoinFormOptions) {
         serverConfigFailed.value = !lastKnownInitialized;
         return;
       }
-      const config = (await response.json()) as {
-        version?: unknown;
-        initialized?: unknown;
-        siteName?: unknown;
-        welcomeTexts?: unknown;
-        privacyNoticeUrl?: unknown;
-        accessMode?: unknown;
-        servers?: unknown;
-        visitorNumber?: unknown;
-        visitorTotal?: unknown;
-        accelerationAvailable?: unknown;
-        accelerationRelays?: unknown;
-      };
-      if (typeof config.version === "string" && config.version.trim()) appVersion.value = config.version.trim();
-      visitorNumber.value =
-        Number.isSafeInteger(config.visitorNumber) && Number(config.visitorNumber) > 0 ? Number(config.visitorNumber) : null;
-      visitorTotal.value =
-        Number.isSafeInteger(config.visitorTotal) && Number(config.visitorTotal) > 0 ? Number(config.visitorTotal) : null;
+      const config = (await response.json()) as PublicConfig;
+      if (config.version) appVersion.value = config.version;
+      visitorNumber.value = config.visitorNumber ?? null;
+      // An empty count shows no line.
+      visitorTotal.value = config.visitorTotal || null;
       serverConfigFailed.value = false;
-      initialized.value = config.initialized === true;
+      initialized.value = config.initialized;
       lastKnownInitialized = initialized.value;
-      if (typeof config.siteName === "string" && config.siteName.trim()) {
+      if (config.siteName.trim()) {
         siteName.value = config.siteName.trim();
         setSiteName(siteName.value);
       }
-      if (config.welcomeTexts && typeof config.welcomeTexts === "object" && !Array.isArray(config.welcomeTexts)) {
-        welcomeTexts.value = Object.fromEntries(
-          Object.entries(config.welcomeTexts).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
-        );
-      }
+      welcomeTexts.value = config.welcomeTexts;
       // The gateway only stores http(s) addresses, the link is checked again here because it ends up in an href.
-      privacyNoticeUrl.value =
-        typeof config.privacyNoticeUrl === "string" && /^https?:\/\//i.test(config.privacyNoticeUrl.trim())
-          ? config.privacyNoticeUrl.trim()
-          : "";
-      accessMode.value = config.accessMode === "open" ? "open" : "fixed";
-      accelerationRelays.value = Array.isArray(config.accelerationRelays)
-        ? config.accelerationRelays.flatMap((value) => {
-            if (!value || typeof value !== "object") return [];
-            const relay = value as { id?: unknown; name?: unknown };
-            return typeof relay.id === "string" && typeof relay.name === "string" && relay.id && relay.name
-              ? [{ id: relay.id, name: relay.name }]
-              : [];
-          })
-        : [];
+      privacyNoticeUrl.value = /^https?:\/\//i.test(config.privacyNoticeUrl.trim()) ? config.privacyNoticeUrl.trim() : "";
+      accessMode.value = config.accessMode;
+      accelerationRelays.value = config.accelerationRelays;
       if (!accelerationAvailable.value || !accelerationRelays.value.some((relay) => relay.id === accelerationRelayId.value))
         accelerationRelayId.value = "";
-      servers.value = Array.isArray(config.servers)
-        ? config.servers.flatMap((value) => {
-            if (!value || typeof value !== "object") return [];
-            const server = value as { id?: unknown; name?: unknown };
-            return typeof server.id === "string" && typeof server.name === "string" && server.id && server.name
-              ? [{ id: server.id, name: server.name }]
-              : [];
-          })
-        : [];
+      servers.value = config.servers;
       // A link to an address (open access) picks the typed address, anything else starts on a configured server.
       const hasInviteTarget = accessMode.value === "open" && (query.has("server") || query.has("target"));
       if (hasInviteTarget) serverId.value = "";

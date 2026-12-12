@@ -13,7 +13,8 @@
     "noEmit": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@protocol": ["../src/protocol/index.ts"]
+      "@protocol": ["../src/protocol/index.ts"],
+      "@protocol/http": ["../src/protocol/http/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue", "../src/protocol/**/*.ts"],

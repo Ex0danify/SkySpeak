@@ -2,6 +2,7 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Persistence from "@/shared/services/localPersistence";
+import { PUBLIC_CONFIG } from "@/testSupport/joinForm";
 import { mountClient, warmClient } from "@/testSupport/mountClient";
 
 // The device-identity flow of the join view on the real component: the selected identity's material flows
@@ -34,7 +35,14 @@ beforeAll(async () => {
   vi.stubGlobal("AudioWorkletNode", class {});
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response("{}", { status: 200, headers: { "content-type": "application/json" } })),
+    // A gateway that is not set up yet, so the join form stays closed.
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ ...PUBLIC_CONFIG, initialized: false }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    ),
   );
   store = await import("@/shared/services/localPersistence");
   // mountClient() imports the router and JoinView lazily; under CPU load that cold import alone
@@ -126,9 +134,7 @@ describe("the connect-as hint", () => {
   const initializedGateway = () =>
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () => new Response(JSON.stringify({ initialized: true }), { status: 200, headers: { "content-type": "application/json" } }),
-      ),
+      vi.fn(async () => new Response(JSON.stringify(PUBLIC_CONFIG), { status: 200, headers: { "content-type": "application/json" } })),
     );
 
   it("names the selected identity in the nickname field once it has a value", async () => {

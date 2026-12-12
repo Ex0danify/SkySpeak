@@ -18,6 +18,7 @@ import { AdminServerService, type ResolvedServer, type ServerInput, type ServerV
 import { AdminInviteService, type ManagedInviteInput, type ManagedInviteQuery, type ManagedInviteView } from "./adminInviteService.js";
 import { AdminBootstrapError, type AdminBootstrap } from "./adminBootstrap.js";
 import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate, type AdminSettingsInput } from "./adminSettingsNormalizer.js";
+import type { PublicConfig } from "../../protocol/http/index.js";
 
 export { AdminInputError };
 export type { ManagedInviteInput, ManagedInviteQuery, ManagedInviteView } from "./adminInviteService.js";
@@ -117,7 +118,10 @@ export class AdminService {
     this.database.addAudit("ADMIN_PASSWORD_CHANGED", { ip });
   }
 
-  getPublicConfig(): Record<string, unknown> {
+  getPublicConfig(): Pick<
+    PublicConfig,
+    "version" | "initialized" | "siteName" | "welcomeTexts" | "privacyNoticeUrl" | "accessMode" | "servers"
+  > {
     const settings = this.database.getSettings();
     const welcomeTexts = resolveWelcomeTexts(settings.welcomeTexts);
     return {

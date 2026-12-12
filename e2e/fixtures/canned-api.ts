@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { PublicConfig } from "../../src/protocol/http";
 
 // Canned /api responses for the visual and accessibility tests, so the guest page and the authenticated admin screens render
 // without a gateway that has real data. Times are fixed and the page runs in UTC, so shots are deterministic.
@@ -258,6 +259,7 @@ export const publicConfig = {
     en: "Welcome to SkySpeak",
     de: "Willkommen bei SkySpeak",
   },
+  privacyNoticeUrl: "",
   accessMode: "fixed",
   servers: [
     { id: "server-main", name: "Main server" },
@@ -267,7 +269,7 @@ export const publicConfig = {
   visitorTotal: 5678,
   accelerationAvailable: false,
   accelerationRelays: [],
-};
+} satisfies PublicConfig;
 
 export interface Screen {
   id: string;
