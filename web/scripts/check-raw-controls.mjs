@@ -132,7 +132,7 @@ for (const { path, file } of files) {
     if (/\banimate-spin\b/.test(attrs)) addHit(file, "spinner");
   }
   // The same patterns in script constants (a class pile in a .ts block still draws a spinner).
-  const script = source.match(/<script[\s\S]*?<\/script>/)?.[0] ?? "";
+  const script = [...source.matchAll(/<script\b[\s\S]*?<\/script[^>]*>/gi)].map((block) => block[0]).join("\n");
   if (/\banimate-spin\b/.test(script)) addHit(file, "spinner");
 }
 
