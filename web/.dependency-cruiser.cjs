@@ -10,6 +10,32 @@ const COMPOSITION_ROOTS = "^src/(main\\.ts|testSetup\\.ts|testSupport/)";
 const SCREEN_OR_ENGINE = "voice|screenShare|join|admin|demo";
 const BASE = "session|identity";
 
+// The admin console's folders, bottom up. A folder imports only lower layers, never a peer of its own layer. Tests may
+// cross them, since they drive a page through the stores the shell wires.
+const ADMIN = "^src/features/admin/";
+const ADMIN_LAYERS = [
+  { name: "core", folders: ["core"] },
+  { name: "ui", folders: ["ui"] },
+  { name: "shared", folders: ["settings", "events"] },
+  { name: "pages", folders: ["dashboard", "gateway", "web", "users", "diagnostics"] },
+  { name: "shell", folders: ["shell"] },
+];
+
+const adminLayerRules = ADMIN_LAYERS.slice(0, -1).map((layer, i) => {
+  const lower = ADMIN_LAYERS.slice(0, i).flatMap((l) => l.folders);
+  const ownAndAbove = ADMIN_LAYERS.slice(i).flatMap((l) => l.folders);
+  return {
+    name: `admin-layer-${layer.name}`,
+    severity: SEVERITY,
+    comment: `In admin/, ${layer.folders.join(", ")} may import ${lower.join(", ") || "no other admin folder"}, never a peer or a layer above.`,
+    from: { path: `${ADMIN}(${layer.folders.join("|")})/`, pathNot: "\\.test\\.ts$" },
+    to: {
+      path: `${ADMIN}(${ownAndAbove.join("|")})/`,
+      pathNot: `${ADMIN}$1/`,
+    },
+  };
+});
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -94,6 +120,7 @@ module.exports = {
         pathNot: ["^src/features/room/$1/", "^src/features/room/shell/"],
       },
     },
+    ...adminLayerRules,
     {
       name: "feature-barrel-only",
       severity: SEVERITY,
