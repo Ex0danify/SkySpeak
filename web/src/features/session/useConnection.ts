@@ -13,7 +13,8 @@ import {
 import { MAX_SERVER_EVENTS, pushBounded, readAvatar, readIdentity } from "@/features/session/sessionLimits";
 import { setScreenShareIceServers } from "@/features/session/iceServers";
 import type { MessageHandlers } from "@/features/session/messageRouter";
-import type { ScreenShareMessage } from "@protocol";
+import { GATEWAY_CLOSE, PROTOCOL_VERSION, type ScreenShareMessage } from "@protocol";
+import { reloadOncePerBuild } from "@/shared/services/pageReload";
 
 export interface ConnectionDeps {
   audioPreferencesReady: Promise<void>;
@@ -157,7 +158,7 @@ export function useConnection(deps: ConnectionDeps) {
 
   function openVoiceSocket(sequence: number, ticket: string): void {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const socket = new WebSocket(`${proto}//${location.host}/ws/voice?ticket=${encodeURIComponent(ticket)}`);
+    const socket = new WebSocket(`${proto}//${location.host}/ws/voice?ticket=${encodeURIComponent(ticket)}&protocol=${PROTOCOL_VERSION}`);
     socket.binaryType = "arraybuffer";
     ws.value = socket;
     socket.onopen = () => {
@@ -179,6 +180,8 @@ export function useConnection(deps: ConnectionDeps) {
     };
     socket.onclose = (event) => {
       if (sequence !== connectionSequence) return;
+      // This page is older or newer than the gateway, a fresh load speaks its protocol.
+      if (event.code === GATEWAY_CLOSE.PROTOCOL_MISMATCH && reloadOncePerBuild(PROTOCOL_VERSION)) return;
       deps.clearLatencyProbes();
       deps.rejectPendingCommands(new LocalizedError(text("voiceConnectionClosed"), "VOICE_CONNECTION_CLOSED"));
       state.connected = false;

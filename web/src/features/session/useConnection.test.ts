@@ -3,7 +3,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CLOSE_REASON, GATEWAY_CLOSE } from "@protocol";
+import { CLOSE_REASON, GATEWAY_CLOSE, PROTOCOL_VERSION } from "@protocol";
 import { LocalizedError, text } from "@/shared/i18n/localizedText";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { FakeWebSocket } from "@/testSupport/fakeWebsocket";
@@ -146,7 +146,7 @@ describe("disconnect", () => {
 });
 
 describe("connect", () => {
-  it("posts the join ticket and opens the socket with it", async () => {
+  it("posts the join ticket and opens the socket with it and the protocol version", async () => {
     const { connection, session } = setup();
     const socket = await connectAndOpen(connection);
     expect(fetch).toHaveBeenCalledWith("/api/join-ticket", expect.objectContaining({ method: "POST" }));
@@ -156,7 +156,7 @@ describe("connect", () => {
       channel: "1",
       serverPassword: "",
     });
-    expect(socket.url).toMatch(/\/ws\/voice\?ticket=t%201$/);
+    expect(new URL(socket.url).search).toBe(`?ticket=t%201&protocol=${PROTOCOL_VERSION}`);
     expect(socket.binaryType).toBe("arraybuffer");
     expect(session.state.connecting).toBe(true);
   });

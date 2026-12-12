@@ -12,6 +12,7 @@ describe("closeErrorCode", () => {
     [GATEWAY_CLOSE.GATEWAY_FULL, "GATEWAY_FULL"],
     [GATEWAY_CLOSE.IDENTITY_IN_USE, "IDENTITY_IN_USE"],
     [GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE, "ACCELERATION_UNAVAILABLE"],
+    [GATEWAY_CLOSE.PROTOCOL_MISMATCH, "PROTOCOL_MISMATCH"],
     [1006, "GATEWAY_NETWORK_LOST"],
     [1011, "GATEWAY_SESSION_ENDED"],
   ])("reads a bare %i as %s", (code, expected) => {
@@ -26,6 +27,7 @@ describe("closeErrorCode", () => {
     [GATEWAY_CLOSE.GATEWAY_FULL, "GATEWAY_FULL"],
     [GATEWAY_CLOSE.IDENTITY_IN_USE, "IDENTITY_IN_USE"],
     [GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE, "ACCELERATION_UNAVAILABLE"],
+    [GATEWAY_CLOSE.PROTOCOL_MISMATCH, "PROTOCOL_MISMATCH"],
   ])("takes the reason the gateway sends with %i (%s) as the failure", (code, reason) => {
     expect(closeErrorCode(code, reason)).toBe(reason);
   });

@@ -21,7 +21,7 @@ Where code lives, which way imports point, how files are named and which gates e
 
 Everything on the WebSocket is declared in `src/protocol` ([Browser protocol](docs/architecture.md#browser-protocol-srcprotocol)). The compilers lead you through the rest.
 
-1. **Declare it.** A frame the gateway sends goes into the area union in `src/protocol/*Frames.ts`. A command the browser sends gets its payload in `ClientCommandPayloads` (`clientCommands.ts`). Fields the gateway always sends are required.
+1. **Declare it.** A frame the gateway sends goes into the area union in `src/protocol/*Frames.ts`. A command the browser sends gets its payload in `ClientCommandPayloads` (`clientCommands.ts`). Fields the gateway always sends are required. Then set `PROTOCOL_VERSION` to the value `test/protocolVersion.test.ts` names, so pages cached from the old build reload.
 2. **Send it.** The gateway sends a frame with `send({ type, ... })`. A new command needs its check in `CHECKS` (`voiceProtocol.ts`) and a valid payload in `VALID` (`voiceProtocol.test.ts`), or the gateway does not compile. The web sends it with `sendCmd` or `sendCommandAndWait`.
 3. **Handle it.** A new frame needs a handler in one of the web's `MessageHandlers` maps, or `createMessageRouter` does not compile. A new command needs a branch in `handleCommand` (`voiceCommands.ts`), which answers with `commandCompleted`, `error` or a frame of its own.
 

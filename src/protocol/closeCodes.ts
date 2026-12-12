@@ -15,6 +15,8 @@ export const GATEWAY_CLOSE = {
   GATEWAY_FULL: 4004,
   IDENTITY_IN_USE: 4005,
   ACCELERATION_UNAVAILABLE: 4006,
+  /** The page was built for another protocol version and reloads. */
+  PROTOCOL_MISMATCH: 4007,
 } as const;
 
 export type GatewayCloseCode = (typeof GATEWAY_CLOSE)[keyof typeof GATEWAY_CLOSE];

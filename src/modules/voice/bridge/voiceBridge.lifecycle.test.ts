@@ -4,7 +4,7 @@ import { generateIdentity } from "../../../lib/teamspeak/index.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubLogger } from "../../../../test/support/adminService.js";
 import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
-import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
+import { type Gateway, useGateway, voiceQuery } from "../../../../test/support/gateway.js";
 import { joinVoice } from "../../../../test/support/voice.js";
 import { WsClient } from "../../../../test/support/wsClient.js";
 import { JoinTicketStore, type JoinTicketPayload } from "../../join/joinTicket.js";
@@ -161,7 +161,7 @@ async function startBridge(): Promise<BridgeContext> {
     sockets,
     async open(payload) {
       const ticket = joinTickets.create({ target: { host: "ts.test", port: 9987 }, serverPassword: "", ...payload });
-      const socket = await WsClient.open(`ws://127.0.0.1:${port}/ws/voice?ticket=${encodeURIComponent(ticket)}`);
+      const socket = await WsClient.open(`ws://127.0.0.1:${port}/ws/voice${voiceQuery(ticket)}`);
       sockets.push(socket);
       return socket;
     },

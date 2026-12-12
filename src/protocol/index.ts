@@ -10,3 +10,4 @@ export * from "./serverFrame.js";
 export * from "./clientCommands.js";
 export * from "./screenShareMessages.js";
 export * from "./protocolLimits.js";
+export * from "./protocolVersion.js";

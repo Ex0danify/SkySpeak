@@ -37,6 +37,7 @@ export const en = {
   err_IDENTITY_INVALID:
     "The voice gateway rejected the connection because the identity is invalid. Clear ‘Remember identity’ and try again",
   err_GATEWAY_FULL: "The voice gateway is full. Try again shortly",
+  err_PROTOCOL_MISMATCH: "This page is from another version of the voice gateway. Reload the page and enter again",
   err_ACCELERATION_UNAVAILABLE: "The selected relay is unavailable. Turn off relay mode and try again, or contact the administrator",
   err_GATEWAY_NETWORK_LOST:
     "The voice gateway connection was interrupted (offline or proxy disconnected); the TeamSpeak server did not reject it. Check your network and enter again",

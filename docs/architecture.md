@@ -152,6 +152,7 @@ Gateway and web ship in the same image, so the declared type is the contract bet
 | `screenShareMessages.ts` | browser to gateway screen share messages |
 | `protocolCodes.ts` | the message code catalog and the code lists the browser translates |
 | `closeCodes.ts`, `protocolLimits.ts` | WebSocket close codes and reasons, text and name limits |
+| `protocolVersion.ts` | `PROTOCOL_VERSION`, a fingerprint of the files above |
 
 Each direction has one way out and one way in:
 
@@ -159,6 +160,8 @@ Each direction has one way out and one way in:
 - The gateway receives commands through `parseClientCommand`, whose check map must cover every `ClientCommandType`. A handler gets the command narrowed to its type.
 - The web sends through `sendCmd`, `sendCommandAndWait` and `request`, typed by `ClientCommandPayloads`, and screen share messages as `ScreenShareMessage`.
 - The web receives through `createMessageRouter`. The handler maps together must cover every `ServerFrameType`, or the call does not compile. Each map is declared with `satisfies MessageHandlers` so it keeps its own keys.
+
+The browser names `PROTOCOL_VERSION` when it opens `/ws/voice`. The gateway closes a socket with another version with `PROTOCOL_MISMATCH` before it spends the ticket or reaches TeamSpeak, and the page reloads once to get the build that matches. `test/protocolVersion.test.ts` computes the version from the declarations without their comments and names the new value when it changed.
 
 The web does not validate frames at runtime. It keeps the clamps on data that starts at TeamSpeak (names, texts, avatar and list sizes) and drops checks that only repeat the type. The steps to add a frame or command are in [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-frame-or-a-command).
 

@@ -38,6 +38,7 @@ export const de: Record<string, string> = {
   err_IDENTITY_INVALID:
     "Das Sprach-Gateway hat die Verbindung abgelehnt: Die Identität ist ungültig. Deaktiviere „Identität merken“ und tritt erneut bei",
   err_GATEWAY_FULL: "Das Sprach-Gateway ist derzeit voll. Versuche es später erneut",
+  err_PROTOCOL_MISMATCH: "Diese Seite gehört zu einer anderen Version des Sprach-Gateways. Lade die Seite neu und tritt erneut bei",
   err_ACCELERATION_UNAVAILABLE:
     "Der beschleunigte Relay-Modus ist nicht verfügbar. Deaktiviere ihn und versuche es erneut oder wende dich an den Administrator",
   err_GATEWAY_NETWORK_LOST:

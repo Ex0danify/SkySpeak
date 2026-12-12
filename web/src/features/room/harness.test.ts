@@ -15,7 +15,7 @@ describe("fake gateway harness", () => {
 
     const socket = await harness.join();
     expect(stubs.fetchCalls.map((call) => call.url)).toEqual(["/api/join-ticket"]);
-    expect(socket.url).toMatch(/^wss?:\/\/.+\/ws\/voice\?ticket=test-ticket$/);
+    expect(socket.url).toMatch(/^wss?:\/\/.+\/ws\/voice\?ticket=test-ticket&protocol=[0-9a-f]{12}$/);
     expect(voice.session.state.connecting).toBe(true);
     expect(voice.session.state.connected).toBe(false);
 

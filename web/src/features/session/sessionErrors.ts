@@ -59,7 +59,13 @@ export const CONNECTION_FAILURE_CODES: ReadonlySet<string> = new Set<string>([
   // Join-ticket refusals without a text of their own fall through to these.
   ...(["ORIGIN_REJECTED", "NOT_INITIALIZED", "RATE_LIMITED"] satisfies JoinTicketErrorCode[]),
   // The reasons of the gateway's own refusals, named like their close code.
-  ...(["JOIN_TICKET_REQUIRED", "GATEWAY_FULL", "IDENTITY_IN_USE", "ACCELERATION_UNAVAILABLE"] satisfies (keyof typeof GATEWAY_CLOSE)[]),
+  ...([
+    "JOIN_TICKET_REQUIRED",
+    "GATEWAY_FULL",
+    "IDENTITY_IN_USE",
+    "ACCELERATION_UNAVAILABLE",
+    "PROTOCOL_MISMATCH",
+  ] satisfies (keyof typeof GATEWAY_CLOSE)[]),
   // What the browser reads from a close without a usable reason.
   "GATEWAY_NETWORK_LOST",
   "GATEWAY_SESSION_ENDED",

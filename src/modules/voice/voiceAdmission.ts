@@ -35,6 +35,7 @@ import { routeTextFrame } from "./messages/voiceMessageRouter.js";
 import { LinkPreviewBudget, type LinkPreviewService } from "../linkPreview/index.js";
 import {
   GATEWAY_CLOSE,
+  PROTOCOL_VERSION,
   type ScreenShareIceServer,
   type ScreenShareMessage,
   type SendFrame,
@@ -75,6 +76,11 @@ function sendFrame(ws: WebSocket, frame: ServerFrame): void {
 /** Resolves the join ticket, admits the session and wires one connection, or closes the socket. */
 export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: IncomingMessage): void {
   const url = new URL(req.url ?? "/", `https://${req.headers.host ?? "localhost"}`);
+  // Before the ticket is spent and before TeamSpeak sees a client that would leave again on reload.
+  if (url.searchParams.get("protocol") !== PROTOCOL_VERSION) {
+    ws.close(GATEWAY_CLOSE.PROTOCOL_MISMATCH, "PROTOCOL_MISMATCH");
+    return;
+  }
   const connection = deps.resolveConnection(url);
   if (!connection) {
     ws.close(GATEWAY_CLOSE.JOIN_TICKET_REQUIRED, "JOIN_TICKET_REQUIRED");
