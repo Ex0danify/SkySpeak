@@ -109,6 +109,8 @@ Pull requests are squash-merged and the pull request title becomes the commit me
 
 There is no changelog file to write. `.github/workflows/release-please.yml` keeps a "release" pull request open on `master` with the next version number in `package.json`, `package-lock.json` and the image tag in `docker-compose.yml`. Merging it creates the `v*` tag and the GitHub release with the notes made from the commit titles; the tag starts `release.yml`, which attaches the Windows and Linux packages and pushes the image to Docker Hub as `ex0danify/skyspeak` (for 0.12.0 the tags `0.12.0`, `0.12` and `latest`). It logs in with the `DOCKER_HUB_PAT` secret. The settings are in `release-please-config.json`.
 
+Dependabot titles its updates of the Docker base image `fix(docker): …`, so merging one makes a patch release and republishes the image with the base's security fixes.
+
 ## Code style
 
 `npm run format` rewrites the code with Prettier (140 columns, Tailwind class order); `npm run format:check` is the CI check. `npm run lint` (ESLint with typescript-eslint and eslint-plugin-vue, including the unawaited-promise rules) must be clean too; `npm run lint:fix` applies the safe fixes.
