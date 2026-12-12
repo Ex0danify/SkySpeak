@@ -54,7 +54,7 @@
     "pixelmatch": "^7.2.0",
     "playwright-core": "^1.63.0",
     "pngjs": "^7.0.0",
-    "typescript": "~5.7.0",
+    "typescript": "^6.0.2",
     "vite": "^6.4.3",
     "vue-tsc": "^2.2.8"
   }
