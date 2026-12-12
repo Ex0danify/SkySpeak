@@ -95,7 +95,7 @@ npm run test:visual                      # a shot fails above 0.01 % differing p
 
 ### CI
 
-`.github/workflows/ci.yml` runs formatting, lint, `npm run build` and `npm test` in the `verify` job, then `test:e2e` and `test:a11y` and a Docker health smoke test; `release.yml` runs `npm test` before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:visual` and `test:real` never run in CI.
+`.github/workflows/ci.yml` runs `format:check` and lint in the `verify` job, `test:e2e` and `test:a11y`, `test:visual` against the baseline, `npm run build` and `npm test` with a packaged smoke test on Linux and Windows, and a Docker health smoke test. The `require-ci` ruleset on `master` merges a pull request only when its `ci-pass` check is green and its branch is up to date with `master`, so every commit on `master` was tested as it is. When another pull request lands first, use **Update branch** and let CI run again. The release-please pull request only changes version numbers, so it runs just `verify`. `release.yml` runs `npm test` before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:real` never runs in CI.
 
 ### Commits, pull requests and releases
 
