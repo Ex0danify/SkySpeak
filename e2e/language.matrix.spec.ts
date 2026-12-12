@@ -82,7 +82,7 @@ for (const language of discoveredLanguages()) {
       await join(page, "Matrix Tester");
       await expect(page.getByRole("textbox", { name: msg("room", "searchMembers") })).toBeVisible();
 
-      scripted.send({ type: "screenShareError", code: "SCREEN_SHARE_ALREADY_ACTIVE" });
+      scripted.send({ type: "screenShareError", code: "SCREEN_SHARE_ALREADY_ACTIVE", message: "already sharing" });
       await expect(page.getByText(msg("screenShare", "err_SCREEN_SHARE_ALREADY_ACTIVE")).first()).toBeVisible();
 
       scripted.send({

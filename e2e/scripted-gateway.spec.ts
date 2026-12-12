@@ -53,7 +53,7 @@ test.describe("banners", () => {
 });
 
 test("a server that wants a password asks for it and joins with the second ticket", async ({ page }) => {
-  const scripted = await scriptedJoin(page, { firstConnectionFails: "PASSWORD_REQUIRED" });
+  const scripted = await scriptedJoin(page, { firstConnectionFails: "SERVER_PASSWORD_REQUIRED" });
   const dialog = page.getByRole("dialog", { name: "Server password required" });
   await expect(dialog).toBeVisible();
   await dialog.locator("input").fill("hunter2");
