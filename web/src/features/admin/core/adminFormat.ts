@@ -1,7 +1,7 @@
 import type { MessageKey } from "@/shared/i18n/messageKeys";
 import { intlLocale, type Language } from "@/shared/i18n/languages";
 import { createFormat } from "@/shared/i18n/useFormat";
-import type { AdminRefusalCode } from "@protocol/http";
+import type { AdminRefusalCode, HttpServerErrorCode } from "@protocol/http";
 import type {
   AdminConnectionAudio,
   AdminConnectionAudioPath,
@@ -49,8 +49,8 @@ const SESSION_STATE_KEYS: Record<string, MessageKey> = {
   idle: "stateIdle",
 };
 
-/** A text for every code an admin refusal can carry. */
-const REFUSAL_KEYS: Record<AdminRefusalCode, MessageKey> = {
+/** A text for every code an admin request can be refused with, by the admin API or by the HTTP server around it. */
+const REFUSAL_KEYS: Record<AdminRefusalCode | HttpServerErrorCode, MessageKey> = {
   AUTH_REQUIRED: "adminErr_AUTH_REQUIRED",
   PASSWORD_CHANGE_REQUIRED: "changePasswordLead",
   CSRF_REJECTED: "adminErr_CSRF_REJECTED",
@@ -96,6 +96,9 @@ const REFUSAL_KEYS: Record<AdminRefusalCode, MessageKey> = {
   // The console never sends a request these refuse, and the bundle is a plain link whose failure the browser shows.
   INVALID_REQUEST: "requestFailed",
   JSON_REQUIRED: "requestFailed",
+  INVALID_JSON: "requestFailed",
+  PAYLOAD_TOO_LARGE: "requestFailed",
+  NOT_FOUND: "requestFailed",
   INVALID_ACCESS_MODE: "requestFailed",
   INVALID_WEBRTC_ENABLED: "requestFailed",
   INVALID_RELAY_NODES: "requestFailed",

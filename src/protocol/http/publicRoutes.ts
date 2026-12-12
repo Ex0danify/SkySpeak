@@ -6,6 +6,9 @@ export interface HttpRefusal<C extends string> {
   code: C;
 }
 
+/** What the HTTP server answers any route with: no such route, a body too large or not JSON, a failure. */
+export type HttpServerErrorCode = "NOT_FOUND" | "PAYLOAD_TOO_LARGE" | "INVALID_JSON" | "INTERNAL_ERROR";
+
 /** A request body as the gateway reads it: the declared fields, each still to be checked, and nothing else. */
 export type UntrustedBody<T> = { [K in keyof T]?: unknown };
 
