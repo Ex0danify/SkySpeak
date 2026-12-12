@@ -4,7 +4,7 @@ import { useI18n } from "@/shared/i18n/useI18n.js";
 import type { LocalizedText, MaybeLocalizedText } from "@/shared/i18n/localizedText.js";
 import { APP_NAME } from "@/shared/lib/brand.js";
 import { serverKey } from "@/shared/lib/format.js";
-import { removeStorage, writeStorage } from "@/shared/services/safeStorage.js";
+import { removeStorage } from "@/shared/services/safeStorage.js";
 import { toast as raiseToast } from "@/shared/composables/useToast.js";
 import { useDialog } from "@/shared/composables/useDialog.js";
 import {
@@ -13,7 +13,6 @@ import {
   listRecentServers,
   removeFavorite,
   saveFavorite,
-  saveLocalPreferences,
   type FavoriteServer,
   type RecentServer,
 } from "@/shared/services/localPersistence.js";
@@ -22,6 +21,7 @@ import type { PublicConfig } from "@protocol/http";
 import type { ThemeMode } from "@/shared/services/theme.js";
 import type { VoiceState } from "@/features/session";
 import { useJoinFormStore } from "@/features/join/stores/joinFormStore";
+import { rememberNickname } from "@/features/join/rememberNickname";
 import { useGatewayStatus } from "@/shared/composables/useGatewayStatus";
 
 export interface UseJoinFormOptions {
@@ -214,9 +214,7 @@ export function useJoinForm(options: UseJoinFormOptions) {
   function doConnect() {
     if (!canJoin.value || voiceState.connecting) return;
     clearError();
-    nickname.value = nickname.value.trim();
-    writeStorage("skyspeak:nickname", nickname.value);
-    void saveLocalPreferences({ schemaVersion: 1, lastNickname: nickname.value });
+    rememberNickname(nickname.value.trim());
     if (!serverId.value) {
       serverHost.value = serverHost.value.trim();
       serverPort.value = serverPort.value.trim();
