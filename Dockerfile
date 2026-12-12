@@ -1,12 +1,14 @@
 # Production deps get their own install instead of an npm prune after the build. Prune renames
 # folders from earlier layers, which overlayfs without redirect_dir turns into full copies.
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS deps
+# deps and build only produce JavaScript, so they run natively on the build machine and only the runtime
+# stage is emulated for another platform. A production dependency with a native addon would break that.
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS deps
 
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS build
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS build
 
 WORKDIR /app
 RUN apt-get update \

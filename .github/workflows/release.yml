@@ -27,6 +27,16 @@ jobs:
       version: ${{ inputs.version || github.ref_name }}
       upload: true
 
+  # Beside publish-release rather than before it, so a Docker Hub outage does not hold back the GitHub release.
+  docker:
+    needs: [windows-x64, linux-x64]
+    uses: ./.github/workflows/build-docker.yml
+    with:
+      version: ${{ inputs.version || github.ref_name }}
+      push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    secrets:
+      DOCKER_HUB_PAT: ${{ secrets.DOCKER_HUB_PAT }}
+
   publish-release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [windows-x64, linux-x64]

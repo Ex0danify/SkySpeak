@@ -95,7 +95,7 @@ npm run test:visual                      # a shot fails above 0.01 % differing p
 
 ### CI
 
-`.github/workflows/ci.yml` runs formatting, lint, `npm run build` and `npm test` in the `verify` job, then `test:e2e` and `test:a11y` and a Docker health smoke test; `release.yml` runs `npm test` before it packages. `test:visual` and `test:real` never run in CI.
+`.github/workflows/ci.yml` runs formatting, lint, `npm run build` and `npm test` in the `verify` job, then `test:e2e` and `test:a11y` and a Docker health smoke test; `release.yml` runs `npm test` before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:visual` and `test:real` never run in CI.
 
 ### Commits, pull requests and releases
 
@@ -107,7 +107,7 @@ Pull requests are squash-merged and the pull request title becomes the commit me
 - `refactor`, `docs`, `copy`, `style`, `test`, `build`, `ci` and `chore` are listed under Other.
 - A `!` before the colon (`feat(config)!: ...`) or a `BREAKING CHANGE:` line in the description marks a breaking change. Below 1.0 it bumps the minor version.
 
-There is no changelog file to write. `.github/workflows/release-please.yml` keeps a "release" pull request open on `master` with the next version number in `package.json` and `package-lock.json`. Merging it creates the `v*` tag and the GitHub release with the notes made from the commit titles; the tag starts `release.yml`, which attaches the Windows and Linux packages. The settings are in `release-please-config.json`.
+There is no changelog file to write. `.github/workflows/release-please.yml` keeps a "release" pull request open on `master` with the next version number in `package.json`, `package-lock.json` and the image tag in `docker-compose.yml`. Merging it creates the `v*` tag and the GitHub release with the notes made from the commit titles; the tag starts `release.yml`, which attaches the Windows and Linux packages and pushes the image to Docker Hub as `ex0danify/skyspeak` (for 0.12.0 the tags `0.12.0`, `0.12` and `latest`). It logs in with the `DOCKER_HUB_PAT` secret. The settings are in `release-please-config.json`.
 
 ## Code style
 
