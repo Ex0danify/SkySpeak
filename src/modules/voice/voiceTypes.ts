@@ -3,7 +3,7 @@ import type { DirectorySynchronizer, TSClient } from "../teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
 import type { GatewayError } from "../../shared/errors.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
-import type { MessageParams } from "../../shared/messageCodes.js";
+import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
 import type { ManagedSession } from "./session/voiceSessionManager.js";
@@ -92,24 +92,6 @@ export interface ChannelMember {
   channelGroupId?: number;
 }
 
-export interface ServerEvent {
-  id: string;
-  kind:
-    "joined" | "left" | "moved" | "selfMoved" | "renamed" | "poke" | "connection" | "channelCreated" | "channelRenamed" | "channelDeleted";
-  message: string;
-  // message is English and only a fallback, the browser renders event_<kind> and params repeat the values for it.
-  nickname?: string;
-  /** For `renamed`, the name before the change, `nickname` is the new one. */
-  previousNickname?: string;
-  /** The channel the event happened in: where a member joined or left, where a member or you moved to. */
-  channelId?: string;
-  /** For `moved`, the channel the member came from. */
-  fromChannelId?: string;
-  channelName?: string;
-  params?: MessageParams;
-  timestamp: number;
-}
-
 export interface WebClientEntry {
   id: string;
   session: ManagedSession;
@@ -123,7 +105,7 @@ export interface WebClientEntry {
   acceleration?: AccelerationRelayOptions;
   identityLeaseKey?: string;
   webrtcPublicHost?: string;
-  channelTree: unknown[];
+  channelTree: WireChannel[];
   members: Map<number, ChannelMember>;
   clientChannelId?(clientId: number): bigint | undefined;
   /** The database id the directory knows a client by, kept here because the browser never gets it. */
@@ -190,6 +172,6 @@ export interface VoiceConnection {
   reportPasswordOutcome?: (accepted: boolean) => void;
   directory: DirectorySynchronizer;
   avatarRequests: Set<string>;
-  sendJson: (message: Record<string, unknown>) => void;
+  send: SendFrame;
   state: VoiceConnectionState;
 }

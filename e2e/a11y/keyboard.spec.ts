@@ -89,7 +89,7 @@ test.describe("dialogs", () => {
 
   test("the server password dialog keeps the focus", async ({ page }) => {
     await useCannedApi(page, { lang: "en", theme: "light" });
-    await installVoiceFixture(page.context(), { firstConnectionFails: "PASSWORD_REQUIRED" });
+    await installVoiceFixture(page.context(), { firstConnectionFails: "SERVER_PASSWORD_REQUIRED" });
     await submitJoin(page, "Snapshot Tester");
     await expect(page.getByRole("dialog", { name: "Server password required" })).toBeVisible();
     await expectFocusTrapped(page);

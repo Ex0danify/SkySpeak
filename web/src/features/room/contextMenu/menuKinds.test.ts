@@ -7,7 +7,7 @@ import type { ContextTarget } from "@/features/room/contextMenuApi";
 import type { TreeChannel } from "@/features/room/roomTypes";
 
 const t = ((key: string) => key) as Parameters<typeof menuLabelFor>[1];
-const ana = { id: 2, nickname: "Ana" };
+const ana = { id: 2, nickname: "Ana", uid: "" };
 const lobby = { id: "lobby", name: "Lobby", members: [] } as unknown as TreeChannel;
 
 const targets: ContextTarget[] = [

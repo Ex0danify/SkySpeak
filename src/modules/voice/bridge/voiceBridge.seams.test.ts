@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubLogger } from "../../../../test/support/adminService.js";
 import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
-import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
+import { type Gateway, useGateway, voiceQuery } from "../../../../test/support/gateway.js";
 import { pcmWireFrame, silentFrame } from "../../../../test/support/audio.js";
 import { JoinTicketStore } from "../../join/joinTicket.js";
 import { VoiceBridge } from "../voiceBridge.js";
@@ -173,7 +173,7 @@ describe("an unavailable Opus encoder", () => {
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     try {
       const ticket = joinTickets.create({ target: { host: "ts.test", port: 9987 }, serverPassword: "", nickname: "alice" });
-      const socket = await WsClient.open(`ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws/voice?ticket=${ticket}`);
+      const socket = await WsClient.open(`ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws/voice${voiceQuery(ticket)}`);
       await socket.waitForMessage("channelList");
       for (const entry of (bridge as unknown as { entries: Map<string, { opusEncoder: unknown }> }).entries.values())
         entry.opusEncoder = null;
@@ -234,7 +234,7 @@ describe("the TeamSpeak listener order", () => {
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     try {
       const ticket = joinTickets.create({ target: { host: "ts.test", port: 9987 }, serverPassword: "", nickname: "alice" });
-      const socket = await WsClient.open(`ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws/voice?ticket=${ticket}`);
+      const socket = await WsClient.open(`ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws/voice${voiceQuery(ticket)}`);
       await socket.waitForMessage("channelList");
       expect(calls).toEqual([
         // registerVoiceDirectory

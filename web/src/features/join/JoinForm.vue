@@ -98,7 +98,13 @@
       </Field>
 
       <Field id="nickname" :label="t('nickname')" class="mt-1.5">
-        <Input v-model="nickname" autocomplete="nickname" maxlength="30" :placeholder="t('nicknamePlaceholder')" autofocus>
+        <Input
+          v-model="nickname"
+          autocomplete="nickname"
+          :maxlength="MAX_NICKNAME_LENGTH"
+          :placeholder="t('nicknamePlaceholder')"
+          autofocus
+        >
           <template #leading><Icon name="users" /></template>
           <template #trailing>
             <span v-if="nickname.trim() && connectAsLabel" class="max-w-36 truncate text-2xs text-fg-muted italic">
@@ -158,7 +164,7 @@ import { Input } from "@/shared/ui/input";
 import { ListSelect, Select, type ListSelectItem } from "@/shared/ui/select";
 import { IdentityPicker, type useIdentityManager } from "@/features/identity";
 import { useI18n } from "@/shared/i18n/useI18n.js";
-import { visibleErrorCode } from "@/features/session";
+import { MAX_NICKNAME_LENGTH, visibleErrorCode } from "@/features/session";
 import { resolveText, type MaybeLocalizedText } from "@/shared/i18n/localizedText.js";
 import { isLocalPersistenceAvailable } from "@/shared/services/localPersistence.js";
 import type { FavoriteServer, RecentServer } from "@/shared/services/localPersistence.js";

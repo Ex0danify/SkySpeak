@@ -4,20 +4,20 @@
 // It serves states a fake TeamSpeak client cannot produce cheaply (reconnect banner, failed reconnect, encoder error,
 // stacked pokes, password-required codes). Used by the layer 4 specs and the screenshot tests.
 import type { BrowserContext, WebSocketRoute } from "@playwright/test";
-import type { ClientCommand } from "../../src/modules/voice/messages/voiceProtocol";
+import { GATEWAY_CLOSE, type ClientCommand, type FrameOf, type ServerFrame } from "../../src/protocol";
 
-/** A JSON message the gateway sends to the browser. */
-export type ServerMessage = { type: string } & Record<string, unknown>;
+/** A frame the gateway sends to the browser, complete as the protocol declares it. */
+export type ServerMessage = ServerFrame;
 
 /** The body of a `POST /api/join-ticket` the page made. */
 export type JoinTicketRequest = Record<string, unknown>;
 
 export interface ScriptedGatewayOptions {
   /**
-   * Refuse the first socket like a gateway whose server wants a password, `connectionFailed` with this code and a close with
-   * 4003. The next socket connects normally.
+   * Refuse the first socket like a gateway whose server wants a password, `connectionFailed` with this code and a
+   * CONNECT_FAILED close. The next socket connects normally.
    */
-  firstConnectionFails?: string;
+  firstConnectionFails?: FrameOf<"connectionFailed">["code"];
   /** Sent with `firstConnectionFails`, the level a server names when it refuses a too weak identity. */
   requiredLevel?: number;
   /** Channel id to password. A `switchChannel` without it or with another one is refused. */
@@ -54,10 +54,10 @@ const members = {
 };
 
 const channels = [
-  { id: "1", parentID: "0", order: "0", name: "Lobby", members: [members[4]] },
-  { id: "2", parentID: "0", order: "1", name: "Raid Night", members: [members[1], members[2], members[3]] },
-  { id: "3", parentID: "2", order: "0", name: "Strategy", members: [members[5]] },
-  { id: "4", parentID: "0", order: "2", name: "AFK", members: [] },
+  { id: "1", parentID: "0", order: "0", name: "Lobby", description: "", members: [members[4]] },
+  { id: "2", parentID: "0", order: "1", name: "Raid Night", description: "", members: [members[1], members[2], members[3]] },
+  { id: "3", parentID: "2", order: "0", name: "Strategy", description: "", members: [members[5]] },
+  { id: "4", parentID: "0", order: "2", name: "AFK", description: "", members: [] },
 ];
 
 const chat = [
@@ -174,13 +174,18 @@ export async function installVoiceFixture(context: BrowserContext, options: Scri
         return;
       }
       commands.push(message);
-      const channelPassword = message.type === "switchChannel" ? options.channelPasswords?.[String(message.payload?.channelId)] : undefined;
-      if (channelPassword !== undefined && message.payload?.password !== channelPassword) {
-        reply({ type: "error", requestId: message.requestId, error: { code: "CHANNEL_PASSWORD_REQUIRED", message: "needs password" } });
+      const switched = message.type === "switchChannel" ? message.payload : undefined;
+      const channelPassword = switched ? options.channelPasswords?.[switched.channelId] : undefined;
+      if (channelPassword !== undefined && switched?.password !== channelPassword) {
+        reply({
+          type: "error",
+          requestId: message.requestId,
+          error: { code: "CHANNEL_PASSWORD_REQUIRED", message: "needs password", recoverable: true },
+        });
         return;
       }
       if (message.requestId) reply({ type: "commandCompleted", requestId: message.requestId });
-      if (channelPassword !== undefined) reply({ type: "channelSwitched", channelId: message.payload?.channelId });
+      if (switched && channelPassword !== undefined) reply({ type: "channelSwitched", channelId: switched.channelId });
       if ((message.type as string) === "screenShareList") reply({ type: "screenShareList", streams: [] });
     });
     if (options.firstConnectionFails && connections === 1) {
@@ -189,16 +194,23 @@ export async function installVoiceFixture(context: BrowserContext, options: Scri
         code: options.firstConnectionFails,
         ...(options.requiredLevel === undefined ? {} : { requiredLevel: options.requiredLevel }),
       });
-      void ws.close({ code: 4003, reason: options.firstConnectionFails });
+      void ws.close({ code: GATEWAY_CLOSE.CONNECT_FAILED, reason: options.firstConnectionFails });
       return;
     }
     reply({
       type: "connected",
       tsClientId: SELF_ID,
+      serverName: "",
       members: Object.values(members),
       serverEventLog: [],
       whisperTargetIds: [],
       whisperActive: false,
+      canSpeak: true,
+      canWriteChannel: true,
+      canWriteServer: true,
+      webrtcAvailable: false,
+      screenShareIceServers: [],
+      accelerated: false,
     });
     reply({ type: "channelList", channels });
     for (const entry of chat) {
@@ -288,7 +300,7 @@ export async function installVoiceFixture(context: BrowserContext, options: Scri
           message: "Wipe recovery",
           timestamp: CHAT_TIME + 181_000,
         });
-      } else if (scenario === "reconnecting") send({ type: "reconnecting", attempt: 2 });
+      } else if (scenario === "reconnecting") send({ type: "reconnecting", attempt: 2, delayMs: 2000 });
       else if (scenario === "reconnected") send({ type: "reconnected" });
       else if (scenario === "reconnect-failed") send({ type: "reconnectFailed", code: "CONNECTION_FAILED" });
       else if (scenario === "audio-notice")

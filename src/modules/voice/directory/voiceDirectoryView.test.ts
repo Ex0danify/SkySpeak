@@ -1,19 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TSDirectorySnapshot } from "../../teamspeak";
-import { avatarDataUrl, isChannelRecord, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
+import { avatarDataUrl, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
 
 function snapshot(channels: Array<Record<string, unknown>>, clients: Array<Record<string, unknown>>): TSDirectorySnapshot {
   return { channels, clients } as unknown as TSDirectorySnapshot;
 }
-
-describe("isChannelRecord", () => {
-  it("needs a string id and name", () => {
-    expect(isChannelRecord({ id: "1", name: "a" })).toBe(true);
-    expect(isChannelRecord({ id: 1, name: "a" })).toBe(false);
-    expect(isChannelRecord({ id: "1" })).toBe(false);
-    expect(isChannelRecord(null)).toBe(false);
-  });
-});
 
 describe("avatarDataUrl", () => {
   it.each([
@@ -67,7 +58,7 @@ describe("mapChannelTree", () => {
   );
 
   it("stringifies ids, groups members and applies fallbacks", () => {
-    const tree = mapChannelTree(snap, new Map([["u7", "data:x"]])) as Array<Record<string, unknown>>;
+    const tree = mapChannelTree(snap, new Map([["u7", "data:x"]]));
     expect(tree.map((c) => [c.id, c.parentID, c.order, c.name])).toEqual([
       ["1", "0", "0", ""],
       ["2", "1", "1", "Two"],
@@ -87,8 +78,8 @@ describe("mapChannelTree", () => {
         serverGroups: [6, 8],
       },
     ]);
-    expect((tree[1]!.members as Array<Record<string, unknown>>)[0]).not.toHaveProperty("avatar");
-    expect((tree[1]!.members as Array<Record<string, unknown>>)[0]).not.toHaveProperty("serverGroups");
+    expect(tree[1]!.members![0]).not.toHaveProperty("avatar");
+    expect(tree[1]!.members![0]).not.toHaveProperty("serverGroups");
   });
 
   it("flags only password protected channels and the default channel", () => {
@@ -100,7 +91,7 @@ describe("mapChannelTree", () => {
         ],
         [],
       ),
-    ) as Array<Record<string, unknown>>;
+    );
     expect(tree[0]).not.toHaveProperty("hasPassword");
     expect(tree[1]!.hasPassword).toBe(true);
     expect(tree[0]!.isDefault).toBe(true);
@@ -108,8 +99,8 @@ describe("mapChannelTree", () => {
   });
 
   it("omits the avatar when the cache holds null", () => {
-    const tree = mapChannelTree(snap, new Map([["u7", null]])) as Array<{ members: Array<Record<string, unknown>> }>;
-    expect(tree[0]!.members[0]).not.toHaveProperty("avatar");
+    const tree = mapChannelTree(snap, new Map([["u7", null]]));
+    expect(tree[0]!.members![0]).not.toHaveProperty("avatar");
   });
 });
 

@@ -2,8 +2,9 @@
 // Each test pins what the composable does, so a change in the router keeps every assertion true.
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
+import { CLOSE_REASON, GATEWAY_CLOSE } from "@protocol";
 import { useToast } from "@/shared/composables/useToast";
-import { createVoiceHarness, type VoiceHarness } from "@/testSupport/harness";
+import { CONNECTED_FRAME, createVoiceHarness, type VoiceHarness } from "@/testSupport/harness";
 import type { FakeWebSocket } from "@/testSupport/fakeWebsocket";
 
 let harness: VoiceHarness;
@@ -30,8 +31,7 @@ describe("connected", () => {
     harness.voice.session.state.errorCode = "OLD";
     const socket = await harness.join();
     socket.receive({
-      type: "connected",
-      tsClientId: 7,
+      ...CONNECTED_FRAME,
       members: [
         { id: 7, nickname: "Me" },
         { id: 9, nickname: "Ana", uid: "u9" },
@@ -59,8 +59,7 @@ describe("connected", () => {
   it("replaces the roster and server event log of a previous session", async () => {
     const socket = await connected({ members: [{ id: 1, nickname: "Old" }], serverEventLog: [{ id: "e1" }] });
     await push(socket, {
-      type: "connected",
-      tsClientId: 7,
+      ...CONNECTED_FRAME,
       members: [{ id: 2, nickname: "New" }],
       serverEventLog: [{ id: "e2" }, { id: "e3" }],
     });
@@ -81,8 +80,8 @@ describe("connected", () => {
     expect(harness.voice.session.identityMaterial.value).toBe("material");
   });
 
-  it("applies the initial whisper state, dropping self and invalid ids", async () => {
-    await connected({ whisperTargetIds: [7, 3, 0, 70000, 2.5, "4", 5], whisperActive: true });
+  it("applies the initial whisper state without the own id", async () => {
+    await connected({ whisperTargetIds: [7, 3, 5], whisperActive: true });
     expect([...harness.voice.roster.whisperTargetIds]).toEqual([3, 5]);
     expect(harness.voice.roster.whisperActive.value).toBe(true);
   });
@@ -181,10 +180,10 @@ describe("memberEnter / memberLeave / memberAvatar", () => {
     expect(harness.voice.roster.members).toMatchObject([{ id: 9, nickname: "Ana", uid: "u9", avatar: "data:a", isSelf: false }]);
   });
 
-  it("drops non-string uid/avatar and coerces isSelf to a boolean", async () => {
+  it("adds an entering member, as self only when flagged", async () => {
     const socket = await connected();
-    await push(socket, { type: "memberEnter", id: 9, nickname: "Ana", uid: 5, avatar: {}, isSelf: 1 });
-    expect(harness.voice.roster.members[0]).toEqual({ id: 9, nickname: "Ana", uid: undefined, avatar: undefined, isSelf: true });
+    await push(socket, { type: "memberEnter", id: 9, nickname: "Ana", uid: "u9" });
+    expect(harness.voice.roster.members[0]).toEqual({ id: 9, nickname: "Ana", uid: "u9", avatar: undefined, isSelf: false });
   });
 
   it("removes a leaving member and clears their speaking state", async () => {
@@ -247,14 +246,12 @@ describe("channelList", () => {
 });
 
 describe("channelSwitched", () => {
-  it("records the channel id as a string and clears any error", async () => {
+  it("records the channel id and clears any error", async () => {
     const socket = await connected();
     harness.voice.session.state.error = "boom";
     harness.voice.session.state.errorCode = "X";
-    await push(socket, { type: "channelSwitched", channelId: 12 });
+    await push(socket, { type: "channelSwitched", channelId: "12" });
     expect(harness.voice.session.state).toMatchObject({ channelSwitchedChannelId: "12", error: "", errorCode: "" });
-    await push(socket, { type: "channelSwitched", channelId: null });
-    expect(harness.voice.session.state.channelSwitchedChannelId).toBe("");
   });
 });
 
@@ -288,12 +285,10 @@ describe("disconnected / reconnecting / reconnected / reconnectFailed / connecti
     expect(harness.voice.roster.whisperActive.value).toBe(false);
   });
 
-  it("reconnecting uses the given attempt number, else counts up from the previous one", async () => {
+  it("reconnecting shows the gateway's attempt number", async () => {
     const socket = await connected();
-    await push(socket, { type: "reconnecting", attempt: 3 });
+    await push(socket, { type: "reconnecting", attempt: 3, delayMs: 1000 });
     expect(harness.voice.session.state).toMatchObject({ connected: false, reconnecting: true, reconnectAttempt: 3 });
-    await push(socket, { type: "reconnecting" });
-    expect(harness.voice.session.state.reconnectAttempt).toBe(4);
   });
 
   it("reconnected only clears the reconnecting and failed flags", async () => {
@@ -312,13 +307,13 @@ describe("disconnected / reconnecting / reconnected / reconnectFailed / connecti
 
   it("reconnectFailed sets the failed flag with a mapped error", async () => {
     const socket = await connected();
-    await push(socket, { type: "reconnectFailed", code: "SERVER_REJECTED" });
+    await push(socket, { type: "reconnectFailed", code: "SERVER_FULL" });
     expect(harness.voice.session.state).toMatchObject({
       connected: false,
       connecting: false,
       reconnecting: false,
       reconnectFailed: true,
-      errorCode: "SERVER_REJECTED",
+      errorCode: "SERVER_FULL",
     });
     expect(harness.voice.session.state.error).not.toBe("");
   });
@@ -335,7 +330,7 @@ describe("disconnected / reconnecting / reconnected / reconnectFailed / connecti
       errorCode: "IDENTITY_IN_USE",
     });
     harness.voice.session.clearError();
-    socket.serverClose(4004, "");
+    socket.serverClose(GATEWAY_CLOSE.CONNECT_FAILED, "IDENTITY_IN_USE");
     expect(harness.voice.session.state.errorCode).toBe("");
     expect(harness.voice.session.state.error).toBe("");
   });
@@ -352,21 +347,21 @@ describe("disconnected / reconnecting / reconnected / reconnectFailed / connecti
 
   it("without a prior connectionFailed, a non-1000 close raises the code-derived error", async () => {
     const socket = await connected();
-    socket.serverClose(4004, "");
+    socket.serverClose(GATEWAY_CLOSE.GATEWAY_FULL, "");
     expect(harness.voice.session.state).toMatchObject({
       connected: false,
-      errorCode: "SERVER_REJECTED",
-      error: { key: "closeServerFullOrRejected" },
+      errorCode: "GATEWAY_FULL",
+      error: { key: "err_GATEWAY_FULL" },
     });
   });
 
   it("a plain close (1000) stays silent, but admin-terminated does not", async () => {
     const socket = await connected();
-    socket.serverClose(1000, "");
+    socket.serverClose(GATEWAY_CLOSE.NORMAL, "");
     expect(harness.voice.session.state.error).toBe("");
     harness.dispose();
     const second = await connected();
-    second.serverClose(1000, "admin-terminated");
+    second.serverClose(GATEWAY_CLOSE.NORMAL, CLOSE_REASON.ADMIN_TERMINATED);
     expect(harness.voice.session.state.error).not.toBe("");
   });
 });

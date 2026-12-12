@@ -37,10 +37,10 @@ export type Exposed = {
 };
 
 /** A centered spacer channel, to push into the fixture's channel list. */
-export const spacerChannel: ChannelInfo = { id: "sp", parentID: "0", name: "[cspacer]Games" };
+export const spacerChannel: ChannelInfo = { id: "sp", parentID: "0", order: "0", name: "[cspacer]Games", description: "", members: [] };
 
 export function member(id: number, nickname: string): ChannelMember {
-  return { id, nickname };
+  return { id, nickname, uid: "" };
 }
 
 export function makeVoiceState(overrides: Partial<VoiceState> = {}): VoiceState {
@@ -65,8 +65,8 @@ export async function mountUseChannelTree(overrides: Record<string, unknown> = {
   const { useChannelTree } = await import("@/features/room/members/useChannelTree");
   const voiceState = makeVoiceState();
   const channels = reactive<ChannelInfo[]>([
-    { id: "lobby", parentID: "0", name: "Lobby", members: [member(1, "Lucas")] },
-    { id: "raid", parentID: "0", name: "Raid", members: [member(2, "Ana")] },
+    { id: "lobby", parentID: "0", order: "0", name: "Lobby", description: "", members: [member(1, "Lucas")] },
+    { id: "raid", parentID: "0", order: "lobby", name: "Raid", description: "", members: [member(2, "Ana")] },
   ]);
   const members = reactive<ChannelMember[]>([member(1, "Lucas"), member(2, "Ana")]);
   const options = {

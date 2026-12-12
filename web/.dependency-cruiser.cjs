@@ -14,8 +14,7 @@ module.exports = {
     {
       name: "no-circular",
       severity: SEVERITY,
-      comment:
-        "Import cycles are forbidden. The admin stores reach each other through adminSiblings.ts.",
+      comment: "Import cycles are forbidden. The admin stores reach each other through adminSiblings.ts.",
       from: {},
       to: { circular: true },
     },
@@ -25,6 +24,15 @@ module.exports = {
       comment: "shared/ sits at the bottom: it imports nothing from features, views or app.",
       from: { path: "^src/shared/" },
       to: { path: "^src/(features|views|app)/" },
+    },
+    {
+      name: "protocol-only-in-socket-owners",
+      severity: SEVERITY,
+      comment:
+        "Only session/ and screenShare/ own a socket and import the wire protocol (@protocol). The rest gets wire types and " +
+        "limits through the session barrel.",
+      from: { pathNot: ["^src/features/(session|screenShare)/", "^\\.\\./src/protocol/"] },
+      to: { path: "^\\.\\./src/protocol/" },
     },
     {
       name: "session-is-base",
@@ -60,8 +68,7 @@ module.exports = {
     {
       name: "room-siblings-isolated",
       severity: SEVERITY,
-      comment:
-        "Sub-features of room/ do not import each other. Only room/shell and the room root compose them.",
+      comment: "Sub-features of room/ do not import each other. Only room/shell and the room root compose them.",
       from: {
         path: "^src/features/room/([^/]+)/",
         pathNot: "^src/features/room/shell/",

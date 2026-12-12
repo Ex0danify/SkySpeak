@@ -1,11 +1,12 @@
-import type { MessageCode } from "../../../shared/messageCodes.js";
+import type { ChannelSettings, ClientCommand, ClientCommandPayloads, CommandOf, MessageCode, SendFrame } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import type { TSChannelSettings, TSChannelType } from "../../teamspeak/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
-import { CHANNEL_COMMAND_TYPES } from "./voiceChannelProtocol.js";
-import type { ClientCommand } from "./voiceProtocol.js";
+import { CHANNEL_COMMAND_CHECKS, type ChannelCommandType } from "./voiceChannelProtocol.js";
 
-export const isChannelCommand = (command: ClientCommand): boolean => CHANNEL_COMMAND_TYPES.includes(command.type);
+type ChannelCommand = CommandOf<ChannelCommandType>;
+
+export const isChannelCommand = (command: ClientCommand): command is ChannelCommand => Object.hasOwn(CHANNEL_COMMAND_CHECKS, command.type);
 
 type Refusal = { code: MessageCode; message: string };
 
@@ -30,20 +31,17 @@ interface KnownChannel {
 
 /** What every channel command works with. */
 interface ChannelRequest {
-  payload: Record<string, unknown>;
   requestId: string | undefined;
   known: Map<string, KnownChannel>;
   channels: ReturnType<WebClientEntry["tsClient"]["channels"]>;
   refuse: (refusal: Refusal) => false;
-  sendJson: (message: Record<string, unknown>) => void;
+  send: SendFrame;
 }
 
 function knownChannels(entry: WebClientEntry): Map<string, KnownChannel> {
   const known = new Map<string, KnownChannel>();
   for (const channel of entry.channelTree) {
-    if (!isRecord(channel) || typeof channel.id !== "string") continue;
-    const occupied = Array.isArray(channel.members) && channel.members.length > 0;
-    known.set(channel.id, { id: channel.id, parentID: typeof channel.parentID === "string" ? channel.parentID : "0", occupied });
+    known.set(channel.id, { id: channel.id, parentID: channel.parentID, occupied: Boolean(channel.members?.length) });
   }
   return known;
 }
@@ -61,7 +59,7 @@ function subtree(known: Map<string, KnownChannel>, rootId: string): KnownChannel
   return found;
 }
 
-function settingsOf(payload: Record<string, unknown>): TSChannelSettings {
+function settingsOf(payload: ChannelSettings): TSChannelSettings {
   const { name, password, codec, codecQuality, channelType, makeDefault, maxClients, neededTalkPower } = payload;
   return {
     ...(typeof name === "string" ? { name } : {}),
@@ -79,18 +77,18 @@ function settingsOf(payload: Record<string, unknown>): TSChannelSettings {
 const reachable = (known: Map<string, KnownChannel>, id: string): boolean => id === "0" || known.has(id);
 
 /** The sibling to sit below, the first place when the request names none. */
-const orderOf = (payload: Record<string, unknown>): string => (typeof payload.order === "string" ? payload.order : "0");
+const orderOf = (payload: { order?: string }): string => payload.order ?? "0";
 
-async function create({ payload, known, channels, refuse }: ChannelRequest): Promise<boolean> {
-  const parentId = typeof payload.parentId === "string" ? payload.parentId : "0";
+async function create({ known, channels, refuse }: ChannelRequest, payload: ClientCommandPayloads["createChannel"]): Promise<boolean> {
+  const parentId = payload.parentId ?? "0";
   if (!reachable(known, parentId) || !reachable(known, orderOf(payload))) return refuse(NOT_FOUND);
   // Without a place the server puts a new channel behind its siblings, so the first place has to be named too.
-  const place = typeof payload.order === "string" ? { order: BigInt(payload.order) } : {};
-  await channels.create({ ...settingsOf(payload), name: payload.name as string, ...place }, BigInt(parentId));
+  const place = payload.order === undefined ? {} : { order: BigInt(payload.order) };
+  await channels.create({ ...settingsOf(payload), name: payload.name, ...place }, BigInt(parentId));
   return true;
 }
 
-async function edit({ payload, channels }: ChannelRequest, channel: KnownChannel): Promise<boolean> {
+async function edit({ channels }: ChannelRequest, channel: KnownChannel, payload: ClientCommandPayloads["editChannel"]): Promise<boolean> {
   const id = BigInt(channel.id);
   const settings = settingsOf(payload);
   // A permission of the channel, no property, so it takes a command of its own. It goes first: the server refuses it by a
@@ -100,8 +98,12 @@ async function edit({ payload, channels }: ChannelRequest, channel: KnownChannel
   return true;
 }
 
-async function move({ payload, known, channels, refuse }: ChannelRequest, channel: KnownChannel): Promise<boolean> {
-  const parentId = payload.parentId as string;
+async function move(
+  { known, channels, refuse }: ChannelRequest,
+  channel: KnownChannel,
+  payload: ClientCommandPayloads["moveChannel"],
+): Promise<boolean> {
+  const { parentId } = payload;
   const order = orderOf(payload);
   if (!reachable(known, parentId) || !reachable(known, order)) return refuse(NOT_FOUND);
   if (subtree(known, channel.id).some((below) => below.id === parentId)) return refuse(INTO_ITSELF);
@@ -118,25 +120,27 @@ async function remove({ known, channels }: ChannelRequest, channel: KnownChannel
   return true;
 }
 
-async function details({ channels, refuse, sendJson, requestId }: ChannelRequest, channel: KnownChannel): Promise<boolean> {
+async function details({ channels, refuse, send, requestId }: ChannelRequest, channel: KnownChannel): Promise<boolean> {
   const found = await channels.details(BigInt(channel.id));
   if (!found) return refuse(NOT_FOUND);
-  sendJson({ type: "channelDetails", requestId, channelId: channel.id, details: found });
+  send({ type: "channelDetails", requestId, channelId: channel.id, details: found });
   return false;
 }
 
-const ON_CHANNEL = new Map<string, (request: ChannelRequest, channel: KnownChannel) => Promise<boolean>>([
-  ["editChannel", edit],
-  ["moveChannel", move],
-  ["deleteChannel", remove],
-  ["getChannelDetails", details],
-]);
-
-async function run(type: string, request: ChannelRequest): Promise<boolean> {
-  if (type === "createChannel") return create(request);
-  const channel = request.known.get(request.payload.channelId as string);
+async function run(command: ChannelCommand, request: ChannelRequest): Promise<boolean> {
+  if (command.type === "createChannel") return create(request, command.payload);
+  const channel = request.known.get(command.payload.channelId);
   if (!channel) return request.refuse(NOT_FOUND);
-  return (await ON_CHANNEL.get(type)?.(request, channel)) ?? true;
+  switch (command.type) {
+    case "editChannel":
+      return edit(request, channel, command.payload);
+    case "moveChannel":
+      return move(request, channel, command.payload);
+    case "deleteChannel":
+      return remove(request, channel);
+    case "getChannelDetails":
+      return details(request, channel);
+  }
 }
 
 /**
@@ -144,25 +148,20 @@ async function run(type: string, request: ChannelRequest): Promise<boolean> {
  * the gateway knows. Whether the session may is the server's call. Returns false when it already answered itself, with
  * an error or with the details that were asked for.
  */
-export async function runChannelCommand(
-  entry: WebClientEntry,
-  command: ClientCommand,
-  sendJson: (message: Record<string, unknown>) => void,
-): Promise<boolean> {
+export async function runChannelCommand(entry: WebClientEntry, command: ChannelCommand, send: SendFrame): Promise<boolean> {
   const refuse = ({ code, message }: Refusal): false => {
-    sendJson({ type: "error", requestId: command.requestId, error: { code, message, recoverable: false } });
+    send({ type: "error", requestId: command.requestId, error: { code, message, recoverable: false } });
     return false;
   };
   const request: ChannelRequest = {
-    payload: command.payload,
     requestId: command.requestId,
     known: knownChannels(entry),
     channels: entry.tsClient.channels(),
     refuse,
-    sendJson,
+    send,
   };
   try {
-    return await run(command.type, request);
+    return await run(command, request);
   } catch (error: unknown) {
     const refusal = isRecord(error) && typeof error.id === "number" ? SERVER_REFUSALS.get(error.id) : undefined;
     if (!refusal) throw error;

@@ -40,7 +40,7 @@ describe("error", () => {
 
   it("falls back to OPERATION_FAILED and a generic message", async () => {
     const socket = await connected();
-    await push(socket, { type: "error", requestId: "r1" });
+    await push(socket, { type: "error", requestId: "r1", error: { code: "", message: "", recoverable: false } });
     expect(harness.voice.session.state.errorCode).toBe("OPERATION_FAILED");
     expect(harness.voice.session.state.error).not.toBe("");
   });

@@ -16,6 +16,7 @@ import { WEBRTC_UDP_PORT_RANGE } from "../../../config/webrtcConfig.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
 import { readIceInfo } from "./webrtcIceInfo.js";
 import { UplinkVoiceGate } from "./uplinkVoiceGate.js";
+import type { WebRtcDescription } from "../../../protocol/index.js";
 
 const DEFAULT_WEBRTC_OPUS_PAYLOAD_TYPE = 111;
 const UINT32_RANGE = 4_294_967_296;
@@ -24,9 +25,7 @@ const SPEAKER_ACTIVITY_INTERVAL_MS = 100;
 // Opus Voice, and werift would otherwise echo the browser's stereo=1.
 const ANSWER_OPUS_PARAMETERS = { stereo: "0", "sprop-stereo": "1" };
 
-export interface WebRtcSessionDescription {
-  type: "offer" | "answer";
-  sdp: string;
+export interface WebRtcSessionDescription extends WebRtcDescription {
   muted?: boolean;
   accompanimentActive?: boolean;
 }
@@ -225,7 +224,7 @@ export class WebRtcAudioSession {
     this.ice = readIceInfo(this.peer, this.ice, this.connectMs);
   }
 
-  async createAnswer(offer: WebRtcSessionDescription): Promise<WebRtcSessionDescription> {
+  async createAnswer(offer: WebRtcSessionDescription): Promise<WebRtcDescription> {
     if (this.closed) throw new Error("WebRTC session is closed");
     await this.peer.setRemoteDescription(offer);
     const transceiver = this.peer.getTransceivers().find((candidate) => candidate.kind === "audio");

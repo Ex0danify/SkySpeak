@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { BRIDGE_CONNECTION_FAILURE_CODES, CLIENT_CONNECTION_FAILURE_CODES, type ClientConnectionFailureCode } from "../protocol/index.js";
 import {
-  BRIDGE_CONNECTION_FAILURE_CODES,
-  CLIENT_CONNECTION_FAILURE_CODES,
   TEAMSPEAK_SERVER_ERROR_IDS,
   GATEWAY_ERROR_MESSAGES,
   GatewayError,
   clientConnectionFailureCode,
   normalizeTeamSpeakError,
   teamSpeakServerErrorCode,
-  type ClientConnectionFailureCode,
   type GatewayErrorCode,
 } from "./errors.js";
 

@@ -8,6 +8,8 @@ import { useChannelDrag } from "@/features/room/members/useChannelDrag";
 const row = (id: string, extra: Partial<TreeChannel> = {}): TreeChannel => ({
   id,
   parentID: "0",
+  order: "0",
+  description: "",
   name: `channel ${id}`,
   depth: 0,
   members: [],

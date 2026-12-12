@@ -12,6 +12,7 @@ import {
 } from "../../../../test/support/audio.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { ask, errorOf, joinVoice, type VoiceSession } from "../../../../test/support/voice.js";
+import { GATEWAY_CLOSE } from "../../../protocol/index.js";
 
 const gateways = useGateway();
 afterEach(() => vi.restoreAllMocks());
@@ -156,6 +157,16 @@ describe("browser to TeamSpeak: PCM in, Opus out", () => {
     await settle(alice);
     expect(alice.client.sentVoice).toHaveLength(25);
     expect(await counters(gateway, "alice")).toMatchObject({ ingressFrames: 25, ingressDroppedFrames: 0, tsSendFrames: 25 });
+  });
+
+  it("closes the socket with POLICY_VIOLATION once a flood far above 50 frames a second keeps being dropped", async () => {
+    const gateway = await gateways.start();
+    const alice = await joinVoice(gateway, { nickname: "alice" });
+    sendFrames(
+      alice,
+      Array.from({ length: 400 }, () => pcmWireFrame(silentFrame())),
+    );
+    expect(await alice.socket.waitForClose()).toEqual({ code: GATEWAY_CLOSE.POLICY_VIOLATION, reason: "AUDIO_FRAME_RATE_LIMITED" });
   });
 
   it("reports the own client as speaking only for frames that the channel lets through", async () => {

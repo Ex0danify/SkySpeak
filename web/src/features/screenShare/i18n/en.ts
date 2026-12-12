@@ -3,7 +3,6 @@ export const en = {
   watchingScreenShare: "Watching",
   screenShareVolume: "Share volume",
   directP2POnly: "Direct P2P · STUN for public candidate discovery",
-  screenShareNativeUnavailable: "Native TeamSpeak screen sharing is not available to web viewers yet",
   screenShareExit: "Exit viewer",
   screenShareConnecting: "Connecting to screen share",
   screenShareViewers: "Current viewers",

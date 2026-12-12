@@ -72,11 +72,11 @@ async function syncInitialMute(ctx: VoiceConnection, muted: boolean): Promise<vo
 }
 
 async function answerOffer(ctx: VoiceConnection, peer: WebRtcAudioSession, offer: WebRtcSessionDescription): Promise<void> {
-  const { entry, sendJson } = ctx;
+  const { entry, send } = ctx;
   try {
     const answer = await peer.createAnswer({ type: offer.type, sdp: offer.sdp });
     if (entry.webrtc !== peer || entry.ws.readyState !== WebSocket.OPEN) return;
-    sendJson({ type: "webrtcAnswer", payload: { sdp: answer } });
+    send({ type: "webrtcAnswer", payload: { sdp: answer } });
     ctx.logger.info({ entryId: entry.id }, "WebRTC audio negotiation completed");
   } catch (error: unknown) {
     if (entry.webrtc === peer) entry.webrtc = null;
@@ -86,7 +86,7 @@ async function answerOffer(ctx: VoiceConnection, peer: WebRtcAudioSession, offer
       /* best effort */
     }
     ctx.logger.warn({ entryId: entry.id, err: error instanceof Error ? error.message : String(error) }, "WebRTC audio negotiation failed");
-    if (entry.ws.readyState === WebSocket.OPEN) sendJson({ type: "webrtcError", code: "WEBRTC_NEGOTIATION_FAILED" });
+    send({ type: "webrtcError", code: "WEBRTC_NEGOTIATION_FAILED" });
   }
 }
 
@@ -95,7 +95,7 @@ export async function handleWebRtcOffer(
   offer: WebRtcSessionDescription,
   getWebRtcOptions: () => WebRtcAudioOptions | undefined,
 ): Promise<void> {
-  const { entry, sendJson } = ctx;
+  const { entry, send } = ctx;
   const generation = bumpGeneration(entry);
   const overtaken = () => generations.get(entry) !== generation;
   if (entry.webrtc) {
@@ -120,7 +120,7 @@ export async function handleWebRtcOffer(
     onVoiceFrame: (data, codec) => forwardUplinkFrame(ctx, data, codec),
     onVoiceEnd: (codec) => endUplinkBurst(entry, codec),
     onVoiceActivity: (clientIds) => {
-      if (entry.ws.readyState === WebSocket.OPEN) sendJson({ type: "voiceActivity", clientIds });
+      send({ type: "voiceActivity", clientIds });
     },
   });
   entry.webrtc = peer;

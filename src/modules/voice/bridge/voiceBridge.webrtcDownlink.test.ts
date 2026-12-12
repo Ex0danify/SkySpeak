@@ -32,6 +32,7 @@ describe("TeamSpeak to browser while WebRTC sets up", () => {
     const after = alice.socket.mark();
     alice.socket.send({ type: "webrtcOffer", payload: { sdp: { type: "offer", sdp: browser.localDescription!.sdp } } });
     const answer = await alice.socket.waitForMessage("webrtcAnswer", { after });
+    expect(answer.payload).toEqual({ sdp: { type: "answer", sdp: expect.stringContaining("m=audio") } });
 
     // Signalling is done but no media path exists yet, so the room still arrives over the socket.
     bob.speak(Buffer.from([1, 2, 3]), 4);

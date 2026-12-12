@@ -70,13 +70,11 @@ describe("roster handlers", () => {
     ]);
   });
 
-  it("groupChange keeps who changed one of our groups, drops a malformed one and lets an old one lapse", () => {
+  it("groupChange keeps who changed one of our groups and lets an old one lapse", () => {
     vi.useFakeTimers();
     try {
       const { handlers, session } = setup();
       handlers.groupChange!({ kind: "server", groupId: 6, assigned: true, invokerId: 9, invokerName: "Admin" });
-      handlers.groupChange!({ kind: "other", groupId: 6, assigned: true });
-      handlers.groupChange!({ kind: "channel", groupId: "x", assigned: true });
       expect(session.groupNotices).toEqual([
         { kind: "server", groupId: 6, assigned: true, invokerId: 9, invokerName: "Admin", at: Date.now() },
       ]);
@@ -101,54 +99,33 @@ describe("roster handlers", () => {
     session.channels.push({ id: "old" } as never);
     handlers.channelList!({ channels: [{ id: "1" }, { id: "2" }] });
     expect(session.channels.map((c) => c.id)).toEqual(["1", "2"]);
-    handlers.channelList!({});
+    handlers.channelList!({ channels: [] });
     expect(session.channels).toHaveLength(0);
     expect(sync).toHaveBeenCalledTimes(2);
   });
 
-  it("serverGroups replaces the list and drops entries without an id or a name", () => {
+  const group = (id: number, name: string) => ({ id, name, iconId: 0, isDefault: false, type: 1, addPower: 0, removePower: 0 });
+
+  it("serverGroups replaces the list and clamps the names", () => {
     const { handlers, session } = setup();
-    handlers.serverGroups!({
-      groups: [
-        { id: 7, name: "Normal", iconId: 600, type: 2, addPower: 60, removePower: "50" },
-        { id: "7", name: "Bad id", iconId: 1 },
-        { id: 8, name: 5, iconId: 1 },
-        { id: 8, name: "Guest" },
-        null,
-      ],
-    });
-    // A group without a type counts as a regular one.
-    expect(session.serverGroups).toEqual([
-      { id: 7, name: "Normal", iconId: 600, isDefault: false, type: 2, addPower: 60, removePower: 50 },
-      { id: 8, name: "Guest", iconId: 0, isDefault: false, type: 1, addPower: 0, removePower: 0 },
-    ]);
-    handlers.serverGroups!({});
+    handlers.serverGroups!({ groups: [group(7, "Normal"), group(8, "x".repeat(300))] });
+    expect(session.serverGroups).toEqual([group(7, "Normal"), group(8, "x".repeat(128))]);
+    handlers.serverGroups!({ groups: [] });
     expect(session.serverGroups).toEqual([]);
   });
 
   it("channelGroups fills its own list and leaves the server groups alone", () => {
     const { handlers, session } = setup();
-    handlers.serverGroups!({ groups: [{ id: 6, name: "Server Admin", iconId: 300 }] });
-    handlers.channelGroups!({
-      groups: [
-        { id: 5, name: "Channel Admin", iconId: 100, isDefault: true },
-        { id: "x", name: "Bad" },
-      ],
-    });
-    expect(session.channelGroups).toEqual([
-      { id: 5, name: "Channel Admin", iconId: 100, isDefault: true, type: 1, addPower: 0, removePower: 0 },
-    ]);
-    expect(session.serverGroups).toEqual([
-      { id: 6, name: "Server Admin", iconId: 300, isDefault: false, type: 1, addPower: 0, removePower: 0 },
-    ]);
+    handlers.serverGroups!({ groups: [group(6, "Server Admin")] });
+    handlers.channelGroups!({ groups: [group(5, "Channel Admin")] });
+    expect(session.channelGroups).toEqual([group(5, "Channel Admin")]);
+    expect(session.serverGroups).toEqual([group(6, "Server Admin")]);
   });
 
-  it("serverGroupIcon keeps the icons by id and ignores a frame that is not a usable image", () => {
+  it("serverGroupIcon keeps the icons by id", () => {
     const { handlers, session } = setup();
     handlers.serverGroupIcon!({ iconId: 5000, icon: "data:image/png;base64,AAAA" });
     handlers.serverGroupIcon!({ iconId: 6000, icon: "data:image/gif;base64,BBBB" });
-    handlers.serverGroupIcon!({ iconId: "7000", icon: "data:image/png;base64,CCCC" });
-    handlers.serverGroupIcon!({ iconId: 8000, icon: 42 });
     expect(session.groupIcons).toEqual({ 5000: "data:image/png;base64,AAAA", 6000: "data:image/gif;base64,BBBB" });
   });
 
@@ -199,34 +176,31 @@ describe("roster handlers", () => {
     expect(session.members[0]!.unnamed).toBeUndefined();
   });
 
-  it("chatMessage skips echoes of the own client and normalises scope and target", () => {
+  it("chatMessage skips echoes of the own client and keeps scope and target", () => {
     const { handlers, session } = setup();
     session.state.tsClientId = 9;
-    handlers.chatMessage!({ invokerId: 9, message: "mine" });
+    const chat = { scope: "channel", senderUid: "", timestamp: 1, invokerName: "", message: "" };
+    handlers.chatMessage!({ ...chat, invokerId: 9, message: "mine" });
     expect(session.chatMessages).toHaveLength(0);
-    handlers.chatMessage!({ invokerId: 4, invokerName: "n", message: "hi", scope: "private", targetId: 0, senderUid: "s", timestamp: 7 });
-    handlers.chatMessage!({ invokerId: 4, message: "c", scope: "channel", targetId: "12" });
-    handlers.chatMessage!({ message: "sys", scope: "weird" });
+    handlers.chatMessage!({ ...chat, invokerId: 4, invokerName: "n", message: "hi", scope: "private", senderUid: "s", timestamp: 7 });
+    handlers.chatMessage!({ ...chat, invokerId: 4, message: "c", targetId: "12" });
     expect(session.chatMessages).toMatchObject([
       { scope: "private", conversationId: "uid:s", senderId: 4, senderUid: "s", invokerName: "n", message: "hi", timestamp: 7 },
       { scope: "channel", targetId: "12", invokerName: "Unknown" },
-      { scope: "system", message: "sys", senderId: undefined },
     ]);
     expect(session.chatMessages[0]).not.toHaveProperty("targetId");
   });
 
-  it("serverEvent appends only events that carry a string id", () => {
+  it("serverEvent appends the event", () => {
     const { handlers, session } = setup();
     handlers.serverEvent!({ event: { id: "e1" } });
-    handlers.serverEvent!({ event: { id: 3 } });
-    handlers.serverEvent!({});
     expect(session.serverEvents).toEqual([{ id: "e1" }]);
   });
 
-  it("pokeReceived records who poked, with defaults", () => {
+  it("pokeReceived records who poked, an empty name as Unknown", () => {
     const { handlers, session } = setup();
     handlers.pokeReceived!({ invokerId: 3, invokerUid: "u", invokerName: "n", message: "m", timestamp: 5 });
-    handlers.pokeReceived!({});
+    handlers.pokeReceived!({ invokerId: 0, invokerUid: "", invokerName: "", message: "", timestamp: 6 });
     expect(session.pokeNotifications).toMatchObject([
       { invokerId: 3, invokerUid: "u", invokerName: "n", message: "m", timestamp: 5 },
       { invokerId: 0, invokerUid: "", invokerName: "Unknown", message: "" },

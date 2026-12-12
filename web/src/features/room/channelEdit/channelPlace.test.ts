@@ -5,6 +5,8 @@ import { dropPlace, lastPlace, parentChoices, placeOf, siblingsOf, subtreeIds } 
 const row = (id: string, parentID: string, depth = 0, extra: Partial<TreeChannel> = {}): TreeChannel => ({
   id,
   parentID,
+  order: "0",
+  description: "",
   name: `channel ${id}`,
   depth,
   members: [],

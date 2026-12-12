@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -32,10 +32,20 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [vue(), tailwindcss(), languageTags()],
     resolve: {
-      alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+      alias: {
+        "@": fileURLToPath(new URL("./src", import.meta.url)),
+        "@protocol": fileURLToPath(new URL("../src/protocol/index.ts", import.meta.url)),
+      },
     },
     server: {
       port: 5173,
+      // The wire protocol is shared with the gateway and lives outside the web root, which is all the dev server serves by default.
+      fs: {
+        allow: [
+          searchForWorkspaceRoot(fileURLToPath(new URL(".", import.meta.url))),
+          fileURLToPath(new URL("../src/protocol", import.meta.url)),
+        ],
+      },
       proxy: gatewayPort
         ? {
             // The gateway gates its API on same origin. The browser's :5173 origin never matches, so the

@@ -1,6 +1,14 @@
 import { storeToRefs } from "pinia";
 import { useSessionStore } from "@/features/session/sessionStore";
-import { MAX_CHAT_MESSAGES, MAX_CHAT_SEND_LENGTH, MAX_MODERATION_REASON_LENGTH, pushBounded } from "@/features/session/sessionLimits";
+import {
+  MAX_AWAY_MESSAGE_LENGTH,
+  MAX_MODERATION_REASON_LENGTH,
+  MAX_POKE_MESSAGE_LENGTH,
+  MAX_TEXT_MESSAGE_LENGTH,
+  type ClientCommandPayloads,
+  type ClientCommandType,
+} from "@protocol";
+import { MAX_CHAT_MESSAGES, pushBounded } from "@/features/session/sessionLimits";
 import { LocalizedError, text, type LocalizedText } from "@/shared/i18n/localizedText";
 import { normalizedClientErrorCode } from "@/features/session/sessionErrors";
 import { privateConversationKey } from "@/features/session/format";
@@ -36,7 +44,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   type PendingPreview = { resolve: (value: LinkPreviewData) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
   const pendingPreviews = new Map<string, PendingPreview>();
 
-  function sendCmd(type: string, payload: Record<string, unknown> = {}, requestId = ""): void {
+  function sendCmd<K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K], requestId = ""): void {
     if (ws.value?.readyState === WebSocket.OPEN) ws.value.send(JSON.stringify({ type, payload, ...(requestId ? { requestId } : {}) }));
   }
 
@@ -45,7 +53,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   /** Sends a command and settles with what answers its id: the value of a reply frame, nothing for a plain completion. */
-  function request(type: string, payload: Record<string, unknown> = {}, timeoutMs = 8_000): Promise<unknown> {
+  function request<K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K], timeoutMs = 8_000): Promise<unknown> {
     if (ws.value?.readyState !== WebSocket.OPEN)
       return Promise.reject(new LocalizedError(text("voiceConnectionNotReady"), "VOICE_CONNECTION_NOT_READY"));
     const requestId = nextRequestId();
@@ -68,7 +76,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   // A plain completion settles with nothing.
-  const sendCommandAndWait = (type: string, payload: Record<string, unknown>, timeoutMs?: number) =>
+  const sendCommandAndWait = <K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K], timeoutMs?: number) =>
     request(type, payload, timeoutMs) as Promise<void>;
 
   /** The private key of the identity in use. Asked for only when the user wants it, the gateway never pushes it. */
@@ -151,9 +159,9 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   /** Shows the message at once as pending, then marks it failed if the gateway refuses it or does not answer, denied if TeamSpeak lacks the permission. */
-  function sendChat(
-    type: string,
-    payload: Record<string, unknown>,
+  function sendChat<K extends "sendTextMessage" | "sendServerMessage" | "sendPrivateMessage">(
+    type: K,
+    payload: ClientCommandPayloads[K],
     shown: Omit<ChatMessage, "id" | "timestamp" | "isSelf" | "status">,
   ): void {
     const id = `self-${Date.now()}-${randomHex()}`;
@@ -170,7 +178,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
 
   function sendTextMessage(message: string, targetId = ""): void {
     const trimmed = message.trim();
-    if (!trimmed || trimmed.length > MAX_CHAT_SEND_LENGTH) return;
+    if (!trimmed || trimmed.length > MAX_TEXT_MESSAGE_LENGTH) return;
     sendChat(
       "sendTextMessage",
       { message: trimmed },
@@ -180,7 +188,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
 
   function sendServerMessage(message: string): void {
     const trimmed = message.trim();
-    if (!trimmed || trimmed.length > MAX_CHAT_SEND_LENGTH) return;
+    if (!trimmed || trimmed.length > MAX_TEXT_MESSAGE_LENGTH) return;
     sendChat(
       "sendServerMessage",
       { message: trimmed },
@@ -190,7 +198,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
 
   function sendPrivateMessage(clientId: number, message: string, targetId = ""): void {
     const trimmed = message.trim();
-    if (!trimmed || trimmed.length > MAX_CHAT_SEND_LENGTH) return;
+    if (!trimmed || trimmed.length > MAX_TEXT_MESSAGE_LENGTH) return;
     const recipient = members.find((member) => member.id === clientId);
     sendChat(
       "sendPrivateMessage",
@@ -208,7 +216,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   function sendPoke(clientId: number, message = ""): Promise<void> {
-    return sendCommandAndWait("poke", { clientId, message: message.trim().slice(0, 200) });
+    return sendCommandAndWait("poke", { clientId, message: message.trim().slice(0, MAX_POKE_MESSAGE_LENGTH) });
   }
 
   // What an administrator does to another member. Whether the session may is the server's call, its refusal rejects.
@@ -236,7 +244,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
   }
 
   function setAway(away: boolean, message = ""): Promise<void> {
-    return sendCommandAndWait("setAway", { away, message: message.trim().slice(0, 200) });
+    return sendCommandAndWait("setAway", { away, message: message.trim().slice(0, MAX_AWAY_MESSAGE_LENGTH) });
   }
 
   async function setWhisperTargets(clientIds: number[]): Promise<void> {
@@ -268,51 +276,40 @@ export function useSessionActions(deps: RoomActionsDeps) {
     }
   }
 
-  function applyWhisperState(targetIds: unknown, active: unknown): void {
+  function applyWhisperState(targetIds: readonly number[], active: boolean): void {
     whisperTargetIds.clear();
-    if (Array.isArray(targetIds)) {
-      for (const clientId of targetIds) {
-        if (
-          typeof clientId === "number" &&
-          Number.isInteger(clientId) &&
-          clientId > 0 &&
-          clientId <= 65535 &&
-          clientId !== state.tsClientId
-        )
-          whisperTargetIds.add(clientId);
-      }
-    }
-    whisperActive.value = active === true && whisperTargetIds.size > 0;
+    for (const clientId of targetIds) if (clientId !== state.tsClientId) whisperTargetIds.add(clientId);
+    whisperActive.value = active && whisperTargetIds.size > 0;
   }
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     channelSwitched: (msg) => {
-      state.channelSwitchedChannelId = typeof msg.channelId === "string" || typeof msg.channelId === "number" ? String(msg.channelId) : "";
+      state.channelSwitchedChannelId = msg.channelId;
       state.error = "";
       state.errorCode = "";
     },
     latencyPong: (msg) => {
-      const sequence = typeof msg.sequence === "string" ? msg.sequence : "";
+      const { sequence } = msg;
       const pending = pendingLatencyProbes.get(sequence);
       if (!pending) return;
       pendingLatencyProbes.delete(sequence);
       clearTimeout(pending.timer);
       pending.resolve({
         browserRttMs: Math.max(0, Math.round(performance.now() - pending.startedAt)),
-        teamSpeakLatencyMs: typeof msg.teamSpeakLatencyMs === "number" ? msg.teamSpeakLatencyMs : null,
-        teamSpeakReachable: msg.teamSpeakReachable === true,
-        ...(typeof msg.teamSpeakErrorCode === "string" ? { teamSpeakErrorCode: msg.teamSpeakErrorCode } : {}),
+        teamSpeakLatencyMs: msg.teamSpeakLatencyMs,
+        teamSpeakReachable: msg.teamSpeakReachable,
+        ...(msg.teamSpeakErrorCode === null ? {} : { teamSpeakErrorCode: msg.teamSpeakErrorCode }),
       });
     },
     whisperTargets: (msg) => {
       applyWhisperState(msg.targetIds, msg.active);
     },
     talkState: (msg) => {
-      canSpeak.value = msg.canSpeak !== false;
+      canSpeak.value = msg.canSpeak;
     },
     chatState: (msg) => {
-      canWriteChannel.value = msg.canWriteChannel !== false;
-      canWriteServer.value = msg.canWriteServer !== false;
+      canWriteChannel.value = msg.canWriteChannel;
+      canWriteServer.value = msg.canWriteServer;
     },
     permissions: (msg) => {
       permissions.value = msg.entries;
@@ -328,9 +325,9 @@ export function useSessionActions(deps: RoomActionsDeps) {
     },
     commandCompleted: (msg) => settle(msg.requestId),
     error: (msg) => {
-      const code = normalizedClientErrorCode(msg.error?.code, "OPERATION_FAILED");
-      const message = deps.protocolErrorMessage(code, String(msg.error?.message || msg.message || ""), msg.error?.params);
-      const requestId = typeof msg.requestId === "string" ? msg.requestId : "";
+      const code = normalizedClientErrorCode(msg.error.code, "OPERATION_FAILED");
+      const message = deps.protocolErrorMessage(code, msg.error.message, msg.error.params);
+      const requestId = msg.requestId ?? "";
       // Once joined, an error that answers no request is shown by the room and must not look like the answer to a pending
       // channel switch. Before that the join screen reads it from the state.
       if (requestId || !state.connected) {
@@ -346,7 +343,7 @@ export function useSessionActions(deps: RoomActionsDeps) {
       // An answer to a request has its caller to tell the user. Only one without an id would otherwise go unseen.
       if (!requestId) state.unattributedError = { code, text: message };
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

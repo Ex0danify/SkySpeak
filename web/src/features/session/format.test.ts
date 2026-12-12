@@ -3,7 +3,7 @@ import { isSpeaking, memberDisplayName, messageAvatar } from "@/features/session
 import type { ChannelMember, ChatMessage } from "@/features/session/sessionTypes";
 
 function member(id: number, nickname: string, overrides: Partial<ChannelMember> = {}): ChannelMember {
-  return { id, nickname, ...overrides };
+  return { id, nickname, uid: "", ...overrides };
 }
 
 describe("messageAvatar", () => {

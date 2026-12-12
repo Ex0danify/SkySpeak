@@ -15,6 +15,11 @@ import type { VoiceBridgeOptions } from "../../src/modules/voice/voiceBridge.js"
 import { BOOTSTRAP, MASTER_SECRET, stubLogger, type StubLogger } from "./adminService.js";
 import { FakeTeamSpeakServer } from "./fakeTsClient.js";
 import { WsClient } from "./wsClient.js";
+import { PROTOCOL_VERSION } from "../../src/protocol/index.js";
+
+/** The query the browser opens `/ws/voice` with. */
+export const voiceQuery = (ticket: string, protocol = PROTOCOL_VERSION) =>
+  `?ticket=${encodeURIComponent(ticket)}&protocol=${encodeURIComponent(protocol)}`;
 
 /** The administrator password the harness sets unless `forcePasswordChange` is on. */
 export const TEST_ADMIN_PASSWORD = "correct horse battery staple 42";
@@ -148,7 +153,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     ticket: (payload = {}) =>
       joinTickets.create({ target: { host: "ts.test", port: 9987 }, serverPassword: "", nickname: "tester", ...payload }),
     async openVoice(ticket = gateway.ticket(), headers) {
-      const socket = await WsClient.open(`${gateway.wsUrl}?ticket=${encodeURIComponent(ticket)}`, headers);
+      const socket = await WsClient.open(`${gateway.wsUrl}${voiceQuery(ticket)}`, headers);
       sockets.add(socket);
       return socket;
     },

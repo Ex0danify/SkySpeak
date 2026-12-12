@@ -1,13 +1,5 @@
+import type { WireChannel } from "../../../protocol/index.js";
 import type { TSDirectorySnapshot } from "../../teamspeak/index.js";
-
-export function isChannelRecord(value: unknown): value is { id: string; name: string } {
-  return (
-    Boolean(value) &&
-    typeof value === "object" &&
-    typeof (value as { id?: unknown }).id === "string" &&
-    typeof (value as { name?: unknown }).name === "string"
-  );
-}
 
 /** The browser gets numbers, only members that have a group carry the fields. */
 export function memberGroups(client: { serverGroups: readonly string[]; channelGroupId?: number }): {
@@ -21,7 +13,7 @@ export function memberGroups(client: { serverGroups: readonly string[]; channelG
   };
 }
 
-export function mapChannelTree(snapshot: TSDirectorySnapshot, avatarCache = new Map<string, string | null>()): unknown[] {
+export function mapChannelTree(snapshot: TSDirectorySnapshot, avatarCache = new Map<string, string | null>()): WireChannel[] {
   return snapshot.channels.map((channel) => ({
     id: String(channel.id),
     parentID: String(channel.parentID),

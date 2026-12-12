@@ -19,8 +19,8 @@ import {
   discoverExistingTeamSpeakStreams,
   handleScreenShareMessage,
   normalizeScreenShareIceServers,
-  type ScreenShareIceServer,
 } from "../screenShare/index.js";
+import type { ScreenShareIceServer } from "../../protocol/index.js";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 
@@ -67,7 +67,7 @@ export class VoiceBridge {
     this.hooks = {
       teardown: (entryId, reason) => this.teardown(entryId, reason),
       getWebRtcOptions: () => this.getWebRtcOptions(),
-      handleScreenShareMessage: (entry, message, sendJson) => handleScreenShareMessage(this.screenHub, entry, message, sendJson),
+      handleScreenShareMessage: (entry, message, send) => handleScreenShareMessage(this.screenHub, entry, message, send),
       getScreenShareIceServers: () => this.getScreenShareIceServers(),
       directorySyncTimeoutMs: () => this.options.directorySyncTimeoutMs ?? DIRECTORY_SYNC_TIMEOUT_MS,
       discoverExistingTeamSpeakStreams: (entry) => discoverExistingTeamSpeakStreams(this.screenHub, entry),

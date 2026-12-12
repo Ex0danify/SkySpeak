@@ -1,7 +1,5 @@
 import { TokenBucket, WindowCounter } from "../../../shared/tokenBucket.js";
 
-/** Close code for a client that keeps flooding (policy violation). */
-export const RATE_LIMIT_CLOSE_CODE = 1008;
 export const AUDIO_RATE_LIMIT_CLOSE_REASON = "AUDIO_FRAME_RATE_LIMITED";
 
 const AUDIO_BURST = 100;

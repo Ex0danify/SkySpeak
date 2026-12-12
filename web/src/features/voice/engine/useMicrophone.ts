@@ -2,7 +2,7 @@ import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
 import type { RnnoiseWorkletNode } from "@sapphi-red/web-noise-suppressor";
 import { useVoiceAudioStore } from "@/features/voice/stores/voiceAudioStore";
-import { useSessionStore } from "@/features/session";
+import { useSessionStore, type RequestCommand } from "@/features/session";
 import { AUDIO_FRAME_SAMPLES, MAX_AUDIO_BUFFERED_BYTES, MIC_LEVEL_GAIN, micCaptureWorkletUrl } from "@/features/voice/audioConstants";
 import { text, type LocalizedText, type TextParams } from "@/shared/i18n/localizedText";
 import { normalizeMicrophoneFailure } from "@/features/voice/voiceErrors";
@@ -23,8 +23,7 @@ export interface MicrophoneDeps {
   syncAudioContextNotice(): void;
   releaseAudioCtx(): void;
   clearSpeaking(clientId: number): void;
-  /** Resolves once the gateway completed the command, rejects when it refuses or stays silent. */
-  sendCommand(type: string, payload: Record<string, unknown>): Promise<void>;
+  sendCommand: RequestCommand;
   /** The transport's flag, PCM is not sent over the WebSocket while WebRTC carries the microphone. */
   webrtcActive: Ref<boolean>;
   /** The last microphone level of the capture chunk or the WebRTC mic monitor, the assembler owns the ref (it is public). */

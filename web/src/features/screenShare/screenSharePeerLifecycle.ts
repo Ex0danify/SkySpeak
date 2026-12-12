@@ -2,6 +2,7 @@ import type { Ref } from "vue";
 import { text, type LocalizedText, type MaybeLocalizedText } from "@/shared/i18n/localizedText";
 import { SCREEN_SHARE_NEGOTIATION_TIMEOUT_MS, getScreenShareIceServers } from "@/features/session";
 import type { ScreenShareOutputSettings, ScreenShareStream } from "@/features/screenShare/screenShareTypes";
+import type { ScreenShareMessage } from "@protocol";
 import { configureScreenShareVideoSender, preferScreenShareCodecs } from "@/features/screenShare/screenShareSender";
 import type { useScreenShareStats } from "@/features/screenShare/useScreenShareStats";
 
@@ -19,7 +20,7 @@ export interface ScreenSharePeerContext {
   remoteStream: Ref<MediaStream | null>;
   error: Ref<MaybeLocalizedText>;
   errorCode: Ref<string>;
-  send: (message: Record<string, unknown>) => void;
+  send: (message: ScreenShareMessage) => void;
   localStream: () => MediaStream | null;
   outputSettings: () => ScreenShareOutputSettings | null;
 }

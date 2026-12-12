@@ -8,9 +8,9 @@ import {
   GatewayError,
 } from "../../../shared/errors.js";
 import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
+import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../../protocol/index.js";
 import { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "../../teamspeak/index.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcConfig.js";
-import type { ScreenShareIceServer } from "../../screenShare/index.js";
 import type { SessionTeardownReason } from "./voiceSessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { refreshDirectory, scheduleMemberAvatarRefresh } from "../directory/voiceDirectory.js";
@@ -52,7 +52,7 @@ export function registerVoiceConnection(ctx: VoiceConnection, hooks: VoiceConnec
       { entryId: ctx.entry.id, code: failureCode, normalizedCode: kick.code, failureDetail: describeTeamSpeakError(kick) },
       "TeamSpeak session ended by kick/ban",
     );
-    ctx.sendJson({ type: "connectionFailed", code: failureCode, ...(failureDetail ? { detail: failureDetail } : {}), ...banFields(kick) });
+    ctx.send({ type: "connectionFailed", code: failureCode, ...(failureDetail ? { detail: failureDetail } : {}), ...banFields(kick) });
     void hooks.teardown(ctx.entry.id, "teamSpeak-kicked");
   });
 
@@ -66,7 +66,7 @@ export function registerVoiceConnection(ctx: VoiceConnection, hooks: VoiceConnec
     // Prefer a kick reason over the generic transport error, whichever event comes first.
     const normalized = ctx.state.pendingKickReason ?? (error ? normalizeTeamSpeakError(error) : null);
     ctx.state.pendingKickReason = null;
-    ctx.sendJson({ type: "disconnected", recoverable: isRecoverable(normalized) });
+    ctx.send({ type: "disconnected", recoverable: isRecoverable(normalized) });
     scheduleReconnect(ctx, hooks, normalized);
   });
 }
@@ -123,7 +123,7 @@ function scheduleReconnect(
   if (ctx.session.state === "interrupted") ctx.session.transition("reconnecting");
   if (ctx.entry.reconnectTimer) return;
   const delayMs = reconnectDelayMs(ctx.state.reconnectAttempt);
-  ctx.sendJson({ type: "reconnecting", attempt: ctx.state.reconnectAttempt, delayMs });
+  ctx.send({ type: "reconnecting", attempt: ctx.state.reconnectAttempt, delayMs });
   ctx.entry.reconnectTimer = setTimeout(() => {
     ctx.entry.reconnectTimer = null;
     if (ctx.session.state !== "reconnecting") return;
@@ -169,14 +169,14 @@ function handleConnectFailure(ctx: VoiceConnection, hooks: VoiceConnectionDeps, 
     }
     // Send the structured failure before closing, some browsers and proxies drop the close reason
     // and everything would collapse into a generic message.
-    ctx.sendJson({
+    ctx.send({
       type: "connectionFailed",
       code: failureCode,
       ...(failureDetail ? { detail: failureDetail } : {}),
       ...banFields(normalized),
       ...identityLevelFields(normalized),
     });
-    if (ctx.ws.readyState === WebSocket.OPEN) ctx.ws.close(4003, failureCode);
+    if (ctx.ws.readyState === WebSocket.OPEN) ctx.ws.close(GATEWAY_CLOSE.CONNECT_FAILED, failureCode);
     void hooks.teardown(ctx.entry.id, "teamSpeak-connect-failed");
     return;
   }
@@ -279,7 +279,7 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
     hooks.sessionRecorder?.connected(ctx.entry.id);
   }
   ctx.session.transition("connected");
-  ctx.sendJson({
+  ctx.send({
     type: "connected",
     tsClientId: ctx.state.selfId,
     serverName: ctx.tsClient.getServerName(),
@@ -295,10 +295,10 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
     accelerated: Boolean(ctx.entry.acceleration),
     ...(ctx.entry.rememberIdentity ? { identity: ctx.tsClient.getIdentityString() } : {}),
   });
-  ctx.sendJson({ type: "channelList", channels: ctx.entry.channelTree });
+  ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
   syncPermissions(ctx);
   syncGroups(ctx);
-  if (wasReconnecting) ctx.sendJson({ type: "reconnected" });
+  if (wasReconnecting) ctx.send({ type: "reconnected" });
   scheduleMemberAvatarRefresh(ctx);
 }
 
@@ -333,6 +333,6 @@ function failReconnect(ctx: VoiceConnection, hooks: VoiceConnectionDeps, normali
   const failureDetail = publicFailureDetail(normalized);
   ctx.entry.connectionFailureCode = failureCode;
   ctx.entry.connectionFailureDetail = describeTeamSpeakError(normalized);
-  ctx.sendJson({ type: "reconnectFailed", code: failureCode, ...(failureDetail ? { detail: failureDetail } : {}) });
+  ctx.send({ type: "reconnectFailed", code: failureCode, ...(failureDetail ? { detail: failureDetail } : {}) });
   void hooks.teardown(ctx.entry.id, "teamSpeak-connect-failed");
 }

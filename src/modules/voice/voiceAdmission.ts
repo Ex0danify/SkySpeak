@@ -14,12 +14,7 @@ import type { Logger as LoggerType } from "../../shared/logger.js";
 import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
-import {
-  handleRawScreenNotification,
-  type ScreenShareClientMessage,
-  type ScreenShareHub,
-  type ScreenShareIceServer,
-} from "../screenShare/index.js";
+import { handleRawScreenNotification, type ScreenShareHub } from "../screenShare/index.js";
 import type { WebRtcAudioOptions } from "../../config/webrtcConfig.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { SessionManager, SessionTeardownReason } from "./session/voiceSessionManager.js";
@@ -34,19 +29,23 @@ import { connectTeamSpeak, registerVoiceConnection } from "./session/voiceConnec
 import { registerVoiceChat } from "./messages/voiceChat.js";
 import { resolveClientIp } from "../../shared/http/clientIp.js";
 import { sendProtocolError } from "./session/voiceFailures.js";
-import { AUDIO_RATE_LIMIT_CLOSE_REASON, RATE_LIMIT_CLOSE_CODE, VoiceRateLimits } from "./session/voiceRateLimits.js";
+import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceRateLimits.js";
 import { readUserAgent, resolveWebRtcPublicHost } from "./session/voiceRequestInfo.js";
 import { routeTextFrame } from "./messages/voiceMessageRouter.js";
 import { LinkPreviewBudget, type LinkPreviewService } from "../linkPreview/index.js";
+import {
+  GATEWAY_CLOSE,
+  PROTOCOL_VERSION,
+  type ScreenShareIceServer,
+  type ScreenShareMessage,
+  type SendFrame,
+  type ServerFrame,
+} from "../../protocol/index.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
   getWebRtcOptions(): WebRtcAudioOptions | undefined;
-  handleScreenShareMessage(
-    entry: WebClientEntry,
-    message: ScreenShareClientMessage,
-    sendJson: (message: Record<string, unknown>) => void,
-  ): void;
+  handleScreenShareMessage(entry: WebClientEntry, message: ScreenShareMessage, send: SendFrame): void;
   getScreenShareIceServers(): ScreenShareIceServer[];
   directorySyncTimeoutMs(): number;
   discoverExistingTeamSpeakStreams(entry: WebClientEntry): Promise<void>;
@@ -70,12 +69,21 @@ export interface AdmissionDeps {
   cleanupEntry(entry: WebClientEntry, reason: SessionTeardownReason): Promise<void>;
 }
 
+function sendFrame(ws: WebSocket, frame: ServerFrame): void {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+}
+
 /** Resolves the join ticket, admits the session and wires one connection, or closes the socket. */
 export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: IncomingMessage): void {
   const url = new URL(req.url ?? "/", `https://${req.headers.host ?? "localhost"}`);
+  // Before the ticket is spent and before TeamSpeak sees a client that would leave again on reload.
+  if (url.searchParams.get("protocol") !== PROTOCOL_VERSION) {
+    ws.close(GATEWAY_CLOSE.PROTOCOL_MISMATCH, "PROTOCOL_MISMATCH");
+    return;
+  }
   const connection = deps.resolveConnection(url);
   if (!connection) {
-    ws.close(4001, "Join ticket required");
+    ws.close(GATEWAY_CLOSE.JOIN_TICKET_REQUIRED, "JOIN_TICKET_REQUIRED");
     return;
   }
 
@@ -83,7 +91,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   const channelName = connection.channel;
   const acceleration = connection.accelerated ? deps.getAccelerationOptions(connection.accelerationRelayId) : undefined;
   if (connection.accelerated && !acceleration) {
-    ws.close(4006, "ACCELERATION_UNAVAILABLE");
+    ws.close(GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE, "ACCELERATION_UNAVAILABLE");
     return;
   }
   const clientIp = resolveClientIp(req);
@@ -94,9 +102,8 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     identity = connection.identity ? identityFromString(connection.identity) : undefined;
   } catch {
     // Structured failure before the close so the browser can tell a bad remembered identity from a real failure.
-    if (ws.readyState === WebSocket.OPEN)
-      ws.send(JSON.stringify({ type: "connectionFailed", code: "IDENTITY_INVALID", detail: "Invalid identity" }));
-    ws.close(4003, "IDENTITY_INVALID");
+    sendFrame(ws, { type: "connectionFailed", code: "IDENTITY_INVALID", detail: "Invalid identity" });
+    ws.close(GATEWAY_CLOSE.CONNECT_FAILED, "IDENTITY_INVALID");
     return;
   }
   const entryId = `w-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
@@ -111,7 +118,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   if (!session) {
     deps.logger.warn({ max: deps.sessionManager.maxSessions }, "Max clients reached");
     deps.hooks.sessionRecorder?.capacityReached(deps.sessionManager.maxSessions);
-    ws.close(4004, "GATEWAY_FULL");
+    ws.close(GATEWAY_CLOSE.GATEWAY_FULL, "GATEWAY_FULL");
     return;
   }
 
@@ -119,7 +126,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   if (identityLeaseKey && !deps.identityLeases.acquire(identityLeaseKey, entryId)) {
     deps.logger.warn({ entryId, nickname, target: formatTeamSpeakTarget(target) }, "TeamSpeak identity already in use");
     void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
-    ws.close(4005, "IDENTITY_IN_USE");
+    ws.close(GATEWAY_CLOSE.IDENTITY_IN_USE, "IDENTITY_IN_USE");
     return;
   }
 
@@ -174,11 +181,8 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
       audio: null,
     });
     void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
-    // A bare 4003 close would read as identity rejected, so send a structured failure saying the
-    // TS client could not be created (server down or unreachable).
-    if (ws.readyState === WebSocket.OPEN)
-      ws.send(JSON.stringify({ type: "connectionFailed", code: "TEAM_SPEAK_CLIENT_UNAVAILABLE", detail: "TeamSpeak client unavailable" }));
-    ws.close(4003, "TEAM_SPEAK_CLIENT_UNAVAILABLE");
+    sendFrame(ws, { type: "connectionFailed", code: "TEAM_SPEAK_CLIENT_UNAVAILABLE", detail: "TeamSpeak client unavailable" });
+    ws.close(GATEWAY_CLOSE.CONNECT_FAILED, "TEAM_SPEAK_CLIENT_UNAVAILABLE");
     return;
   }
   const entry: WebClientEntry = {
@@ -240,9 +244,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     ...(connection.reportPasswordOutcome ? { reportPasswordOutcome: connection.reportPasswordOutcome } : {}),
     directory,
     avatarRequests: new Set<string>(),
-    sendJson: (message) => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
-    },
+    send: (frame) => sendFrame(ws, frame),
     state: {
       tsReady: false,
       selfId: 0,
@@ -293,14 +295,14 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
       if (verdict === "accept") handleUplinkFrame(ctx, data);
       else {
         ctx.entry.audio.ingressDroppedFrames++;
-        if (verdict === "close") ctx.ws.close(RATE_LIMIT_CLOSE_CODE, AUDIO_RATE_LIMIT_CLOSE_REASON);
+        if (verdict === "close") ctx.ws.close(GATEWAY_CLOSE.POLICY_VIOLATION, AUDIO_RATE_LIMIT_CLOSE_REASON);
       }
       return;
     }
 
     const text = limits.textFrame();
     if (!text.allowed) {
-      if (text.reply) sendProtocolError(ctx.sendJson, "FLOOD_PROTECTION", "Too many messages, slow down");
+      if (text.reply) sendProtocolError(ctx.send, "FLOOD_PROTECTION", "Too many messages, slow down");
       return;
     }
     routeTextFrame(ctx, data, deps.hooks);

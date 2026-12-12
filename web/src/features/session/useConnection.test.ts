@@ -3,9 +3,11 @@
 import { createPinia, setActivePinia } from "pinia";
 import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CLOSE_REASON, GATEWAY_CLOSE, PROTOCOL_VERSION } from "@protocol";
 import { LocalizedError, text } from "@/shared/i18n/localizedText";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { FakeWebSocket } from "@/testSupport/fakeWebsocket";
+import { CONNECTED_FRAME } from "@/testSupport/harness";
 import { useConnection } from "@/features/session/useConnection";
 
 function setup() {
@@ -124,7 +126,7 @@ describe("disconnect", () => {
     connection.disconnect();
     expect(connection.getConnectionSequence()).toBe(before + 1);
     deps.stopMicrophone.mockClear();
-    socket.onclose?.({ code: 4004, reason: "" });
+    socket.onclose?.({ code: GATEWAY_CLOSE.GATEWAY_FULL, reason: "" });
     expect(deps.stopMicrophone).not.toHaveBeenCalled();
     expect(session.state.errorCode).toBe("");
   });
@@ -144,7 +146,7 @@ describe("disconnect", () => {
 });
 
 describe("connect", () => {
-  it("posts the join ticket and opens the socket with it", async () => {
+  it("posts the join ticket and opens the socket with it and the protocol version", async () => {
     const { connection, session } = setup();
     const socket = await connectAndOpen(connection);
     expect(fetch).toHaveBeenCalledWith("/api/join-ticket", expect.objectContaining({ method: "POST" }));
@@ -154,7 +156,7 @@ describe("connect", () => {
       channel: "1",
       serverPassword: "",
     });
-    expect(socket.url).toMatch(/\/ws\/voice\?ticket=t%201$/);
+    expect(new URL(socket.url).search).toBe(`?ticket=t%201&protocol=${PROTOCOL_VERSION}`);
     expect(socket.binaryType).toBe("arraybuffer");
     expect(session.state.connecting).toBe(true);
   });
@@ -299,7 +301,7 @@ describe("socket close", () => {
     const { connection, session, calls } = setup();
     const socket = await connectAndOpen(connection);
     calls.length = 0;
-    socket.onclose?.({ code: 4005, reason: "" });
+    socket.onclose?.({ code: GATEWAY_CLOSE.IDENTITY_IN_USE, reason: "" });
     expect(session.state.errorCode).toBe("IDENTITY_IN_USE");
     expect(calls).toEqual([
       "clearLatencyProbes",
@@ -312,28 +314,28 @@ describe("socket close", () => {
 
   it("stays silent on a plain 1000 leave but not on admin-terminated", async () => {
     const plain = setup();
-    (await connectAndOpen(plain.connection)).onclose?.({ code: 1000, reason: "" });
+    (await connectAndOpen(plain.connection)).onclose?.({ code: GATEWAY_CLOSE.NORMAL, reason: "" });
     expect(plain.session.state.errorCode).toBe("");
     FakeWebSocket.reset();
     setActivePinia(createPinia());
     const admin = setup();
-    (await connectAndOpen(admin.connection)).onclose?.({ code: 1000, reason: "admin-terminated" });
+    (await connectAndOpen(admin.connection)).onclose?.({ code: GATEWAY_CLOSE.NORMAL, reason: CLOSE_REASON.ADMIN_TERMINATED });
     expect(admin.session.state.errorCode).not.toBe("");
   });
 
   it("does not raise a second failure after connectionFailed reported this attempt", async () => {
     const { connection, session } = setup();
     const socket = await connectAndOpen(connection);
-    connection.handlers.connectionFailed!({ type: "connectionFailed", code: "SERVER_REJECTED" });
+    connection.handlers.connectionFailed!({ type: "connectionFailed", code: "SERVER_FULL" });
     connection.clearError();
-    socket.onclose?.({ code: 4004, reason: "" });
+    socket.onclose?.({ code: GATEWAY_CLOSE.GATEWAY_FULL, reason: "" });
     expect(session.state.errorCode).toBe("");
   });
 
-  it("uses the full-server message for a bare 4004", async () => {
+  it("names a full gateway for a GATEWAY_FULL close without a reason", async () => {
     const { connection, session } = setup();
-    (await connectAndOpen(connection)).onclose?.({ code: 4004, reason: "" });
-    expect(session.state.error).toEqual({ key: "closeServerFullOrRejected" });
+    (await connectAndOpen(connection)).onclose?.({ code: GATEWAY_CLOSE.GATEWAY_FULL, reason: "" });
+    expect(session.state.error).toEqual({ key: "err_GATEWAY_FULL" });
   });
 });
 
@@ -350,7 +352,7 @@ describe("reconnectNow and identity", () => {
   it("reconnects with the remembered identity the gateway handed back", async () => {
     const { connection, session, deps } = setup();
     await connectAndOpen(connection, "seed", true);
-    connection.handlers.connected!({ identity: "issued" } as never);
+    connection.handlers.connected!({ ...CONNECTED_FRAME, identity: "issued" } as never);
     session.state.connecting = false;
     connection.reconnectNow();
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));

@@ -74,7 +74,7 @@
         :label="label"
         :placeholder="placeholder"
         :disabled="disabled"
-        :max-length="MAX_CHAT_SEND_LENGTH"
+        :max-length="MAX_TEXT_MESSAGE_LENGTH"
         class="flex-1 text-md max-compact:text-sm"
         @submit="submit"
         @shortcut="onShortcut"
@@ -117,7 +117,7 @@ import {
   wrapBlock,
   type Selection,
 } from "@/features/room/chat/composerFormat";
-import { MAX_CHAT_SEND_LENGTH } from "@/features/session";
+import { MAX_TEXT_MESSAGE_LENGTH } from "@/features/session";
 import { useMediaQuery } from "@/shared/composables/useMediaQuery";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import { Button } from "@/shared/ui/button";
@@ -175,7 +175,7 @@ function onShortcut(name: "bold" | "italic" | "link") {
 function edit(change: (selection: Selection) => Selection) {
   if (!editor.value || props.disabled) return;
   const next = change(editor.value.getSelection());
-  if (next.text.length > MAX_CHAT_SEND_LENGTH) return;
+  if (next.text.length > MAX_TEXT_MESSAGE_LENGTH) return;
   editor.value.apply(next);
   // The phone's menu is a sheet that gives the focus back to its trigger in a timer once it has closed.
   if (phone.value) setTimeout(() => editor.value?.focus(), 0);

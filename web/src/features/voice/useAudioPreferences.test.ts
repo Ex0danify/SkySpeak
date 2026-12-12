@@ -75,7 +75,7 @@ describe("loading", () => {
   it("gives remembered volumes to members already in the room", async () => {
     await persistence.saveLocalPreferences({ schemaVersion: 1, volumesByUid: { u1: 9, u2: 0.5 } });
     const { prefs, audio, session } = setup();
-    session.members.push({ id: 3, nickname: "A", uid: "u1" }, { id: 4, nickname: "B" });
+    session.members.push({ id: 3, nickname: "A", uid: "u1" }, { id: 4, nickname: "B", uid: "" });
     await prefs.audioPreferencesReady;
     expect(audio.volumes).toEqual({ 3: 4 });
   });
@@ -108,7 +108,7 @@ describe("setters", () => {
   it("setVolume for a member without a uid is applied but not stored", async () => {
     const { prefs, deps, audio, session } = setup();
     await prefs.audioPreferencesReady;
-    session.members.push({ id: 5, nickname: "Guest" });
+    session.members.push({ id: 5, nickname: "Guest", uid: "" });
     prefs.setVolume(5, 2);
     expect(audio.volumes[5]).toBe(2);
     expect(deps.applyMemberVolume).toHaveBeenCalledWith(5, 2);

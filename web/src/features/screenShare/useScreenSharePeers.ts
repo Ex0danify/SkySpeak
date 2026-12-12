@@ -3,12 +3,13 @@ import { text } from "@/shared/i18n/localizedText";
 import { screenShareErrorMessage } from "@/features/screenShare/screenShareErrors";
 import { useScreenShareStore } from "@/features/screenShare/stores/screenShareStore";
 import { useSessionStore } from "@/features/session";
-import type { ScreenShareOutputSettings, ScreenShareSignal, ScreenShareStream } from "@/features/screenShare/screenShareTypes";
+import type { ScreenShareOutputSettings, ScreenShareStream } from "@/features/screenShare/screenShareTypes";
 import type { MessageHandlers } from "@/features/session";
+import type { ScreenShareMessage, ScreenShareStreamDescription } from "@protocol";
 import { useScreenShareStats } from "@/features/screenShare/useScreenShareStats";
 import { createScreenSharePeerLifecycle } from "@/features/screenShare/screenSharePeerLifecycle";
 import { createScreenShareSignalling } from "@/features/screenShare/screenShareSignalling";
-import { normalizeScreenShareViewers, parseScreenShareStream } from "@/features/screenShare/screenShareStreams";
+import { normalizeScreenShareViewers, readScreenShareStream } from "@/features/screenShare/screenShareStreams";
 
 /** Screen share peers: connections and negotiation timers, offer/answer/ICE signalling, per-peer stats (polled every second)
  *  and the session (start, stop, join, leave, stream list). Everything but the refs the UI reads is non-reactive closure state. */
@@ -67,7 +68,7 @@ export function useScreenSharePeers() {
     activeStreamId: screenShareActiveStreamId,
   });
 
-  function sendScreenShareMessage(message: Record<string, unknown>): void {
+  function sendScreenShareMessage(message: ScreenShareMessage): void {
     if (ws.value?.readyState === WebSocket.OPEN) ws.value.send(JSON.stringify(message));
   }
 
@@ -174,9 +175,8 @@ export function useScreenSharePeers() {
     screenShareStreams.length = 0;
   }
 
-  function upsertScreenShareStream(raw: unknown): ScreenShareStream | null {
-    const stream = parseScreenShareStream(raw);
-    if (!stream) return null;
+  function upsertScreenShareStream(description: ScreenShareStreamDescription): ScreenShareStream {
+    const stream = readScreenShareStream(description);
     const index = screenShareStreams.findIndex((candidate) => candidate.streamId === stream.streamId);
     if (index >= 0) screenShareStreams.splice(index, 1, stream);
     else screenShareStreams.push(stream);
@@ -199,17 +199,15 @@ export function useScreenSharePeers() {
     screenShareOutputSettings = null;
   }
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     screenShareList: (msg) => {
       screenShareStreams.length = 0;
-      if (Array.isArray(msg.streams)) for (const raw of msg.streams) upsertScreenShareStream(raw);
+      for (const description of msg.streams) upsertScreenShareStream(description);
     },
     screenShareStarted: (msg) => {
       const stream = upsertScreenShareStream(msg.stream);
-      if (!stream) return;
-      if (msg.owner === true) {
-        const requestId = typeof msg.requestId === "string" ? msg.requestId : "";
-        const isCurrentStart = consumePendingStart(requestId);
+      if (msg.owner) {
+        const isCurrentStart = consumePendingStart(msg.requestId ?? "");
         screenShareStarting.value = false;
         if (!isCurrentStart) {
           sendScreenShareMessage({ type: "screenShareStop", streamId: stream.streamId });
@@ -223,14 +221,14 @@ export function useScreenSharePeers() {
       }
     },
     screenShareViewerCount: (msg) => {
-      const stream = screenShareStreams.find((candidate) => candidate.streamId === String(msg.streamId || ""));
+      const stream = screenShareStreams.find((candidate) => candidate.streamId === msg.streamId);
       if (stream) {
-        if (typeof msg.viewerCount === "number") stream.viewerCount = Math.max(0, Math.floor(msg.viewerCount));
-        if (Array.isArray(msg.viewers)) stream.viewers = normalizeScreenShareViewers(msg.viewers);
+        stream.viewerCount = msg.viewerCount;
+        stream.viewers = normalizeScreenShareViewers(msg.viewers);
       }
     },
     screenShareStopped: (msg) => {
-      const streamId = String(msg.streamId || "");
+      const { streamId } = msg;
       const index = screenShareStreams.findIndex((candidate) => candidate.streamId === streamId);
       if (index >= 0) screenShareStreams.splice(index, 1);
       if (screenShareActiveStreamId.value === streamId) {
@@ -249,29 +247,27 @@ export function useScreenSharePeers() {
       }
     },
     screenShareJoined: (msg) => {
-      const stream = upsertScreenShareStream(msg.stream);
-      if (!stream) return;
-      void startScreenShareViewer(stream);
+      void startScreenShareViewer(upsertScreenShareStream(msg.stream));
     },
+    // A browser viewer opens the connection with its own offer, and the roster comes with screenShareViewerCount.
+    screenShareViewerJoined: () => undefined,
+    // Answers a stop or leave that carried a requestId, which this client never sends.
+    screenShareCompleted: () => undefined,
     screenShareNativeViewerJoined: (msg) => {
-      if (typeof msg.streamId === "string" && typeof msg.viewerPeerId === "string") {
-        void startNativeScreenShareViewer(msg.streamId, msg.viewerPeerId);
-      }
+      void startNativeScreenShareViewer(msg.streamId, msg.viewerPeerId);
     },
     screenShareSignal: (msg) => {
-      if (typeof msg.streamId === "string" && typeof msg.fromPeerId === "string" && msg.signal) {
-        void handleScreenShareSignal(msg.streamId, msg.fromPeerId, msg.signal as ScreenShareSignal);
-      }
+      void handleScreenShareSignal(msg.streamId, msg.fromPeerId, msg.signal);
     },
     screenShareViewerLeft: (msg) => {
-      if (typeof msg.viewerPeerId === "string") closeScreenSharePeer(msg.viewerPeerId);
+      closeScreenSharePeer(msg.viewerPeerId);
     },
     screenShareLeft: (msg) => {
       // The gateway already dropped us, a second leave would be refused once we are in another channel.
-      if (screenShareViewingStreamId.value === String(msg.streamId || "")) leaveScreenShare(false);
+      if (screenShareViewingStreamId.value === msg.streamId) leaveScreenShare(false);
     },
     screenShareError: (msg) => {
-      screenShareErrorCode.value = typeof msg.code === "string" ? msg.code : "";
+      screenShareErrorCode.value = msg.code;
       screenShareError.value = screenShareErrorMessage(screenShareErrorCode.value, msg.params);
       if (screenShareStarting.value) {
         screenShareStarting.value = false;
@@ -287,7 +283,7 @@ export function useScreenSharePeers() {
         screenShareRemoteStream.value = null;
       }
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

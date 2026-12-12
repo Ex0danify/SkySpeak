@@ -105,7 +105,7 @@ describe("ProfileDialog", () => {
 
   it("shows no unique id line for a member the server gave none", async () => {
     const wrapper = await open();
-    await wrapper.setProps({ member: { ...member, uid: undefined } });
+    await wrapper.setProps({ member: { ...member, uid: "" } });
     expect(document.body.textContent).not.toContain("Unique ID");
     wrapper.unmount();
   });

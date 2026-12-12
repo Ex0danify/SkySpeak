@@ -6,7 +6,7 @@ import MemberRow from "@/features/room/members/MemberRow.vue";
 import type { ChannelMember } from "@/features/session";
 import type { ScreenShareStream } from "@/features/screenShare";
 
-const member: ChannelMember = { id: 2, nickname: "Ana" };
+const member: ChannelMember = { id: 2, nickname: "Ana", uid: "" };
 
 function mountRow(props: { mutedLocally?: boolean } = {}) {
   return mount(MemberRow, { props: { member, speaking: false, isMobileViewport: false, ...props } });

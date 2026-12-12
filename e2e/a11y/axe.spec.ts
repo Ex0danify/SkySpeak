@@ -78,7 +78,7 @@ const states: State[] = [
   {
     id: "server-password-dialog",
     async prepare(page) {
-      await joinRoom(page, { firstConnectionFails: "PASSWORD_REQUIRED" });
+      await joinRoom(page, { firstConnectionFails: "SERVER_PASSWORD_REQUIRED" });
       await expect(page.getByRole("dialog", { name: "Server password required" })).toBeVisible();
     },
   },

@@ -36,9 +36,9 @@ const pokes = (page: Page): Locator => page.getByRole("status").filter({ hasText
 test.describe("reconnect banner", () => {
   test("says the connection was interrupted, follows the attempt number and clears when it is back", async ({ page }) => {
     const scripted = await scriptedRoom(page);
-    scripted.send({ type: "reconnecting", attempt: 2 });
+    scripted.send({ type: "reconnecting", attempt: 2, delayMs: 2000 });
     await expect(reconnecting(page)).toContainText("Reconnecting… Attempt 2");
-    scripted.send({ type: "reconnecting", attempt: 3 });
+    scripted.send({ type: "reconnecting", attempt: 3, delayMs: 4000 });
     await expect(reconnecting(page)).toContainText("Reconnecting… Attempt 3");
     // While it is trying there is nothing to retry by hand, only a way out.
     await expect(reconnecting(page).getByRole("button", { name: "Reconnect now" })).toHaveCount(0);
@@ -51,7 +51,7 @@ test.describe("reconnect banner", () => {
 
   test("Back leaves for the join form, with the nickname still filled in", async ({ page }) => {
     const scripted = await scriptedRoom(page);
-    scripted.send({ type: "reconnecting", attempt: 1 });
+    scripted.send({ type: "reconnecting", attempt: 1, delayMs: 1000 });
     await reconnecting(page).getByRole("button", { name: "Back" }).click();
     await expect(page.getByRole("button", { name: "Enter voice space" })).toBeVisible();
     await expect(page.getByLabel("Your nickname")).toHaveValue("Snapshot Tester");
@@ -105,7 +105,7 @@ test.describe("banner placement", () => {
 
   test("stacked banners end above the chat tabs with a gap, not on their border", async ({ page }) => {
     const scripted = await scriptedRoom(page);
-    scripted.send({ type: "reconnecting", attempt: 1 });
+    scripted.send({ type: "reconnecting", attempt: 1, delayMs: 1000 });
     scripted.send({ type: "audioError", code: "AUDIO_ENCODER_UNAVAILABLE", detail: "opus encoder unavailable" });
     await expect(reconnecting(page)).toBeVisible();
     await expect(audioNotice(page)).toBeVisible();

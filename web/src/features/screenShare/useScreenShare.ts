@@ -17,7 +17,6 @@ export interface ScreenShareSessionSlice {
   screenShareRemoteStream: Ref<MediaStream | null>;
   screenShareRemoteVolume: Ref<number>;
   screenShareError: Ref<MaybeLocalizedText>;
-  screenShareErrorCode: Ref<string>;
   startScreenShare: (audio: boolean, settings?: ScreenShareOutputSettings) => Promise<void>;
   joinScreenShare: (streamId: string) => void;
   leaveScreenShare: () => void;
@@ -45,7 +44,6 @@ export function useScreenShare(options: UseScreenShareOptions) {
     screenShareRemoteStream,
     screenShareRemoteVolume,
     screenShareError,
-    screenShareErrorCode,
     startScreenShare,
     joinScreenShare,
     leaveScreenShare,
@@ -80,10 +78,7 @@ export function useScreenShare(options: UseScreenShareOptions) {
 
   const screenShareIndicatorBars = [5, 10, 7, 12, 8, 10];
 
-  const screenShareErrorText = computed(() => {
-    if (screenShareErrorCode.value === "SCREEN_SHARE_NATIVE_BRIDGE_REQUIRED") return t("screenShareNativeUnavailable");
-    return resolveText(screenShareError.value);
-  });
+  const screenShareErrorText = computed(() => resolveText(screenShareError.value));
   function ownerName(stream: ScreenShareStream | null): string {
     if (!stream) return t("screenShare");
     if (stream.nameKind === "teamspeakNative") return t("screenShareTeamSpeakUser", { id: stream.ownerClientId ?? "" });

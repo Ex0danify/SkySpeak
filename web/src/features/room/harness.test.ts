@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createVoiceHarness, type VoiceHarness } from "@/testSupport/harness";
+import { CONNECTED_FRAME, createVoiceHarness, type VoiceHarness } from "@/testSupport/harness";
 
 let harness: VoiceHarness | null = null;
 
@@ -15,11 +15,11 @@ describe("fake gateway harness", () => {
 
     const socket = await harness.join();
     expect(stubs.fetchCalls.map((call) => call.url)).toEqual(["/api/join-ticket"]);
-    expect(socket.url).toMatch(/^wss?:\/\/.+\/ws\/voice\?ticket=test-ticket$/);
+    expect(socket.url).toMatch(/^wss?:\/\/.+\/ws\/voice\?ticket=test-ticket&protocol=[0-9a-f]{12}$/);
     expect(voice.session.state.connecting).toBe(true);
     expect(voice.session.state.connected).toBe(false);
 
-    socket.receive({ type: "connected", tsClientId: 7, members: [{ id: 7, nickname: "Tester" }] });
+    socket.receive({ ...CONNECTED_FRAME, members: [{ id: 7, nickname: "Tester" }] });
     expect(voice.session.state.connected).toBe(true);
     expect(voice.session.state.connecting).toBe(false);
     expect(voice.session.state.tsClientId).toBe(7);

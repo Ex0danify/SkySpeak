@@ -40,7 +40,7 @@ for (const language of discoveredLanguages().filter((code) => code !== "en")) {
       await page.getByRole("button", { name: msg("join", "en", "enterVoice") }).click();
       await expect(page.getByRole("textbox", { name: msg("room", "en", "searchMembers") })).toBeVisible();
 
-      scripted.send({ type: "screenShareError", code: "SCREEN_SHARE_ALREADY_ACTIVE" });
+      scripted.send({ type: "screenShareError", code: "SCREEN_SHARE_ALREADY_ACTIVE", message: "already sharing" });
       scripted.send({
         type: "serverEvent",
         event: {

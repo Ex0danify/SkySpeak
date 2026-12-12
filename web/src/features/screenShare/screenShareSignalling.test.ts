@@ -184,7 +184,7 @@ describe("handleScreenShareSignal", () => {
   it("answers the offer of a TeamSpeak stream that is being watched", async () => {
     const context = setupPeers();
     await context.module.startScreenShareViewer(register(context, { source: "teamspeak" }));
-    await context.module.handleScreenShareSignal("s1", "owner-1", { kind: "offer" });
+    await context.module.handleScreenShareSignal("s1", "owner-1", { kind: "offer", sdp: "" });
     expect(context.sent).toEqual([]);
     await context.module.handleScreenShareSignal("s1", "owner-1", { kind: "offer", sdp: "ts-offer" });
     expect(context.peers[0].remoteDescription).toEqual({ type: "offer", sdp: "ts-offer" });
@@ -205,7 +205,7 @@ describe("handleScreenShareSignal", () => {
   it("applies a browser owner's answer to the viewer peer, or fails with its text", async () => {
     const context = setupPeers();
     await context.module.startScreenShareViewer(register(context));
-    await context.module.handleScreenShareSignal("s1", "owner-1", { kind: "answer" });
+    await context.module.handleScreenShareSignal("s1", "owner-1", { kind: "answer", sdp: "" });
     expect(context.peers[0].remoteDescription).toBeNull();
     await context.module.handleScreenShareSignal("s1", "unknown-peer", { kind: "answer", sdp: "a" });
     expect(context.peers[0].remoteDescription).toBeNull();

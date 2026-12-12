@@ -6,7 +6,9 @@ import type { TreeChannel } from "@/features/room/roomTypes";
 const channel: TreeChannel = {
   id: "2",
   parentID: "0",
+  order: "0",
   name: "Public",
+  description: "",
   depth: 0,
   members: [],
   rootId: "2",

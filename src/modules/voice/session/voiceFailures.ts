@@ -1,5 +1,5 @@
 import { normalizeTeamSpeakError, teamSpeakServerErrorCode } from "../../../shared/errors.js";
-import type { MessageCode, MessageParams } from "../../../shared/messageCodes.js";
+import type { MessageCode, MessageParams, SendFrame } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 
 export function publicFailureDetail(error: ReturnType<typeof normalizeTeamSpeakError>): string | undefined {
@@ -80,11 +80,6 @@ function classifyCode(error: unknown, fallbackCode: MessageCode, fallbackMessage
   return { code: fallbackCode, message: fallbackMessage };
 }
 
-export function sendProtocolError(
-  sendJson: (message: Record<string, unknown>) => void,
-  code: MessageCode,
-  message: string,
-  params?: MessageParams,
-): void {
-  sendJson({ type: "error", error: { code, message, ...(params ? { params } : {}), recoverable: false } });
+export function sendProtocolError(send: SendFrame, code: MessageCode, message: string, params?: MessageParams): void {
+  send({ type: "error", error: { code, message, ...(params ? { params } : {}), recoverable: false } });
 }

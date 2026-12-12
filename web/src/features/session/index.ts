@@ -18,11 +18,14 @@ export type {
   LinkPreviewData,
   LinkPreviewImage,
   PermissionEntry,
+  RequestCommand,
   RoomNotice,
+  SendCommand,
   ServerEvent,
   ServerEventKind,
   ServerGroup,
   VoiceState,
+  WebRtcMessage,
 } from "@/features/session/sessionTypes";
 export {
   channelNameText,
@@ -32,6 +35,13 @@ export {
   nicknameText,
   privateConversationKey,
 } from "@/features/session/format";
-export { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_SEND_LENGTH, MAX_MODERATION_REASON_LENGTH } from "@/features/session/sessionLimits";
+export {
+  MAX_CHANNEL_NAME_LENGTH,
+  MAX_CHANNEL_PASSWORD_LENGTH,
+  MAX_MODERATION_REASON_LENGTH,
+  MAX_NICKNAME_LENGTH,
+  MAX_TEXT_MESSAGE_LENGTH,
+  MIN_NICKNAME_LENGTH,
+} from "@protocol";
 export { summarizeLatency, type LatencySummary } from "@/features/session/latencySummary";
 export { translations as sessionMessages } from "@/features/session/i18n/index.js";

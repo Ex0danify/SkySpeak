@@ -26,7 +26,7 @@ describe("channelTree", () => {
 
   it("computes depth from parentID chains", async () => {
     const { vm, channels } = await mountUseChannelTree();
-    channels.push({ id: "raid-sub", parentID: "raid", name: "Raid Sub" });
+    channels.push({ id: "raid-sub", parentID: "raid", order: "0", name: "Raid Sub", description: "", members: [] });
     await flushPromises();
     const sub = vm.channelTree.find((item) => item.id === "raid-sub");
     expect(sub?.depth).toBe(1);
@@ -128,7 +128,7 @@ describe("selectChannel / selectChannelById / channelLabel", () => {
 
   it("channelLabel indents by depth with full-width spaces", async () => {
     const { vm, channels } = await mountUseChannelTree();
-    channels.push({ id: "raid-sub", parentID: "raid", name: "Raid Sub" });
+    channels.push({ id: "raid-sub", parentID: "raid", order: "0", name: "Raid Sub", description: "", members: [] });
     await flushPromises();
     const sub = vm.channelTree.find((item) => item.id === "raid-sub")!;
     expect(vm.channelLabel(sub)).toBe("　Raid Sub");

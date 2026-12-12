@@ -1,6 +1,7 @@
 import { banSecondsFromNotice } from "./banNotice.js";
 import { requiredLevelFromNotice } from "./identityLevelNotice.js";
 import { collectDiagnostics, diagnosticText, type TeamSpeakErrorDiagnostics } from "./errorDiagnostics.js";
+import type { ClientConnectionFailureCode } from "../protocol/index.js";
 
 export type GatewayErrorCode =
   | "invalid_target"
@@ -25,36 +26,6 @@ export type GatewayErrorCode =
   | "connection_initialisation_failed"
   | "protocol_negotiation_failed"
   | "unknown";
-
-/** Every code clientConnectionFailureCode can return, so tests and the web check can list them. */
-export const CLIENT_CONNECTION_FAILURE_CODES = [
-  "INVALID_TARGET",
-  "INVALID_NICKNAME",
-  "NICKNAME_IN_USE",
-  "HOST_NOT_FOUND",
-  "UNREACHABLE",
-  "CONNECTION_REFUSED",
-  "CONNECTION_RESET",
-  "TIMEOUT",
-  "SERVER_PASSWORD_REQUIRED",
-  "INVALID_SERVER_PASSWORD",
-  "CHANNEL_PASSWORD_REQUIRED",
-  "IDENTITY_SECURITY_LEVEL_TOO_LOW",
-  "IDENTITY_LIMIT_REACHED",
-  "CLIENT_VERSION_OUTDATED",
-  "FLOOD_PROTECTION",
-  "BANNED",
-  "KICKED",
-  "SERVER_SHUTTING_DOWN",
-  "SERVER_FULL",
-  "PROTOCOL_NEGOTIATION_FAILED",
-  "CONNECTION_INITIALISATION_FAILED",
-  "CONNECTION_FAILED",
-] as const;
-
-export type ClientConnectionFailureCode = (typeof CLIENT_CONNECTION_FAILURE_CODES)[number];
-/** connectionFailed codes the bridge sends before a TeamSpeak session exists, they skip clientConnectionFailureCode. */
-export const BRIDGE_CONNECTION_FAILURE_CODES = ["IDENTITY_INVALID", "TEAM_SPEAK_CLIENT_UNAVAILABLE"] as const;
 
 export class GatewayError extends Error {
   readonly code: GatewayErrorCode;

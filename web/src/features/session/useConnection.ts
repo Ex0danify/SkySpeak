@@ -4,14 +4,17 @@ import { LocalizedError, text, type LocalizedText } from "@/shared/i18n/localize
 import { normalizedClientErrorCode } from "@/features/session/sessionErrors";
 import {
   closeErrorCode,
+  closeIsFailure,
   closeReason,
   connectionFailureMessage,
   joinTicketReason,
   protocolErrorMessage,
 } from "@/features/session/connectionMessages";
-import { MAX_SERVER_EVENTS, pushBounded, readAvatar } from "@/features/session/sessionLimits";
+import { MAX_SERVER_EVENTS, pushBounded, readAvatar, readIdentity } from "@/features/session/sessionLimits";
 import { setScreenShareIceServers } from "@/features/session/iceServers";
 import type { MessageHandlers } from "@/features/session/messageRouter";
+import { GATEWAY_CLOSE, PROTOCOL_VERSION, type ScreenShareMessage } from "@protocol";
+import { reloadOncePerBuild } from "@/shared/services/pageReload";
 
 export interface ConnectionDeps {
   audioPreferencesReady: Promise<void>;
@@ -27,12 +30,12 @@ export interface ConnectionDeps {
   stopScreenShareTransport: (clearStreams: boolean) => void;
   stopWebRtcTransport: () => void;
   resetDownlink: () => void;
-  applyWhisperState: (targetIds: unknown, active: unknown) => void;
+  applyWhisperState: (targetIds: readonly number[], active: boolean) => void;
   syncKnownMemberVolumes: () => void;
   ensureMicrophone: () => Promise<void>;
   setMicrophoneError: (error: unknown) => LocalizedText;
   startWebRtcTransport: (sequence: number, socket: WebSocket) => Promise<void>;
-  sendScreenShareMessage: (payload: Record<string, unknown>) => void;
+  sendScreenShareMessage: (message: ScreenShareMessage) => void;
   /** Sends the local mute and deafen state and rejects when the gateway refuses or does not answer. */
   syncMuteState: () => Promise<void>;
   reportMuteSyncFailure: (error: unknown) => void;
@@ -155,7 +158,7 @@ export function useConnection(deps: ConnectionDeps) {
 
   function openVoiceSocket(sequence: number, ticket: string): void {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const socket = new WebSocket(`${proto}//${location.host}/ws/voice?ticket=${encodeURIComponent(ticket)}`);
+    const socket = new WebSocket(`${proto}//${location.host}/ws/voice?ticket=${encodeURIComponent(ticket)}&protocol=${PROTOCOL_VERSION}`);
     socket.binaryType = "arraybuffer";
     ws.value = socket;
     socket.onopen = () => {
@@ -177,20 +180,15 @@ export function useConnection(deps: ConnectionDeps) {
     };
     socket.onclose = (event) => {
       if (sequence !== connectionSequence) return;
+      // This page is older or newer than the gateway, a fresh load speaks its protocol.
+      if (event.code === GATEWAY_CLOSE.PROTOCOL_MISMATCH && reloadOncePerBuild(PROTOCOL_VERSION)) return;
       deps.clearLatencyProbes();
       deps.rejectPendingCommands(new LocalizedError(text("voiceConnectionClosed"), "VOICE_CONNECTION_CLOSED"));
       state.connected = false;
       state.connecting = false;
       state.reconnecting = false;
-      // Prefer the close code over the generic WebSocket error event. The gateway uses a dedicated code when a remembered
-      // identity is active in another page. Code 1000 is a plain leave and stays silent, unless the reason says an admin ended
-      // the session.
-      if (
-        (event.code !== 1000 || event.reason === "admin-terminated") &&
-        !state.reconnectFailed &&
-        !state.errorCode &&
-        !failureAlreadyReported
-      ) {
+      // Prefer the close code over the generic WebSocket error event, which says nothing.
+      if (closeIsFailure(event.code, event.reason) && !state.reconnectFailed && !state.errorCode && !failureAlreadyReported) {
         state.errorCode = closeErrorCode(event.code, event.reason);
         state.error = closeReason(event.code, event.reason);
       }
@@ -275,7 +273,7 @@ export function useConnection(deps: ConnectionDeps) {
     whisperActive.value = false;
   }
 
-  const handlers: MessageHandlers = {
+  const handlers = {
     connected: (msg) => {
       const wasReconnecting = state.reconnecting;
       state.connected = true;
@@ -286,28 +284,27 @@ export function useConnection(deps: ConnectionDeps) {
       state.error = "";
       state.errorCode = "";
       state.channelSwitchedChannelId = "";
-      state.tsClientId = Number(msg.tsClientId) || 0;
+      state.tsClientId = msg.tsClientId;
       // The mute preference is local to the browser. Sending it now makes a muted reconnect show for native users before WebRTC negotiates.
       void syncMuteState(connectionSequence);
       setScreenShareIceServers(msg.screenShareIceServers);
       deps.applyWhisperState(msg.whisperTargetIds, msg.whisperActive);
-      canSpeak.value = msg.canSpeak !== false;
-      canWriteChannel.value = msg.canWriteChannel !== false;
-      canWriteServer.value = msg.canWriteServer !== false;
-      webrtcAvailable.value = msg.webrtcAvailable === true;
-      serverName.value = typeof msg.serverName === "string" ? msg.serverName : "";
-      if (Array.isArray(msg.members)) {
-        members.length = 0;
-        for (const member of msg.members) {
-          members.push({ ...member, avatar: readAvatar(member.avatar), isSelf: Number(member.id) === state.tsClientId });
-        }
-        deps.syncKnownMemberVolumes();
+      canSpeak.value = msg.canSpeak;
+      canWriteChannel.value = msg.canWriteChannel;
+      canWriteServer.value = msg.canWriteServer;
+      webrtcAvailable.value = msg.webrtcAvailable;
+      serverName.value = msg.serverName;
+      members.length = 0;
+      for (const member of msg.members) {
+        members.push({ ...member, avatar: readAvatar(member.avatar), isSelf: member.id === state.tsClientId });
       }
+      deps.syncKnownMemberVolumes();
       serverEvents.length = 0;
-      if (Array.isArray(msg.serverEventLog)) pushBounded(serverEvents, MAX_SERVER_EVENTS, ...msg.serverEventLog);
-      if (typeof msg.identity === "string" && msg.identity.length <= 8192) {
-        deps.identityMaterial.value = msg.identity;
-        if (lastConnection) lastConnection.identity = msg.identity;
+      pushBounded(serverEvents, MAX_SERVER_EVENTS, ...msg.serverEventLog);
+      const identity = readIdentity(msg.identity);
+      if (identity !== undefined) {
+        deps.identityMaterial.value = identity;
+        if (lastConnection) lastConnection.identity = identity;
       }
       deps.setAudioNotice("VOICE_CONNECTING");
       // A failed microphone must not look like a failed connection, so it becomes an audio diagnostic and the room stays
@@ -351,7 +348,7 @@ export function useConnection(deps: ConnectionDeps) {
       state.connecting = false;
       state.reconnecting = true;
       state.reconnectFailed = false;
-      state.reconnectAttempt = Number(msg.attempt) || state.reconnectAttempt + 1;
+      state.reconnectAttempt = msg.attempt;
       deps.stopWebRtcTransport();
       deps.stopScreenShareTransport(false);
       deps.stopMicrophone();
@@ -378,13 +375,13 @@ export function useConnection(deps: ConnectionDeps) {
       // First connection attempt, not a failed reconnect, so stay on the welcome form instead of an empty voice room.
       state.reconnectFailed = false;
       failureAlreadyReported = true;
-      state.requiredIdentityLevel = typeof msg.requiredLevel === "number" ? msg.requiredLevel : 0;
+      state.requiredIdentityLevel = msg.requiredLevel ?? 0;
       state.errorCode = normalizedClientErrorCode(msg.code);
       state.error = connectionFailureMessage(state.errorCode, msg.detail, msg.banSeconds);
       deps.stopScreenShareTransport(false);
       endWhisper();
     },
-  };
+  } satisfies MessageHandlers;
 
   return {
     handlers,

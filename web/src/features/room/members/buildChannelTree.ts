@@ -11,7 +11,7 @@ export function buildChannelTree(channels: readonly ChannelInfo[], selfClientId:
   const sourceIndex = new Map(source.map((item, index) => [item.id, index]));
   const enriched = source.map((item) => ({
     ...item,
-    members: (item.members ?? []).map((member) => ({ ...member, isSelf: member.id === selfClientId })),
+    members: item.members.map((member) => ({ ...member, isSelf: member.id === selfClientId })),
   }));
   const byId = new Map(enriched.map((item) => [item.id, item]));
   const depthCache = new Map<string, number>();

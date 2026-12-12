@@ -3,7 +3,7 @@
     <Input v-model="form.name" :maxlength="MAX_CHANNEL_NAME_LENGTH" autocomplete="off" autofocus />
   </Field>
   <Field v-if="withPassword" :label="t('channelPasswordLabel')" :hint="t('channelPasswordOptional')">
-    <Input v-model="password" type="password" maxlength="512" autocomplete="new-password" />
+    <Input v-model="password" type="password" :maxlength="MAX_CHANNEL_PASSWORD_LENGTH" autocomplete="new-password" />
   </Field>
   <ToggleRow v-if="otherType" id="channel-permanent" v-model="permanent" :label="t('channelTypePermanent')" :hint="typeHint" />
   <p v-else class="m-0 text-xs leading-4 text-fg-muted">{{ typeHint }}</p>
@@ -15,7 +15,7 @@ import { computed } from "vue";
 import { Field } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { useI18n } from "@/shared/i18n/useI18n";
-import { MAX_CHANNEL_NAME_LENGTH, type ChannelType } from "@/features/session";
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHANNEL_PASSWORD_LENGTH, type ChannelType } from "@/features/session";
 import type { ChannelForm } from "@/features/room/channelEdit/channelForm";
 import ChannelPlaceField from "@/features/room/channelEdit/ChannelPlaceField.vue";
 import ToggleRow from "@/features/room/channelEdit/ToggleRow.vue";

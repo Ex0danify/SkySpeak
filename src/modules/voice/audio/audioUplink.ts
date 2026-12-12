@@ -51,7 +51,7 @@ function reportInvalidFrame(ctx: VoiceConnection): void {
   const now = Date.now();
   if (now - ctx.entry.invalidFrameWarnedAt > INVALID_FRAME_WARN_INTERVAL_MS) {
     ctx.entry.invalidFrameWarnedAt = now;
-    sendProtocolError(ctx.sendJson, "INVALID_AUDIO_FRAME", "Audio frame format is invalid");
+    sendProtocolError(ctx.send, "INVALID_AUDIO_FRAME", "Audio frame format is invalid");
   }
 }
 
@@ -75,7 +75,7 @@ function sendEncodedPcm(ctx: VoiceConnection, pcm: Buffer): void {
       // Encoder unavailable (init failed or torn down mid-flight), say so instead of dropping silently.
       if (Date.now() - ctx.entry.opusEncoderWarnedAt > 5_000) {
         ctx.entry.opusEncoderWarnedAt = Date.now();
-        ctx.sendJson({ type: "audioError", code: "AUDIO_ENCODER_UNAVAILABLE", detail: "Opus encoder unavailable" });
+        ctx.send({ type: "audioError", code: "AUDIO_ENCODER_UNAVAILABLE", detail: "Opus encoder unavailable" });
       }
     }
   } catch {

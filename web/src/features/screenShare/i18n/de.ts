@@ -1,6 +1,5 @@
 export const de: Record<string, string> = {
   screenShareVolume: "Freigabelautstärke",
-  screenShareNativeUnavailable: "Native TeamSpeak-Bildschirmfreigabe ist für Web-Zuschauer noch nicht verfügbar",
   screenShareExit: "Ansicht verlassen",
   screenShareConnecting: "Bildschirmfreigabe wird verbunden",
   screenShareViewers: "Aktuelle Zuschauer",

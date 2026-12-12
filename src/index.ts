@@ -6,7 +6,8 @@ import { EnvError, type GatewayEnv, loadEnvFile, readDataDir, readGatewayEnv, re
 import { ADMIN_RESET_COMMAND, runAdminResetCommand } from "./transport/cli/adminResetCommand.js";
 import { createAccelerationRelayServer } from "./modules/relay/index.js";
 import { AdminBootstrapError } from "./modules/admin/index.js";
-import { normalizeScreenShareIceServers, type ScreenShareIceServer } from "./modules/screenShare/index.js";
+import { normalizeScreenShareIceServers } from "./modules/screenShare/index.js";
+import type { ScreenShareIceServer } from "./protocol/index.js";
 import { LinkPreviewService } from "./modules/linkPreview/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

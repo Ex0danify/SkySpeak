@@ -1,4 +1,24 @@
+import type { ChatScope, ClientCommandPayloads, ClientCommandType, WireChannel, WireMember } from "@protocol";
 import type { MaybeLocalizedText } from "@/shared/i18n/localizedText";
+
+export type {
+  ChannelDetails,
+  ChannelGroup,
+  ChannelSettings,
+  ChannelType,
+  LinkPreviewData,
+  LinkPreviewImage,
+  PermissionEntry,
+  ServerEvent,
+  ServerEventKind,
+  ServerGroup,
+  WebRtcMessage,
+} from "@protocol";
+
+/** Sends a command without waiting for its answer. */
+export type SendCommand = <K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K]) => void;
+/** Sends a command and settles once the gateway completes it, rejects on its refusal or a timeout. */
+export type RequestCommand = <K extends ClientCommandType>(type: K, payload: ClientCommandPayloads[K]) => Promise<void>;
 
 export interface VoiceState {
   connected: boolean;
@@ -34,107 +54,17 @@ export interface RoomNotice {
   group?: string;
 }
 
-export interface ChannelMember {
-  id: number;
-  nickname: string;
-  uid?: string;
-  avatar?: string;
+/** The store's member: the gateway's description, plus `isSelf` from `memberEnter`. */
+export interface ChannelMember extends WireMember {
   isSelf?: boolean;
-  away?: boolean;
-  awayMessage?: string;
-  inputMuted?: boolean;
-  outputMuted?: boolean;
-  channelCommander?: boolean;
-  /** Server group ids, resolved against the list of `serverGroups` frames. */
-  serverGroups?: number[];
-  /** The group in the member's current channel, resolved against the `channelGroups` frames. */
-  channelGroupId?: number;
-  /** Shares a screen, in any channel. */
-  streaming?: boolean;
-  /** The gateway sends an empty nickname with this flag; the view renders `unnamedMember`. */
-  unnamed?: boolean;
 }
 
-export interface ChannelInfo {
-  id: string;
-  parentID: string;
-  order?: string;
-  name: string;
-  /** Empty `name` plus this flag: the view renders `unnamedChannel`. */
-  unnamed?: boolean;
-  /** Joining needs a password. */
-  hasPassword?: boolean;
-  /** Where the server puts whoever asks for no channel. It cannot be deleted. */
-  isDefault?: boolean;
-  description?: string;
-  members?: {
-    id: number;
-    nickname: string;
-    unnamed?: boolean;
-    uid?: string;
-    avatar?: string;
-    away?: boolean;
-    awayMessage?: string;
-    inputMuted?: boolean;
-    outputMuted?: boolean;
-    channelCommander?: boolean;
-    serverGroups?: number[];
-    channelGroupId?: number;
-    streaming?: boolean;
-  }[];
-}
-
-/** A server group as the server lists it, in display order. `iconId` 0 means no icon. */
-export interface ServerGroup {
-  id: number;
-  name: string;
-  iconId: number;
-  /** The group the server gives everyone, losing the last other one hands it back. */
-  isDefault: boolean;
-  /** 0 template, 1 regular, 2 query. Only a regular group is one to give or take. */
-  type: number;
-  /** Own power needed to give this group to a member, or to take it away. */
-  addPower: number;
-  removePower: number;
-}
-
-/** Channel groups come in the same shape, but hold per channel and one per member. */
-export type ChannelGroup = ServerGroup;
-
-/** A temporary channel goes when the last person leaves, a semi-permanent one with the next server restart. */
-export type ChannelType = "temporary" | "semiPermanent" | "permanent";
-
-/** A channel's settings as the server holds them, asked for when the editor opens. */
-export interface ChannelDetails {
-  type: ChannelType;
-  isDefault: boolean;
-  hasPassword: boolean;
-  /** 4 is Opus voice, 5 Opus music. */
-  codec: number;
-  /** 0 to 10. */
-  codecQuality: number;
-  /** null for no limit. */
-  maxClients: number | null;
-  neededTalkPower: number;
-  /** null when the session may not read the channel's permissions. */
-  neededJoinPower: number | null;
+/** The store's channel, whose members carry the flags the web adds. */
+export interface ChannelInfo extends Omit<WireChannel, "members"> {
+  members: ChannelMember[];
 }
 
 /** What a channel is created with or changed to. A key that is absent is left as it is. */
-export interface ChannelSettings {
-  name?: string;
-  /** Empty removes the password. */
-  password?: string;
-  codec?: number;
-  codecQuality?: number;
-  channelType?: ChannelType;
-  /** The default moves here, it cannot be taken away. */
-  makeDefault?: true;
-  maxClients?: number | null;
-  neededTalkPower?: number;
-  neededJoinPower?: number;
-}
-
 /** Who gave or took one of our own groups. It comes ahead of the member update that shows the change and is used up by it. */
 export interface GroupNotice {
   kind: "server" | "channel";
@@ -148,15 +78,9 @@ export interface GroupNotice {
   at: number;
 }
 
-/** One of our own permissions as the server reported it, by its TeamSpeak name. */
-export interface PermissionEntry {
-  name: string;
-  value: number;
-}
-
 export interface ChatMessage {
   id: string;
-  scope: "channel" | "server" | "private" | "system";
+  scope: ChatScope | "system";
   targetId?: string;
   conversationId?: string;
   senderId?: number;
@@ -171,163 +95,9 @@ export interface ChatMessage {
   peerName?: string;
 }
 
-/** Values a gateway code is rendered with, the same shape in every frame that carries them. */
-export type MessageParams = Record<string, string | number | boolean>;
-
-/** The kinds of the server event log, the same list as the gateway's `ServerEvent` (the contract test compares them). */
-export type ServerEventKind =
-  "joined" | "left" | "moved" | "selfMoved" | "renamed" | "poke" | "connection" | "channelCreated" | "channelRenamed" | "channelDeleted";
-
-export interface ServerEvent {
-  id: string;
-  kind: ServerEventKind;
-  // English, for logs. The sentence shown is built from the kind, the names and the params.
-  message: string;
-  nickname?: string;
-  /** For a rename, the name before it. */
-  previousNickname?: string;
-  /** The channel the event happened in: where a member joined or left, where a member or you moved to. */
-  channelId?: string;
-  /** For a move, the channel the member came from. */
-  fromChannelId?: string;
-  channelName?: string;
-  // Optional values for rendering the sentence in the user's language.
-  params?: MessageParams;
-  timestamp: number;
-}
-
-/** A picture the gateway fetched for a link, ready for an <img>. */
-export interface LinkPreviewImage {
-  mime: string;
-  bytes: number;
-  dataUri: string;
-}
-
-/** What the gateway made of a link: a bare image, an image to load on request, or a page card. */
-export type LinkPreviewData =
-  | { kind: "image"; url: string; image: LinkPreviewImage }
-  | { kind: "image-pending"; url: string; bytes?: number }
-  | { kind: "page"; url: string; siteName: string; title: string; description: string; image?: LinkPreviewImage };
-
 export interface LatencyProbeResult {
   browserRttMs: number;
   teamSpeakLatencyMs: number | null;
   teamSpeakReachable: boolean;
   teamSpeakErrorCode?: string;
 }
-
-/** A screen-share stream as the gateway describes it. Structural twin of `ScreenShareStream`, the session layer
- *  sits below `screenShare` and cannot import it. */
-export interface ScreenShareStreamPayload {
-  streamId: string;
-  source: "browser" | "teamspeak";
-  ownerPeerId: string;
-  ownerClientId?: number;
-  ownerNickname: string;
-  name: string;
-  audio: boolean;
-  createdAt: number;
-  viewerCount: number;
-  viewers: { peerId: string; nickname: string; avatar?: string }[];
-}
-
-/** WebRTC signalling relayed between screen-share peers (structural twin of `ScreenShareSignal`). */
-export interface ScreenShareSignalPayload {
-  kind: "offer" | "answer" | "iceCandidate" | "close";
-  sdp?: string;
-  candidate?: string;
-  sdpMid?: string | null;
-  sdpMLineIndex?: number | null;
-}
-
-/** Every JSON control frame the gateway sends to the browser, keyed by `type`. Checked against the senders in
- *  `src/server/voice-bridge.ts`, fields the gateway only sometimes sends are optional. */
-export type ServerMessage =
-  | {
-      type: "connected";
-      tsClientId: number;
-      serverName: string;
-      members: ChannelMember[];
-      serverEventLog: ServerEvent[];
-      whisperTargetIds: number[];
-      whisperActive: boolean;
-      canSpeak: boolean;
-      canWriteChannel: boolean;
-      canWriteServer: boolean;
-      webrtcAvailable: boolean;
-      screenShareIceServers: unknown;
-      accelerated: boolean;
-      identity?: string;
-    }
-  | { type: "disconnected"; recoverable: boolean }
-  | { type: "reconnecting"; attempt: number; delayMs: number }
-  | { type: "reconnected" }
-  | { type: "reconnectFailed"; code: string; detail?: string }
-  | { type: "connectionFailed"; code: string; detail?: string; banSeconds?: number; requiredLevel?: number }
-  | { type: "memberEnter"; id: number; nickname: string; uid?: string; avatar?: string; isSelf?: boolean }
-  | { type: "memberLeave"; id: number }
-  | { type: "memberAvatar"; id: number; uid?: string; avatar?: string }
-  | { type: "memberUpdate"; id: number; uid?: string; nickname: string; unnamed?: boolean }
-  | { type: "channelList"; channels: ChannelInfo[] }
-  | { type: "serverGroups"; groups: ServerGroup[] }
-  | { type: "groupChange"; kind: "server" | "channel"; groupId: number; assigned: boolean; invokerId: number; invokerName: string }
-  | { type: "channelGroups"; groups: ChannelGroup[] }
-  | { type: "serverGroupIcon"; iconId: number; icon: string }
-  | {
-      type: "chatMessage";
-      scope: ChatMessage["scope"];
-      targetId?: string;
-      senderUid?: string;
-      timestamp: number;
-      invokerName: string;
-      invokerId: number;
-      message: string;
-    }
-  | { type: "serverEvent"; event: ServerEvent }
-  | { type: "pokeReceived"; invokerId: number; invokerUid: string; invokerName: string; message: string; timestamp: number }
-  | { type: "channelSwitched"; requestId?: string; channelId: string | number }
-  | { type: "commandCompleted"; requestId: string }
-  | { type: "channelDetails"; requestId?: string; channelId: string; details: ChannelDetails }
-  | { type: "identity"; requestId?: string; identity: string }
-  | { type: "linkPreview"; requestId?: string; url: string; preview: LinkPreviewData }
-  | { type: "linkPreviewError"; requestId?: string; url: string; code: string }
-  | { type: "whisperTargets"; targetIds: number[]; active: boolean }
-  | { type: "talkState"; canSpeak: boolean }
-  | { type: "chatState"; canWriteChannel: boolean; canWriteServer: boolean }
-  | { type: "permissions"; entries: PermissionEntry[] }
-  | {
-      type: "error";
-      requestId?: string;
-      error: { code: string; message: string; recoverable: boolean; params?: MessageParams };
-      message?: string;
-    }
-  | {
-      type: "latencyPong";
-      sequence: string;
-      teamSpeakLatencyMs: number | null;
-      teamSpeakReachable: boolean;
-      teamSpeakErrorCode: string | null;
-    }
-  | { type: "voiceActivity"; clientIds: number[] }
-  | { type: "audioError"; code: string; detail?: string }
-  | { type: "webrtcAnswer"; payload: { sdp: string } }
-  | { type: "webrtcError"; code: string }
-  | { type: "screenShareList"; streams: ScreenShareStreamPayload[] }
-  | { type: "screenShareStarted"; requestId?: string; stream: ScreenShareStreamPayload; owner: boolean }
-  | { type: "screenShareJoined"; requestId?: string; stream: ScreenShareStreamPayload; ownerPeerId: string; mode: "browser" | "teamspeak" }
-  | { type: "screenShareStopped"; streamId: string; reason: string }
-  | { type: "screenShareLeft"; streamId: string }
-  | { type: "screenShareCompleted"; requestId: string }
-  | {
-      type: "screenShareViewerCount";
-      streamId: string;
-      viewerCount: number;
-      viewers: { peerId: string; nickname: string; avatar?: string }[];
-    }
-  | { type: "screenShareViewerJoined"; streamId: string; viewerPeerId: string; viewerNickname: string }
-  | { type: "screenShareNativeViewerJoined"; streamId: string; viewerPeerId: string; viewerClientId: number }
-  | { type: "screenShareViewerLeft"; streamId: string; viewerPeerId: string }
-  | { type: "screenShareSignal"; streamId: string; fromPeerId: string; signal: ScreenShareSignalPayload }
-  | { type: "screenShareError"; requestId?: string; code: string; message: string; params?: MessageParams };
-
-export type ServerMessageType = ServerMessage["type"];

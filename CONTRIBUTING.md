@@ -17,6 +17,16 @@ npm run dev                       # gateway (tsx) + Vite dev server with HMR; op
 
 Where code lives, which way imports point, how files are named and which gates enforce it: [docs/architecture.md](docs/architecture.md).
 
+### Add a frame or a command
+
+Everything on the WebSocket is declared in `src/protocol` ([Browser protocol](docs/architecture.md#browser-protocol-srcprotocol)). The compilers lead you through the rest.
+
+1. **Declare it.** A frame the gateway sends goes into the area union in `src/protocol/*Frames.ts`. A command the browser sends gets its payload in `ClientCommandPayloads` (`clientCommands.ts`). Fields the gateway always sends are required. Then set `PROTOCOL_VERSION` to the value `test/protocolVersion.test.ts` names, so pages cached from the old build reload.
+2. **Send it.** The gateway sends a frame with `send({ type, ... })`. A new command needs its check in `CHECKS` (`voiceProtocol.ts`) and a valid payload in `VALID` (`voiceProtocol.test.ts`), or the gateway does not compile. The web sends it with `sendCmd` or `sendCommandAndWait`.
+3. **Handle it.** A new frame needs a handler in one of the web's `MessageHandlers` maps, or `createMessageRouter` does not compile. A new command needs a branch in `handleCommand` (`voiceCommands.ts`), which answers with `commandCompleted`, `error` or a frame of its own.
+
+Add a row to the wire-text tests in `test/wireText.*.test.ts` when the frame carries text the browser shows.
+
 ## Testing
 
 | Command | What it runs | Needs |
@@ -177,8 +187,8 @@ Key families: `err_<CODE>` (a gateway code, the key is derived from it), `joinEr
 
 ### Add a gateway message code
 
-1. Add the code and its param names to `src/shared/messageCodes.ts`. Params are strings or numbers; cap error detail the way `safeClientErrorDetail` does.
-2. Send it with the typed senders (`sendProtocolError`, `classifyOperationError`, `screenShareError`, `addServerEvent`). `message` is one English sentence per code; the variable part goes in `params`.
+1. Add the code and its param names to the group in `src/protocol/protocolCodes.ts` that answers it (protocol, operation, screen share or link preview). Params are strings or numbers; cap error detail the way `safeClientErrorDetail` does.
+2. Send it in a frame (`sendProtocolError`, `classifyOperationError`, `failureFrame` for screen share, `addServerEvent`). The frames take catalog codes only, so a code that is missing there does not compile. `message` is one English sentence per code; the variable part goes in `params`.
 3. Add a row to the wire-text golden tests in `test/wireText.*.test.ts`.
 4. Add `err_<CODE>` to the owning web module (`session`, `screenShare`, ...) in **all** languages. `check:i18n-keys` and `errorCodes.completeness.test.ts` fail until you do.
 

@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("chatMessage", () => {
-  it("stores a channel message with defaults for missing fields", async () => {
+  it("stores a channel message", async () => {
     const socket = await connected();
     await push(socket, {
       type: "chatMessage",
@@ -34,7 +34,7 @@ describe("chatMessage", () => {
       message: "hi",
       timestamp: 123,
       senderUid: "u9",
-      targetId: 4,
+      targetId: "4",
     });
     expect(harness.voice.chat.chatMessages).toHaveLength(1);
     expect(harness.voice.chat.chatMessages[0]).toMatchObject({
@@ -50,16 +50,17 @@ describe("chatMessage", () => {
     expect(harness.voice.chat.chatMessages[0]).not.toHaveProperty("conversationId");
   });
 
-  it("treats an unknown scope as a system message and 0 as no target", async () => {
-    const socket = await connected();
-    await push(socket, { type: "chatMessage", scope: "weird", invokerId: 9, targetId: "0" });
-    expect(harness.voice.chat.chatMessages[0]).toMatchObject({ scope: "system", invokerName: "Unknown", message: "" });
-    expect(harness.voice.chat.chatMessages[0]).not.toHaveProperty("targetId");
-  });
-
   it("files a private message under the sender's conversation", async () => {
     const socket = await connected();
-    await push(socket, { type: "chatMessage", scope: "private", invokerId: 9, invokerName: "Ana", message: "psst" });
+    await push(socket, {
+      type: "chatMessage",
+      scope: "private",
+      invokerId: 9,
+      invokerName: "Ana",
+      message: "psst",
+      senderUid: "",
+      timestamp: 1,
+    });
     expect(harness.voice.chat.chatMessages[0]).toMatchObject({ scope: "private", conversationId: "id:9" });
     await push(socket, {
       type: "chatMessage",
@@ -68,30 +69,37 @@ describe("chatMessage", () => {
       senderUid: "uid-ana",
       invokerName: "Ana",
       message: "again",
+      timestamp: 2,
     });
     expect(harness.voice.chat.chatMessages[1]).toMatchObject({ conversationId: "uid:uid-ana" });
   });
 
   it("drops an echo of the own message", async () => {
     const socket = await connected();
-    await push(socket, { type: "chatMessage", scope: "channel", invokerId: 7, message: "mine" });
+    await push(socket, {
+      type: "chatMessage",
+      scope: "channel",
+      invokerId: 7,
+      invokerName: "Me",
+      message: "mine",
+      senderUid: "",
+      timestamp: 1,
+    });
     expect(harness.voice.chat.chatMessages).toHaveLength(0);
   });
 });
 
 describe("serverEvent / pokeReceived", () => {
-  it("appends a server event only when it has a string id", async () => {
+  it("appends a server event", async () => {
     const socket = await connected();
     await push(socket, { type: "serverEvent", event: { id: "e1", kind: "joined" } });
-    await push(socket, { type: "serverEvent", event: { id: 5 } });
-    await push(socket, { type: "serverEvent" });
     expect(harness.voice.roster.serverEvents).toEqual([{ id: "e1", kind: "joined" }]);
   });
 
-  it("records a poke with defaults", async () => {
+  it("records a poke, an empty name as Unknown", async () => {
     const socket = await connected();
     await push(socket, { type: "pokeReceived", invokerId: 9, invokerUid: "u9", invokerName: "Ana", message: "wake up", timestamp: 55 });
-    await push(socket, { type: "pokeReceived" });
+    await push(socket, { type: "pokeReceived", invokerId: 0, invokerUid: "", invokerName: "", message: "", timestamp: 56 });
     expect(harness.voice.roster.pokeNotifications).toHaveLength(2);
     expect(harness.voice.roster.pokeNotifications[0]).toMatchObject({
       invokerId: 9,
@@ -186,18 +194,12 @@ describe("permissions", () => {
 });
 
 describe("voiceActivity", () => {
-  it("marks positive integer ids as speaking and lets them expire", async () => {
+  it("marks the ids as speaking and lets them expire", async () => {
     vi.useFakeTimers();
     const socket = await connected();
-    socket.receive({ type: "voiceActivity", clientIds: [3, 0, -1, 2.5, "4", 5] });
+    socket.receive({ type: "voiceActivity", clientIds: [3, 5] });
     expect([...harness.voice.roster.speakingIds].sort()).toEqual([3, 5]);
     await vi.advanceTimersByTimeAsync(400);
-    expect(harness.voice.roster.speakingIds.size).toBe(0);
-  });
-
-  it("ignores a message with no id list", async () => {
-    const socket = await connected();
-    await push(socket, { type: "voiceActivity" });
     expect(harness.voice.roster.speakingIds.size).toBe(0);
   });
 });

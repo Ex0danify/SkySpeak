@@ -22,6 +22,8 @@ const DETAILS: ChannelDetails = {
 const row = (id: string, parentID: string, name: string, extra: Partial<TreeChannel> = {}): TreeChannel => ({
   id,
   parentID,
+  order: "0",
+  description: "",
   name,
   depth: parentID === "0" ? 0 : 1,
   members: [],
@@ -110,6 +112,13 @@ describe("adding a channel", () => {
     expect(actions.createChannel).toHaveBeenCalledWith({ name: "Late", channelType: "temporary" }, { parentId: "2" });
     expect(editor.dialog.open).toBe(false);
     expect(lastToast()).toMatchObject({ title: "Channel created", description: "Late", variant: "success" });
+  });
+
+  it("never creates with a join power, which the gateway refuses for a channel that does not exist yet", async () => {
+    const { actions, editor } = setup();
+    editor.api.addChannel(channel("2") as never);
+    await editor.submit({ name: "Late", channelType: "temporary", neededJoinPower: 50 });
+    expect(actions.createChannel).toHaveBeenCalledWith({ name: "Late", channelType: "temporary" }, { parentId: "2" });
   });
 
   it("names no place for a channel that goes last, which is where the server puts it", async () => {

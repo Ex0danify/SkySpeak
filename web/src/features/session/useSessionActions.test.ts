@@ -34,30 +34,32 @@ afterEach(() => {
 describe("sendCmd", () => {
   it("sends {type, payload} and adds requestId only when given", () => {
     const { actions } = setup();
-    actions.sendCmd("a", { x: 1 });
-    actions.sendCmd("b", {}, "req-1");
+    actions.sendCmd("setAway", { away: true });
+    actions.sendCmd("getIdentity", {}, "req-1");
     expect(socket.sentJson).toEqual([
-      { type: "a", payload: { x: 1 } },
-      { type: "b", payload: {}, requestId: "req-1" },
+      { type: "setAway", payload: { away: true } },
+      { type: "getIdentity", payload: {}, requestId: "req-1" },
     ]);
   });
 
   it("does nothing while the socket is not open", () => {
     const { actions } = setup(false);
-    actions.sendCmd("a");
+    actions.sendCmd("getIdentity", {});
     expect(socket.sent).toHaveLength(0);
   });
 });
 
 describe("sendCommandAndWait", () => {
+  const move = { clientId: 4, channelId: "2" };
+
   it("rejects at once when the socket is not open", async () => {
     const { actions } = setup(false);
-    await expect(actions.sendCommandAndWait("moveClient", {})).rejects.toThrow("The voice connection is not ready yet");
+    await expect(actions.sendCommandAndWait("moveClient", move)).rejects.toThrow("The voice connection is not ready yet");
   });
 
   it("registers the request, sends its id, and resolves when the router settles it", async () => {
     const { actions } = setup();
-    const done = actions.sendCommandAndWait("moveClient", { clientId: 4 });
+    const done = actions.sendCommandAndWait("moveClient", move);
     const [frame] = socket.sentJson;
     expect(frame).toMatchObject({ type: "moveClient", payload: { clientId: 4 } });
     const requestId = frame.requestId as string;
@@ -69,7 +71,7 @@ describe("sendCommandAndWait", () => {
   it("times out, forgets the request and rejects", async () => {
     vi.useFakeTimers();
     const { actions } = setup();
-    const done = actions.sendCommandAndWait("moveClient", {}, 500);
+    const done = actions.sendCommandAndWait("moveClient", move, 500);
     const caught = done.then(
       () => new Error("resolved"),
       (error: Error) => error,
@@ -81,8 +83,8 @@ describe("sendCommandAndWait", () => {
 
   it("gives each request its own id", () => {
     const { actions } = setup();
-    void actions.sendCommandAndWait("a", {}).catch(() => {});
-    void actions.sendCommandAndWait("a", {}).catch(() => {});
+    void actions.sendCommandAndWait("getIdentity", {}).catch(() => {});
+    void actions.sendCommandAndWait("getIdentity", {}).catch(() => {});
     const [one, two] = socket.sentJson.map((frame) => frame.requestId);
     expect(one).not.toBe(two);
   });
@@ -90,11 +92,11 @@ describe("sendCommandAndWait", () => {
   it("rejectPendingCommands settles every waiter with the error and clears the timers", async () => {
     vi.useFakeTimers();
     const { actions } = setup();
-    const first = actions.sendCommandAndWait("a", {}).then(
+    const first = actions.sendCommandAndWait("getIdentity", {}).then(
       () => new Error("resolved"),
       (error: Error) => error,
     );
-    const second = actions.sendCommandAndWait("b", {}).then(
+    const second = actions.sendCommandAndWait("setAway", { away: false }).then(
       () => new Error("resolved"),
       (error: Error) => error,
     );
@@ -193,7 +195,7 @@ describe("chat", () => {
   it("sendTextMessage sends with a request id and shows the message as the person's own, pending", () => {
     const { session, actions } = setup();
     session.state.tsClientId = 7;
-    session.members.push({ id: 7, nickname: "Me", isSelf: true });
+    session.members.push({ id: 7, nickname: "Me", uid: "", isSelf: true });
     actions.sendTextMessage("  hi  ", "chan-1");
     expect(socket.sentJson).toEqual([request("sendTextMessage", { message: "hi" })]);
     expect(session.chatMessages).toHaveLength(1);
@@ -373,18 +375,14 @@ describe("whisper", () => {
     ]);
   });
 
-  it("applyWhisperState filters ids and only stays active with targets", () => {
+  it("applyWhisperState leaves out the own id and only stays active with targets", () => {
     const { session, actions } = setup();
     session.state.tsClientId = 5;
-    actions.applyWhisperState([1, 5, "x", 0, 2], true);
+    actions.applyWhisperState([1, 5, 2], true);
     expect([...session.whisperTargetIds]).toEqual([1, 2]);
     expect(session.whisperActive).toBe(true);
     actions.applyWhisperState([5], true);
     expect(session.whisperTargetIds.size).toBe(0);
-    expect(session.whisperActive).toBe(false);
-    actions.applyWhisperState("nope", true);
-    expect(session.whisperActive).toBe(false);
-    actions.applyWhisperState([1], "yes");
     expect(session.whisperActive).toBe(false);
   });
 });

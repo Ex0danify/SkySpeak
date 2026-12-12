@@ -16,7 +16,6 @@ export const en = {
   err_SERVER_PASSWORD_REQUIRED: "This server requires a password. Enter it and try again",
   err_INVALID_SERVER_PASSWORD: "The server password is incorrect. Enter it again",
   err_PROTOCOL_NEGOTIATION_FAILED: "TeamSpeak protocol negotiation failed",
-  err_SERVER_REJECTED: "The TeamSpeak server rejected the connection",
   err_CHANNEL_PASSWORD_REQUIRED: "This channel requires a password",
   err_NICKNAME_IN_USE: "This nickname is already in use on the server. Choose another one",
   err_IDENTITY_SECURITY_LEVEL_TOO_LOW: "Your identity security level is below what this server requires. Raise it and try again",
@@ -37,8 +36,8 @@ export const en = {
   err_JOIN_TICKET_REQUIRED: "The voice session token is missing or expired. Return to the list and enter the voice space again",
   err_IDENTITY_INVALID:
     "The voice gateway rejected the connection because the identity is invalid. Clear ‘Remember identity’ and try again",
-  err_IDENTITY_REJECTED:
-    "The voice gateway rejected the connection because the identity is invalid or unavailable on this page. Clear ‘Remember identity’ and try again",
+  err_GATEWAY_FULL: "The voice gateway is full. Try again shortly",
+  err_PROTOCOL_MISMATCH: "This page is from another version of the voice gateway. Reload the page and enter again",
   err_ACCELERATION_UNAVAILABLE: "The selected relay is unavailable. Turn off relay mode and try again, or contact the administrator",
   err_GATEWAY_NETWORK_LOST:
     "The voice gateway connection was interrupted (offline or proxy disconnected); the TeamSpeak server did not reject it. Check your network and enter again",
@@ -110,6 +109,5 @@ export const en = {
     "TeamSpeak connection failed (error code: {{code}}): {{detail}}. Check your input, network, and server status",
   operationFailedUnknown: "Operation failed (error code: {{code}}). Check your input, network, and server status",
   operationFailedUnknownDetail: "Operation failed (error code: {{code}}): {{detail}}. Check your input, network, and server status",
-  closeServerFullOrRejected: "The server is full or rejected the connection. Try again shortly",
   connectionClosedTeamSpeak: "The TeamSpeak connection was closed",
 } satisfies Record<string, string>;

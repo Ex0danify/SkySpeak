@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isMessageCode, MESSAGE_CODES } from "./messageCodes.js";
+import { MESSAGE_CODES } from "./protocolCodes.js";
 
 // Every file that puts a user-visible code on the wire.
 const SEND_SITES = [
@@ -27,7 +27,7 @@ function codesIn(source: string): string[] {
   const patterns = [
     /\bcode:\s*"([A-Z][A-Z_]+)"/g,
     /\binvalid\(\s*"([A-Z][A-Z_]+)"/g,
-    /\brefuse\(\s*"([A-Z][A-Z_]+)"/g,
+    /\brefus(?:e|al)\(\s*"([A-Z][A-Z_]+)"/g,
     /sendProtocolError\([^,]+,\s*"([A-Z][A-Z_]+)"/g,
     /classifyOperationError\([^,]+,\s*"([A-Z][A-Z_]+)"/g,
     /failureFrame\(\s*"([A-Z][A-Z_]+)"/g,
@@ -45,15 +45,7 @@ describe("message code catalog", () => {
     for (const code of MESSAGE_CODES) expect(code).toMatch(/^[A-Z]+(_[A-Z]+)*$/);
   });
 
-  it("covers every code the send sites use", () => {
-    const missing = SEND_SITES.flatMap((path) =>
-      codesIn(readFileSync(new URL(path, import.meta.url), "utf8"))
-        .filter((code) => !isMessageCode(code))
-        .map((code) => `${path}: ${code}`),
-    );
-    expect(missing).toEqual([]);
-  });
-
+  // The other direction, a send site using a code the catalog lacks, fails to compile since the frames are typed.
   it("has no catalog code that no send site uses", () => {
     const used = new Set(SEND_SITES.flatMap((path) => codesIn(readFileSync(new URL(path, import.meta.url), "utf8"))));
     expect(MESSAGE_CODES.filter((code) => !used.has(code))).toEqual([]);

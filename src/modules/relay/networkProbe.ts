@@ -1,14 +1,5 @@
 import { spawn } from "node:child_process";
-
-export type TeamSpeakPingErrorCode =
-  | "HOST_NOT_FOUND"
-  | "UNREACHABLE"
-  | "TIMEOUT"
-  | "PING_UNAVAILABLE"
-  | "INVALID_PASSWORD"
-  | "PROTOCOL_NEGOTIATION_FAILED"
-  | "SERVER_REJECTED"
-  | "INTERNAL_ERROR";
+import type { TeamSpeakPingErrorCode } from "../../protocol/index.js";
 
 export interface TeamSpeakPingAttempt {
   ok: boolean;

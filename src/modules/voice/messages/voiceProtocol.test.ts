@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseClientCommand, type ClientCommand } from "./voiceProtocol.js";
+import type { ClientCommandPayloads, ClientCommandType } from "../../../protocol/index.js";
+import { parseClientCommand } from "./voiceProtocol.js";
 
 function parse(value: unknown) {
   return parseClientCommand(JSON.stringify(value));
@@ -10,8 +11,8 @@ function errorCode(value: unknown): string | undefined {
   return "error" in result ? result.error.code : undefined;
 }
 
-/** One valid payload per command type; the tests below break one field at a time. */
-const VALID: Record<ClientCommand["type"], Record<string, unknown>> = {
+/** One valid payload per command type, typed by the protocol, so a declared shape the gateway refuses fails here. The tests below break one field at a time. */
+const VALID: ClientCommandPayloads = {
   switchChannel: { channelId: "12" },
   moveClient: { clientId: 7, channelId: "12" },
   sendTextMessage: { message: "hi" },
@@ -97,7 +98,7 @@ describe("parseClientCommand envelope", () => {
 });
 
 describe("parseClientCommand payload rules", () => {
-  const cases: Array<[string, ClientCommand["type"], Record<string, unknown>, string]> = [
+  const cases: Array<[string, ClientCommandType, Record<string, unknown>, string]> = [
     ["channel id is a number", "switchChannel", { channelId: 12 }, "INVALID_CHANNEL_ID"],
     ["channel id is empty", "switchChannel", { channelId: "" }, "INVALID_CHANNEL_ID"],
     ["channel id is not digits", "switchChannel", { channelId: "1a" }, "INVALID_CHANNEL_ID"],
@@ -190,7 +191,7 @@ describe("parseClientCommand payload rules", () => {
   });
 
   it("accepts the exact limits", () => {
-    const ok: Array<[ClientCommand["type"], Record<string, unknown>]> = [
+    const ok: Array<[ClientCommandType, Record<string, unknown>]> = [
       ["switchChannel", { channelId: "1".repeat(20), password: "p".repeat(512) }],
       ["moveClient", { clientId: 65535, channelId: "0", password: "" }],
       ["sendTextMessage", { message: "m".repeat(8192) }],

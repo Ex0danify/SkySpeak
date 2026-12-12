@@ -75,9 +75,9 @@ describe("classifyOperationError", () => {
 
 describe("sendProtocolError", () => {
   it("sends a non-recoverable error frame", () => {
-    const sendJson = vi.fn();
-    sendProtocolError(sendJson, "SESSION_NOT_READY", "msg");
-    expect(sendJson).toHaveBeenCalledExactlyOnceWith({
+    const send = vi.fn();
+    sendProtocolError(send, "SESSION_NOT_READY", "msg");
+    expect(send).toHaveBeenCalledExactlyOnceWith({
       type: "error",
       error: { code: "SESSION_NOT_READY", message: "msg", recoverable: false },
     });

@@ -12,7 +12,7 @@ type Exposed = Omit<ReturnType<typeof useContextMenu>, "target" | "memberMenu"> 
 };
 
 function member(id: number, nickname: string, overrides: Partial<ChannelMember> = {}): ChannelMember {
-  return { id, nickname, ...overrides };
+  return { id, nickname, uid: "", ...overrides };
 }
 
 const channel = (id: string) => ({ id, name: `Channel ${id}`, members: [] }) as unknown as TreeChannel;

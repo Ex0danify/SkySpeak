@@ -48,7 +48,7 @@ const { iconOf } = useGroupIcons();
 // The menu keeps the member it was opened for, which does not change while it stays open. Follow the live entry so the ticks do.
 const { channels } = storeToRefs(useSessionStore());
 const live = computed(
-  () => channels.value.flatMap((channel) => channel.members ?? []).find((entry) => entry.id === props.member.id) ?? props.member,
+  () => channels.value.flatMap((channel) => channel.members).find((entry) => entry.id === props.member.id) ?? props.member,
 );
 
 // Server groups come in sets, so the menu stays open to tick the next one. A channel group is a single choice and closes it.

@@ -79,7 +79,7 @@ describe("voice sessions through the fake TeamSpeak server", () => {
     const ticket = gateway.ticket();
     await (await gateway.openVoice(ticket)).waitForMessage("connected");
     const replay = await gateway.openVoice(ticket);
-    expect(await replay.waitForClose()).toEqual({ code: 4001, reason: "Join ticket required" });
+    expect(await replay.waitForClose()).toEqual({ code: 4001, reason: "JOIN_TICKET_REQUIRED" });
     await expect(replay.waitForMessage("connected")).rejects.toThrow(/socket closed/);
   });
 

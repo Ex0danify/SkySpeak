@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import type { TSDirectorySnapshot } from "../../teamspeak/index.js";
-import type { MessageParams } from "../../../shared/messageCodes.js";
-import type { ServerEvent, VoiceConnection, WebClientEntry } from "../voiceTypes.js";
+import type { MessageParams, ServerEvent, WireChannel } from "../../../protocol/index.js";
+import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { syncTalkState } from "../selfActivity.js";
-import { avatarDataUrl, isChannelRecord, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
+import { avatarDataUrl, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
 
 export interface VoiceDirectoryDeps {
   sendInitialState(ctx: VoiceConnection): void;
@@ -23,7 +23,7 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     refreshDirectory(ctx);
     trackChannelEvents(ctx, previousChannels, ctx.entry.channelTree);
     deps.sendInitialState(ctx);
-    if (ctx.state.tsReady && ctx.state.initialStateSent) ctx.sendJson({ type: "channelList", channels: ctx.entry.channelTree });
+    if (ctx.state.tsReady && ctx.state.initialStateSent) ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
     scheduleMemberAvatarRefresh(ctx);
   });
 
@@ -37,9 +37,9 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     ctx.directory.applyClientEnter(info);
     refreshDirectory(ctx);
     if (ctx.state.tsReady && ctx.state.initialStateSent) {
-      ctx.sendJson({ type: "channelList", channels: ctx.entry.channelTree });
+      ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
       if (!wasKnown)
-        ctx.sendJson({ type: "memberEnter", id: info.id, nickname: info.nickname, uid: info.uid, isSelf: info.id === ctx.state.selfId });
+        ctx.send({ type: "memberEnter", id: info.id, nickname: info.nickname, uid: info.uid, isSelf: info.id === ctx.state.selfId });
       if (!wasKnown && info.id !== ctx.state.selfId)
         addServerEvent(ctx, "joined", `${info.nickname || "Unknown user"} joined the server`, {
           nickname: info.nickname,
@@ -58,8 +58,8 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     ctx.directory.applyClientLeave(info.id);
     refreshDirectory(ctx);
     if (ctx.state.tsReady && ctx.state.initialStateSent && wasKnown) {
-      ctx.sendJson({ type: "memberLeave", id: info.id });
-      ctx.sendJson({ type: "channelList", channels: ctx.entry.channelTree });
+      ctx.send({ type: "memberLeave", id: info.id });
+      ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
       if (info.id !== ctx.state.selfId)
         addServerEvent(ctx, "left", `${leavingMember?.nickname || "A user"} left the server`, {
           nickname: leavingMember?.nickname,
@@ -77,7 +77,7 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     ctx.directory.applyClientMoved(info.id, info.targetChannelID);
     refreshDirectory(ctx);
     if (ctx.state.tsReady && ctx.state.initialStateSent) {
-      ctx.sendJson({ type: "channelList", channels: ctx.entry.channelTree });
+      ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
       const channelName = channelNameOf(ctx, info.targetChannelID);
       if (info.id === ctx.state.selfId) {
         addServerEvent(ctx, "selfMoved", `You moved to ${channelName || "another channel"}`, {
@@ -106,9 +106,9 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     // Also covers a rename by someone else, which would otherwise leave the name stale after a reconnect.
     if (renamed && info.id === ctx.state.selfId) ctx.entry.nickname = member.nickname;
     if (!ctx.state.tsReady || !ctx.state.initialStateSent) return;
-    ctx.sendJson({ type: "channelList", channels: ctx.entry.channelTree });
+    ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
     if (!renamed) return;
-    ctx.sendJson({
+    ctx.send({
       type: "memberUpdate",
       id: member.id,
       uid: member.uid,
@@ -123,10 +123,10 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
   });
 }
 
-function trackChannelEvents(ctx: VoiceConnection, previous: unknown[], next: unknown[]) {
+function trackChannelEvents(ctx: VoiceConnection, previous: WireChannel[], next: WireChannel[]) {
   if (!ctx.state.initialStateSent) return;
-  const before = new Map(previous.filter(isChannelRecord).map((channel) => [channel.id, channel]));
-  const after = new Map(next.filter(isChannelRecord).map((channel) => [channel.id, channel]));
+  const before = new Map(previous.map((channel) => [channel.id, channel]));
+  const after = new Map(next.map((channel) => [channel.id, channel]));
   for (const channel of after.values()) {
     if (!before.has(channel.id))
       addServerEvent(ctx, "channelCreated", `Channel "${channel.name}" was created`, { channelName: channel.name });
@@ -143,7 +143,7 @@ type EventExtra = Partial<Pick<ServerEvent, "nickname" | "previousNickname" | "c
 const channelRef = (id: bigint | undefined): { channelId?: string } => (id === undefined || id === 0n ? {} : { channelId: String(id) });
 
 function channelNameOf(ctx: VoiceConnection, id: bigint): string | undefined {
-  return ctx.entry.channelTree.filter(isChannelRecord).find((channel) => channel.id === String(id))?.name;
+  return ctx.entry.channelTree.find((channel) => channel.id === String(id))?.name;
 }
 
 function eventParams(extra: EventExtra): { params?: MessageParams } {
@@ -165,7 +165,7 @@ export function addServerEvent(ctx: VoiceConnection, kind: ServerEvent["kind"], 
   };
   ctx.entry.eventLog.push(event);
   if (ctx.entry.eventLog.length > 200) ctx.entry.eventLog.splice(0, ctx.entry.eventLog.length - 200);
-  if (ctx.state.initialStateSent) ctx.sendJson({ type: "serverEvent", event });
+  if (ctx.state.initialStateSent) ctx.send({ type: "serverEvent", event });
 }
 
 export function refreshDirectory(ctx: VoiceConnection) {
@@ -210,7 +210,7 @@ export function refreshDirectory(ctx: VoiceConnection) {
     (previousWhisperTargets.length !== nextWhisperTargets.length ||
       previousWhisperTargets.some((clientId, index) => clientId !== nextWhisperTargets[index]))
   ) {
-    ctx.sendJson({ type: "whisperTargets", targetIds: nextWhisperTargets, active: ctx.entry.whisperActive });
+    ctx.send({ type: "whisperTargets", targetIds: nextWhisperTargets, active: ctx.entry.whisperActive });
   }
   syncTalkState(ctx);
 }
@@ -241,7 +241,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
         const current = ctx.entry.members.get(member.id);
         if (current && current.uid === member.uid && avatar) {
           current.avatar = avatar;
-          ctx.sendJson({ type: "memberAvatar", id: member.id, uid: member.uid, avatar });
+          ctx.send({ type: "memberAvatar", id: member.id, uid: member.uid, avatar });
         }
       } catch (error: unknown) {
         // Avatars are optional, a permission or file-transfer failure must never affect joining, updates or voice.

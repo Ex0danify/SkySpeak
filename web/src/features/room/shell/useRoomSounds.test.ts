@@ -28,8 +28,15 @@ function setup(channels: ChannelInfo[], groups: { server?: ServerGroup[]; channe
   return { playNotification, channels: reactiveChannels, roomNotices, groupNotices, serverGroups, channelGroups };
 }
 
-const member = (id: number) => ({ id, nickname: `user${id}` });
-const channel = (id: string, ids: number[]): ChannelInfo => ({ id, parentID: "0", name: id, members: ids.map(member) });
+const member = (id: number) => ({ id, nickname: `user${id}`, uid: "" });
+const channel = (id: string, ids: number[]): ChannelInfo => ({
+  id,
+  parentID: "0",
+  order: "0",
+  name: id,
+  description: "",
+  members: ids.map(member),
+});
 
 describe("roster sounds", () => {
   it("plays nothing while your channel first appears", async () => {
@@ -98,7 +105,7 @@ describe("error sounds", () => {
 });
 
 describe("group sounds", () => {
-  const own = (serverGroups: number[], channelGroupId = 0) => ({ id: 1, nickname: "me", serverGroups, channelGroupId });
+  const own = (serverGroups: number[], channelGroupId = 0) => ({ id: 1, nickname: "me", uid: "", serverGroups, channelGroupId });
   const setupGroups = (channelId = "a") => {
     const started = setup([{ ...channel(channelId, []), members: [own([8], 8)] }, channel("b", [3])], {
       server: [

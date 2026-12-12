@@ -5,6 +5,7 @@ import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { joinVoice } from "../../../../test/support/voice.js";
 import { MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
+import { GATEWAY_CLOSE } from "../../../protocol/index.js";
 import type { JoinTicketPayload } from "../../join/joinTicket.js";
 
 const gateways = useGateway();
@@ -94,6 +95,14 @@ describe("a join that TeamSpeak refuses", () => {
 });
 
 describe("a join the gateway refuses before TeamSpeak", () => {
+  it("closes with ACCELERATION_UNAVAILABLE when the ticket asks for a relay the gateway does not have", async () => {
+    const gateway = await gateways.start();
+    const { messages, closed } = await failedJoin(gateway, { accelerated: true, accelerationRelayId: "gone" });
+    expect(messages).toEqual([]);
+    expect(closed).toEqual({ code: GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE, reason: "ACCELERATION_UNAVAILABLE" });
+    expect(gateway.ts.created).toEqual([]);
+  });
+
   it("closes with 4003 and IDENTITY_INVALID, after a `connectionFailed`, for an identity that cannot be read", async () => {
     const gateway = await gateways.start();
     // A ticket the store would never issue (the join-ticket route drops a corrupt identity), planted directly.

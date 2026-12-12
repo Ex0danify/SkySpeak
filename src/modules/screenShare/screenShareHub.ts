@@ -1,7 +1,13 @@
 import { WebSocket } from "ws";
 import { teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
 import { buildTeamSpeakCommand } from "../teamspeak/index.js";
-import type { ScreenShareStreamDescription, ScreenShareViewerDescription } from "./screenShareProtocol.js";
+import type {
+  FrameOf,
+  ScreenShareStopReason,
+  ScreenShareStreamDescription,
+  ScreenShareViewerDescription,
+  ServerFrame,
+} from "../../protocol/index.js";
 import type { ScreenShareHost, ScreenShareParticipant, ScreenShareSendOptions } from "./screenShareTypes.js";
 
 export interface ScreenStreamRecord extends ScreenShareStreamDescription {
@@ -112,7 +118,7 @@ export class ScreenShareHub {
     stream.viewerCount = stream.viewerEntryIds.size + stream.nativeViewerClids.size;
   }
 
-  screenShareViewerCountMessage(stream: ScreenStreamRecord): Record<string, unknown> {
+  screenShareViewerCountMessage(stream: ScreenStreamRecord): FrameOf<"screenShareViewerCount"> {
     const viewers = this.describeScreenViewers(stream);
     return {
       type: "screenShareViewerCount",
@@ -127,7 +133,7 @@ export class ScreenShareHub {
     return stream.viewerCount;
   }
 
-  broadcastScreenMessage(stream: ScreenStreamRecord, message: Record<string, unknown>, excludeEntryId?: string): void {
+  broadcastScreenMessage(stream: ScreenStreamRecord, message: ServerFrame, excludeEntryId?: string): void {
     for (const candidate of this.host.participants()) {
       if (candidate.id === excludeEntryId || (candidate.target && teamSpeakTargetKey(candidate.target) !== stream.targetKey)) continue;
       // Streams are scoped to the source channel, don't leak a card or viewer roster to other channels.
@@ -142,12 +148,12 @@ export class ScreenShareHub {
     }
   }
 
-  sendToEntry(entryId: string, message: Record<string, unknown>): void {
+  sendToEntry(entryId: string, message: ServerFrame): void {
     const candidate = this.host.getParticipant(entryId);
     if (candidate?.ws.readyState === WebSocket.OPEN) candidate.ws.send(JSON.stringify(message));
   }
 
-  stopScreenStream(stream: ScreenStreamRecord, reason: string): void {
+  stopScreenStream(stream: ScreenStreamRecord, reason: ScreenShareStopReason): void {
     if (stream.source === "browser" && stream.teamSpeakStreamId && stream.teamSpeakPublisherEntryId) {
       const publisher = this.host.getParticipant(stream.teamSpeakPublisherEntryId);
       if (publisher) {
@@ -163,8 +169,7 @@ export class ScreenShareHub {
     }
     this.dropQueuedSignals(stream);
     if (!this.screenStreams.delete(screenStreamKey(stream.targetKey, stream.streamId))) return;
-    const message = { type: "screenShareStopped", streamId: stream.streamId, reason };
-    this.broadcastScreenMessage(stream, message);
+    this.broadcastScreenMessage(stream, { type: "screenShareStopped", streamId: stream.streamId, reason });
     stream.viewerEntryIds.clear();
     stream.nativeViewerClids.clear();
     stream.viewerCount = 0;
@@ -262,7 +267,7 @@ export class ScreenShareHub {
     this.stopNativeStreamsOf(entry, clientId, "source-left");
   }
 
-  private stopNativeStreamsOf(entry: ScreenShareParticipant, clientId: number, reason: string): void {
+  private stopNativeStreamsOf(entry: ScreenShareParticipant, clientId: number, reason: ScreenShareStopReason): void {
     const targetKey = teamSpeakTargetKey(entry.target);
     for (const stream of [...this.screenStreams.values()]) {
       if (stream.targetKey === targetKey && stream.source === "teamspeak" && stream.sourceClientId === clientId) {
