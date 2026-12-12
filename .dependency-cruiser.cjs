@@ -107,6 +107,27 @@ module.exports = {
       from: { path: "^src/modules/teamspeak/" },
       to: { path: LIB_TS, pathNot: `${LIB_TS}index\\.ts$` },
     },
+    {
+      name: "lib-opus-no-npm",
+      severity: SEVERITY,
+      comment: "lib/opus is the codec built to WebAssembly. It uses node builtins and its own files only, no npm package.",
+      from: { path: "^src/lib/opus/" },
+      to: { dependencyTypes: ["npm", "npm-dev", "npm-optional", "npm-peer", "npm-no-pkg", "npm-unknown"] },
+    },
+    {
+      name: "lib-opus-only-from-voice-opus",
+      severity: SEVERITY,
+      comment: "Only modules/voice/voiceOpus.ts imports lib/opus. The rest of the gateway uses voiceOpus.",
+      from: { pathNot: ["^src/lib/opus/", "^src/modules/voice/voiceOpus\\.ts$"] },
+      to: { path: "^src/lib/opus/" },
+    },
+    {
+      name: "lib-opus-barrel-only",
+      severity: SEVERITY,
+      comment: "voiceOpus.ts imports lib/opus through its index.ts only.",
+      from: { path: "^src/modules/voice/voiceOpus\\.ts$" },
+      to: { path: "^src/lib/opus/", pathNot: "^src/lib/opus/index\\.ts$" },
+    },
     ...libOrderRules,
     ...libLeafRules,
     {
