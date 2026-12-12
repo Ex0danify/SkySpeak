@@ -2,16 +2,15 @@
 // the tree (lib/, protocol/, shared/, config/, infra/, modules/, transport/). SEVERITY "error" fails the run.
 const SEVERITY = "error";
 
-// Inside modules/ the order is relay < teamspeak < join < screenShare < voice < admin; a module may
-// import only modules to its left.
-const MODULE_ORDER = ["relay", "teamspeak", "linkPreview", "join", "screenShare", "voice", "admin"];
+// Inside modules/ a module may import only modules to its left.
+const MODULE_ORDER = ["relay", "teamspeak", "identity", "linkPreview", "join", "screenShare", "voice", "admin"];
 
 const ROOTS = "^src/(index|relay)\\.ts$";
 
 // Inside lib/teamspeak/ each folder imports only folders to its left. discovery/ and fileTransfer/ are
 // side leaves: they sit on wire and below and only client/ uses them.
 const LIB_TS = "^src/lib/teamspeak/";
-const LIB_TS_ORDER = ["data", "errors", "wire", "crypto", "transport", "handshake", "command", "session", "client"];
+const LIB_TS_ORDER = ["errors", "wire", "crypto", "transport", "handshake", "command", "session", "client"];
 const LIB_TS_LEAVES = ["discovery", "fileTransfer"];
 
 const libOrderRules = LIB_TS_ORDER.map((name, i) => ({
@@ -27,11 +26,11 @@ const libOrderRules = LIB_TS_ORDER.map((name, i) => ({
 const libLeafRules = LIB_TS_LEAVES.map((name) => ({
   name: `ts-lib-leaf-${name}`,
   severity: SEVERITY,
-  comment: `lib/teamspeak/${name} imports data, errors and wire only.`,
+  comment: `lib/teamspeak/${name} imports errors and wire only.`,
   from: { path: `${LIB_TS}${name}/` },
   to: {
     path: LIB_TS,
-    pathNot: [`${LIB_TS}${name}/`, `${LIB_TS}(data|errors|wire)/`],
+    pathNot: [`${LIB_TS}${name}/`, `${LIB_TS}(errors|wire)/`],
   },
 }));
 

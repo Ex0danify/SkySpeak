@@ -6,7 +6,9 @@ const SEVERITY = "error";
 // setup file and the shared test helpers (testSupport/ builds the full room session).
 const COMPOSITION_ROOTS = "^src/(main\\.ts|testSetup\\.ts|testSupport/)";
 
+// The feature layers below room/. A layer never imports its own peers, only the layers under it.
 const SCREEN_OR_ENGINE = "voice|screenShare|join|admin|demo";
+const BASE = "session|identity";
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -21,9 +23,9 @@ module.exports = {
     {
       name: "shared-imports-no-features",
       severity: SEVERITY,
-      comment: "shared/ sits at the bottom: it imports nothing from features, views or app.",
+      comment: "shared/ sits at the bottom: it imports nothing from features or views.",
       from: { path: "^src/shared/" },
-      to: { path: "^src/(features|views|app)/" },
+      to: { path: "^src/(features|views)/" },
     },
     {
       name: "protocol-only-in-socket-owners",
@@ -42,18 +44,18 @@ module.exports = {
       to: { path: "^\\.\\./src/protocol/http/" },
     },
     {
-      name: "session-is-base",
+      name: "base-imports-no-feature",
       severity: SEVERITY,
-      comment: "session/ imports only shared/.",
-      from: { path: "^src/features/session/" },
-      to: { path: "^src/(features/(room|voice|screenShare|join|admin|demo)|views|app)/" },
+      comment: "session/ and identity/ are the base layer: they import shared/ only, not each other.",
+      from: { path: `^src/features/(${BASE})/` },
+      to: { path: "^src/features/", pathNot: "^src/features/$1/" },
     },
     {
       name: "features-not-up",
       severity: SEVERITY,
-      comment: "Features never import views or app; only room/ may import other features' peers.",
+      comment: "Features never import views.",
       from: { path: "^src/features/" },
-      to: { path: "^src/(views|app)/" },
+      to: { path: "^src/views/" },
     },
     {
       name: "same-layer-no-imports",
@@ -69,8 +71,15 @@ module.exports = {
       name: "below-room-no-room",
       severity: SEVERITY,
       comment: "Nothing below features/room imports room.",
-      from: { path: `^src/features/(${SCREEN_OR_ENGINE}|session)/` },
+      from: { path: "^src/features/", pathNot: "^src/features/room/" },
       to: { path: "^src/features/room/" },
+    },
+    {
+      name: "room-not-join",
+      severity: SEVERITY,
+      comment: "room/ and join/ never import each other. What they share comes through session/ or shared/, or is wired in views/.",
+      from: { path: "^src/features/room/" },
+      to: { path: "^src/features/join/" },
     },
     {
       name: "room-siblings-isolated",
