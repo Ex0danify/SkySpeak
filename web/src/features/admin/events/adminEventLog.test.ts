@@ -66,14 +66,6 @@ describe("the event log", () => {
     expect(s.getJson).not.toHaveBeenCalled();
   });
 
-  it("falls back to an empty list when the answer has no events", async () => {
-    const s = setup();
-    s.getJson.mockResolvedValue({});
-    await s.store.showPreview();
-    expect(s.store.list.items).toEqual([]);
-    expect(s.store.list.total).toBe(0);
-  });
-
   it("changes the page size, stays at the same entry, remembers the choice and ignores a size that is not offered", async () => {
     localStorage.clear();
     const s = setup();

@@ -18,7 +18,7 @@ import { AdminServerService, type ResolvedServer, type ServerInput, type ServerV
 import { AdminInviteService, type ManagedInviteInput, type ManagedInviteQuery, type ManagedInviteView } from "./adminInviteService.js";
 import { AdminBootstrapError, type AdminBootstrap } from "./adminBootstrap.js";
 import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate, type AdminSettingsInput } from "./adminSettingsNormalizer.js";
-import type { AdminSettings, PublicConfig } from "../../protocol/http/index.js";
+import type { AdminOverview, AdminSettings, PublicConfig } from "../../protocol/http/index.js";
 
 export { AdminInputError };
 export type { ManagedInviteInput, ManagedInviteQuery, ManagedInviteView } from "./adminInviteService.js";
@@ -46,21 +46,6 @@ export interface ConnectionTestResult {
 }
 
 /** The dashboard snapshot: gateway status, the servers with their last test, session counts and the active invites. */
-export interface AdminOverview {
-  gateway: { status: "running"; version: string; uptimeSeconds: number };
-  servers: Array<{
-    id: string;
-    name: string;
-    target: string;
-    status: "unreachable" | "reachable" | "unknown";
-    lastTestAt: string | null;
-    latencyMs: number | null;
-    lastError: string | null;
-  }>;
-  sessions: { active: number; peak: number; limit: number };
-  invites: { active: number };
-}
-
 export class AdminService {
   private readonly invites: AdminInviteService;
   private readonly servers: AdminServerService;

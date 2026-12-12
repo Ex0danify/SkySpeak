@@ -50,7 +50,7 @@ export const useAdminUsersStore = defineStore("adminUsers", () => {
     feedback.clearError();
     await feedback.attempt(
       async () => {
-        await admin.sendJson(`/api/admin/sessions/${encodeURIComponent(target.id)}/terminate`, "POST", {});
+        await admin.sendJson<{ ok: true }>(`/api/admin/sessions/${encodeURIComponent(target.id)}/terminate`, "POST", {});
         // The termination is an event and a finished session, so both logs show it at once.
         await Promise.all([
           loadSessions(),

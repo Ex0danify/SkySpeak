@@ -7,7 +7,7 @@ import { isProxyTrusted } from "../../../shared/http/clientIp.js";
 import type { AuditEntry } from "../../../infra/persistence/auditRepository.js";
 import type { GatewayDatabase } from "../../../infra/persistence/database.js";
 import type { AdminSessionSummary } from "../../voice/index.js";
-import type { AdminOverview } from "../adminService.js";
+import type { AdminOverview } from "../../../protocol/http/index.js";
 import { withClient, type ConnectionView } from "../clientInfo.js";
 import { coalesceSettingsChanges } from "./coalesceEvents.js";
 import { readLogTail } from "./logTail.js";

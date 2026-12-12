@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
+import type { AdminDiagnostics } from "@protocol/http";
 
 interface AdminFacts {
   version: string;
@@ -36,14 +37,14 @@ export const useAdminDiagnosticsStore = defineStore("adminDiagnostics", () => {
     if (!silent) diagnosticsLoading.value = true;
     await feedback.attempt(
       async () => {
-        const facts = await admin.getJson("/api/admin/diagnostics");
+        const { gateway, database, sessions } = await admin.getJson<AdminDiagnostics>("/api/admin/diagnostics");
         diagnostics.facts = {
-          version: String(facts.gateway?.version || ""),
-          node: String(facts.gateway?.node || ""),
-          platform: String(facts.gateway?.platform || ""),
-          arch: String(facts.gateway?.arch || ""),
-          schemaVersion: Number(facts.database?.schemaVersion || 0),
-          createdSessions: Number(facts.sessions?.created || 0),
+          version: gateway.version,
+          node: gateway.node,
+          platform: gateway.platform,
+          arch: gateway.arch,
+          schemaVersion: database.schemaVersion,
+          createdSessions: sessions.created,
         };
       },
       () => {

@@ -1,5 +1,17 @@
 import type { Page } from "@playwright/test";
-import type { AdminInvites, AdminLiveSession, AdminServers, AdminSessionState, AdminSettings, PublicConfig } from "../../src/protocol/http";
+import type {
+  AdminConnections,
+  AdminConnectionTest,
+  AdminDiagnostics,
+  AdminEvents,
+  AdminInvites,
+  AdminLiveSession,
+  AdminOverview,
+  AdminServers,
+  AdminSessionState,
+  AdminSettings,
+  PublicConfig,
+} from "../../src/protocol/http";
 
 // Canned /api responses for the visual and accessibility tests, so the guest page and the authenticated admin screens render
 // without a gateway that has real data. Times are fixed and the page runs in UTC, so shots are deterministic.
@@ -7,14 +19,30 @@ import type { AdminInvites, AdminLiveSession, AdminServers, AdminSessionState, A
 const at = (minutes: number) => new Date(Date.UTC(2026, 0, 15, 12, 0) - minutes * 60_000).toISOString();
 
 const overview = {
-  gateway: { version: "0.0.0-snapshot", uptimeSeconds: 93_784 },
+  gateway: { status: "running", version: "0.0.0-snapshot", uptimeSeconds: 93_784 },
   servers: [
-    { id: "server-main", name: "Main server", target: "ts.example.com:9987", status: "reachable", lastTestAt: at(12), latencyMs: 32 },
-    { id: "server-lan", name: "LAN party", target: "192.168.1.20:9987", status: "unreachable", lastTestAt: at(12), latencyMs: null },
+    {
+      id: "server-main",
+      name: "Main server",
+      target: "ts.example.com:9987",
+      status: "reachable",
+      lastTestAt: at(12),
+      latencyMs: 32,
+      lastError: null,
+    },
+    {
+      id: "server-lan",
+      name: "LAN party",
+      target: "192.168.1.20:9987",
+      status: "unreachable",
+      lastTestAt: at(12),
+      latencyMs: null,
+      lastError: "TIMEOUT",
+    },
   ],
   sessions: { active: 3, peak: 7, limit: 100 },
   invites: { active: 1 },
-};
+} satisfies AdminOverview;
 
 const servers = {
   servers: [
@@ -38,6 +66,19 @@ const servers = {
     },
   ],
 } satisfies AdminServers;
+
+// The probes of the server list: the first answers, the second stays silent.
+const probeAnswered = {
+  ok: true,
+  latencyMs: 32,
+  hostPing: { ok: true, latencyMs: 30, packetLossPercent: 0, attempts: 4, successfulAttempts: 4 },
+} satisfies AdminConnectionTest;
+const probeSilent = {
+  ok: false,
+  latencyMs: null,
+  errorCode: "TIMEOUT",
+  hostPing: { ok: false, latencyMs: null, packetLossPercent: 100, attempts: 4, successfulAttempts: 0 },
+} satisfies AdminConnectionTest;
 
 const server = {
   ...servers,
@@ -148,10 +189,12 @@ const invites = {
 } satisfies AdminInvites;
 
 const diagnostics = {
-  gateway: { version: "0.0.0-snapshot", node: "v22.11.0", platform: "linux", arch: "x64" },
+  generatedAt: at(0),
+  gateway: { version: "0.0.0-snapshot", uptimeSeconds: 93_784, node: "v22.11.0", platform: "linux", arch: "x64" },
+  sessions: { active: 3, peak: 7, created: 128, limit: 100 },
+  servers: overview.servers,
   database: { schemaVersion: 7 },
-  sessions: { created: 128 },
-};
+} satisfies AdminDiagnostics;
 
 const connections = {
   records: [
@@ -228,7 +271,7 @@ const connections = {
     },
   ],
   total: 3,
-};
+} satisfies AdminConnections;
 
 const audit = {
   events: [
@@ -265,7 +308,7 @@ const audit = {
     { id: 1, event: "ADMIN_INITIALIZED", category: "system", severity: "info", details: {}, createdAt: at(1440) },
   ],
   total: 5,
-};
+} satisfies AdminEvents;
 
 export const publicConfig = {
   version: "0.0.0-snapshot",
@@ -315,9 +358,8 @@ export function adminApi(pathname: string): [number, unknown] | null {
   if (pathname === "/api/admin/overview") return [200, overview];
   if (pathname === "/api/admin/server") return [200, server];
   if (pathname === "/api/admin/servers") return [200, servers];
-  // The probes of the server list: the first answers, the second stays silent.
-  if (pathname === "/api/admin/servers/server-main/test") return [200, { ok: true, latencyMs: 32 }];
-  if (pathname === "/api/admin/servers/server-lan/test") return [200, { ok: false, latencyMs: null, errorCode: "TIMEOUT" }];
+  if (pathname === "/api/admin/servers/server-main/test") return [200, probeAnswered];
+  if (pathname === "/api/admin/servers/server-lan/test") return [200, probeSilent];
   if (pathname === "/api/admin/sessions") return [200, sessions];
   if (pathname === "/api/admin/invites") return [200, invites];
   if (pathname === "/api/admin/diagnostics") return [200, diagnostics];
