@@ -28,12 +28,13 @@ web/src/
     clientRoutes.ts
   features/
     room/                     # connected workspace and its assembler (useRoomSession.ts, useRoomContext.ts)
-      chat/ members/ audioSettings/ whisper/ network/ shell/ voiceGrid/
+      audioSettings/ channelEdit/ chat/ contextMenu/ dock/ events/ members/ moderation/ profile/ shell/ whisper/
     voice/                    # engine/ (microphone, playback, output, WebRTC transport), audio preferences, stores/
     screenShare/              # capture, peers, stats, viewer UI, stores/
     session/                  # BASE: socket, message router, session actions, ICE servers, sessionStore
+    identity/                 # BASE: stored TeamSpeak identities, their picker and manager, security level upgrades
     join/  demo/              # screens
-    admin/                    # the console, laid out like room: core/ ui/ shell/ and one folder per page (dashboard/ gateway/ web/ users/ diagnostics/), plus settings/ for what the gateway and web pages share
+    admin/                    # the console, laid out like room: core/ ui/ shell/ and one folder per page (dashboard/ gateway/ web/ users/ diagnostics/), plus settings/ for what the gateway and web pages share and events/ for the event log the dashboard and diagnostics show
   shared/
     ui/<name>/                # design-system components: .vue files, a cva file, index.ts
     components/ composables/ lib/ services/
@@ -45,7 +46,7 @@ web/src/
 ### Layers
 
 ```
-views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  ->  features/session  ->  shared
+views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  ->  features/{session, identity}  ->  shared
                                          features/{session, screenShare}  ->  @protocol (src/protocol)
 ```
 
@@ -53,10 +54,10 @@ views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  
 - The HTTP bodies are `@protocol/http`. Any feature that calls a route imports them, `shared/` and views do not.
 
 - `shared/` imports nothing from features or views.
-- A feature imports lower features' barrels and `shared/`. Features on the same layer never import each other (`voice` and `screenShare`, `admin` and `join`). `join` and `room` never import each other either: what they share comes down through `features/session` or `shared/`, or is wired in `views/`.
+- A feature imports lower features' barrels and `shared/`. Features on the same layer never import each other (`voice` and `screenShare`, `admin` and `join`). `session` and `identity` form the base layer and import `shared/` only. `join` and `room` never import each other either: what they share comes down through `features/session` or `shared/`, or is wired in `views/`.
 - Inside `features/room/` the sub-features are one layer, have no barrels and never import each other. Only `shell/` and the room root compose them.
-- Inside `features/admin/` the pages (`dashboard/`, `gateway/`, `web/`, `users/`, `diagnostics/`) are one layer. `settings/` holds the settings store, document and field components that `gateway/` and `web/` both use. Each holds its page, cards and store, imports `core/` (session and feedback stores, api, formatting, `adminSiblings.ts`) and `ui/` (layout-agnostic building blocks), and never imports another page. `shell/` composes them: the route table, the console frame, the sign-in screens and `adminStores.ts`, which wires the stores to each other.
-- `features/room/useRoomSession.ts` is the only place that imports several features together. It resets the stores, wires the late-bound callbacks of session, voice and screen share, and returns six groups (`session`, `roster`, `chat`, `audio`, `screenShare`, `actions`). Composables take only the group they need. `useRoomContext.ts` provides and injects it.
+- Inside `features/admin/` the folders form layers, bottom up: `core/` (session and feedback stores, api, formatting, `adminSiblings.ts`), `ui/` (layout-agnostic building blocks), then `settings/` and `events/`, then the pages (`dashboard/`, `gateway/`, `web/`, `users/`, `diagnostics/`), then `shell/`. A folder imports only lower layers and never a peer, so no page imports another. Tests may cross the layers. `settings/` holds the settings store, document and field components that `gateway/` and `web/` both use, `events/` the event log that the dashboard and diagnostics show. Each page holds its page, cards and store. `shell/` composes them: the route table, the console frame, the sign-in screens and `adminStores.ts`, which wires the stores to each other.
+- `features/room/useRoomSession.ts` is the only place that wires several features together. It resets the stores, wires the late-bound callbacks of session, voice and screen share, and returns six groups (`session`, `roster`, `chat`, `audio`, `screenShare`, `actions`). Composables take only the group they need. `useRoomContext.ts` provides and injects it.
 - Cross-feature imports go through the barrel (`@/features/session`); inside one feature use relative paths.
 - Stores hold only reactive state the UI reads: `sessionStore` in `session/`, `voiceAudioStore` in `voice/stores/`, `screenShareStore` in `screenShare/stores/`, `joinFormStore` in `join/stores/`, `adminStores` in `admin/`. Admin stores never import each other, they reach each other through `adminSiblings.ts`. The session and feedback stores are the base every other admin store imports.
 
@@ -79,7 +80,7 @@ views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  
 3. Used by two or more features and knows neither: `shared/`, or `features/session/` when it is gateway or roster state.
 4. A pure function with no Vue and no I/O: `shared/lib/<topic>` or the feature's own file.
 5. It touches `window`, `localStorage` or `fetch`: `shared/services/` or `<feature>Api.ts`.
-6. Nothing fits: add a feature. Never add a `misc` file.
+6. Nothing fits: add a feature and place it in a layer list of `web/.dependency-cruiser.cjs`, which `check:deps` names until it has one. Never add a `misc` file.
 
 A feature folder past about ten files gets sub-folders by sub-feature, or by role inside `voice/`, never by kind at the top of a feature.
 
@@ -107,7 +108,7 @@ src/
     persistence/              # database, migrations, one repository per table group
     security/                 # master secret, secret crypto, admin password, open-target policy
   modules/                    # each imported only through its index.ts
-    relay/  teamspeak/  join/
+    relay/  teamspeak/  identity/  linkPreview/  join/
     screenShare/              # protocol, hub, publish, native streams, types
     voice/                    # voiceBridge, voiceAdmission, voiceTypes, voiceOpus
       session/ directory/ messages/ audio/ webrtc/
@@ -121,23 +122,24 @@ src/
 ### Layers
 
 ```
-index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared
-                                  modules/teamspeak  ->  lib
-                                  modules  ->  protocol
+index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  protocol
+                                  modules/teamspeak  ->  lib/teamspeak
+                                  modules/voice/voiceOpus.ts  ->  lib/opus
 ```
 
 - `protocol/` imports nothing outside itself, no npm package and no `node:*`, because the web compiles it too.
 
 - `lib/` holds self-contained libraries that could become npm packages. A `lib/` folder imports nothing else from `src/`. `lib/teamspeak` uses `node:*` and `@noble/curves` only, and only `modules/teamspeak` imports it, through its `index.ts`.
-- Inside `lib/teamspeak/` the order is `data < errors < wire < crypto < transport < handshake < command < session < client`: a folder imports only folders to its left. `discovery/` and `fileTransfer/` import `data`, `errors` and `wire` only, and only `client/` imports them.
-- Inside `modules/` the order is `relay < teamspeak < linkPreview < join < screenShare < voice < admin`: a module imports only modules to its left, through their `index.ts`.
+- Inside `lib/teamspeak/` the order is `errors < wire < crypto < transport < handshake < command < session < client`: a folder imports only folders to its left. `discovery/` and `fileTransfer/` import `errors` and `wire` only, and only `client/` imports them.
+- Inside `modules/` the order is `relay < teamspeak < identity < linkPreview < join < screenShare < voice < admin`: a module imports only modules to its left, through their `index.ts`.
+- A new folder in `src/`, `lib/`, `lib/teamspeak/` or `modules/` needs a place in the lists of `.dependency-cruiser.cjs`. `check:gateway-deps` fails and names the list until it has one.
 - `screenShare` never imports `voice`. `voice/audio/` and `voice/webrtc/` never import each other. `voice/session/` never imports `voice/messages/`.
 - `voice/directory/` is a leaf: it imports no other voice subfolder. No voice subfolder imports `voiceBridge.ts`; the bridge assembles them, not the reverse.
 - `infra/`, `config/` and `shared/` import no module; type imports count too.
 - Only `index.ts` and `relay.ts` import `transport/`, and `transport/` never imports them.
 - `index.ts` and `relay.ts` are the only places that construct concrete objects.
 - `voiceBridge.ts` holds the `WebSocketServer`, the heartbeat, shutdown and hooks. `voiceAdmission.ts` admits a connection: it builds the per-connection `VoiceConnection` context and registers the listeners in a fixed order before `connect()`, because `clientEnter` and `clientLeave` fire during the handshake. Gateway state is plain TypeScript; there is no Pinia on the gateway.
-- `lib/opus` is the Opus codec, built from upstream libopus to WebAssembly (`node:*` and itself only); `modules/voice/voiceOpus.ts` re-exports it.
+- `lib/opus` is the Opus codec, built from upstream libopus to WebAssembly (`node:*` and itself only). Only `modules/voice/voiceOpus.ts` imports it, through its `index.ts`, and re-exports it.
 
 Gateway files are camelCase and prefixed by the module when they would otherwise be generic (`voiceCommands.ts`, not `commands.ts`). Tests are `name.aspect.test.ts` beside the file; cross-cutting tests live in `test/`, their helpers in `test/support/`.
 
@@ -177,7 +179,7 @@ They run inside the two build chains, so a red gate fails the same command CI ru
 
 | Chain | Gates |
 |---|---|
-| `npm run build:gateway` | `tsc`, `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (under 400 lines, ratchet `scripts/gateway-size-budget.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order), `check:gateway-literals` |
-| `npm run build:web` | `vue-tsc`, `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (ratchet `web/scripts/file-size-budget.json`), then `vite build` and a build stamp |
+| `npm run build:gateway` | `tsc`, `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (under 400 lines, ratchet `scripts/gateway-size-budget.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
+| `npm run build:web` | `vue-tsc`, `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (ratchet `web/scripts/file-size-budget.json`), then `vite build` and a build stamp |
 
 Comments, test names and docs say why, not when. They carry no plan, step or finding ids.
