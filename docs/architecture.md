@@ -4,7 +4,7 @@ Where code lives, which way imports point, how files are named, and which gates 
 
 ## Overview
 
-The browser talks to the gateway over one WebSocket (`modules/voice`) and a few HTTP routes (`transport/http`). The gateway joins TeamSpeak 3 and TeamSpeak 6 servers through its own in-repo TeamSpeak client (`lib/teamspeak`, driven by `modules/teamspeak`) and carries voice and screen share between them and the browsers (`modules/voice`, `modules/screenShare`, optionally over WebRTC). `modules/admin` serves the administration console; its settings, invites and sessions live in SQLite (`node:sqlite`, `infra/persistence`). With `SKYSPEAK_MODE=relay`, `index.ts` starts only the acceleration relay (`modules/relay`) instead of the gateway; `relay.ts` is a standalone entry point for the same relay.
+The browser talks to the gateway over one WebSocket (`modules/voice`) and a few HTTP routes (`transport/http`). What goes over the WebSocket is declared once in `src/protocol`, which both sides compile (see [Browser protocol](#browser-protocol-srcprotocol)). The gateway joins TeamSpeak 3 and TeamSpeak 6 servers through its own in-repo TeamSpeak client (`lib/teamspeak`, driven by `modules/teamspeak`) and carries voice and screen share between them and the browsers (`modules/voice`, `modules/screenShare`, optionally over WebRTC). `modules/admin` serves the administration console; its settings, invites and sessions live in SQLite (`node:sqlite`, `infra/persistence`). With `SKYSPEAK_MODE=relay`, `index.ts` starts only the acceleration relay (`modules/relay`) instead of the gateway; `relay.ts` is a standalone entry point for the same relay.
 
 ## Principles
 
@@ -46,7 +46,10 @@ web/src/
 
 ```
 views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  ->  features/session  ->  shared
+                                         features/{session, screenShare}  ->  @protocol (src/protocol)
 ```
+
+- Only `session/` and `screenShare/` own a socket and import `@protocol`. The rest gets wire types, typed senders and limits through the session barrel.
 
 - `shared/` imports nothing from features or views.
 - A feature imports lower features' barrels and `shared/`. Features on the same layer never import each other (`voice` and `screenShare`, `admin` and `join`). `join` and `room` never import each other either: what they share comes down through `features/session` or `shared/`, or is wired in `views/`.
@@ -96,7 +99,8 @@ src/
   index.ts  relay.ts          # composition roots (dist/index.js and dist/relay.js are the deploy paths)
   lib/
     teamspeak/                # own TeamSpeak client, public API in index.ts
-  shared/                     # logger, errors, constants, messageCodes, teamSpeakTarget, teamSpeakProtocol, typeGuards, tokenBucket, http/
+  protocol/                   # the browser protocol: frames, commands, codes, limits; the web compiles it as @protocol
+  shared/                     # logger, errors, constants, teamSpeakTarget, teamSpeakProtocol, typeGuards, tokenBucket, http/
   config/                     # env (all settings from .env), webrtcConfig
   infra/
     persistence/              # database, migrations, one repository per table group
@@ -118,11 +122,14 @@ src/
 ```
 index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared
                                   modules/teamspeak  ->  lib
+                                  modules  ->  protocol
 ```
+
+- `protocol/` imports nothing outside itself, no npm package and no `node:*`, because the web compiles it too.
 
 - `lib/` holds self-contained libraries that could become npm packages. A `lib/` folder imports nothing else from `src/`. `lib/teamspeak` uses `node:*` and `@noble/curves` only, and only `modules/teamspeak` imports it, through its `index.ts`.
 - Inside `lib/teamspeak/` the order is `data < errors < wire < crypto < transport < handshake < command < session < client`: a folder imports only folders to its left. `discovery/` and `fileTransfer/` import `data`, `errors` and `wire` only, and only `client/` imports them.
-- Inside `modules/` the order is `relay < teamspeak < join < screenShare < voice < admin`: a module imports only modules to its left, through their `index.ts`.
+- Inside `modules/` the order is `relay < teamspeak < linkPreview < join < screenShare < voice < admin`: a module imports only modules to its left, through their `index.ts`.
 - `screenShare` never imports `voice`. `voice/audio/` and `voice/webrtc/` never import each other. `voice/session/` never imports `voice/messages/`.
 - `voice/directory/` is a leaf: it imports no other voice subfolder. No voice subfolder imports `voiceBridge.ts`; the bridge assembles them, not the reverse.
 - `infra/`, `config/` and `shared/` import no module; type imports count too.
@@ -132,6 +139,28 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared
 - `lib/opus` is the Opus codec, built from upstream libopus to WebAssembly (`node:*` and itself only); `modules/voice/voiceOpus.ts` re-exports it.
 
 Gateway files are camelCase and prefixed by the module when they would otherwise be generic (`voiceCommands.ts`, not `commands.ts`). Tests are `name.aspect.test.ts` beside the file; cross-cutting tests live in `test/`, their helpers in `test/support/`.
+
+## Browser protocol (`src/protocol/`)
+
+Gateway and web ship in the same image, so the declared type is the contract between them, and both compilers check it.
+
+| File | Holds |
+|---|---|
+| `connectionFrames.ts`, `rosterFrames.ts`, `chatFrames.ts`, `mediaFrames.ts`, `screenShareFrames.ts` | gateway to browser frames, by area |
+| `serverFrame.ts` | `ServerFrame`, the union of all of them, `FrameOf<type>` and `SendFrame` |
+| `clientCommands.ts` | `ClientCommandPayloads`, the payload of every command the browser sends, and the WebRTC frames |
+| `screenShareMessages.ts` | browser to gateway screen share messages |
+| `protocolCodes.ts` | the message code catalog and the code lists the browser translates |
+| `closeCodes.ts`, `protocolLimits.ts` | WebSocket close codes and reasons, text and name limits |
+
+Each direction has one way out and one way in:
+
+- The gateway sends through `send(frame: ServerFrame)`, so every frame literal is checked.
+- The gateway receives commands through `parseClientCommand`, whose check map must cover every `ClientCommandType`. A handler gets the command narrowed to its type.
+- The web sends through `sendCmd`, `sendCommandAndWait` and `request`, typed by `ClientCommandPayloads`, and screen share messages as `ScreenShareMessage`.
+- The web receives through `createMessageRouter`. The handler maps together must cover every `ServerFrameType`, or the call does not compile. Each map is declared with `satisfies MessageHandlers` so it keeps its own keys.
+
+The web does not validate frames at runtime. It keeps the clamps on data that starts at TeamSpeak (names, texts, avatar and list sizes) and drops checks that only repeat the type. The steps to add a frame or command are in [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-frame-or-a-command).
 
 ## Gates
 
