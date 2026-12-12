@@ -59,6 +59,11 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-empty-object-type": "off" },
   },
   {
+    // The dependency-cruiser configs are CommonJS, where require() is the import.
+    files: ["**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  {
     // Tests read JSON bodies and stub components in the quickest way; Playwright fixtures take an empty `{}` destructure.
     files: ["**/*.test.ts", "e2e/**/*.ts"],
     rules: {

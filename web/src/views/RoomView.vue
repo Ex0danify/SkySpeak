@@ -10,6 +10,7 @@
     :appearance="appearance"
     :do-share="doShare"
     :do-disconnect="doDisconnect"
+    :remember-nickname="rememberNickname"
   />
 
   <ContextMenuLayer
@@ -103,7 +104,7 @@ import {
 import PasswordDialog from "@/shared/components/PasswordDialog.vue";
 import { useAppearance } from "@/shared/composables/useAppearance";
 import { toast } from "@/shared/composables/useToast";
-import { useJoinFormStore, useShareInvite } from "@/features/join";
+import { rememberNickname, useJoinFormStore, useShareInvite } from "@/features/join";
 import { useScreenShare } from "@/features/screenShare";
 import { useI18n } from "@/shared/i18n/useI18n";
 import { avatarStyle } from "@/shared/lib/format";

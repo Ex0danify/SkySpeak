@@ -1,18 +1,41 @@
-// Layer rules for the gateway, from docs/architecture.md. Written against
-// the tree (lib/, protocol/, shared/, config/, infra/, modules/, transport/). SEVERITY "error" fails the run.
+// Layer rules for the gateway, from docs/architecture.md. SEVERITY "error" fails the run.
+const { readdirSync } = require("node:fs");
+const { join } = require("node:path");
+
 const SEVERITY = "error";
 
-// Inside modules/ the order is relay < teamspeak < join < screenShare < voice < admin; a module may
-// import only modules to its left.
-const MODULE_ORDER = ["relay", "teamspeak", "linkPreview", "join", "screenShare", "voice", "admin"];
+// The folders the rules are written for. assertListed fails the run for any other.
+const SRC_FOLDERS = ["lib", "protocol", "shared", "config", "infra", "modules", "transport"];
+const LIBS = ["teamspeak", "opus"];
+
+// Inside modules/ a module may import only modules to its left.
+const MODULE_ORDER = ["relay", "teamspeak", "identity", "linkPreview", "join", "screenShare", "voice", "admin"];
 
 const ROOTS = "^src/(index|relay)\\.ts$";
 
 // Inside lib/teamspeak/ each folder imports only folders to its left. discovery/ and fileTransfer/ are
 // side leaves: they sit on wire and below and only client/ uses them.
 const LIB_TS = "^src/lib/teamspeak/";
-const LIB_TS_ORDER = ["data", "errors", "wire", "crypto", "transport", "handshake", "command", "session", "client"];
+const LIB_TS_ORDER = ["errors", "wire", "crypto", "transport", "handshake", "command", "session", "client"];
 const LIB_TS_LEAVES = ["discovery", "fileTransfer"];
+
+// A folder missing from the lists would pass every rule unchecked, so the run fails instead. It also fails when a list
+// names a folder that is gone.
+function assertListed(dir, listed, listName) {
+  const present = readdirSync(join(__dirname, dir), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const problems = [
+    ...present.filter((name) => !listed.includes(name)).map((name) => `${dir}/${name}/ is in no list, add it to ${listName}`),
+    ...listed.filter((name) => !present.includes(name)).map((name) => `${listName} lists ${name}, but ${dir}/${name}/ is gone`),
+  ];
+  if (problems.length) throw new Error(`${__filename}: ${problems.join("; ")}`);
+}
+
+assertListed("src", SRC_FOLDERS, "SRC_FOLDERS");
+assertListed("src/lib", LIBS, "LIBS");
+assertListed("src/lib/teamspeak", [...LIB_TS_ORDER, ...LIB_TS_LEAVES], "LIB_TS_ORDER or LIB_TS_LEAVES");
+assertListed("src/modules", MODULE_ORDER, "MODULE_ORDER");
 
 const libOrderRules = LIB_TS_ORDER.map((name, i) => ({
   name: `ts-lib-order-${name}`,
@@ -27,11 +50,11 @@ const libOrderRules = LIB_TS_ORDER.map((name, i) => ({
 const libLeafRules = LIB_TS_LEAVES.map((name) => ({
   name: `ts-lib-leaf-${name}`,
   severity: SEVERITY,
-  comment: `lib/teamspeak/${name} imports data, errors and wire only.`,
+  comment: `lib/teamspeak/${name} imports errors and wire only.`,
   from: { path: `${LIB_TS}${name}/` },
   to: {
     path: LIB_TS,
-    pathNot: [`${LIB_TS}${name}/`, `${LIB_TS}(data|errors|wire)/`],
+    pathNot: [`${LIB_TS}${name}/`, `${LIB_TS}(errors|wire)/`],
   },
 }));
 
@@ -83,6 +106,27 @@ module.exports = {
       comment: "modules/teamspeak imports lib/teamspeak through its index.ts only.",
       from: { path: "^src/modules/teamspeak/" },
       to: { path: LIB_TS, pathNot: `${LIB_TS}index\\.ts$` },
+    },
+    {
+      name: "lib-opus-no-npm",
+      severity: SEVERITY,
+      comment: "lib/opus is the codec built to WebAssembly. It uses node builtins and its own files only, no npm package.",
+      from: { path: "^src/lib/opus/" },
+      to: { dependencyTypes: ["npm", "npm-dev", "npm-optional", "npm-peer", "npm-no-pkg", "npm-unknown"] },
+    },
+    {
+      name: "lib-opus-only-from-voice-opus",
+      severity: SEVERITY,
+      comment: "Only modules/voice/voiceOpus.ts imports lib/opus. The rest of the gateway uses voiceOpus.",
+      from: { pathNot: ["^src/lib/opus/", "^src/modules/voice/voiceOpus\\.ts$"] },
+      to: { path: "^src/lib/opus/" },
+    },
+    {
+      name: "lib-opus-barrel-only",
+      severity: SEVERITY,
+      comment: "voiceOpus.ts imports lib/opus through its index.ts only.",
+      from: { path: "^src/modules/voice/voiceOpus\\.ts$" },
+      to: { path: "^src/lib/opus/", pathNot: "^src/lib/opus/index\\.ts$" },
     },
     ...libOrderRules,
     ...libLeafRules,
@@ -176,15 +220,15 @@ module.exports = {
     {
       name: "voice-directory-is-leaf",
       severity: SEVERITY,
-      comment: "voice/directory/ imports no other voice subfolder (session, messages, audio, webrtc, bridge).",
+      comment: "voice/directory/ imports no other voice subfolder.",
       from: { path: "^src/modules/voice/directory/" },
-      to: { path: "^src/modules/voice/(session|messages|audio|webrtc|bridge)/" },
+      to: { path: "^src/modules/voice/[^/]+/", pathNot: "^src/modules/voice/directory/" },
     },
     {
       name: "voice-subfolders-not-bridge",
       severity: SEVERITY,
       comment: "No voice subfolder imports voiceBridge.ts; the bridge assembles them, not the reverse.",
-      from: { path: "^src/modules/voice/(session|directory|messages|audio|webrtc)/" },
+      from: { path: "^src/modules/voice/[^/]+/" },
       to: { path: "^src/modules/voice/voiceBridge\\.ts$" },
     },
   ],

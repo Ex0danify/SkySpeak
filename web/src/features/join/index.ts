@@ -7,5 +7,6 @@ export { translations as joinMessages } from "@/features/join/i18n";
 export { useJoinIdentity, type UseJoinIdentityOptions } from "@/features/join/useJoinIdentity";
 export { useJoinScreen, type UseJoinScreenOptions } from "@/features/join/useJoinScreen";
 export { useJoinFormStore } from "@/features/join/stores/joinFormStore";
+export { rememberNickname } from "@/features/join/rememberNickname";
 export { useShareInvite } from "@/features/join/useShareInvite";
 export { useServerVisit, type UseServerVisitOptions } from "@/features/join/useServerVisit";

@@ -255,6 +255,8 @@ const props = defineProps<{
   >;
   doShare: () => void;
   doDisconnect: () => void;
+  /** Carries a name the server took over to the next join, which the join feature owns. */
+  rememberNickname: (nickname: string) => void;
 }>();
 
 const { t } = useI18n();
@@ -268,7 +270,7 @@ const {
   setNickname,
 } = props.session.session;
 provideLinkPreviews(createLinkPreviews(requestLinkPreview));
-const changeNickname = useNicknameChange({ setNickname });
+const changeNickname = useNicknameChange({ setNickname, rememberNickname: props.rememberNickname });
 const { members, serverEvents, serverName, pokeNotifications, speakingIds, canSpeak, mutedMembers, whisperTargetIds, whisperActive } =
   props.session.roster;
 const { microphoneMuted, outputMuted, toggleOutputMute, accompanimentActive, accompanimentSupported, webrtcActive, webrtcAvailable } =
