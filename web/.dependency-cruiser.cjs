@@ -1,6 +1,11 @@
-// Layer rules from docs/architecture.md, written against the
-// paths (features/, shared/, views/). Every rule is an error.
+// Layer rules from docs/architecture.md. Every rule is an error.
+const { readdirSync } = require("node:fs");
+const { join } = require("node:path");
+
 const SEVERITY = "error";
+
+// The folders the rules are written for. assertListed fails the run for any other.
+const SRC_FOLDERS = ["features", "shared", "views", "testSupport"];
 
 // Code that composes the whole app and may reach into any feature: the entry point, the Vitest
 // setup file and the shared test helpers (testSupport/ builds the full room session).
@@ -20,6 +25,23 @@ const ADMIN_LAYERS = [
   { name: "pages", folders: ["dashboard", "gateway", "web", "users", "diagnostics"] },
   { name: "shell", folders: ["shell"] },
 ];
+
+// A folder missing from the lists would pass every rule unchecked, so the run fails instead. It also fails when a list
+// names a folder that is gone.
+function assertListed(dir, listed, listName) {
+  const present = readdirSync(join(__dirname, dir), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const problems = [
+    ...present.filter((name) => !listed.includes(name)).map((name) => `${dir}/${name}/ is in no list, add it to ${listName}`),
+    ...listed.filter((name) => !present.includes(name)).map((name) => `${listName} lists ${name}, but ${dir}/${name}/ is gone`),
+  ];
+  if (problems.length) throw new Error(`${__filename}: ${problems.join("; ")}`);
+}
+
+assertListed("src", SRC_FOLDERS, "SRC_FOLDERS");
+assertListed("src/features", ["room", ...SCREEN_OR_ENGINE.split("|"), ...BASE.split("|")], "SCREEN_OR_ENGINE or BASE");
+assertListed("src/features/admin", [...ADMIN_LAYERS.flatMap((layer) => layer.folders), "i18n"], "ADMIN_LAYERS");
 
 const adminLayerRules = ADMIN_LAYERS.slice(0, -1).map((layer, i) => {
   const lower = ADMIN_LAYERS.slice(0, i).flatMap((l) => l.folders);

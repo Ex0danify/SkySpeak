@@ -1,6 +1,12 @@
-// Layer rules for the gateway, from docs/architecture.md. Written against
-// the tree (lib/, protocol/, shared/, config/, infra/, modules/, transport/). SEVERITY "error" fails the run.
+// Layer rules for the gateway, from docs/architecture.md. SEVERITY "error" fails the run.
+const { readdirSync } = require("node:fs");
+const { join } = require("node:path");
+
 const SEVERITY = "error";
+
+// The folders the rules are written for. assertListed fails the run for any other.
+const SRC_FOLDERS = ["lib", "protocol", "shared", "config", "infra", "modules", "transport"];
+const LIBS = ["teamspeak", "opus"];
 
 // Inside modules/ a module may import only modules to its left.
 const MODULE_ORDER = ["relay", "teamspeak", "identity", "linkPreview", "join", "screenShare", "voice", "admin"];
@@ -12,6 +18,24 @@ const ROOTS = "^src/(index|relay)\\.ts$";
 const LIB_TS = "^src/lib/teamspeak/";
 const LIB_TS_ORDER = ["errors", "wire", "crypto", "transport", "handshake", "command", "session", "client"];
 const LIB_TS_LEAVES = ["discovery", "fileTransfer"];
+
+// A folder missing from the lists would pass every rule unchecked, so the run fails instead. It also fails when a list
+// names a folder that is gone.
+function assertListed(dir, listed, listName) {
+  const present = readdirSync(join(__dirname, dir), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const problems = [
+    ...present.filter((name) => !listed.includes(name)).map((name) => `${dir}/${name}/ is in no list, add it to ${listName}`),
+    ...listed.filter((name) => !present.includes(name)).map((name) => `${listName} lists ${name}, but ${dir}/${name}/ is gone`),
+  ];
+  if (problems.length) throw new Error(`${__filename}: ${problems.join("; ")}`);
+}
+
+assertListed("src", SRC_FOLDERS, "SRC_FOLDERS");
+assertListed("src/lib", LIBS, "LIBS");
+assertListed("src/lib/teamspeak", [...LIB_TS_ORDER, ...LIB_TS_LEAVES], "LIB_TS_ORDER or LIB_TS_LEAVES");
+assertListed("src/modules", MODULE_ORDER, "MODULE_ORDER");
 
 const libOrderRules = LIB_TS_ORDER.map((name, i) => ({
   name: `ts-lib-order-${name}`,
@@ -175,15 +199,15 @@ module.exports = {
     {
       name: "voice-directory-is-leaf",
       severity: SEVERITY,
-      comment: "voice/directory/ imports no other voice subfolder (session, messages, audio, webrtc, bridge).",
+      comment: "voice/directory/ imports no other voice subfolder.",
       from: { path: "^src/modules/voice/directory/" },
-      to: { path: "^src/modules/voice/(session|messages|audio|webrtc|bridge)/" },
+      to: { path: "^src/modules/voice/[^/]+/", pathNot: "^src/modules/voice/directory/" },
     },
     {
       name: "voice-subfolders-not-bridge",
       severity: SEVERITY,
       comment: "No voice subfolder imports voiceBridge.ts; the bridge assembles them, not the reverse.",
-      from: { path: "^src/modules/voice/(session|directory|messages|audio|webrtc)/" },
+      from: { path: "^src/modules/voice/[^/]+/" },
       to: { path: "^src/modules/voice/voiceBridge\\.ts$" },
     },
   ],
