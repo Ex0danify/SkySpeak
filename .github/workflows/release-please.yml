@@ -1,7 +1,8 @@
 name: Release PR
 
-# Keeps one open pull request on master that bumps the version in package.json and package-lock.json. Merging it creates the
-# v* tag and the GitHub release with the notes sorted by commit type; the tag starts release.yml, which attaches the packages.
+# Keeps one open pull request on master that bumps the version in package.json, package-lock.json and the image tag in
+# docker-compose.yml. Merging it creates the v* tag and the GitHub release with the notes sorted by commit type; the tag
+# starts release.yml, which attaches the packages and pushes the Docker image.
 # It runs with CI_PUSH_TOKEN: tags and pull requests made by GITHUB_TOKEN start no workflows, so the checks and the build would never run.
 on:
   push:

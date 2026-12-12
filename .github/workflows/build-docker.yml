@@ -1,0 +1,122 @@
+name: Build Docker image
+
+# The multi-platform image, called by release.yml. Each platform boots and answers the health check before anything is
+# pushed, so a dependency that breaks on arm64 stops the release image. Without push (a manual release.yml run on a
+# branch) it builds and checks everything and publishes nothing.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release version, with or without the v prefix
+        required: true
+        type: string
+      push:
+        description: Push the image to Docker Hub
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      DOCKER_HUB_PAT:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  DOCKER_HUB_USER: ex0danify
+  IMAGE: ex0danify/skyspeak
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Image version
+        id: version
+        env:
+          RELEASE_REF: ${{ inputs.version }}
+          PUSH: ${{ inputs.push }}
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version package.json)"
+          # The image reports the package.json version, so a tag that disagrees would publish it under the wrong name.
+          if [ "$PUSH" = "true" ] && [ "${RELEASE_REF#v}" != "$version" ]; then
+            echo "::error::Release $RELEASE_REF does not match the package.json version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          # No bare major tag: below 1.0 a minor release can break the configuration and the database.
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.licenses=AGPL-3.0-only
+      # One load per platform, since the runner's image store keeps a single platform per tag.
+      - name: Build amd64
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: skyspeak:smoke-amd64
+      - name: Build arm64
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/arm64
+          load: true
+          tags: skyspeak:smoke-arm64
+      - name: Health smoke test
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          healthy() { grep -q '"status":"ok"' <<<"$1" && grep -q "\"version\":\"$VERSION\"" <<<"$1"; }
+          for platform in amd64 arm64; do
+            container="skyspeak-smoke-$platform"
+            docker run --detach --name "$container" --platform "linux/$platform" --publish 3040:3040 \
+              --env-file .env.example --env SKYSPEAK_DATA_DIR=/data --env SKYSPEAK_ADMIN_PASSWORD=release-smoke-test-password \
+              "skyspeak:smoke-$platform"
+            health=""
+            # arm64 runs emulated and takes longer to boot.
+            for _ in $(seq 1 60); do
+              health="$(curl -fsS --max-time 2 http://127.0.0.1:3040/api/health 2>/dev/null || true)"
+              if healthy "$health"; then break; fi
+              sleep 2
+            done
+            if ! healthy "$health"; then
+              docker logs "$container"
+              echo "::error::The $platform image failed the health check. Last answer: ${health:-none}"
+              exit 1
+            fi
+            docker rm --force "$container"
+          done
+      - name: Log in to Docker Hub
+        if: ${{ inputs.push }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.DOCKER_HUB_USER }}
+          password: ${{ secrets.DOCKER_HUB_PAT }}
+      # Reuses the builder cache of the two builds above, so this only assembles and pushes.
+      - name: Build and push all platforms
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ inputs.push }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
