@@ -109,7 +109,7 @@ function deriveMeta(code, options) {
 
 // Keep in step with web/src/shared/i18n/cjkLanguages.ts.
 const CJK_LANGUAGES = new Set(["zh", "ja", "ko"]);
-const CJK = /[⺀-鿿豈-﫿＀-￯\u3000-〿가-힯]/;
+const CJK = /[⺀-鿿豈-﫿＀-￯가-힯]/;
 
 const { code, options } = parseArgs(process.argv.slice(2));
 if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code)) fail(`"${code}" does not look like a language code (use e.g. fr, pt-BR, zh-Hant)`);
@@ -121,6 +121,9 @@ const existing = moduleDirs.filter((dir) => existsSync(join(dir, `${code}.ts`)))
 if (existing.length > 0) fail(`${code} already exists in: ${existing.map((dir) => relative(root, dir)).join(", ")}. Nothing was written.`);
 
 const meta = deriveMeta(code, options);
+const metaLiteral = `{ ${Object.entries(meta)
+  .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+  .join(", ")} }`;
 if (CJK.test(meta.endonym) && !CJK_LANGUAGES.has(code.split("-")[0])) {
   console.warn(
     `WARN: the endonym "${meta.endonym}" contains CJK characters, which keyParity.test.ts only allows for the languages listed in web/src/shared/i18n/cjkLanguages.ts; add this one there.`,
@@ -147,13 +150,7 @@ const plan = moduleDirs.map((dir) => {
   const keys = [...body.matchAll(/^ {2}(?:[A-Za-z_$][\w$]*|"[^"]+"):/gm)].length;
   let text = `${header}\n${body}\n${footer}\n`;
   if (META_BLOCK.test(source)) {
-    text += `\n/** What the app needs to know about this language besides its words (read by languages.ts). */\nexport const meta = ${JSON.stringify(
-      meta,
-    )
-      .replace(/"(\w+)":/g, "$1: ")
-      .replace(/,/g, ", ")
-      .replace("{", "{ ")
-      .replace("}", " }")};\n`;
+    text += `\n/** What the app needs to know about this language besides its words (read by languages.ts). */\nexport const meta = ${metaLiteral};\n`;
   }
   return { file: join(dir, `${code}.ts`), text, keys };
 });
