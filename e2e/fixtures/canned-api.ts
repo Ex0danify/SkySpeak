@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { AdminLiveSession, AdminServers, AdminSessionState, AdminSettings, PublicConfig } from "../../src/protocol/http";
+import type { AdminInvites, AdminLiveSession, AdminServers, AdminSessionState, AdminSettings, PublicConfig } from "../../src/protocol/http";
 
 // Canned /api responses for the visual and accessibility tests, so the guest page and the authenticated admin screens render
 // without a gateway that has real data. Times are fixed and the page runs in UTC, so shots are deterministic.
@@ -109,6 +109,7 @@ const invites = {
   invites: [
     {
       id: "i1",
+      serverId: "server-main",
       target: "ts.example.com:9987",
       channel: "Raid Night",
       expiresAt: at(-1440),
@@ -120,6 +121,7 @@ const invites = {
     },
     {
       id: "i2",
+      serverId: "server-main",
       target: "ts.example.com:9987",
       channel: "Lobby",
       expiresAt: at(600),
@@ -131,6 +133,7 @@ const invites = {
     },
     {
       id: "i3",
+      serverId: "server-main",
       target: "ts.example.com:9987",
       channel: "Strategy",
       expiresAt: at(-60),
@@ -142,7 +145,7 @@ const invites = {
     },
   ],
   total: 3,
-};
+} satisfies AdminInvites;
 
 const diagnostics = {
   gateway: { version: "0.0.0-snapshot", node: "v22.11.0", platform: "linux", arch: "x64" },

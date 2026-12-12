@@ -260,3 +260,40 @@ export interface AdminSettingsSaved {
   ok: true;
   settings: AdminSettings;
 }
+
+export type AdminInviteStatus = "active" | "expired" | "exhausted" | "revoked";
+
+/** A managed invite link. Its token is shown once, when it is created. */
+export interface AdminInvite {
+  id: string;
+  serverId: string;
+  target: string;
+  channel: string;
+  expiresAt: string;
+  /** 0 means no limit. */
+  maxUses: number;
+  useCount: number;
+  createdAt: string;
+  revokedAt: string | null;
+  status: AdminInviteStatus;
+}
+
+/** `GET /api/admin/invites?limit=&offset=&status=`, one page and the count of all that match. */
+export interface AdminInvites {
+  invites: AdminInvite[];
+  total: number;
+}
+
+/** `POST /api/admin/invites`. Left out, the channel is the server's default, the link lasts an hour and has no use limit. */
+export interface AdminInviteRequest {
+  serverId: string;
+  channel?: string;
+  expiresInHours?: number;
+  maxUses?: number;
+}
+
+export interface AdminInviteCreated {
+  ok: true;
+  invite: AdminInvite;
+  token: string;
+}

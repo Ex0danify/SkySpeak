@@ -5,6 +5,7 @@ import type { ManagedInvite } from "@/features/admin/core/adminTypes.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 import { useDialog } from "@/shared/composables/useDialog.js";
+import type { AdminInviteCreated, AdminInviteRequest, AdminInvites } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 
 /** How many invites the card on the users page shows, and how many a page of the full list holds. */
@@ -44,9 +45,9 @@ export const useAdminInvitesStore = defineStore("adminInvites", () => {
       async () => {
         const query = new URLSearchParams({ limit: String(list.limit), offset: String((list.page - 1) * list.limit) });
         if (list.status) query.set("status", list.status);
-        const result = await admin.getJson(`/api/admin/invites?${query}`);
-        list.items = Array.isArray(result.invites) ? result.invites : [];
-        list.total = Number(result.total) || 0;
+        const result = await admin.getJson<AdminInvites>(`/api/admin/invites?${query}`);
+        list.items = result.invites;
+        list.total = result.total;
       },
       () => {
         if (!silent) list.loading = false;
@@ -96,13 +97,12 @@ export const useAdminInvitesStore = defineStore("adminInvites", () => {
     inviteError.value = "";
     createdInvite.value = null;
     try {
-      const result = await admin.sendJson("/api/admin/invites", "POST", {
+      const result = await admin.sendJson<AdminInviteCreated>("/api/admin/invites", "POST", {
         serverId: inviteForm.serverId,
         channel: inviteForm.channel,
         expiresInHours: inviteForm.expiresInHours,
         maxUses: inviteForm.maxUses,
-      });
-      if (typeof result.token !== "string") throw new Error("INVITE_CREATE_FAILED");
+      } satisfies AdminInviteRequest);
       createdInvite.value = { token: result.token, link: `${location.origin}/?invite=${encodeURIComponent(result.token)}` };
       await reload();
     } catch (error) {
@@ -122,7 +122,7 @@ export const useAdminInvitesStore = defineStore("adminInvites", () => {
     });
     if (!ok) return;
     await feedback.attempt(async () => {
-      await admin.sendJson(`/api/admin/invites/${encodeURIComponent(invite.id)}/revoke`, "POST", {});
+      await admin.sendJson<{ ok: true }>(`/api/admin/invites/${encodeURIComponent(invite.id)}/revoke`, "POST", {});
       await reload();
       feedback.notify(t("inviteRevoked"));
     });

@@ -89,6 +89,8 @@ export function readOptionalString<T>(body: UntrustedBody<T>, key: keyof T & str
   return typeof body[key] === "string" ? body[key].slice(0, max) : "";
 }
 
-export function readOptionalNumber(body: Record<string, unknown>, key: string, fallback: number): number {
-  return body[key] === undefined ? fallback : typeof body[key] === "number" ? body[key] : Number.NaN;
+export function readOptionalNumber<T>(body: UntrustedBody<T>, key: keyof T & string, fallback: number): number {
+  const value = body[key];
+  if (value === undefined) return fallback;
+  return typeof value === "number" ? value : Number.NaN;
 }

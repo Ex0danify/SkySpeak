@@ -5,6 +5,7 @@ import { type ManagedInviteRecord, GatewayDatabase } from "../../infra/persisten
 import { decryptSecret } from "../../infra/security/secretCrypto.js";
 import type { ManagedInviteStatus } from "../../infra/persistence/managedInviteRepository.js";
 import { AdminInputError } from "./adminErrors.js";
+import type { AdminInvite } from "../../protocol/http/index.js";
 
 export const INVITE_STATUSES: readonly ManagedInviteStatus[] = ["active", "expired", "exhausted", "revoked"];
 /** Invites that stopped working are kept this long for the audit of who was let in, then deleted. */
@@ -24,18 +25,7 @@ export interface ManagedInviteInput {
   maxUses: number;
 }
 
-export interface ManagedInviteView {
-  id: string;
-  serverId: string;
-  target: string;
-  channel: string;
-  expiresAt: string;
-  maxUses: number;
-  useCount: number;
-  createdAt: string;
-  revokedAt: string | null;
-  status: ManagedInviteStatus;
-}
+export type ManagedInviteView = AdminInvite;
 
 export class AdminInviteService {
   constructor(

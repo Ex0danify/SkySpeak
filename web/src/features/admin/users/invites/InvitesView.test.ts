@@ -19,6 +19,7 @@ const { t } = useI18n();
 
 const invite = (id: string, overrides: Partial<ManagedInvite> = {}): ManagedInvite => ({
   id,
+  serverId: "s1",
   target: "ts.example.org:9987",
   channel: "Lobby",
   expiresAt: "2026-11-30T10:00:00.000Z",

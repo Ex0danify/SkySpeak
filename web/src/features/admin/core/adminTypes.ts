@@ -3,17 +3,7 @@ import type { AdminLiveSession } from "@protocol/http";
 /** The console shows no audio counters of a live session. */
 export type AdminSession = Omit<AdminLiveSession, "audio">;
 export type { AdminServer } from "@protocol/http";
-export interface ManagedInvite {
-  id: string;
-  target: string;
-  channel: string;
-  expiresAt: string;
-  maxUses: number;
-  useCount: number;
-  createdAt: string;
-  revokedAt: string | null;
-  status: "active" | "expired" | "exhausted" | "revoked";
-}
+export type { AdminInvite as ManagedInvite } from "@protocol/http";
 export type AdminEventCategory = "auth" | "config" | "invites" | "availability" | "sessions" | "system";
 export type AdminEventSeverity = "info" | "warning" | "error";
 export interface AdminEvent {
