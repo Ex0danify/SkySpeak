@@ -11,6 +11,8 @@ npm run build                     # alias for build:all = build:web + build:gate
 npm run dev                       # gateway (tsx) + Vite dev server with HMR; open http://localhost:5173
 ```
 
+Other devices on your network get the microphone only over HTTPS. `npm run dev:https` serves the dev server with a self-signed certificate: open `https://<your LAN address>:5173` and accept the browser warning once. Safari on iOS may still refuse the voice connection with such a certificate.
+
 `npm run admin:reset-password` resets a lost admin password (in Docker: `docker compose exec skyspeak node dist/index.js reset-admin-password`).
 
 ## Architecture
