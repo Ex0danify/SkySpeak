@@ -17,7 +17,7 @@ const OPUS_CONFIG: AudioEncoderConfig = {
 export interface UplinkEncoder {
   readonly mode: "opus" | "pcm";
   /** One 20 ms mono frame (`AUDIO_FRAME_SAMPLES` Float32 samples). Consumed synchronously; the view may be reused after. */
-  pushFrame(frame: Float32Array): void;
+  pushFrame(frame: Float32Array<ArrayBuffer>): void;
   dispose(): void;
 }
 
