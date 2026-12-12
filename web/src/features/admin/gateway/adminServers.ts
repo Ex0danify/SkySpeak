@@ -5,6 +5,7 @@ import { SERVER_LIST_STATUS, useAdminFeedbackStore } from "@/features/admin/core
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 import type { AdminServer } from "@/features/admin/core/adminTypes.js";
+import type { AdminConnectionTest, AdminServers, AdminServersSaved } from "@protocol/http";
 import { useDialog } from "@/shared/composables/useDialog.js";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 
@@ -30,13 +31,13 @@ export const useAdminServersStore = defineStore("adminServers", () => {
   }
 
   async function loadServers() {
-    servers.value = (await admin.getJson("/api/admin/servers")).servers;
+    servers.value = (await admin.getJson<AdminServers>("/api/admin/servers")).servers;
   }
 
   async function probeServer(id: string) {
     probes[id] = "probing";
     try {
-      const result = await admin.sendJson(`/api/admin/servers/${encodeURIComponent(id)}/test`, "POST", {});
+      const result = await admin.sendJson<AdminConnectionTest>(`/api/admin/servers/${encodeURIComponent(id)}/test`, "POST", {});
       probes[id] = result.ok ? "online" : "unreachable";
     } catch (error) {
       // A gateway that cannot be asked says nothing about the server, so its last known result stays.
@@ -68,7 +69,7 @@ export const useAdminServersStore = defineStore("adminServers", () => {
     const status = feedback.statusOf(SERVER_LIST_STATUS);
     status.saving();
     try {
-      const result = await admin.sendJson(`/api/admin/servers/${encodeURIComponent(server.id)}`, "DELETE", {});
+      const result = await admin.sendJson<AdminServersSaved>(`/api/admin/servers/${encodeURIComponent(server.id)}`, "DELETE", {});
       servers.value = result.servers;
       delete probes[server.id];
       status.saved();

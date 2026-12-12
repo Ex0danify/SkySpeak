@@ -24,6 +24,7 @@ import type { ApiError } from "@/features/admin/core/adminApi.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
+import type { AdminSettings, AdminSettingsRequest, AdminSettingsSaved } from "@protocol/http";
 
 const SECTIONS: SettingsSection[] = ["access", "web", "webrtc", "mint", "previews", "retention", "relay"];
 
@@ -87,8 +88,7 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
   const webrtcPortRangeText = computed(() => `${serverForm.webRtcUdpStart}–${serverForm.webRtcUdpEnd}`);
 
   /** Copies a settings response (from GET) into the form. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- admin JSON bodies are read field by field, the gateway owns their shape
-  function applySettings(value: Record<string, any>) {
+  function applySettings(value: AdminSettings) {
     confirmed = serverFormFromSettings(value);
     Object.assign(serverForm, serverFormFromSettings(value));
     loaded = true;
@@ -103,7 +103,7 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
   }
 
   async function loadServerSettings() {
-    applySettings(await admin.getJson("/api/admin/server"));
+    applySettings(await admin.getJson<AdminSettings>("/api/admin/server"));
   }
 
   /** One save: the form as a document, if it says anything new. */
@@ -121,7 +121,7 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
     }
     for (const section of sections) statuses[section].saving();
     try {
-      const result = await admin.sendJson("/api/admin/server", "PUT", document);
+      const result = await admin.sendJson<AdminSettingsSaved>("/api/admin/server", "PUT", document satisfies AdminSettingsRequest);
       confirmed = serverFormFromSettings(result.settings);
       for (const key of changedFieldKeys(document, before)) fieldStatus(key).saved();
       // The form gets a copy of its own, an edit must not reach `confirmed`.

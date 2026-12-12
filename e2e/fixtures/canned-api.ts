@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { AdminLiveSession, AdminSessionState, PublicConfig } from "../../src/protocol/http";
+import type { AdminLiveSession, AdminServers, AdminSessionState, AdminSettings, PublicConfig } from "../../src/protocol/http";
 
 // Canned /api responses for the visual and accessibility tests, so the guest page and the authenticated admin screens render
 // without a gateway that has real data. Times are fixed and the page runs in UTC, so shots are deterministic.
@@ -37,7 +37,7 @@ const servers = {
       lastTestError: "TIMEOUT",
     },
   ],
-};
+} satisfies AdminServers;
 
 const server = {
   ...servers,
@@ -45,19 +45,31 @@ const server = {
   siteName: "SkySpeak",
   welcomeTexts: { en: "Welcome to SkySpeak", de: "Willkommen bei SkySpeak" },
   privacyNoticeUrl: "",
+  welcomeDefaults: {
+    en: "No TeamSpeak client installation required. Open your browser and join a voice channel with low-latency audio built for conversation.",
+    de: "Keine Installation des TeamSpeak-Clients nötig. Öffne den Browser und tritt einem Sprachkanal bei – leichtgewichtig und mit geringer Latenz.",
+  },
   webRtcEnabled: true,
   webRtcUdpStart: 40000,
   webRtcUdpEnd: 40099,
+  identityMintMaxLevel: 8,
+  identityMintConcurrency: 2,
+  identityMintQueueDepth: 20,
   eventLogRetentionDays: 90,
   eventLogMaxRows: 5000,
   connectionRetentionDays: 30,
   connectionMaxRows: 10000,
   logRetentionDays: 30,
+  linkPreviewImageKib: 1024,
+  linkPreviewClickImageKib: 8192,
+  linkPreviewSvgKib: 128,
+  linkPreviewCacheKib: 32768,
   relayNodes: [
     { id: "fra", name: "Frankfurt relay", enabled: true, target: "relay.example.com:9987", hasToken: true },
     { id: "tyo", name: "Tokyo relay", enabled: false, target: "tokyo.example.com:9987", hasToken: false },
   ],
-};
+  updatedAt: at(30),
+} satisfies AdminSettings;
 
 const sessions = {
   sessions: [

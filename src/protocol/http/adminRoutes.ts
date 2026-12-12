@@ -125,3 +125,138 @@ export interface AdminLiveSession {
 export interface AdminLiveSessions {
   sessions: AdminLiveSession[];
 }
+
+export type SecretAction = "keep" | "replace" | "remove";
+
+/** A configured TeamSpeak server. Its password never leaves the gateway. */
+export interface AdminServer {
+  id: string;
+  name: string;
+  target: string;
+  hasPassword: boolean;
+  lastTestAt: string | null;
+  lastTestLatencyMs: number | null;
+  lastTestError: string | null;
+}
+
+/** `GET /api/admin/servers`, and the answer of a reorder or a removal. */
+export interface AdminServers {
+  servers: AdminServer[];
+}
+
+export type AdminServersSaved = { ok: true } & AdminServers;
+
+/** `POST /api/admin/servers` and `PUT /api/admin/servers/:id`. */
+export interface AdminServerRequest {
+  name: string;
+  target: string;
+  serverPassword?: string;
+  passwordAction?: SecretAction;
+}
+
+export type AdminServerSaved = { ok: true; server: AdminServer } & AdminServers;
+
+/** `PUT /api/admin/servers/order`: every id, in the new order. */
+export interface AdminServerOrderRequest {
+  ids: string[];
+}
+
+/** `POST /api/admin/server/test` tests an address that need not be saved yet. */
+export interface AdminConnectionTestRequest {
+  target: string;
+}
+
+/** A ping of the host from the gateway machine. A host that drops ICMP can fail it while the server is fine. */
+export interface AdminHostPing {
+  ok: boolean;
+  latencyMs: number | null;
+  packetLossPercent: number;
+  attempts: number;
+  successfulAttempts: number;
+  errorCode?: string;
+}
+
+/** The answer of a connection test, also `POST /api/admin/servers/:id/test`. */
+export interface AdminConnectionTest {
+  ok: boolean;
+  /** Round trip of the handshake packet, null when nothing answered. */
+  latencyMs: number | null;
+  errorCode?: string;
+  hostPing: AdminHostPing;
+}
+
+/** An acceleration relay. Its token never leaves the gateway. */
+export interface AdminRelayNode {
+  id: string;
+  name: string;
+  enabled: boolean;
+  target: string;
+  hasToken: boolean;
+}
+
+/** `GET /api/admin/server`, the settings of the gateway and web pages. */
+export interface AdminSettings {
+  servers: AdminServer[];
+  accessMode: "fixed" | "open";
+  siteName: string;
+  /** The stored texts only, `welcomeDefaults` holds what a language without one shows. */
+  welcomeTexts: Record<string, string>;
+  privacyNoticeUrl: string;
+  welcomeDefaults: Record<string, string>;
+  webRtcEnabled: boolean;
+  webRtcUdpStart: number;
+  webRtcUdpEnd: number;
+  identityMintMaxLevel: number;
+  identityMintConcurrency: number;
+  identityMintQueueDepth: number;
+  eventLogRetentionDays: number;
+  eventLogMaxRows: number;
+  connectionRetentionDays: number;
+  connectionMaxRows: number;
+  logRetentionDays: number;
+  linkPreviewImageKib: number;
+  linkPreviewClickImageKib: number;
+  linkPreviewSvgKib: number;
+  linkPreviewCacheKib: number;
+  relayNodes: AdminRelayNode[];
+  updatedAt: string;
+}
+
+/** A relay node in a settings save. A new one has no id yet. */
+export interface AdminRelayNodeRequest {
+  id?: string;
+  name: string;
+  target: string;
+  enabled: boolean;
+  token?: string;
+  tokenAction: SecretAction;
+}
+
+/** `PUT /api/admin/server`: always the whole settings. */
+export interface AdminSettingsRequest {
+  accessMode: "fixed" | "open";
+  siteName: string;
+  welcomeTexts: Record<string, string>;
+  privacyNoticeUrl: string;
+  webRtcEnabled: boolean;
+  webRtcUdpStart: number;
+  webRtcUdpEnd: number;
+  identityMintMaxLevel: number;
+  identityMintConcurrency: number;
+  identityMintQueueDepth: number;
+  eventLogRetentionDays: number;
+  eventLogMaxRows: number;
+  connectionRetentionDays: number;
+  connectionMaxRows: number;
+  logRetentionDays: number;
+  linkPreviewImageKib: number;
+  linkPreviewClickImageKib: number;
+  linkPreviewSvgKib: number;
+  linkPreviewCacheKib: number;
+  relayNodes: AdminRelayNodeRequest[];
+}
+
+export interface AdminSettingsSaved {
+  ok: true;
+  settings: AdminSettings;
+}

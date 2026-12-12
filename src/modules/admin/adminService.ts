@@ -18,7 +18,7 @@ import { AdminServerService, type ResolvedServer, type ServerInput, type ServerV
 import { AdminInviteService, type ManagedInviteInput, type ManagedInviteQuery, type ManagedInviteView } from "./adminInviteService.js";
 import { AdminBootstrapError, type AdminBootstrap } from "./adminBootstrap.js";
 import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate, type AdminSettingsInput } from "./adminSettingsNormalizer.js";
-import type { PublicConfig } from "../../protocol/http/index.js";
+import type { AdminSettings, PublicConfig } from "../../protocol/http/index.js";
 
 export { AdminInputError };
 export type { ManagedInviteInput, ManagedInviteQuery, ManagedInviteView } from "./adminInviteService.js";
@@ -137,7 +137,7 @@ export class AdminService {
     };
   }
 
-  getAdminSettings(): Record<string, unknown> {
+  getAdminSettings(): AdminSettings {
     const settings = this.database.getSettings();
     return {
       servers: this.servers.list(),

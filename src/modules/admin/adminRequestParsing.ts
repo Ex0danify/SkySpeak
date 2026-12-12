@@ -1,12 +1,12 @@
 import { AdminInputError, type AdminSettingsInput, type RelayNodeInput } from "./adminService.js";
 import type { ServerInput } from "./adminServerService.js";
 import { PRIVACY_NOTICE_URL_MAX, WELCOME_LANGUAGE_MAX } from "./adminSettingsNormalizer.js";
-import type { UntrustedBody } from "../../protocol/http/index.js";
+import type { AdminRelayNodeRequest, AdminServerRequest, AdminSettingsRequest, UntrustedBody } from "../../protocol/http/index.js";
 
-export function readSettingsInput(body: Record<string, unknown>): AdminSettingsInput {
+export function readSettingsInput(body: UntrustedBody<AdminSettingsRequest>): AdminSettingsInput {
   const relayNodes = Array.isArray(body.relayNodes)
     ? body.relayNodes.map((value): RelayNodeInput => {
-        const node = asRecord(value);
+        const node = asRecord<AdminRelayNodeRequest>(value);
         return {
           id: typeof node.id === "string" ? node.id.slice(0, 110) : undefined,
           name: typeof node.name === "string" ? node.name.slice(0, 80) : "",
@@ -41,7 +41,7 @@ export function readSettingsInput(body: Record<string, unknown>): AdminSettingsI
   };
 }
 
-export function readServerInput(body: Record<string, unknown>): ServerInput {
+export function readServerInput(body: UntrustedBody<AdminServerRequest>): ServerInput {
   return {
     name: readString(body, "name", 80),
     target: readString(body, "target", 300),
@@ -77,7 +77,7 @@ export function readString<T>(body: UntrustedBody<T>, key: keyof T & string, max
   return body[key];
 }
 
-function readOptionalInteger(body: Record<string, unknown>, key: string): number | undefined {
+function readOptionalInteger<T>(body: UntrustedBody<T>, key: keyof T & string): number | undefined {
   if (body[key] === undefined) return undefined;
   if (typeof body[key] !== "number" || !Number.isSafeInteger(body[key])) {
     throw new AdminInputError("INVALID_REQUEST", `${key} is invalid`);

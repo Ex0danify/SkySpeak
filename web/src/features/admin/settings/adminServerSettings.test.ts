@@ -2,8 +2,8 @@ import { registerAdminStores } from "@/features/admin/shell/adminStores";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/i18n/useI18n";
-import { DEFAULT_WELCOME_TEXTS } from "@/features/admin/settings/adminServerForm";
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
+import { settingsAnswer } from "@/testSupport/adminSettings";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback";
 import { useAdminOverviewStore } from "@/features/admin/dashboard/adminOverview";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession";
@@ -32,27 +32,6 @@ beforeEach(() => {
 });
 
 /** What `getAdminSettings` answers, with the given fields changed. */
-function settingsAnswer(changes: Record<string, unknown> = {}) {
-  return {
-    accessMode: "fixed",
-    siteName: "SkySpeak",
-    welcomeTexts: {},
-    welcomeDefaults: DEFAULT_WELCOME_TEXTS,
-    webRtcEnabled: false,
-    webRtcUdpStart: 40000,
-    webRtcUdpEnd: 40099,
-    identityMintMaxLevel: 8,
-    identityMintConcurrency: 2,
-    identityMintQueueDepth: 20,
-    eventLogRetentionDays: 90,
-    eventLogMaxRows: 5000,
-    connectionRetentionDays: 30,
-    connectionMaxRows: 10000,
-    relayNodes: [],
-    ...changes,
-  };
-}
-
 async function loaded(changes: Record<string, unknown> = {}) {
   const s = setup();
   s.getJson.mockResolvedValue(settingsAnswer(changes));

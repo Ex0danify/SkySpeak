@@ -7,6 +7,7 @@ import {
   sameDocument,
 } from "@/features/admin/settings/adminServerDocument";
 import { createRelayNode, initialServerForm, serverFormFromSettings, type ServerForm } from "@/features/admin/settings/adminServerForm";
+import { settingsAnswer } from "@/testSupport/adminSettings";
 
 const confirmedForm = (changes: Partial<ServerForm> = {}): ServerForm => ({ ...initialServerForm(), ...changes });
 
@@ -150,7 +151,7 @@ describe("buildSettingsDocument", () => {
 });
 
 describe("applySavedSettings", () => {
-  const saved = (changes: Record<string, unknown> = {}) => serverFormFromSettings({ siteName: "Trimmed", ...changes });
+  const saved = (changes: object = {}) => serverFormFromSettings(settingsAnswer({ siteName: "Trimmed", ...changes }));
 
   it("takes the gateway's value for what was sent and keeps what was typed since", () => {
     const form = confirmedForm({ siteName: " Trimmed ", identityMintMaxLevel: 12 });

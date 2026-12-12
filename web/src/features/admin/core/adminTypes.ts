@@ -2,15 +2,7 @@ import type { AdminLiveSession } from "@protocol/http";
 
 /** The console shows no audio counters of a live session. */
 export type AdminSession = Omit<AdminLiveSession, "audio">;
-export interface AdminServer {
-  id: string;
-  name: string;
-  target: string;
-  hasPassword: boolean;
-  lastTestAt: string | null;
-  lastTestLatencyMs: number | null;
-  lastTestError: string | null;
-}
+export type { AdminServer } from "@protocol/http";
 export interface ManagedInvite {
   id: string;
   target: string;
