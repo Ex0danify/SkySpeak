@@ -7,6 +7,7 @@
       "package-name": "skyspeak",
       "include-component-in-tag": false,
       "skip-changelog": true,
+      "extra-files": [{ "type": "generic", "path": "docker-compose.yml" }],
       "changelog-sections": [
         { "type": "feat", "section": "Features" },
         { "type": "fix", "section": "Bug Fixes" },
