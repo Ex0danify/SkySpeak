@@ -4,8 +4,7 @@
 // It serves states a fake TeamSpeak client cannot produce cheaply (reconnect banner, failed reconnect, encoder error,
 // stacked pokes, password-required codes). Used by the layer 4 specs and the screenshot tests.
 import type { BrowserContext, WebSocketRoute } from "@playwright/test";
-import type { ClientCommand } from "../../src/modules/voice/messages/voiceProtocol";
-import { GATEWAY_CLOSE } from "../../src/protocol";
+import { GATEWAY_CLOSE, type ClientCommand } from "../../src/protocol";
 
 /** A JSON message the gateway sends to the browser. */
 export type ServerMessage = { type: string } & Record<string, unknown>;
@@ -175,13 +174,14 @@ export async function installVoiceFixture(context: BrowserContext, options: Scri
         return;
       }
       commands.push(message);
-      const channelPassword = message.type === "switchChannel" ? options.channelPasswords?.[String(message.payload?.channelId)] : undefined;
-      if (channelPassword !== undefined && message.payload?.password !== channelPassword) {
+      const switched = message.type === "switchChannel" ? message.payload : undefined;
+      const channelPassword = switched ? options.channelPasswords?.[switched.channelId] : undefined;
+      if (channelPassword !== undefined && switched?.password !== channelPassword) {
         reply({ type: "error", requestId: message.requestId, error: { code: "CHANNEL_PASSWORD_REQUIRED", message: "needs password" } });
         return;
       }
       if (message.requestId) reply({ type: "commandCompleted", requestId: message.requestId });
-      if (channelPassword !== undefined) reply({ type: "channelSwitched", channelId: message.payload?.channelId });
+      if (channelPassword !== undefined) reply({ type: "channelSwitched", channelId: switched?.channelId });
       if ((message.type as string) === "screenShareList") reply({ type: "screenShareList", streams: [] });
     });
     if (options.firstConnectionFails && connections === 1) {
