@@ -1,6 +1,7 @@
 import { reactive, ref } from "vue";
 import { defineStore } from "pinia";
 import type { AdminSession } from "@/features/admin/core/adminTypes.js";
+import type { AdminLiveSessions } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import { useDialog } from "@/shared/composables/useDialog.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
@@ -27,8 +28,7 @@ export const useAdminUsersStore = defineStore("adminUsers", () => {
     if (!silent) sessionsLoading.value = true;
     await feedback.attempt(
       async () => {
-        const sessions = await admin.getJson("/api/admin/sessions");
-        users.sessions = Array.isArray(sessions.sessions) ? sessions.sessions : [];
+        users.sessions = (await admin.getJson<AdminLiveSessions>("/api/admin/sessions")).sessions;
       },
       () => {
         if (!silent) sessionsLoading.value = false;

@@ -44,14 +44,16 @@ export function createAdminApi(options: AdminApiOptions) {
     return value;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- admin JSON bodies are read field by field, the gateway owns their shape
-  async function getJson(url: string): Promise<any> {
+  /** `T` is the body the route declares in `@protocol/http`. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the default goes once every admin call names its body
+  async function getJson<T = any>(url: string): Promise<T> {
     const response = await request(url, { headers: { accept: "application/json" } });
     return parseResponse(response);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- admin JSON bodies are read field by field, the gateway owns their shape
-  async function sendJson(url: string, method: string, body: unknown, authenticated = true): Promise<any> {
+  /** `T` is the success body the route declares in `@protocol/http`, a refusal throws. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the default goes once every admin call names its body
+  async function sendJson<T = any>(url: string, method: string, body: unknown, authenticated = true): Promise<T> {
     const csrfToken = options.getCsrfToken();
     const response = await request(url, {
       method,

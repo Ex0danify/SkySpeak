@@ -1,6 +1,7 @@
 import { AdminInputError, type AdminSettingsInput, type RelayNodeInput } from "./adminService.js";
 import type { ServerInput } from "./adminServerService.js";
 import { PRIVACY_NOTICE_URL_MAX, WELCOME_LANGUAGE_MAX } from "./adminSettingsNormalizer.js";
+import type { UntrustedBody } from "../../protocol/http/index.js";
 
 export function readSettingsInput(body: Record<string, unknown>): AdminSettingsInput {
   const relayNodes = Array.isArray(body.relayNodes)
@@ -65,12 +66,13 @@ function readWelcomeTexts(value: unknown): Record<string, string> | undefined {
   return texts;
 }
 
-export function asRecord(value: unknown): Record<string, unknown> {
+/** The body of an admin request, read as the declared request `T`: its fields, each still to be checked. */
+export function asRecord<T = Record<string, unknown>>(value: unknown): UntrustedBody<T> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new AdminInputError("INVALID_REQUEST", "Request body is invalid");
-  return value as Record<string, unknown>;
+  return value as UntrustedBody<T>;
 }
 
-export function readString(body: Record<string, unknown>, key: string, max: number): string {
+export function readString<T>(body: UntrustedBody<T>, key: keyof T & string, max: number): string {
   if (typeof body[key] !== "string" || body[key].length > max) throw new AdminInputError("INVALID_REQUEST", `${key} is invalid`);
   return body[key];
 }
@@ -83,7 +85,7 @@ function readOptionalInteger(body: Record<string, unknown>, key: string): number
   return body[key];
 }
 
-export function readOptionalString(body: Record<string, unknown>, key: string, max: number): string {
+export function readOptionalString<T>(body: UntrustedBody<T>, key: keyof T & string, max: number): string {
   return typeof body[key] === "string" ? body[key].slice(0, max) : "";
 }
 

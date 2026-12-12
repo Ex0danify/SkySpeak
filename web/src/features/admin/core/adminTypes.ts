@@ -1,17 +1,7 @@
-export interface AdminSession {
-  id: string;
-  nickname: string;
-  target: string;
-  clientIp: string;
-  relayName: string | null;
-  relayTarget: string | null;
-  state: string;
-  createdAt: string;
-  ageSeconds: number;
-  tsClientId: number | null;
-  channelId: string | null;
-  memberCount: number;
-}
+import type { AdminLiveSession } from "@protocol/http";
+
+/** The console shows no audio counters of a live session. */
+export type AdminSession = Omit<AdminLiveSession, "audio">;
 export interface AdminServer {
   id: string;
   name: string;

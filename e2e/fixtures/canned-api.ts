@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { PublicConfig } from "../../src/protocol/http";
+import type { AdminLiveSession, AdminSessionState, PublicConfig } from "../../src/protocol/http";
 
 // Canned /api responses for the visual and accessibility tests, so the guest page and the authenticated admin screens render
 // without a gateway that has real data. Times are fixed and the page runs in UTC, so shots are deterministic.
@@ -90,7 +90,8 @@ const sessions = {
       memberCount: 4,
     },
   ],
-};
+  // The console shows no audio counters, so the canned sessions carry none.
+} satisfies { sessions: Omit<AdminLiveSession, "audio">[] };
 
 const invites = {
   invites: [
@@ -291,7 +292,11 @@ export const adminScreens: Screen[] = [
 
 // Returns [status, body] for an authenticated admin request, or null when not mocked.
 export function adminApi(pathname: string): [number, unknown] | null {
-  if (pathname === "/api/admin/session") return [200, { authenticated: true, mustChangePassword: false, csrfToken: "snapshot-csrf" }];
+  if (pathname === "/api/admin/session")
+    return [
+      200,
+      { initialized: true, authenticated: true, mustChangePassword: false, csrfToken: "snapshot-csrf" } satisfies AdminSessionState,
+    ];
   if (pathname === "/api/admin/overview") return [200, overview];
   if (pathname === "/api/admin/server") return [200, server];
   if (pathname === "/api/admin/servers") return [200, servers];
@@ -330,7 +335,8 @@ export async function useCannedApi(page: Page, { lang, theme, admin }: { lang: s
     if (pathname === "/api/public-config") return json(200, publicConfig);
     const authenticated = admin ? adminApi(pathname) : null;
     if (authenticated) return json(authenticated[0], authenticated[1]);
-    if (pathname === "/api/admin/session") return json(200, { authenticated: false });
+    if (pathname === "/api/admin/session")
+      return json(200, { initialized: true, authenticated: false, mustChangePassword: false } satisfies AdminSessionState);
     return json(404, { error: "NOT_MOCKED" });
   });
 }
