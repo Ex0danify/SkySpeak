@@ -5,6 +5,7 @@ import { createAdminApi } from "@/features/admin/core/adminApi.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useI18n } from "@/shared/i18n/useI18n.js";
+import type { AdminLoginRequest, AdminLoginResult, AdminPasswordChangeRequest, AdminSessionState } from "@protocol/http";
 
 export type AdminScreen = "login" | "change-password" | "admin";
 
@@ -49,16 +50,16 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
   async function loadAdminView() {
     loading.value = true;
     try {
-      const session = await getJson("/api/admin/session");
+      const session = await getJson<AdminSessionState>("/api/admin/session");
       if (!session.authenticated) {
         screen.value = "login";
         if (route.path !== "/admin/login") await router.replace("/admin/login");
       } else if (session.mustChangePassword) {
-        csrfToken.value = String(session.csrfToken || "");
+        csrfToken.value = session.csrfToken ?? "";
         screen.value = "change-password";
         if (route.path !== "/admin/change-password") await router.replace("/admin/change-password");
       } else {
-        csrfToken.value = String(session.csrfToken || "");
+        csrfToken.value = session.csrfToken ?? "";
         screen.value = "admin";
         if (route.path === "/admin/login" || route.path === "/admin/change-password") await router.replace("/admin");
         await loadAdminData();
@@ -74,13 +75,13 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
     signingIn.value = true;
     feedback.clearError();
     try {
-      const result = await sendJson(
+      const result = await sendJson<AdminLoginResult>(
         "/api/admin/login",
         "POST",
-        { username: loginUsername.value.trim(), password: loginPassword.value },
+        { username: loginUsername.value.trim(), password: loginPassword.value } satisfies AdminLoginRequest,
         false,
       );
-      csrfToken.value = String(result.csrfToken || "");
+      csrfToken.value = result.csrfToken;
       loginPassword.value = "";
       if (result.mustChangePassword) {
         screen.value = "change-password";
@@ -109,7 +110,7 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
     }
     changingPassword.value = true;
     try {
-      await sendJson("/api/admin/change-password", "POST", { newPassword: newPassword.value });
+      await sendJson("/api/admin/change-password", "POST", { newPassword: newPassword.value } satisfies AdminPasswordChangeRequest);
       newPassword.value = "";
       confirmNewPassword.value = "";
       screen.value = "admin";

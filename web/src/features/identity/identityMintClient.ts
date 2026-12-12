@@ -1,3 +1,14 @@
+import type {
+  IdentityMintEvent,
+  IdentityMintRefusal,
+  IdentityMintRequest,
+  IdentityStatusRequest,
+  IdentityStatusResponse,
+  IdentityValidateRequest,
+  IdentityValidateResponse,
+  ServerChoice,
+} from "@protocol/http";
+
 const MINT_URL = "/api/identity";
 const VALIDATE_URL = "/api/identity/validate";
 const STATUS_URL = "/api/identity/status";
@@ -28,8 +39,9 @@ export interface MintResult {
 
 async function errorCode(response: Response): Promise<string> {
   try {
-    const body = (await response.json()) as { code?: unknown };
-    if (typeof body.code === "string") return body.code;
+    // A proxy in front of a gateway that is down answers with a body of its own.
+    const body = (await response.json()) as Partial<IdentityMintRefusal>;
+    if (body.code) return body.code;
   } catch {
     // A non-JSON body leaves only the generic code.
   }
@@ -42,7 +54,7 @@ export async function mintIdentity({ level, signal, onPosition, onMinting }: Min
   const response = await fetch(MINT_URL, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
-    body: JSON.stringify(typeof level === "number" ? { level } : {}),
+    body: JSON.stringify((typeof level === "number" ? { level } : {}) satisfies IdentityMintRequest),
     cache: "no-store",
     signal,
   });
@@ -62,13 +74,14 @@ export async function mintIdentity({ level, signal, onPosition, onMinting }: Min
     while ((split = buffer.indexOf("\n\n")) >= 0) {
       const frame = buffer.slice(0, split);
       buffer = buffer.slice(split + 2);
-      const event = /^event: (.+)$/m.exec(frame)?.[1];
-      const data = JSON.parse(/^data: (.+)$/m.exec(frame)?.[1] ?? "null") as Record<string, unknown>;
-      if (event === "position") onPosition?.(data.ahead as number);
-      else if (event === "minting") onMinting?.(data.level as number);
-      else if (event === "identity")
-        result = { identity: data.identity as string, level: data.level as number, publicKey: data.publicKey as string };
-      else if (event === "error") throw new IdentityMintError((data.code as string) ?? "MINT_FAILED");
+      const message = {
+        event: /^event: (.+)$/m.exec(frame)?.[1],
+        data: JSON.parse(/^data: (.+)$/m.exec(frame)?.[1] ?? "null"),
+      } as IdentityMintEvent;
+      if (message.event === "position") onPosition?.(message.data.ahead);
+      else if (message.event === "minting") onMinting?.(message.data.level);
+      else if (message.event === "identity") result = message.data;
+      else if (message.event === "error") throw new IdentityMintError(message.data.code);
     }
   }
 
@@ -88,13 +101,18 @@ export async function validateIdentity(material: string, signal?: AbortSignal): 
   const response = await fetch(VALIDATE_URL, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ identity: material }),
+    body: JSON.stringify({ identity: material } satisfies IdentityValidateRequest),
     cache: "no-store",
     signal,
   });
   if (!response.ok) throw new IdentityMintError(await errorCode(response));
-  const body = (await response.json()) as { level?: unknown; publicKey?: unknown };
-  return { level: typeof body.level === "number" ? body.level : 0, publicKey: typeof body.publicKey === "string" ? body.publicKey : "" };
+  const { level, publicKey } = (await response.json()) as Extract<IdentityValidateResponse, { ok: true }>;
+  return { level, publicKey };
+}
+
+function serverChoice(serverId: string, target: string): ServerChoice {
+  if (serverId) return { serverId };
+  return target ? { target } : {};
 }
 
 /** Best-effort check of whether `material` is already live on the server in another page, via
@@ -105,13 +123,12 @@ export async function checkIdentityStatus(material: string, target: string, sign
     const response = await fetch(STATUS_URL, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify(serverId ? { identity: material, serverId } : target ? { identity: material, target } : { identity: material }),
+      body: JSON.stringify({ identity: material, ...serverChoice(serverId, target) } satisfies IdentityStatusRequest),
       cache: "no-store",
       signal,
     });
     if (!response.ok) return false;
-    const body = (await response.json()) as { inUse?: unknown };
-    return body.inUse === true;
+    return ((await response.json()) as Extract<IdentityStatusResponse, { ok: true }>).inUse;
   } catch {
     return false;
   }

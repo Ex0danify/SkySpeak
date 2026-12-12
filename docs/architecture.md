@@ -50,6 +50,7 @@ views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  
 ```
 
 - Only `session/` and `screenShare/` own a socket and import `@protocol`. The rest gets wire types, typed senders and limits through the session barrel.
+- The HTTP bodies are `@protocol/http`. Any feature that calls a route imports them, `shared/` and views do not.
 
 - `shared/` imports nothing from features or views.
 - A feature imports lower features' barrels and `shared/`. Features on the same layer never import each other (`voice` and `screenShare`, `admin` and `join`). `join` and `room` never import each other either: what they share comes down through `features/session` or `shared/`, or is wired in `views/`.
@@ -152,7 +153,8 @@ Gateway and web ship in the same image, so the declared type is the contract bet
 | `screenShareMessages.ts` | browser to gateway screen share messages |
 | `protocolCodes.ts` | the message code catalog and the code lists the browser translates |
 | `closeCodes.ts`, `protocolLimits.ts` | WebSocket close codes and reasons, text and name limits |
-| `protocolVersion.ts` | `PROTOCOL_VERSION`, a fingerprint of the files above |
+| `http/` | request and response bodies of the HTTP routes, a barrel of its own |
+| `protocolVersion.ts` | `PROTOCOL_VERSION`, a fingerprint of everything above |
 
 Each direction has one way out and one way in:
 
@@ -163,6 +165,10 @@ Each direction has one way out and one way in:
 
 The browser names `PROTOCOL_VERSION` when it opens `/ws/voice`. The gateway closes a socket with another version with `PROTOCOL_MISMATCH` before it spends the ticket or reaches TeamSpeak, and the page reloads once to get the build that matches. `test/protocolVersion.test.ts` computes the version from the declarations without their comments and names the new value when it changed.
 
+An HTTP route declares its bodies in `http/`. The gateway types the handler's `response` with the response body, so every `response.json` in it is checked, refusals included, and reads the request body as `UntrustedBody<Request>`: the declared fields, each still checked, because anybody can send one. The web sends with `satisfies` and reads the response as declared. Only a failed response is read with care, because a proxy in front of a gateway that is down answers with a body of its own.
+
+An admin refusal carries a code from `ADMIN_REFUSAL_CODES` (`http/adminCodes.ts`). The gateway cannot raise a code the list lacks, a test fails for a listed code it never raises, and the console's text map (`adminFormat.ts`) needs an entry for every code, so a new code does not compile until it has a text. The texts live in `features/admin/core/i18n/`.
+
 The web does not validate frames at runtime. It keeps the clamps on data that starts at TeamSpeak (names, texts, avatar and list sizes) and drops checks that only repeat the type. The steps to add a frame or command are in [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-frame-or-a-command).
 
 ## Gates
@@ -171,7 +177,7 @@ They run inside the two build chains, so a red gate fails the same command CI ru
 
 | Chain | Gates |
 |---|---|
-| `npm run build:gateway` | `tsc`, `check:gateway-types` (tests type-check too), `check:gateway-size` (under 400 lines, ratchet `scripts/gateway-size-budget.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order), `check:gateway-literals` |
+| `npm run build:gateway` | `tsc`, `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (under 400 lines, ratchet `scripts/gateway-size-budget.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order), `check:gateway-literals` |
 | `npm run build:web` | `vue-tsc`, `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (ratchet `web/scripts/file-size-budget.json`), then `vite build` and a build stamp |
 
 Comments, test names and docs say why, not when. They carry no plan, step or finding ids.

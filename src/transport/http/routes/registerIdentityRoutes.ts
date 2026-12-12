@@ -9,6 +9,18 @@ import { clientRateLimitKey } from "../../../shared/http/clientIp.js";
 import { isSameOrigin } from "../../../shared/http/sameOrigin.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import { MAX_IDENTITY_LENGTH } from "../../../protocol/index.js";
+import type {
+  HttpRefusal,
+  IdentityAdmissionCode,
+  IdentityMintEvent,
+  IdentityMintRefusal,
+  IdentityMintRequest,
+  IdentityStatusRequest,
+  IdentityStatusResponse,
+  IdentityValidateRequest,
+  IdentityValidateResponse,
+  UntrustedBody,
+} from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { resolveVisitorTarget } from "./visitorTarget.js";
 
@@ -20,7 +32,7 @@ const MINT_BUSY_RETRY_SECONDS = 5;
  * Streams a mint through the queue as server-sent events: `position` while waiting, `minting` once a worker runs,
  * then `identity` or `error`.
  */
-async function streamMint(response: express.Response, queue: IdentityMintQueue, level: number): Promise<void> {
+async function streamMint(response: express.Response<IdentityMintRefusal>, queue: IdentityMintQueue, level: number): Promise<void> {
   // The depth check runs before the stream commits so a full line still answers with a 429.
   if (!queue.hasCapacity()) {
     response.setHeader("Retry-After", String(MINT_BUSY_RETRY_SECONDS));
@@ -37,26 +49,26 @@ async function streamMint(response: express.Response, queue: IdentityMintQueue, 
   response.setHeader("Content-Type", "text/event-stream");
   response.setHeader("Connection", "keep-alive");
   response.flushHeaders();
-  const send = (event: string, data: unknown): void => {
+  const send = ({ event, data }: IdentityMintEvent): void => {
     response.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
 
   try {
     const result = await queue.submit(level, {
       signal: controller.signal,
-      onPosition: (ahead) => send("position", { ahead }),
-      onStart: () => send("minting", { level }),
+      onPosition: (ahead) => send({ event: "position", data: { ahead } }),
+      onStart: () => send({ event: "minting", data: { level } }),
     });
-    send("identity", { identity: result.toString(), level: result.securityLevel(), publicKey: result.publicKeyBase64 });
+    send({ event: "identity", data: { identity: result.toString(), level: result.securityLevel(), publicKey: result.publicKeyBase64 } });
   } catch (error) {
     // Headers are already out, so over-depth here can only surface as a stream error event.
-    if (!controller.signal.aborted) send("error", { code: error instanceof QueueFullError ? "MINT_BUSY" : "MINT_FAILED" });
+    if (!controller.signal.aborted) send({ event: "error", data: { code: error instanceof QueueFullError ? "MINT_BUSY" : "MINT_FAILED" } });
   }
   response.end();
 }
 
 /** The identity in a request body, undefined when it is missing, too long or not one. */
-function identityFromBody(body: Record<string, unknown>): Identity | undefined {
+function identityFromBody(body: UntrustedBody<IdentityValidateRequest>): Identity | undefined {
   if (typeof body.identity !== "string" || body.identity.length > MAX_IDENTITY_LENGTH) return undefined;
   try {
     return identityFromString(body.identity);
@@ -74,7 +86,7 @@ export function registerIdentityRoutes(
   isIdentityLeased: (key: string) => boolean,
 ): void {
   /** Shared gate: same-origin JSON, gateway set up, peer under its rate limit. */
-  const admit = (request: express.Request, response: express.Response): boolean => {
+  const admit = (request: express.Request, response: express.Response<HttpRefusal<IdentityAdmissionCode>>): boolean => {
     response.setHeader("Cache-Control", "no-store");
     if (!request.is("application/json") || !isSameOrigin(request)) {
       response.status(403).json({ ok: false, code: "ORIGIN_REJECTED" });
@@ -91,11 +103,11 @@ export function registerIdentityRoutes(
     return true;
   };
 
-  app.post("/api/identity", (request, response) => {
+  app.post("/api/identity", (request, response: express.Response<IdentityMintRefusal>) => {
     if (!admit(request, response)) return;
 
     const policy = options.adminService.getIdentityMintPolicy();
-    const body = isRecord(request.body) ? request.body : {};
+    const body: UntrustedBody<IdentityMintRequest> = isRecord(request.body) ? request.body : {};
     const explicit = typeof body.level === "number" && Number.isInteger(body.level);
     const level = explicit ? (body.level as number) : Math.min(DEFAULT_MINT_LEVEL, policy.maxLevel);
     if (explicit && (body.level as number) < IDENTITY_MINT_LEVEL_MIN) {
@@ -109,7 +121,7 @@ export function registerIdentityRoutes(
     void streamMint(response, queue, level);
   });
 
-  app.post("/api/identity/validate", (request, response) => {
+  app.post("/api/identity/validate", (request, response: express.Response<IdentityValidateResponse>) => {
     if (!admit(request, response)) return;
     const identity = identityFromBody(isRecord(request.body) ? request.body : {});
     // The public key is what the browser hashes when it raises the level itself.
@@ -119,9 +131,9 @@ export function registerIdentityRoutes(
 
   // Best-effort pre-connect hint: is this identity already live on the target in another page? The
   // real guard stays the connect-time lease (4005 IDENTITY_IN_USE); a miss here only skips the warning.
-  app.post("/api/identity/status", async (request, response) => {
+  app.post("/api/identity/status", async (request, response: express.Response<IdentityStatusResponse>) => {
     if (!admit(request, response)) return;
-    const body = isRecord(request.body) ? request.body : {};
+    const body: UntrustedBody<IdentityStatusRequest> = isRecord(request.body) ? request.body : {};
     const identity = identityFromBody(body);
     if (!identity) {
       response.status(400).json({ ok: false, code: "INVALID_IDENTITY" });

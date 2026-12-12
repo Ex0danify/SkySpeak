@@ -1,7 +1,14 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeVoiceState, mountUseJoinForm, publicConfig, resetJoinFormEnvironment, type Exposed } from "@/testSupport/joinForm";
+import {
+  makeVoiceState,
+  mountUseJoinForm,
+  PUBLIC_CONFIG,
+  publicConfig,
+  resetJoinFormEnvironment,
+  type Exposed,
+} from "@/testSupport/joinForm";
 
 const dialog = vi.hoisted(() => ({ prompt: vi.fn(), confirm: vi.fn(), alert: vi.fn() }));
 vi.mock("@/shared/composables/useDialog", () => ({ useDialog: () => dialog }));
@@ -59,7 +66,7 @@ describe("doConnect", () => {
   it("does nothing while already connecting", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ initialized: true }), { status: 200 })),
+      vi.fn(async () => new Response(JSON.stringify(PUBLIC_CONFIG), { status: 200 })),
     );
     const { vm, options, voiceState } = await mountUseJoinForm();
     vm.nickname = "Lucas";
@@ -182,7 +189,7 @@ describe("loadPublicConfig (run on mount)", () => {
   it("keeps the form when the config cannot be fetched after the gateway had answered once", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ initialized: true }), { status: 200 })),
+      vi.fn(async () => new Response(JSON.stringify(PUBLIC_CONFIG), { status: 200 })),
     );
     const first = await mountUseJoinForm();
     expect(first.vm.initialized).toBe(true);
@@ -226,7 +233,7 @@ describe("loadPublicConfig (run on mount)", () => {
     expect(vm.serverConfigLoading).toBe(false);
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ initialized: false }), { status: 200 })),
+      vi.fn(async () => new Response(JSON.stringify({ ...PUBLIC_CONFIG, initialized: false }), { status: 200 })),
     );
     await vm.loadPublicConfig();
     expect(vm.serverConfigFailed).toBe(false);
@@ -240,7 +247,7 @@ describe("loadPublicConfig (run on mount)", () => {
         async () =>
           new Response(
             JSON.stringify({
-              initialized: true,
+              ...PUBLIC_CONFIG,
               siteName: "Raid Night",
               version: "1.2.3",
               visitorNumber: 42,
@@ -263,11 +270,10 @@ describe("loadPublicConfig (run on mount)", () => {
     ["an address with spaces around it", "  http://example.org/p  ", "http://example.org/p"],
     ["a script address, which would run on a click", "javascript:alert(1)", ""],
     ["something that is no address", "privacy", ""],
-    ["a value that is no text", 42, ""],
   ])("takes the privacy notice link from %s", async (_name, sent, expected) => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ initialized: true, privacyNoticeUrl: sent }), { status: 200 })),
+      vi.fn(async () => new Response(JSON.stringify({ ...PUBLIC_CONFIG, privacyNoticeUrl: sent }), { status: 200 })),
     );
     const { vm } = await mountUseJoinForm();
     expect(vm.privacyNoticeUrl).toBe(expected);

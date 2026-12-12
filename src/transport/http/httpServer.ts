@@ -8,6 +8,7 @@ import { createAdminRouter } from "../../modules/admin/index.js";
 import { AdminSessionStore } from "../../modules/admin/index.js";
 import { JoinRateLimiter, ServerPasswordBackoff } from "../../modules/join/index.js";
 import type { WebServerOptions } from "./webServerOptions.js";
+import type { HttpRefusal, HttpServerErrorCode } from "../../protocol/http/index.js";
 import { registerJoinRoutes } from "./routes/registerJoinRoutes.js";
 import { registerIdentityRoutes } from "./routes/registerIdentityRoutes.js";
 import { IdentityMintQueue } from "../../modules/identity/index.js";
@@ -20,6 +21,8 @@ export interface WebServer {
   start(): Promise<void>;
   stop(): Promise<void>;
 }
+
+type ServerRefusal = HttpRefusal<HttpServerErrorCode>;
 
 export function createWebServer(options: WebServerOptions): WebServer {
   const app = express();
@@ -71,7 +74,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
   );
 
   // Every other answer of the API is JSON, so an unknown path is too.
-  app.use("/api", (_request, response) => {
+  app.use("/api", (_request, response: express.Response<ServerRefusal>) => {
     response.status(404).json({ ok: false, code: "NOT_FOUND" });
   });
 
@@ -84,7 +87,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
 
   // Errors of the body parser (and anything else that reaches Express) answer with JSON and never
   // with the default page, which carries the stack trace outside production.
-  app.use(((error: unknown, _request, response, next) => {
+  app.use(((error: unknown, _request, response: express.Response<ServerRefusal>, next) => {
     if (response.headersSent) {
       next(error);
       return;

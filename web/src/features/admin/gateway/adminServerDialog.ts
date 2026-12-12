@@ -8,6 +8,7 @@ import { initialServerDialog, type ProbeState } from "@/features/admin/settings/
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 import type { AdminServer } from "@/features/admin/core/adminTypes.js";
+import type { AdminConnectionTest, AdminConnectionTestRequest, AdminServerRequest, AdminServerSaved } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import { combineTeamSpeakTarget, splitTeamSpeakTarget } from "@/shared/lib/teamspeakTarget.js";
 
@@ -46,7 +47,7 @@ export const useAdminServerDialogStore = defineStore("adminServerDialog", () => 
     testResult.value = null;
   }
 
-  function dialogPayload() {
+  function dialogPayload(): AdminServerRequest {
     return {
       name: dialog.name,
       target: combineTeamSpeakTarget(dialog.address, dialog.port),
@@ -61,8 +62,8 @@ export const useAdminServerDialogStore = defineStore("adminServerDialog", () => 
     const adding = !dialog.id;
     try {
       const result = adding
-        ? await admin.sendJson("/api/admin/servers", "POST", dialogPayload())
-        : await admin.sendJson(`/api/admin/servers/${encodeURIComponent(dialog.id)}`, "PUT", dialogPayload());
+        ? await admin.sendJson<AdminServerSaved>("/api/admin/servers", "POST", dialogPayload())
+        : await admin.sendJson<AdminServerSaved>(`/api/admin/servers/${encodeURIComponent(dialog.id)}`, "PUT", dialogPayload());
       adminSiblings().replaceServers(result.servers);
       dialog.open = false;
       feedback.statusOf(SERVER_LIST_STATUS).saved();
@@ -80,9 +81,9 @@ export const useAdminServerDialogStore = defineStore("adminServerDialog", () => 
     testing.value = true;
     testResult.value = null;
     try {
-      testResult.value = await admin.sendJson("/api/admin/server/test", "POST", {
+      testResult.value = await admin.sendJson<AdminConnectionTest>("/api/admin/server/test", "POST", {
         target: combineTeamSpeakTarget(dialog.address, dialog.port),
-      });
+      } satisfies AdminConnectionTestRequest);
     } catch (error) {
       testResult.value = { ok: false, code: (error as ApiError).code };
     } finally {

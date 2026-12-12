@@ -80,8 +80,8 @@ describe("useAdminDiagnosticsStore", () => {
       vi.fn(async () => new Response("no", { status: 500 })),
     );
     await s.store.downloadBackup();
-    expect(s.feedback.errorMessage).toBe(s.feedback.errorText(undefined));
-    expect(s.feedback.errorMessage).not.toBe("");
+    expect(s.feedback.errorMessage).toBe(s.feedback.errorText("BACKUP_FAILED"));
+    expect(s.feedback.errorMessage).not.toBe(s.feedback.errorText(undefined));
     expect(s.getJson).not.toHaveBeenCalled();
   });
 

@@ -2,9 +2,10 @@ import type { NextFunction, Request, Response } from "express";
 import { isSameOrigin } from "../../shared/http/sameOrigin.js";
 import { AdminInputError, type AdminService } from "./adminService.js";
 import type { AdminSessionStore } from "./adminSession.js";
+import type { AdminRefusal } from "../../protocol/http/index.js";
 
 export function requireAdmin(sessions: AdminSessionStore, service: AdminService) {
-  return (request: Request, response: Response, next: NextFunction): void => {
+  return (request: Request, response: Response<AdminRefusal>, next: NextFunction): void => {
     if (!sessions.get(request)) {
       response.status(401).json({ ok: false, code: "AUTH_REQUIRED" });
       return;
@@ -18,7 +19,7 @@ export function requireAdmin(sessions: AdminSessionStore, service: AdminService)
 }
 
 export function requireCsrf(sessions: AdminSessionStore) {
-  return (request: Request, response: Response, next: NextFunction): void => {
+  return (request: Request, response: Response<AdminRefusal>, next: NextFunction): void => {
     const session = sessions.get(request);
     const csrf = request.header("x-csrf-token");
     if (!session || !csrf || csrf !== session.csrfToken) {
@@ -29,7 +30,7 @@ export function requireCsrf(sessions: AdminSessionStore) {
   };
 }
 
-export function requireSameOrigin(request: Request, response: Response, next: NextFunction): void {
+export function requireSameOrigin(request: Request, response: Response<AdminRefusal>, next: NextFunction): void {
   if (!request.is("application/json")) {
     response.status(415).json({ ok: false, code: "JSON_REQUIRED" });
     return;
@@ -41,7 +42,7 @@ export function requireSameOrigin(request: Request, response: Response, next: Ne
   next();
 }
 
-export function sendAdminError(response: Response, error: unknown): void {
+export function sendAdminError(response: Response<AdminRefusal>, error: unknown): void {
   if (error instanceof AdminInputError) {
     response.status(400).json({ ok: false, code: error.code });
     return;

@@ -4,6 +4,7 @@ import { SERVER_LIST_STATUS, useAdminFeedbackStore } from "@/features/admin/core
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 import type { AdminServer } from "@/features/admin/core/adminTypes.js";
+import type { AdminServerOrderRequest, AdminServersSaved } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 
 /** Reordering the server list: one server is picked up (by pointer or keyboard), moved locally and the new order saved when it is put down. */
@@ -62,7 +63,7 @@ export const useAdminServerOrderStore = defineStore("adminServerOrder", () => {
     const status = feedback.statusOf(SERVER_LIST_STATUS);
     status.saving();
     try {
-      const result = await admin.sendJson("/api/admin/servers/order", "PUT", { ids });
+      const result = await admin.sendJson<AdminServersSaved>("/api/admin/servers/order", "PUT", { ids } satisfies AdminServerOrderRequest);
       adminSiblings().replaceServers(result.servers);
       announcement.value = t("serverDropped", positionText(id));
       status.saved();

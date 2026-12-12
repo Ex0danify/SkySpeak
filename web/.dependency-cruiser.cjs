@@ -32,7 +32,14 @@ module.exports = {
         "Only session/ and screenShare/ own a socket and import the wire protocol (@protocol). The rest gets wire types and " +
         "limits through the session barrel.",
       from: { pathNot: ["^src/features/(session|screenShare)/", "^\\.\\./src/protocol/"] },
-      to: { path: "^\\.\\./src/protocol/" },
+      to: { path: "^\\.\\./src/protocol/(?!http/)" },
+    },
+    {
+      name: "http-protocol-in-features",
+      severity: SEVERITY,
+      comment: "The HTTP bodies (@protocol/http) belong to the feature that calls the route. shared/ and views call none.",
+      from: { pathNot: ["^src/features/", "^\\.\\./src/protocol/"] },
+      to: { path: "^\\.\\./src/protocol/http/" },
     },
     {
       name: "session-is-base",

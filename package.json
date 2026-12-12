@@ -10,6 +10,7 @@
   },
   "scripts": {
     "check:gateway-types": "tsc --noEmit -p tsconfig.json",
+    "check:e2e-types": "tsc --noEmit -p e2e/tsconfig.json",
     "check:gateway-size": "node scripts/check-gateway-size.mjs",
     "dev": "concurrently -n gateway,web -c blue,magenta -k \"npm:dev:gateway\" \"npm:dev:web\"",
     "dev:gateway": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx src/index.ts",
@@ -17,7 +18,7 @@
     "build": "npm run build:all",
     "build:all": "npm run build:web && npm run build:gateway",
     "build:web": "npm --prefix web run build",
-    "build:gateway": "tsc -p tsconfig.build.json && node scripts/copy-opus-wasm.mjs && npm run check:gateway-types && npm run check:gateway-size && npm run check:gateway-names && npm run check:gateway-deps && npm run check:gateway-literals",
+    "build:gateway": "tsc -p tsconfig.build.json && node scripts/copy-opus-wasm.mjs && npm run check:gateway-types && npm run check:e2e-types && npm run check:gateway-size && npm run check:gateway-names && npm run check:gateway-deps && npm run check:gateway-literals",
     "start": "node dist/index.js",
     "admin:reset-password": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning node dist/index.js reset-admin-password",
     "acceleration:relay": "node dist/relay.js",

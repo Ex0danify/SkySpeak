@@ -55,7 +55,7 @@ describe("connect", () => {
   });
 
   it("reports a refused join ticket as an error instead of opening a socket", async () => {
-    harness = await createVoiceHarness({ joinTicket: { status: 429, body: { code: "RATE_LIMITED" } } });
+    harness = await createVoiceHarness({ joinTicket: { status: 429, body: { ok: false, code: "RATE_LIMITED" } } });
     harness.voice.session.connect("t", "c", "n");
     await flushPromises();
     expect(harness.voice.session.state).toMatchObject({

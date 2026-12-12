@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import type { AdminConnectionRecord } from "@/features/admin/core/adminTypes.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
+import type { AdminConnections } from "@protocol/http";
 
 /** How many records the card on the users page shows, and how many a page of the full list holds. */
 export const CONNECTION_PREVIEW = 8;
@@ -50,10 +51,10 @@ export const useAdminConnectionsStore = defineStore("adminConnections", () => {
         const query = new URLSearchParams({ limit: String(list.limit), offset: String((list.page - 1) * list.limit) });
         query.set("statuses", STATUSES_OF[list.status]);
         if (list.search.trim()) query.set("q", list.search.trim());
-        const result = await admin.getJson(`/api/admin/connections?${query}`);
+        const result = await admin.getJson<AdminConnections>(`/api/admin/connections?${query}`);
         if (request !== latest) return;
-        list.items = Array.isArray(result.records) ? result.records : [];
-        list.total = Number(result.total) || 0;
+        list.items = result.records;
+        list.total = result.total;
       },
       () => {
         if (request === latest && !silent) list.loading = false;

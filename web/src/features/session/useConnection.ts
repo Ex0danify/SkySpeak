@@ -15,6 +15,7 @@ import { setScreenShareIceServers } from "@/features/session/iceServers";
 import type { MessageHandlers } from "@/features/session/messageRouter";
 import { GATEWAY_CLOSE, PROTOCOL_VERSION, type ScreenShareMessage } from "@protocol";
 import { reloadOncePerBuild } from "@/shared/services/pageReload";
+import type { JoinTicketRequest, JoinTicketResponse } from "@protocol/http";
 
 export interface ConnectionDeps {
   audioPreferencesReady: Promise<void>;
@@ -136,13 +137,13 @@ export function useConnection(deps: ConnectionDeps) {
             : {}),
           ...(lastConnection?.rememberIdentity && lastConnection.identity ? { identity: lastConnection.identity } : {}),
           ...(lastConnection?.rememberIdentity ? { rememberIdentity: true } : {}),
-        }),
+        } satisfies JoinTicketRequest),
       });
-      const result = (await response.json().catch(() => ({}))) as { ticket?: unknown; code?: unknown; detail?: unknown };
-      if (!response.ok || typeof result.ticket !== "string") {
-        const failureCode = normalizedClientErrorCode(result.code);
-        const reason = joinTicketReason(failureCode, result.detail);
-        throw new LocalizedError(reason, failureCode);
+      // A proxy in front of a gateway that is down answers with a body of its own.
+      const result = (await response.json().catch(() => ({}))) as JoinTicketResponse | { ok?: undefined };
+      if (result.ok !== true) {
+        const failureCode = normalizedClientErrorCode(result.ok === false ? result.code : undefined);
+        throw new LocalizedError(joinTicketReason(failureCode), failureCode);
       }
       if (sequence !== connectionSequence) return;
       openVoiceSocket(sequence, result.ticket);

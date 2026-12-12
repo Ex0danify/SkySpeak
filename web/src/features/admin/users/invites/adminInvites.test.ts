@@ -64,14 +64,6 @@ describe("the invite list", () => {
     expect(s.getJson).toHaveBeenLastCalledWith(`/api/admin/invites?limit=${INVITE_PAGE_SIZE}&offset=0&status=revoked`);
   });
 
-  it("falls back to an empty list when the answer has no invites", async () => {
-    const s = setup();
-    s.getJson.mockResolvedValue({});
-    await s.store.showPreview();
-    expect(s.store.list.items).toEqual([]);
-    expect(s.store.list.total).toBe(0);
-  });
-
   it("reports a failed request in the shared banner", async () => {
     const s = setup();
     s.getJson.mockRejectedValue({ code: "RATE_LIMITED" });
@@ -122,15 +114,6 @@ describe("creating and revoking", () => {
     });
     expect(s.store.createdInvite?.link).toBe(`${location.origin}/?invite=t%20k`);
     expect(s.getJson).toHaveBeenCalled();
-    expect(s.store.creatingInvite).toBe(false);
-  });
-
-  it("createInvite fails when the response carries no token, and says so in the dialog", async () => {
-    const s = setup();
-    await s.store.createInvite();
-    expect(s.store.createdInvite).toBeNull();
-    expect(s.store.inviteError).toBe(s.feedback.errorText(undefined));
-    expect(s.feedback.errorMessage).toBe("");
     expect(s.store.creatingInvite).toBe(false);
   });
 

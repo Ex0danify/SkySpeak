@@ -10,11 +10,24 @@ export const SERVERS = [
   { id: "server-b", name: "Clan" },
 ];
 
-/** Answers the public config with `config`, by default an initialized gateway with two servers. */
+/** A whole public config as the gateway sends it: initialized, two servers, fixed access. */
+export const PUBLIC_CONFIG = {
+  version: "",
+  initialized: true,
+  siteName: "",
+  welcomeTexts: {},
+  privacyNoticeUrl: "",
+  accessMode: "fixed",
+  servers: SERVERS,
+  accelerationAvailable: false,
+  accelerationRelays: [],
+};
+
+/** Answers the public config with `config` over the default one. */
 export function publicConfig(config: Record<string, unknown> = {}) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(JSON.stringify({ initialized: true, servers: SERVERS, ...config }), { status: 200 })),
+    vi.fn(async () => new Response(JSON.stringify({ ...PUBLIC_CONFIG, ...config }), { status: 200 })),
   );
 }
 

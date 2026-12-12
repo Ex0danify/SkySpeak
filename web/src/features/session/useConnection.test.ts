@@ -64,7 +64,7 @@ beforeEach(() => {
   vi.stubGlobal("WebSocket", FakeWebSocket);
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => ({ ok: true, json: async () => ({ ticket: "t 1" }) })),
+    vi.fn(async () => ({ ok: true, json: async () => ({ ok: true, ticket: "t 1" }) })),
   );
 });
 afterEach(() => {
@@ -177,7 +177,7 @@ describe("connect", () => {
   it("reports a refused ticket with its mapped message and code", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ ok: false, json: async () => ({ code: "RATE_LIMITED" }) })),
+      vi.fn(async () => ({ ok: false, json: async () => ({ ok: false, code: "RATE_LIMITED" }) })),
     );
     const { connection, session } = setup();
     connection.connect("ts.example", "1", "guest");
@@ -201,7 +201,7 @@ describe("connect", () => {
     connection.connect("a", "1", "guest");
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
     connection.disconnect();
-    release({ ok: true, json: async () => ({ ticket: "late" }) });
+    release({ ok: true, json: async () => ({ ok: true, ticket: "late" }) });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(FakeWebSocket.instances).toHaveLength(0);
   });

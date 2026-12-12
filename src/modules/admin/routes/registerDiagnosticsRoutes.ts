@@ -1,4 +1,4 @@
-import type { Router } from "express";
+import type { Response, Router } from "express";
 import { MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
 import { resolveClientIp } from "../../../shared/http/clientIp.js";
 import { sendAdminError } from "../adminMiddleware.js";
@@ -7,15 +7,16 @@ import { readConnectionQuery } from "../adminConnectionQuery.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
 import { withClient } from "../clientInfo.js";
 import { buildBundleFiles, zipBundle } from "../diagnostics/diagnosticBundle.js";
+import type { AdminConnections, AdminDiagnostics, AdminEvents, AdminOverview, AdminRefusal } from "../../../protocol/http/index.js";
 
 /** Overview, event log, connection history, diagnostics, the diagnostic bundle and the database backup. */
 export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOptions): void {
   const overview = () => options.service.getOverview(options.getActiveSessions(), options.getPeakSessions(), options.startedAt);
-  router.get("/overview", (_request, response) => {
+  router.get("/overview", (_request, response: Response<AdminOverview>) => {
     response.json(overview());
   });
 
-  router.get("/audit", (request, response) => {
+  router.get("/audit", (request, response: Response<AdminEvents | AdminRefusal>) => {
     try {
       response.json(options.service.database.listAudit(readAuditQuery(request.query)));
     } catch (error: unknown) {
@@ -23,7 +24,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
     }
   });
 
-  router.get("/connections", (request, response) => {
+  router.get("/connections", (request, response: Response<AdminConnections | AdminRefusal>) => {
     try {
       const { records, total } = options.service.database.listConnections(readConnectionQuery(request.query));
       response.json({ records: records.map(withClient), total });
@@ -32,7 +33,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
     }
   });
 
-  router.get("/diagnostics", (_request, response) => {
+  router.get("/diagnostics", (_request, response: Response<AdminDiagnostics>) => {
     const current = overview();
     response.json({
       generatedAt: new Date().toISOString(),

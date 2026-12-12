@@ -68,7 +68,7 @@ export class FakeRTCPeerConnection {
 export interface BrowserStubOptions {
   /** What getUserMedia does. Defaults to rejecting like a browser with no microphone. */
   getUserMedia?: () => Promise<FakeMediaStream>;
-  /** JSON answer for POST /api/join-ticket. Defaults to `{ ticket: "test-ticket" }` with status 200. */
+  /** JSON answer for POST /api/join-ticket. Defaults to `{ ok: true, ticket: "test-ticket" }` with status 200. */
   joinTicket?: { status?: number; body: Record<string, unknown> };
 }
 
@@ -115,7 +115,7 @@ export function installBrowserStubs(options: BrowserStubOptions = {}): BrowserSt
     const url = String(input);
     fetchCalls.push({ url, init });
     const answer = url.endsWith("/api/join-ticket")
-      ? (options.joinTicket ?? { body: { ticket: "test-ticket" } })
+      ? (options.joinTicket ?? { body: { ok: true, ticket: "test-ticket" } })
       : { status: 404, body: {} };
     const status = "status" in answer && answer.status ? answer.status : 200;
     return new Response(JSON.stringify(answer.body), { status, headers: { "content-type": "application/json" } });

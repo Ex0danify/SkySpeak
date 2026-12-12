@@ -1,4 +1,13 @@
-import type { Router } from "express";
+import type { Response, Router } from "express";
+import type {
+  AdminDone,
+  AdminLoginRequest,
+  AdminLoginResponse,
+  AdminPasswordChangeRequest,
+  AdminPasswordChangeResponse,
+  AdminSessionState,
+  AdminStatus,
+} from "../../../protocol/http/index.js";
 import { clientRateLimitKey, isHttpsRequest, resolveClientIp } from "../../../shared/http/clientIp.js";
 import type { Logger } from "../../../shared/logger.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
@@ -8,11 +17,11 @@ import { type AdminLoginRateLimiter, waitFor } from "../loginRateLimit.js";
 
 /** The routes reachable without a session: status, session, login, change-password, logout. */
 export function registerAuthRoutes(router: Router, options: AdminRouterOptions, limiter: AdminLoginRateLimiter, logger: Logger): void {
-  router.get("/status", (_request, response) => {
+  router.get("/status", (_request, response: Response<AdminStatus>) => {
     response.json({ initialized: options.service.isInitialized() });
   });
 
-  router.get("/session", (request, response) => {
+  router.get("/session", (request, response: Response<AdminSessionState>) => {
     const session = options.sessions.get(request);
     response.json({
       initialized: options.service.isInitialized(),
@@ -22,7 +31,7 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions, 
     });
   });
 
-  router.post("/login", requireSameOrigin, async (request, response) => {
+  router.post("/login", requireSameOrigin, async (request, response: Response<AdminLoginResponse>) => {
     if (!options.service.isInitialized()) {
       response.status(409).json({ ok: false, code: "NOT_INITIALIZED" });
       return;
@@ -34,7 +43,7 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions, 
       response.status(429).json({ ok: false, code: "RATE_LIMITED", retryAfterMs });
       return;
     }
-    const body = asRecord(request.body);
+    const body = asRecord<AdminLoginRequest>(request.body);
     const username = readString(body, "username", 64).trim();
     const password = readOptionalString(body, "password", 1024);
     // Count the attempt before the slow hash so concurrent requests cannot outrun the limit; a success clears it.
@@ -57,18 +66,23 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions, 
     });
   });
 
-  router.post("/change-password", requireSameOrigin, requireCsrf(options.sessions), async (request, response) => {
-    try {
-      const body = asRecord(request.body);
-      await options.service.changePassword(readString(body, "newPassword", 1024), resolveClientIp(request));
-      options.sessions.retainOnly(request);
-      response.json({ ok: true, mustChangePassword: false });
-    } catch (error: unknown) {
-      sendAdminError(response, error);
-    }
-  });
+  router.post(
+    "/change-password",
+    requireSameOrigin,
+    requireCsrf(options.sessions),
+    async (request, response: Response<AdminPasswordChangeResponse>) => {
+      try {
+        const body = asRecord<AdminPasswordChangeRequest>(request.body);
+        await options.service.changePassword(readString(body, "newPassword", 1024), resolveClientIp(request));
+        options.sessions.retainOnly(request);
+        response.json({ ok: true, mustChangePassword: false });
+      } catch (error: unknown) {
+        sendAdminError(response, error);
+      }
+    },
+  );
 
-  router.post("/logout", requireSameOrigin, requireCsrf(options.sessions), (request, response) => {
+  router.post("/logout", requireSameOrigin, requireCsrf(options.sessions), (request, response: Response<AdminDone>) => {
     options.sessions.destroy(request, response, isHttpsRequest(request));
     options.service.database.addAudit("ADMIN_LOGOUT", { ip: resolveClientIp(request) });
     response.json({ ok: true });

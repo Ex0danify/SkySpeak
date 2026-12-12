@@ -1,16 +1,11 @@
 import { LANGUAGES, type Language } from "@/shared/i18n/languages.js";
 import { APP_NAME } from "@/shared/lib/brand";
 import { randomHex } from "@/shared/lib/randomId";
+import type { AdminHostPing, AdminRelayNode, AdminSettings } from "@protocol/http";
 
 export type AccessMode = "fixed" | "open";
-export interface HostPing {
-  ok: boolean;
-  latencyMs: number | null;
-  packetLossPercent: number;
-  attempts: number;
-  successfulAttempts: number;
-  errorCode?: string;
-}
+export type HostPing = AdminHostPing;
+/** A connection test as the dialog shows it, or the code it was refused with. */
 export interface ProbeState {
   ok: boolean;
   latencyMs?: number | null;
@@ -56,29 +51,9 @@ export const welcomeLanguageOptions: Array<{ value: WelcomeLanguage; label: stri
   label: info.endonym,
 }));
 
-export function mapWelcomeTexts(value: unknown): Record<string, string> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
-}
-
-export function mapRelayNodes(value: unknown): RelayNodeForm[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
-    const node = item as { id?: unknown; name?: unknown; enabled?: unknown; target?: unknown; hasToken?: unknown };
-    if (typeof node.id !== "string" || typeof node.name !== "string" || typeof node.target !== "string") return [];
-    return [
-      {
-        id: node.id,
-        name: node.name,
-        enabled: node.enabled === true,
-        target: node.target,
-        token: "",
-        tokenAction: "keep" as const,
-        hasToken: node.hasToken === true,
-      },
-    ];
-  });
+/** The saved relay nodes as form rows, the token field empty and kept as it is. */
+export function mapRelayNodes(nodes: AdminRelayNode[]): RelayNodeForm[] {
+  return nodes.map((node) => ({ ...node, token: "", tokenAction: "keep" }));
 }
 
 export function createRelayNode(): RelayNodeForm {
@@ -121,41 +96,14 @@ export function initialServerForm() {
 
 export type ServerForm = ReturnType<typeof initialServerForm>;
 
-/** What a settings response (from GET or from the PUT that saved it) says, as a whole form. The gateway's answer to a save is the truth. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- admin JSON bodies are read field by field, the gateway owns their shape
-export function serverFormFromSettings(value: Record<string, any>): ServerForm {
+/** What a settings response (from GET or from the PUT that saved it) says, as a whole form, secrets cleared. The gateway's answer to a
+ *  save is the truth. */
+export function serverFormFromSettings(settings: AdminSettings): ServerForm {
+  const { servers: _servers, updatedAt: _updatedAt, ...fields } = settings;
   return {
-    accessMode: value.accessMode === "open" ? "open" : "fixed",
-    siteName: typeof value.siteName === "string" ? value.siteName : initialServerForm().siteName,
-    ...formFieldsFromSettings(value),
-  };
-}
-
-/** The form fields a settings response (from GET or from the PUT that saved it) sets, secrets cleared. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- admin JSON bodies are read field by field, the gateway owns their shape
-export function formFieldsFromSettings(value: Record<string, any>) {
-  return {
-    welcomeTexts: mapWelcomeTexts(value.welcomeTexts),
-    privacyNoticeUrl: typeof value.privacyNoticeUrl === "string" ? value.privacyNoticeUrl : "",
-    welcomeDefaults: {
-      ...DEFAULT_WELCOME_TEXTS,
-      ...(value.welcomeDefaults && typeof value.welcomeDefaults === "object" ? value.welcomeDefaults : {}),
-    },
-    webRtcEnabled: value.webRtcEnabled === true,
-    webRtcUdpStart: Number(value.webRtcUdpStart || 40000),
-    webRtcUdpEnd: Number(value.webRtcUdpEnd || 40099),
-    identityMintMaxLevel: Number(value.identityMintMaxLevel || 8),
-    identityMintConcurrency: Number(value.identityMintConcurrency || 2),
-    identityMintQueueDepth: Number(value.identityMintQueueDepth ?? 20),
-    eventLogRetentionDays: Number(value.eventLogRetentionDays || 90),
-    eventLogMaxRows: Number(value.eventLogMaxRows || 5000),
-    connectionRetentionDays: Number(value.connectionRetentionDays || 30),
-    connectionMaxRows: Number(value.connectionMaxRows || 10000),
-    logRetentionDays: Number(value.logRetentionDays || 30),
-    linkPreviewImageKib: Number(value.linkPreviewImageKib || 1024),
-    linkPreviewClickImageKib: Number(value.linkPreviewClickImageKib || 8192),
-    linkPreviewSvgKib: Number(value.linkPreviewSvgKib || 128),
-    linkPreviewCacheKib: Number(value.linkPreviewCacheKib || 32768),
-    relayNodes: mapRelayNodes(value.relayNodes),
+    ...fields,
+    welcomeTexts: { ...settings.welcomeTexts },
+    welcomeDefaults: { ...settings.welcomeDefaults },
+    relayNodes: mapRelayNodes(settings.relayNodes),
   };
 }

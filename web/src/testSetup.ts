@@ -7,6 +7,7 @@ import { translations as joinMessages } from "@/features/join/i18n";
 // and a module loaded here is bound before a test file can mock what it imports.
 import { translations as adminMessages } from "@/features/admin/i18n";
 import { translations as adminConnectionMessages } from "@/features/admin/users/connections/i18n";
+import { translations as adminErrorMessages } from "@/features/admin/core/i18n";
 import { translations as demoMessages } from "@/features/demo/i18n";
 import { translations as sessionMessages } from "@/features/session/i18n";
 import { translations as screenShareMessages } from "@/features/screenShare/i18n";
@@ -23,6 +24,7 @@ for (const messages of [
   identityMessages,
   adminMessages,
   adminConnectionMessages,
+  adminErrorMessages,
   demoMessages,
   sessionMessages,
   screenShareMessages,

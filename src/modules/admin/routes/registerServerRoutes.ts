@@ -3,74 +3,114 @@ import { resolveClientIp } from "../../../shared/http/clientIp.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
 import { asRecord, readServerInput, readSettingsInput, readString } from "../adminRequestParsing.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
+import type {
+  AdminConnectionTest,
+  AdminConnectionTestRequest,
+  AdminRefusal,
+  AdminServerOrderRequest,
+  AdminServerRequest,
+  AdminServerSaved,
+  AdminServers,
+  AdminServersSaved,
+  AdminSettings,
+  AdminSettingsRequest,
+  AdminSettingsSaved,
+} from "../../../protocol/http/index.js";
 import { AdminInputError } from "../adminService.js";
 import { TeamSpeakProbeError } from "../../teamspeak/index.js";
 
 /** Gateway settings, the TeamSpeak server list and its connection tests. */
 export function registerServerRoutes(router: Router, options: AdminRouterOptions): void {
-  router.get("/server", (_request, response) => {
+  router.get("/server", (_request, response: Response<AdminSettings>) => {
     response.json(options.service.getAdminSettings());
   });
 
-  router.put("/server", requireSameOrigin, requireCsrf(options.sessions), (request, response) => {
-    try {
-      options.service.updateSettings(readSettingsInput(asRecord(request.body)), resolveClientIp(request));
-      response.json({ ok: true, settings: options.service.getAdminSettings() });
-    } catch (error: unknown) {
-      sendAdminError(response, error);
-    }
-  });
+  router.put(
+    "/server",
+    requireSameOrigin,
+    requireCsrf(options.sessions),
+    (request, response: Response<AdminSettingsSaved | AdminRefusal>) => {
+      try {
+        options.service.updateSettings(readSettingsInput(asRecord<AdminSettingsRequest>(request.body)), resolveClientIp(request));
+        response.json({ ok: true, settings: options.service.getAdminSettings() });
+      } catch (error: unknown) {
+        sendAdminError(response, error);
+      }
+    },
+  );
 
   // The test only sends the first handshake packets and logs no client in, so the request carries
   // just the target and no server password. Nothing is kept, the dialog tests values that are not saved yet.
   router.post("/server/test", requireSameOrigin, requireCsrf(options.sessions), async (request, response) => {
-    await runProbe(response, () => options.service.testConnection(readString(asRecord(request.body), "target", 300)));
+    await runProbe(response, () =>
+      options.service.testConnection(readString(asRecord<AdminConnectionTestRequest>(request.body), "target", 300)),
+    );
   });
 
-  router.get("/servers", (_request, response) => {
+  router.get("/servers", (_request, response: Response<AdminServers>) => {
     response.json({ servers: options.service.listServers() });
   });
 
-  router.post("/servers", requireSameOrigin, requireCsrf(options.sessions), (request, response) => {
-    try {
-      const server = options.service.createServer(readServerInput(asRecord(request.body)), resolveClientIp(request));
-      response.status(201).json({ ok: true, server, servers: options.service.listServers() });
-    } catch (error: unknown) {
-      sendAdminError(response, error);
-    }
-  });
+  router.post(
+    "/servers",
+    requireSameOrigin,
+    requireCsrf(options.sessions),
+    (request, response: Response<AdminServerSaved | AdminRefusal>) => {
+      try {
+        const server = options.service.createServer(readServerInput(asRecord<AdminServerRequest>(request.body)), resolveClientIp(request));
+        response.status(201).json({ ok: true, server, servers: options.service.listServers() });
+      } catch (error: unknown) {
+        sendAdminError(response, error);
+      }
+    },
+  );
 
   // Before `/servers/:id`, which would take "order" for an id.
-  router.put("/servers/order", requireSameOrigin, requireCsrf(options.sessions), (request, response) => {
-    try {
-      options.service.reorderServers(asRecord(request.body).ids, resolveClientIp(request));
-      response.json({ ok: true, servers: options.service.listServers() });
-    } catch (error: unknown) {
-      sendAdminError(response, error);
-    }
-  });
+  router.put(
+    "/servers/order",
+    requireSameOrigin,
+    requireCsrf(options.sessions),
+    (request, response: Response<AdminServersSaved | AdminRefusal>) => {
+      try {
+        options.service.reorderServers(asRecord<AdminServerOrderRequest>(request.body).ids, resolveClientIp(request));
+        response.json({ ok: true, servers: options.service.listServers() });
+      } catch (error: unknown) {
+        sendAdminError(response, error);
+      }
+    },
+  );
 
-  router.put("/servers/:id", requireSameOrigin, requireCsrf(options.sessions), (request, response) => {
-    try {
-      const server = options.service.updateServer(
-        readServerId(request.params.id),
-        readServerInput(asRecord(request.body)),
-        resolveClientIp(request),
-      );
-      response.json({ ok: true, server, servers: options.service.listServers() });
-    } catch (error: unknown) {
-      sendAdminError(response, error);
-    }
-  });
+  router.put(
+    "/servers/:id",
+    requireSameOrigin,
+    requireCsrf(options.sessions),
+    (request, response: Response<AdminServerSaved | AdminRefusal>) => {
+      try {
+        const server = options.service.updateServer(
+          readServerId(request.params.id),
+          readServerInput(asRecord<AdminServerRequest>(request.body)),
+          resolveClientIp(request),
+        );
+        response.json({ ok: true, server, servers: options.service.listServers() });
+      } catch (error: unknown) {
+        sendAdminError(response, error);
+      }
+    },
+  );
 
-  router.delete("/servers/:id", requireSameOrigin, requireCsrf(options.sessions), (request, response) => {
-    try {
-      options.service.removeServer(readServerId(request.params.id), resolveClientIp(request));
-      response.json({ ok: true, servers: options.service.listServers() });
-    } catch (error: unknown) {
-      sendAdminError(response, error);
-    }
-  });
+  router.delete(
+    "/servers/:id",
+    requireSameOrigin,
+    requireCsrf(options.sessions),
+    (request, response: Response<AdminServersSaved | AdminRefusal>) => {
+      try {
+        options.service.removeServer(readServerId(request.params.id), resolveClientIp(request));
+        response.json({ ok: true, servers: options.service.listServers() });
+      } catch (error: unknown) {
+        sendAdminError(response, error);
+      }
+    },
+  );
 
   router.post("/servers/:id/test", requireSameOrigin, requireCsrf(options.sessions), async (request, response) => {
     await runProbe(response, () => options.service.testServer(readServerId(request.params.id)));
@@ -83,12 +123,13 @@ function readServerId(value: unknown): string {
   return value;
 }
 
-async function runProbe(response: Response, test: () => Promise<unknown>): Promise<void> {
+async function runProbe(response: Response<AdminConnectionTest | AdminRefusal>, test: () => Promise<AdminConnectionTest>): Promise<void> {
   try {
     response.json(await test());
   } catch (error: unknown) {
+    // The test turns every other probe failure into a result, one that escapes it is internal.
     if (error instanceof TeamSpeakProbeError) {
-      response.status(400).json({ ok: false, code: error.code });
+      response.status(400).json({ ok: false, code: "INTERNAL_ERROR" });
       return;
     }
     sendAdminError(response, error);

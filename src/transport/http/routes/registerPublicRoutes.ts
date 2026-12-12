@@ -1,5 +1,6 @@
 import express from "express";
 import type { Logger } from "../../../shared/logger.js";
+import type { HealthResponse, PublicConfig } from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { resolveAccelerationOptions } from "./accelerationOptions.js";
 
@@ -7,13 +8,13 @@ const VISITOR_NUMBER_COOKIE = "skyspeak_visitor_number";
 
 /** The unauthenticated read-only routes: `/health`, `/api/health`, `/api/public-config`. */
 export function registerPublicRoutes(app: express.Express, options: WebServerOptions, logger: Logger): void {
-  const healthHandler: express.RequestHandler = (_request, response) => {
+  const healthHandler = (_request: express.Request, response: express.Response<HealthResponse>): void => {
     response.json({ status: "ok", version: options.version ?? "0.1.0" });
   };
   app.get("/health", healthHandler);
   app.get("/api/health", healthHandler);
 
-  app.get("/api/public-config", (request, response) => {
+  app.get("/api/public-config", (request, response: express.Response<PublicConfig>) => {
     response.setHeader("Cache-Control", "no-store");
     const acceleration = resolveAccelerationOptions(options.voiceBridgeOptions.acceleration);
     let visitorNumber = readVisitorNumberCookie(request.header("cookie"));

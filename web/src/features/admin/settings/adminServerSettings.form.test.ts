@@ -5,6 +5,7 @@ import { createRelayNode, DEFAULT_WELCOME_TEXTS, mapRelayNodes, welcomeLanguageO
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
 import { LANGUAGES } from "@/shared/i18n/languages";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession";
+import { settingsAnswer } from "@/testSupport/adminSettings";
 
 vi.mock("vue-router", () => ({ useRoute: () => ({ path: "/admin" }), useRouter: () => ({ replace: vi.fn() }) }));
 
@@ -21,10 +22,9 @@ beforeEach(() => {
 });
 
 describe("mapRelayNodes / createRelayNode", () => {
-  it("keeps only well-formed nodes and never carries a token over", () => {
-    const nodes = mapRelayNodes([{ id: "a", name: "A", target: "h:1", enabled: true, hasToken: true }, { id: 1 }, null, "x"]);
+  it("never carries a token over into the form", () => {
+    const nodes = mapRelayNodes([{ id: "a", name: "A", target: "h:1", enabled: true, hasToken: true }]);
     expect(nodes).toEqual([{ id: "a", name: "A", enabled: true, target: "h:1", token: "", tokenAction: "keep", hasToken: true }]);
-    expect(mapRelayNodes("nope")).toEqual([]);
   });
 
   it("creates a blank node that must be given a token", () => {
@@ -35,16 +35,17 @@ describe("mapRelayNodes / createRelayNode", () => {
 });
 
 describe("useAdminServerSettingsStore", () => {
-  it("loadServerSettings fills defaults for what the response leaves out", async () => {
+  it("loadServerSettings takes the settings as the gateway sends them", async () => {
     const s = setup();
-    s.getJson.mockResolvedValue({
-      accessMode: "open",
-      welcomeTexts: { de: "Hallo" },
-      webRtcUdpStart: 0,
-      identityMintMaxLevel: 12,
-      identityMintQueueDepth: 0,
-      relayNodes: [{ id: "r", name: "R", target: "t" }],
-    });
+    s.getJson.mockResolvedValue(
+      settingsAnswer({
+        accessMode: "open",
+        welcomeTexts: { de: "Hallo" },
+        identityMintMaxLevel: 12,
+        identityMintQueueDepth: 0,
+        relayNodes: [{ id: "r", name: "R", target: "t", enabled: false, hasToken: false }],
+      }),
+    );
     await s.st.loadServerSettings();
     expect(s.getJson).toHaveBeenCalledWith("/api/admin/server");
     expect(s.st.serverForm).toMatchObject({

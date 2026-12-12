@@ -14,7 +14,7 @@ import { registerMessages } from "@/shared/i18n/useI18n.js";
 import { translations as commonMessages } from "@/shared/i18n/common/index.js";
 import { translations as roomMessages } from "@/features/room/i18n/index.js";
 import { joinMessages } from "@/features/join";
-import { adminConnectionMessages, adminMessages } from "@/features/admin";
+import { adminConnectionMessages, adminErrorMessages, adminMessages } from "@/features/admin";
 import { demoMessages } from "@/features/demo";
 import { sessionMessages } from "@/features/session";
 import { screenShareMessages } from "@/features/screenShare";
@@ -29,6 +29,7 @@ for (const messages of [
   identityMessages,
   adminMessages,
   adminConnectionMessages,
+  adminErrorMessages,
   demoMessages,
   sessionMessages,
   screenShareMessages,

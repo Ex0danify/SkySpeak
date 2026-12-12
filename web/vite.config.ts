@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
+        // Before @protocol, which would otherwise take @protocol/http as a path below its own file.
+        "@protocol/http": fileURLToPath(new URL("../src/protocol/http/index.ts", import.meta.url)),
         "@protocol": fileURLToPath(new URL("../src/protocol/index.ts", import.meta.url)),
       },
     },

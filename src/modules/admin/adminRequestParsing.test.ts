@@ -37,14 +37,13 @@ describe("adminRequestParsing", () => {
 
   it("readSettingsInput reads the identity mint limits and rejects non-integers", () => {
     const input = readSettingsInput({
-      target: "ts.example:9987",
       siteName: "Site",
       identityMintMaxLevel: 10,
       identityMintConcurrency: 3,
       identityMintQueueDepth: 0,
     });
     expect(input).toMatchObject({ identityMintMaxLevel: 10, identityMintConcurrency: 3, identityMintQueueDepth: 0 });
-    expect(() => readSettingsInput({ target: "ts.example:9987", siteName: "Site", identityMintMaxLevel: 1.5 })).toThrow(AdminInputError);
+    expect(() => readSettingsInput({ siteName: "Site", identityMintMaxLevel: 1.5 })).toThrow(AdminInputError);
   });
 
   it("readSettingsInput reads the link preview limits, leaves them out when absent and rejects non-integers", () => {

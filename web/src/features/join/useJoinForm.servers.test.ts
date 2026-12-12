@@ -56,8 +56,8 @@ describe("the server list", () => {
     expect(options.connect).toHaveBeenCalledWith("voice.example.com:9988", "", "Lucas", "", "", true, "", false, "", "");
   });
 
-  it("reads the configured servers, dropping malformed entries, and ignores a stale pick", async () => {
-    publicConfig({ servers: [...SERVERS, { id: 1, name: "x" }, { id: "", name: "y" }, null] });
+  it("reads the configured servers and ignores a stale pick", async () => {
+    publicConfig();
     const { vm } = await mountUseJoinForm();
     expect(vm.servers).toEqual(SERVERS);
     vm.serverId = "server-gone";

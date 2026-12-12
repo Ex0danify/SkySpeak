@@ -1,4 +1,17 @@
 import type { Page } from "@playwright/test";
+import type {
+  AdminConnections,
+  AdminConnectionTest,
+  AdminDiagnostics,
+  AdminEvents,
+  AdminInvites,
+  AdminLiveSession,
+  AdminOverview,
+  AdminServers,
+  AdminSessionState,
+  AdminSettings,
+  PublicConfig,
+} from "../../src/protocol/http";
 
 // Canned /api responses for the visual and accessibility tests, so the guest page and the authenticated admin screens render
 // without a gateway that has real data. Times are fixed and the page runs in UTC, so shots are deterministic.
@@ -6,14 +19,30 @@ import type { Page } from "@playwright/test";
 const at = (minutes: number) => new Date(Date.UTC(2026, 0, 15, 12, 0) - minutes * 60_000).toISOString();
 
 const overview = {
-  gateway: { version: "0.0.0-snapshot", uptimeSeconds: 93_784 },
+  gateway: { status: "running", version: "0.0.0-snapshot", uptimeSeconds: 93_784 },
   servers: [
-    { id: "server-main", name: "Main server", target: "ts.example.com:9987", status: "reachable", lastTestAt: at(12), latencyMs: 32 },
-    { id: "server-lan", name: "LAN party", target: "192.168.1.20:9987", status: "unreachable", lastTestAt: at(12), latencyMs: null },
+    {
+      id: "server-main",
+      name: "Main server",
+      target: "ts.example.com:9987",
+      status: "reachable",
+      lastTestAt: at(12),
+      latencyMs: 32,
+      lastError: null,
+    },
+    {
+      id: "server-lan",
+      name: "LAN party",
+      target: "192.168.1.20:9987",
+      status: "unreachable",
+      lastTestAt: at(12),
+      latencyMs: null,
+      lastError: "TIMEOUT",
+    },
   ],
   sessions: { active: 3, peak: 7, limit: 100 },
   invites: { active: 1 },
-};
+} satisfies AdminOverview;
 
 const servers = {
   servers: [
@@ -36,7 +65,20 @@ const servers = {
       lastTestError: "TIMEOUT",
     },
   ],
-};
+} satisfies AdminServers;
+
+// The probes of the server list: the first answers, the second stays silent.
+const probeAnswered = {
+  ok: true,
+  latencyMs: 32,
+  hostPing: { ok: true, latencyMs: 30, packetLossPercent: 0, attempts: 4, successfulAttempts: 4 },
+} satisfies AdminConnectionTest;
+const probeSilent = {
+  ok: false,
+  latencyMs: null,
+  errorCode: "TIMEOUT",
+  hostPing: { ok: false, latencyMs: null, packetLossPercent: 100, attempts: 4, successfulAttempts: 0 },
+} satisfies AdminConnectionTest;
 
 const server = {
   ...servers,
@@ -44,19 +86,31 @@ const server = {
   siteName: "SkySpeak",
   welcomeTexts: { en: "Welcome to SkySpeak", de: "Willkommen bei SkySpeak" },
   privacyNoticeUrl: "",
+  welcomeDefaults: {
+    en: "No TeamSpeak client installation required. Open your browser and join a voice channel with low-latency audio built for conversation.",
+    de: "Keine Installation des TeamSpeak-Clients nötig. Öffne den Browser und tritt einem Sprachkanal bei – leichtgewichtig und mit geringer Latenz.",
+  },
   webRtcEnabled: true,
   webRtcUdpStart: 40000,
   webRtcUdpEnd: 40099,
+  identityMintMaxLevel: 8,
+  identityMintConcurrency: 2,
+  identityMintQueueDepth: 20,
   eventLogRetentionDays: 90,
   eventLogMaxRows: 5000,
   connectionRetentionDays: 30,
   connectionMaxRows: 10000,
   logRetentionDays: 30,
+  linkPreviewImageKib: 1024,
+  linkPreviewClickImageKib: 8192,
+  linkPreviewSvgKib: 128,
+  linkPreviewCacheKib: 32768,
   relayNodes: [
     { id: "fra", name: "Frankfurt relay", enabled: true, target: "relay.example.com:9987", hasToken: true },
     { id: "tyo", name: "Tokyo relay", enabled: false, target: "tokyo.example.com:9987", hasToken: false },
   ],
-};
+  updatedAt: at(30),
+} satisfies AdminSettings;
 
 const sessions = {
   sessions: [
@@ -89,12 +143,14 @@ const sessions = {
       memberCount: 4,
     },
   ],
-};
+  // The console shows no audio counters, so the canned sessions carry none.
+} satisfies { sessions: Omit<AdminLiveSession, "audio">[] };
 
 const invites = {
   invites: [
     {
       id: "i1",
+      serverId: "server-main",
       target: "ts.example.com:9987",
       channel: "Raid Night",
       expiresAt: at(-1440),
@@ -106,6 +162,7 @@ const invites = {
     },
     {
       id: "i2",
+      serverId: "server-main",
       target: "ts.example.com:9987",
       channel: "Lobby",
       expiresAt: at(600),
@@ -117,6 +174,7 @@ const invites = {
     },
     {
       id: "i3",
+      serverId: "server-main",
       target: "ts.example.com:9987",
       channel: "Strategy",
       expiresAt: at(-60),
@@ -128,13 +186,15 @@ const invites = {
     },
   ],
   total: 3,
-};
+} satisfies AdminInvites;
 
 const diagnostics = {
-  gateway: { version: "0.0.0-snapshot", node: "v22.11.0", platform: "linux", arch: "x64" },
+  generatedAt: at(0),
+  gateway: { version: "0.0.0-snapshot", uptimeSeconds: 93_784, node: "v22.11.0", platform: "linux", arch: "x64" },
+  sessions: { active: 3, peak: 7, created: 128, limit: 100 },
+  servers: overview.servers,
   database: { schemaVersion: 7 },
-  sessions: { created: 128 },
-};
+} satisfies AdminDiagnostics;
 
 const connections = {
   records: [
@@ -211,7 +271,7 @@ const connections = {
     },
   ],
   total: 3,
-};
+} satisfies AdminConnections;
 
 const audit = {
   events: [
@@ -248,7 +308,7 @@ const audit = {
     { id: 1, event: "ADMIN_INITIALIZED", category: "system", severity: "info", details: {}, createdAt: at(1440) },
   ],
   total: 5,
-};
+} satisfies AdminEvents;
 
 export const publicConfig = {
   version: "0.0.0-snapshot",
@@ -258,6 +318,7 @@ export const publicConfig = {
     en: "Welcome to SkySpeak",
     de: "Willkommen bei SkySpeak",
   },
+  privacyNoticeUrl: "",
   accessMode: "fixed",
   servers: [
     { id: "server-main", name: "Main server" },
@@ -267,7 +328,7 @@ export const publicConfig = {
   visitorTotal: 5678,
   accelerationAvailable: false,
   accelerationRelays: [],
-};
+} satisfies PublicConfig;
 
 export interface Screen {
   id: string;
@@ -289,13 +350,16 @@ export const adminScreens: Screen[] = [
 
 // Returns [status, body] for an authenticated admin request, or null when not mocked.
 export function adminApi(pathname: string): [number, unknown] | null {
-  if (pathname === "/api/admin/session") return [200, { authenticated: true, mustChangePassword: false, csrfToken: "snapshot-csrf" }];
+  if (pathname === "/api/admin/session")
+    return [
+      200,
+      { initialized: true, authenticated: true, mustChangePassword: false, csrfToken: "snapshot-csrf" } satisfies AdminSessionState,
+    ];
   if (pathname === "/api/admin/overview") return [200, overview];
   if (pathname === "/api/admin/server") return [200, server];
   if (pathname === "/api/admin/servers") return [200, servers];
-  // The probes of the server list: the first answers, the second stays silent.
-  if (pathname === "/api/admin/servers/server-main/test") return [200, { ok: true, latencyMs: 32 }];
-  if (pathname === "/api/admin/servers/server-lan/test") return [200, { ok: false, latencyMs: null, errorCode: "TIMEOUT" }];
+  if (pathname === "/api/admin/servers/server-main/test") return [200, probeAnswered];
+  if (pathname === "/api/admin/servers/server-lan/test") return [200, probeSilent];
   if (pathname === "/api/admin/sessions") return [200, sessions];
   if (pathname === "/api/admin/invites") return [200, invites];
   if (pathname === "/api/admin/diagnostics") return [200, diagnostics];
@@ -328,7 +392,8 @@ export async function useCannedApi(page: Page, { lang, theme, admin }: { lang: s
     if (pathname === "/api/public-config") return json(200, publicConfig);
     const authenticated = admin ? adminApi(pathname) : null;
     if (authenticated) return json(authenticated[0], authenticated[1]);
-    if (pathname === "/api/admin/session") return json(200, { authenticated: false });
+    if (pathname === "/api/admin/session")
+      return json(200, { initialized: true, authenticated: false, mustChangePassword: false } satisfies AdminSessionState);
     return json(404, { error: "NOT_MOCKED" });
   });
 }

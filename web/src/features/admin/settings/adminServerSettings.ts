@@ -24,18 +24,39 @@ import type { ApiError } from "@/features/admin/core/adminApi.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
+import type { AdminRefusalCode, AdminSettings, AdminSettingsRequest, AdminSettingsSaved } from "@protocol/http";
 
 const SECTIONS: SettingsSection[] = ["access", "web", "webrtc", "mint", "previews", "retention", "relay"];
 
-/** The section a refused save is about, by the code the gateway answered with. */
+/** The section a refused save is about, by the code the gateway answered with. Any other code is about access. */
+const SECTION_OF_CODE: Partial<Record<string, SettingsSection>> = {
+  INVALID_SITE_NAME: "web",
+  INVALID_WELCOME_TEXT: "web",
+  INVALID_PRIVACY_NOTICE_URL: "web",
+  INVALID_WEBRTC_ENABLED: "webrtc",
+  INVALID_WEBRTC_PORT_RANGE: "webrtc",
+  WEBRTC_PORT_LOCKED: "webrtc",
+  INVALID_IDENTITY_MINT_LEVEL: "mint",
+  INVALID_IDENTITY_MINT_CONCURRENCY: "mint",
+  INVALID_IDENTITY_MINT_QUEUE_DEPTH: "mint",
+  INVALID_LINK_PREVIEW_IMAGE_SIZE: "previews",
+  INVALID_LINK_PREVIEW_CLICK_IMAGE_SIZE: "previews",
+  INVALID_LINK_PREVIEW_SVG_SIZE: "previews",
+  INVALID_LINK_PREVIEW_CACHE_SIZE: "previews",
+  INVALID_EVENT_LOG_RETENTION: "retention",
+  INVALID_EVENT_LOG_ROWS: "retention",
+  INVALID_CONNECTION_RETENTION: "retention",
+  INVALID_CONNECTION_ROWS: "retention",
+  INVALID_LOG_RETENTION: "retention",
+  INVALID_RELAY_NODES: "relay",
+  INVALID_RELAY_ID: "relay",
+  INVALID_RELAY_NAME: "relay",
+  INVALID_RELAY_TARGET: "relay",
+  INVALID_RELAY_TOKEN: "relay",
+} satisfies Partial<Record<AdminRefusalCode, SettingsSection>>;
+
 function sectionOfError(code: string | undefined): SettingsSection {
-  if (code?.startsWith("INVALID_RELAY")) return "relay";
-  if (code === "INVALID_SITE_NAME" || code === "INVALID_WELCOME_TEXT" || code === "INVALID_PRIVACY_NOTICE_URL") return "web";
-  if (code?.includes("WEBRTC")) return "webrtc";
-  if (code?.includes("IDENTITY_MINT")) return "mint";
-  if (code?.includes("LINK_PREVIEW")) return "previews";
-  if (code?.includes("RETENTION") || code?.includes("_ROWS")) return "retention";
-  return "access";
+  return SECTION_OF_CODE[code ?? ""] ?? "access";
 }
 
 /**
@@ -87,8 +108,7 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
   const webrtcPortRangeText = computed(() => `${serverForm.webRtcUdpStart}–${serverForm.webRtcUdpEnd}`);
 
   /** Copies a settings response (from GET) into the form. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- admin JSON bodies are read field by field, the gateway owns their shape
-  function applySettings(value: Record<string, any>) {
+  function applySettings(value: AdminSettings) {
     confirmed = serverFormFromSettings(value);
     Object.assign(serverForm, serverFormFromSettings(value));
     loaded = true;
@@ -103,7 +123,7 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
   }
 
   async function loadServerSettings() {
-    applySettings(await admin.getJson("/api/admin/server"));
+    applySettings(await admin.getJson<AdminSettings>("/api/admin/server"));
   }
 
   /** One save: the form as a document, if it says anything new. */
@@ -121,7 +141,7 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
     }
     for (const section of sections) statuses[section].saving();
     try {
-      const result = await admin.sendJson("/api/admin/server", "PUT", document);
+      const result = await admin.sendJson<AdminSettingsSaved>("/api/admin/server", "PUT", document satisfies AdminSettingsRequest);
       confirmed = serverFormFromSettings(result.settings);
       for (const key of changedFieldKeys(document, before)) fieldStatus(key).saved();
       // The form gets a copy of its own, an edit must not reach `confirmed`.

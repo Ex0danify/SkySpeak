@@ -6,11 +6,12 @@ import { clientRateLimitKey, resolveClientIp } from "../../../shared/http/client
 import { isSameOrigin } from "../../../shared/http/sameOrigin.js";
 import { teamSpeakTargetKey } from "../../../shared/teamSpeakTarget.js";
 import { MAX_IDENTITY_LENGTH, MAX_NICKNAME_LENGTH, type JoinTicketErrorCode } from "../../../protocol/index.js";
+import type { JoinTicketRequest, JoinTicketResponse, UntrustedBody } from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { resolveAccelerationOptions } from "./accelerationOptions.js";
 import { resolveVisitorTarget } from "./visitorTarget.js";
 
-function refuse(response: express.Response, status: number, code: JoinTicketErrorCode): void {
+function refuse(response: express.Response<JoinTicketResponse>, status: number, code: JoinTicketErrorCode): void {
   response.status(status).json({ ok: false, code });
 }
 
@@ -21,7 +22,7 @@ export function registerJoinRoutes(
   joinRateLimiter: JoinRateLimiter,
   passwordBackoff: ServerPasswordBackoff,
 ): void {
-  app.post("/api/join-ticket", async (request, response) => {
+  app.post("/api/join-ticket", async (request, response: express.Response<JoinTicketResponse>) => {
     response.setHeader("Cache-Control", "no-store");
     if (!request.is("application/json") || !isSameOrigin(request)) {
       refuse(response, 403, "ORIGIN_REJECTED");
@@ -35,7 +36,7 @@ export function registerJoinRoutes(
       refuse(response, 429, "RATE_LIMITED");
       return;
     }
-    const body = isRecord(request.body) ? request.body : {};
+    const body: UntrustedBody<JoinTicketRequest> = isRecord(request.body) ? request.body : {};
     const nickname = typeof body.nickname === "string" ? body.nickname.trim().slice(0, MAX_NICKNAME_LENGTH) : "";
     const requestedChannel = typeof body.channel === "string" ? body.channel.trim().slice(0, 100) : "";
     const inviteToken = typeof body.invite === "string" ? body.invite.trim().slice(0, 128) : "";

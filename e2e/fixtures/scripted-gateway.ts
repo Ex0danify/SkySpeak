@@ -5,12 +5,10 @@
 // stacked pokes, password-required codes). Used by the layer 4 specs and the screenshot tests.
 import type { BrowserContext, WebSocketRoute } from "@playwright/test";
 import { GATEWAY_CLOSE, type ClientCommand, type FrameOf, type ServerFrame } from "../../src/protocol";
+import type { JoinTicketRequest, JoinTicketResponse } from "../../src/protocol/http";
 
 /** A frame the gateway sends to the browser, complete as the protocol declares it. */
 export type ServerMessage = ServerFrame;
-
-/** The body of a `POST /api/join-ticket` the page made. */
-export type JoinTicketRequest = Record<string, unknown>;
 
 export interface ScriptedGatewayOptions {
   /**
@@ -157,7 +155,10 @@ export async function installVoiceFixture(context: BrowserContext, options: Scri
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ ticket: tickets.length === 1 ? "snapshot-ticket" : `snapshot-ticket-${tickets.length}` }),
+      body: JSON.stringify({
+        ok: true,
+        ticket: tickets.length === 1 ? "snapshot-ticket" : `snapshot-ticket-${tickets.length}`,
+      } satisfies JoinTicketResponse),
     });
   });
 

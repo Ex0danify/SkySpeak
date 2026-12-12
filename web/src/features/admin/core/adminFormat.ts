@@ -1,6 +1,7 @@
 import type { MessageKey } from "@/shared/i18n/messageKeys";
 import { intlLocale, type Language } from "@/shared/i18n/languages";
 import { createFormat } from "@/shared/i18n/useFormat";
+import type { AdminRefusalCode, HttpServerErrorCode } from "@protocol/http";
 import type {
   AdminConnectionAudio,
   AdminConnectionAudioPath,
@@ -48,31 +49,29 @@ const SESSION_STATE_KEYS: Record<string, MessageKey> = {
   idle: "stateIdle",
 };
 
-const ADMIN_ERROR_KEYS: Record<string, MessageKey> = {
+/** A text for every code an admin request can be refused with, by the admin API or by the HTTP server around it. */
+const REFUSAL_KEYS: Record<AdminRefusalCode | HttpServerErrorCode, MessageKey> = {
+  AUTH_REQUIRED: "adminErr_AUTH_REQUIRED",
+  PASSWORD_CHANGE_REQUIRED: "changePasswordLead",
+  CSRF_REJECTED: "adminErr_CSRF_REJECTED",
+  ORIGIN_REJECTED: "adminErr_ORIGIN_REJECTED",
+  NOT_INITIALIZED: "adminErr_NOT_INITIALIZED",
   INVALID_PASSWORD: "invalidPassword",
   INVALID_ADMIN_PASSWORD: "setupPasswordShort",
-  PASSWORD_CHANGE_REQUIRED: "changePasswordLead",
   RATE_LIMITED: "rateLimited",
-  GATEWAY_UNREACHABLE: "adminErr_GATEWAY_UNREACHABLE",
-  INVALID_WEBRTC_PORT_RANGE: "adminErr_INVALID_WEBRTC_PORT_RANGE",
-  WEBRTC_PORT_LOCKED: "adminErr_WEBRTC_PORT_LOCKED",
-  INVALID_RELAY_NAME: "adminErr_INVALID_RELAY_NAME",
-  INVALID_RELAY_TARGET: "adminErr_INVALID_RELAY_TARGET",
-  INVALID_RELAY_TOKEN: "adminErr_INVALID_RELAY_TOKEN",
+  INTERNAL_ERROR: "adminErr_INTERNAL_ERROR",
   INVALID_TARGET: "adminErr_INVALID_TARGET",
-  PING_UNAVAILABLE: "adminErr_PING_UNAVAILABLE",
-  HOST_NOT_FOUND: "adminErr_HOST_NOT_FOUND",
-  UNREACHABLE: "adminErr_UNREACHABLE",
-  TIMEOUT: "adminErr_TIMEOUT",
-  PROTOCOL_NEGOTIATION_FAILED: "adminErr_PROTOCOL_NEGOTIATION_FAILED",
-  SERVER_REJECTED: "adminErr_SERVER_REJECTED",
-  TARGET_NOT_ALLOWED: "adminErr_TARGET_NOT_ALLOWED",
   INVALID_SERVER_NAME: "adminErr_INVALID_SERVER_NAME",
   SERVER_NAME_TAKEN: "adminErr_SERVER_NAME_TAKEN",
   SERVER_LIMIT: "adminErr_SERVER_LIMIT",
   SERVER_NOT_FOUND: "adminErr_SERVER_NOT_FOUND",
   SERVERS_REQUIRED: "adminErr_SERVERS_REQUIRED",
   INVALID_SERVER_ORDER: "adminErr_INVALID_SERVER_ORDER",
+  INVALID_SITE_NAME: "adminErr_INVALID_SITE_NAME",
+  INVALID_WELCOME_TEXT: "adminErr_INVALID_WELCOME_TEXT",
+  INVALID_PRIVACY_NOTICE_URL: "adminErr_INVALID_PRIVACY_NOTICE_URL",
+  INVALID_WEBRTC_PORT_RANGE: "adminErr_INVALID_WEBRTC_PORT_RANGE",
+  WEBRTC_PORT_LOCKED: "adminErr_WEBRTC_PORT_LOCKED",
   INVALID_IDENTITY_MINT_LEVEL: "adminErr_INVALID_IDENTITY_MINT_LEVEL",
   INVALID_IDENTITY_MINT_CONCURRENCY: "adminErr_INVALID_IDENTITY_MINT_CONCURRENCY",
   INVALID_IDENTITY_MINT_QUEUE_DEPTH: "adminErr_INVALID_IDENTITY_MINT_QUEUE_DEPTH",
@@ -85,8 +84,45 @@ const ADMIN_ERROR_KEYS: Record<string, MessageKey> = {
   INVALID_LINK_PREVIEW_CLICK_IMAGE_SIZE: "adminErr_INVALID_LINK_PREVIEW_CLICK_IMAGE_SIZE",
   INVALID_LINK_PREVIEW_SVG_SIZE: "adminErr_INVALID_LINK_PREVIEW_SVG_SIZE",
   INVALID_LINK_PREVIEW_CACHE_SIZE: "adminErr_INVALID_LINK_PREVIEW_CACHE_SIZE",
-  INVALID_PRIVACY_NOTICE_URL: "adminErr_INVALID_PRIVACY_NOTICE_URL",
+  INVALID_RELAY_NAME: "adminErr_INVALID_RELAY_NAME",
+  INVALID_RELAY_TARGET: "adminErr_INVALID_RELAY_TARGET",
+  INVALID_RELAY_TOKEN: "adminErr_INVALID_RELAY_TOKEN",
+  INVALID_INVITE_CHANNEL: "adminErr_INVALID_INVITE_CHANNEL",
+  INVALID_INVITE_EXPIRY: "adminErr_INVALID_INVITE_EXPIRY",
+  INVALID_INVITE_USES: "adminErr_INVALID_INVITE_USES",
+  INVITE_NOT_FOUND: "adminErr_INVITE_NOT_FOUND",
+  SESSION_NOT_FOUND: "adminErr_SESSION_NOT_FOUND",
+  BACKUP_FAILED: "adminErr_BACKUP_FAILED",
+  // The console never sends a request these refuse, and the bundle is a plain link whose failure the browser shows.
+  INVALID_REQUEST: "requestFailed",
+  JSON_REQUIRED: "requestFailed",
+  INVALID_JSON: "requestFailed",
+  PAYLOAD_TOO_LARGE: "requestFailed",
+  NOT_FOUND: "requestFailed",
+  INVALID_ACCESS_MODE: "requestFailed",
+  INVALID_WEBRTC_ENABLED: "requestFailed",
+  INVALID_RELAY_NODES: "requestFailed",
+  INVALID_RELAY_ID: "requestFailed",
+  INVALID_INVITE_ID: "requestFailed",
+  INVALID_INVITE_QUERY: "requestFailed",
+  INVALID_AUDIT_QUERY: "requestFailed",
+  INVALID_CONNECTION_QUERY: "requestFailed",
+  DIAGNOSTICS_FAILED: "requestFailed",
 };
+
+/** Codes that are no refusal: a gateway the console cannot reach, and the reasons of a failed connection test. */
+const OTHER_ERROR_KEYS: Record<string, MessageKey> = {
+  GATEWAY_UNREACHABLE: "adminErr_GATEWAY_UNREACHABLE",
+  PING_UNAVAILABLE: "adminErr_PING_UNAVAILABLE",
+  HOST_NOT_FOUND: "adminErr_HOST_NOT_FOUND",
+  UNREACHABLE: "adminErr_UNREACHABLE",
+  TIMEOUT: "adminErr_TIMEOUT",
+  PROTOCOL_NEGOTIATION_FAILED: "adminErr_PROTOCOL_NEGOTIATION_FAILED",
+  SERVER_REJECTED: "adminErr_SERVER_REJECTED",
+  TARGET_NOT_ALLOWED: "adminErr_TARGET_NOT_ALLOWED",
+};
+
+const ADMIN_ERROR_KEYS: Record<string, MessageKey> = { ...REFUSAL_KEYS, ...OTHER_ERROR_KEYS };
 
 /** The admin console's display formatters, bound to the current language (`language.value` is read on
  *  every call, so a language switch shows up without rebuilding them). */

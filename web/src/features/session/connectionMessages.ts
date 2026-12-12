@@ -36,9 +36,9 @@ const OPERATION_CODES_WITH_OWN_TEXT: ReadonlySet<string> = new Set([
   "BANNED",
 ]);
 
-export function joinTicketReason(code: string, detail?: unknown): LocalizedText {
+export function joinTicketReason(code: string): LocalizedText {
   const normalized = normalizedClientErrorCode(code);
-  return JOIN_TICKET_CODES.has(normalized) ? text(errorKey(normalized, "joinErr")) : connectionFailureMessage(normalized, detail);
+  return JOIN_TICKET_CODES.has(normalized) ? text(errorKey(normalized, "joinErr")) : connectionFailureMessage(normalized);
 }
 
 /** Close codes the gateway never sends: the browser reports a transport drop as 1006, a proxy may answer 1011. */
