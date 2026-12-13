@@ -1,6 +1,6 @@
 // Every ratchet file flattened to limits where a higher or a new one is looser.
 import ts from "typescript";
-import type { KnownViolation } from "../e2e/a11y/known-violations.js";
+import type { KnownViolation } from "../../e2e/a11y/known-violations.js";
 import type { SizePolicy } from "./sizeRules.js";
 
 export interface Limit {
@@ -73,7 +73,7 @@ async function knownViolations(text: string): Promise<Limit[]> {
 }
 
 export const RATCHETS: Ratchet[] = [
-  { path: "scripts/size-policy.json", fileRoot: "", read: sizePolicy },
+  { path: "scripts/budget/size-policy.json", fileRoot: "", read: sizePolicy },
   { path: "scripts/gateway-literals-budget.json", fileRoot: "", read: counted },
   { path: "web/scripts/token-budget.json", fileRoot: "web/", read: counted },
   { path: "web/scripts/i18n-literals-budget.json", fileRoot: "web/", read: counted },

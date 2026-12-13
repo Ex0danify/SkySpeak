@@ -1,9 +1,9 @@
-//   tsx scripts/check-size.ts <gateway|web>             check one area
-//   tsx scripts/check-size.ts <gateway|web> --update    lower or remove budget entries, never add or raise
+//   tsx scripts/budget/check-size.ts <gateway|web>             check one area
+//   tsx scripts/budget/check-size.ts <gateway|web> --update    lower or remove budget entries, never add or raise
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fileShape, type FileShape } from "./size/codeLines.js";
+import { fileShape, type FileShape } from "./codeLines.js";
 import { evaluateSizes, type SizePolicy } from "./sizeRules.js";
 
 const AREAS: Record<string, { roots: string[]; extensions: RegExp }> = {
@@ -11,8 +11,8 @@ const AREAS: Record<string, { roots: string[]; extensions: RegExp }> = {
   web: { roots: ["web/src"], extensions: /\.(vue|ts)$/ },
 };
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const policyPath = join(root, "scripts", "size-policy.json");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const policyPath = join(root, "scripts", "budget", "size-policy.json");
 const [areaName = "", flag] = process.argv.slice(2);
 const area = AREAS[areaName];
 if (!area) {

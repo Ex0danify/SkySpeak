@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { FileShape } from "../scripts/size/codeLines.js";
-import { evaluateSizes, type SizePolicy } from "../scripts/sizeRules.js";
+import type { FileShape } from "../scripts/budget/codeLines.js";
+import { evaluateSizes, type SizePolicy } from "../scripts/budget/sizeRules.js";
 
 const categories = [
   { name: "data", match: ["**/i18n/*.ts"], hard: 600 },

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { RATCHETS, type Ratchet } from "../scripts/budgetRatchets.js";
-import { findLoosened } from "../scripts/budgetTamper.js";
+import { RATCHETS, type Ratchet } from "../scripts/budget/ratchets.js";
+import { findLoosened } from "../scripts/budget/tamper.js";
 
 function ratchet(path: string): Ratchet {
   const found = RATCHETS.find((entry) => entry.path === path);
@@ -15,7 +15,7 @@ async function loosened(path: string, before: unknown, after: unknown, renames =
   return findLoosened(entry, await entry.read(text(before)), await entry.read(text(after)), renames);
 }
 
-const SIZE = "scripts/size-policy.json";
+const SIZE = "scripts/budget/size-policy.json";
 const code = { name: "code", match: ["**"], hard: 400, soft: 250 };
 const size = (budget: Record<string, number>, category: object = code) => ({ categories: [category], budget });
 

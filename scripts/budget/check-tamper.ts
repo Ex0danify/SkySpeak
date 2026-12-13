@@ -1,11 +1,11 @@
 // Fails when a change loosens a ratchet file.
-//   tsx scripts/check-budget-tamper.ts [base commit]   default: where the branch left origin/master
+//   tsx scripts/budget/check-tamper.ts [base commit]   default: where the branch left origin/master
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkBudgets } from "./budgetTamper.js";
+import { checkBudgets } from "./tamper.js";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const base = process.argv[2] ?? execFileSync("git", ["merge-base", "origin/master", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
 const problems = await checkBudgets(root, base);
 
