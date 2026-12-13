@@ -1,0 +1,72 @@
+{
+  "categories": [
+    {
+      "name": "data",
+      "match": ["web/src/**/i18n/*.ts", "**/*Fixtures.ts"],
+      "hard": 600
+    },
+    {
+      "name": "test",
+      "match": ["**/*.test.ts", "test/**", "web/src/testSetup.ts", "web/src/testSupport/**"],
+      "hard": 400,
+      "soft": 300
+    },
+    {
+      "name": "code",
+      "match": ["**"],
+      "hard": 400,
+      "soft": 250
+    }
+  ],
+  "budget": {
+    "src/infra/persistence/database.schema.test.ts": 333,
+    "src/infra/persistence/database.ts": 310,
+    "src/infra/persistence/databaseMigrations.ts": 297,
+    "src/lib/teamspeak/client/teamSpeakConnection.ts": 272,
+    "src/lib/teamspeak/transport/packetHandler.ts": 314,
+    "src/modules/admin/adminRouter.records.test.ts": 371,
+    "src/modules/admin/adminService.invites.test.ts": 349,
+    "src/modules/admin/adminService.ts": 303,
+    "src/modules/admin/adminSettingsNormalizer.ts": 292,
+    "src/modules/screenShare/screenShareNative.ts": 263,
+    "src/modules/screenShare/screenSharePublish.ts": 366,
+    "src/modules/teamspeak/teamSpeakClient.ts": 325,
+    "src/modules/voice/bridge/voiceBridge.screenshare.test.ts": 365,
+    "src/modules/voice/bridge/voiceBridge.screensharePublish.test.ts": 318,
+    "src/modules/voice/directory/voiceDirectory.ts": 252,
+    "src/modules/voice/session/voiceConnection.ts": 303,
+    "src/modules/voice/voiceAdmission.ts": 307,
+    "src/modules/voice/webrtc/webrtcAudioSession.ts": 300,
+    "src/shared/errors.ts": 286,
+    "test/support/fakeTsClient.ts": 333,
+    "web/src/features/admin/core/adminFormat.ts": 260,
+    "web/src/features/identity/useIdentityManager.test.ts": 304,
+    "web/src/features/join/useJoinForm.ts": 276,
+    "web/src/features/room/audioSettings/useAudioSettingsPanel.test.ts": 332,
+    "web/src/features/room/channelEdit/ChannelDialog.vue": 259,
+    "web/src/features/room/channelEdit/useChannelEditor.test.ts": 305,
+    "web/src/features/room/chat/useChat.ts": 292,
+    "web/src/features/room/members/useChannelTree.test.ts": 309,
+    "web/src/features/room/members/useChannelTree.ts": 347,
+    "web/src/features/room/profile/ProfileDialog.test.ts": 360,
+    "web/src/features/room/profile/ProfileDialog.vue": 275,
+    "web/src/features/room/shell/RoomWorkspace.vue": 369,
+    "web/src/features/room/useRoomSession.ts": 390,
+    "web/src/features/screenShare/useScreenShare.test.ts": 332,
+    "web/src/features/screenShare/useScreenSharePeers.session.test.ts": 342,
+    "web/src/features/screenShare/useScreenSharePeers.ts": 282,
+    "web/src/features/session/actions.test.ts": 338,
+    "web/src/features/session/messages.connection.test.ts": 350,
+    "web/src/features/session/useConnection.test.ts": 364,
+    "web/src/features/session/useConnection.ts": 366,
+    "web/src/features/session/useSessionActions.test.ts": 352,
+    "web/src/features/session/useSessionActions.ts": 323,
+    "web/src/features/voice/engine/hotpath.test.ts": 343,
+    "web/src/features/voice/engine/useAudioOutput.test.ts": 315,
+    "web/src/features/voice/engine/useMicrophone.test.ts": 320,
+    "web/src/features/voice/engine/useMicrophone.ts": 322,
+    "web/src/features/voice/engine/useWebRtcTransport.test.ts": 340,
+    "web/src/features/voice/engine/useWebRtcTransport.ts": 348,
+    "web/src/shared/services/localPersistence.ts": 289
+  }
+}
