@@ -117,6 +117,13 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
 
 `npm run format` rewrites the code with Prettier (140 columns, Tailwind class order); `npm run format:check` is the CI check. `npm run lint` (ESLint with typescript-eslint and eslint-plugin-vue, including the unawaited-promise rules) must be clean too; `npm run lint:fix` applies the safe fixes.
 
+### File size
+
+`check:gateway-size` and `check:file-size` (both run by `build`) count code lines, so blank and comment lines are free. The limits are in `scripts/size-policy.json`. No file goes over the hard limit of 400 (600 for translation files and fixtures). The files in its `budget` are over the soft limit (250, tests 300) and may shrink but not grow, and no other file may cross it.
+
+- When a check fails, move one cohesive concern into its own file. Don't split by line count and don't raise the budget.
+- After shrinking a listed file, lower its entry with `npm run check:gateway-size -- --update` or `npm --prefix web run check:file-size -- --update`.
+
 ## Translations (i18n)
 
 SkySpeak ships English (`en`, default and fallback) and German (`de`). A language is a set of files, one `<code>.ts` per i18n folder, so adding one needs no list, switcher or config edit.

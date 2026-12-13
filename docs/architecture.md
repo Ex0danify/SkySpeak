@@ -15,7 +15,7 @@ The browser talks to the gateway over one WebSocket (`modules/voice`) and a few 
 5. **camelCase files and folders.** PascalCase only for Vue components and, by convention, for types. Only `scripts/*.mjs` use kebab-case.
 6. **Tests sit next to the code**, named `name.aspect.test.ts`.
 7. **Hot paths keep closure state.** Audio nodes, decoders, timers, PCM buffers, peers and sockets are never in Pinia or a `ref`. Modules do not import each other; they are wired through late-bound callbacks. No per-frame persistent logging.
-8. **Files stay under 400 lines.** Larger files are listed in a budget file with their current size and may only shrink.
+8. **Files have a size budget.** Sizes are counted in code lines, so blank and comment lines are free. No file goes over 400, or 600 for translation files and fixtures. Files over 250 (tests: 300) are listed in `scripts/size-policy.json` with their current size and may only shrink.
 
 ## Web app (`web/src/`)
 
@@ -179,7 +179,7 @@ They run inside the two build chains, so a red gate fails the same command CI ru
 
 | Chain | Gates |
 |---|---|
-| `npm run build:gateway` | `tsc`, `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (under 400 lines, ratchet `scripts/gateway-size-budget.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
-| `npm run build:web` | `vue-tsc`, `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (ratchet `web/scripts/file-size-budget.json`), then `vite build` and a build stamp |
+| `npm run build:gateway` | `tsc`, `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (size budget `scripts/size-policy.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
+| `npm run build:web` | `vue-tsc`, `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (size budget `scripts/size-policy.json`, covers `web/src/`), then `vite build` and a build stamp |
 
 Comments, test names and docs say why, not when. They carry no plan, step or finding ids.
