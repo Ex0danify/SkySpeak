@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
+import basicSsl from "@vitejs/plugin-basic-ssl";
 
 // index.html sets <html lang> before paint and cannot import the language registry, so the
 // code -> BCP 47 tag table comes from the same `meta` exports (common/<code>.ts) at build time.
@@ -29,8 +30,10 @@ export default defineConfig(({ mode }) => {
   const gatewayPort = env.SKYSPEAK_PORT?.trim();
   // 127.0.0.1, not localhost: a 127.0.0.1-bound gateway is unreachable once Node resolves localhost to ::1 first.
   const gatewayHost = `127.0.0.1:${gatewayPort}`;
+  // Browsers allow the microphone only in a secure context, which plain HTTP on a LAN address is not.
+  const https = env.SKYSPEAK_DEV_HTTPS === "1";
   return {
-    plugins: [vue(), tailwindcss(), languageTags()],
+    plugins: [vue(), tailwindcss(), languageTags(), ...(https ? [basicSsl()] : [])],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
