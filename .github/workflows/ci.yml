@@ -66,6 +66,7 @@ jobs:
       - run: npm run lint
 
   e2e:
+    name: e2e (shard ${{ matrix.shard }}/3)
     needs: format
     if: ${{ !cancelled() && needs.format.result != 'failure' && needs.format.outputs.changed != 'true' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
