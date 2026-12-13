@@ -3,6 +3,7 @@ name: CI
 # The required check is `ci-pass`. Together the jobs cover `npm run test:full` plus format, lint and a packaged build on each target platform.
 # Add the label `visual-change` to a pull request that changes the look on purpose: the visual job is skipped, and the
 # baseline is rebuilt after the merge (visual-baseline.yml). The format job commits Prettier fixes to the branch first.
+# The label `budget-change` lets a pull request loosen a size or lint budget, which verify rejects otherwise.
 # The require-ci ruleset only merges a pull request that passed ci-pass on top of the current master, so master is always
 # tested as it is. The release-please pull request adds nothing but version numbers to it and runs just verify.
 on:
@@ -61,7 +62,12 @@ jobs:
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the budget check reads HEAD^1, the base side of the pull request's merge commit
       - uses: ./.github/actions/setup
+      - name: Budgets only tighten
+        if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'budget-change') && !startsWith(github.head_ref, 'release-please--') }}
+        run: npm run check:budget-tamper -- HEAD^1
       - run: npm run format:check
       - run: npm run lint
 

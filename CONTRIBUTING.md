@@ -97,7 +97,7 @@ npm run test:visual                      # a shot fails above 0.01 % differing p
 
 ### CI
 
-`.github/workflows/ci.yml` runs `format:check` and lint in the `verify` job, `test:e2e` in three shards, `test:a11y` in its own job, `test:visual` against the baseline, `npm run build` and `npm test` with a packaged smoke test on Linux and Windows (Windows runs only the gateway tests), and a Docker health smoke test. The `require-ci` ruleset on `master` merges a pull request only when its `ci-pass` check is green and its branch is up to date with `master`, so every commit on `master` was tested as it is. When another pull request lands first, use **Update branch** and let CI run again. The release-please pull request only changes version numbers, so it runs just `verify`. `release.yml` runs `npm test` before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:real` never runs in CI.
+`.github/workflows/ci.yml` runs `format:check`, lint and `check:budget-tamper` in the `verify` job, `test:e2e` in three shards, `test:a11y` in its own job, `test:visual` against the baseline, `npm run build` and `npm test` with a packaged smoke test on Linux and Windows (Windows runs only the gateway tests), and a Docker health smoke test. The `require-ci` ruleset on `master` merges a pull request only when its `ci-pass` check is green and its branch is up to date with `master`, so every commit on `master` was tested as it is. When another pull request lands first, use **Update branch** and let CI run again. The release-please pull request only changes version numbers, so it runs just `verify`. `release.yml` runs `npm test` before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:real` never runs in CI.
 
 ### Commits, pull requests and releases
 
@@ -123,6 +123,12 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
 
 - When a check fails, move one cohesive concern into its own file. Don't split by line count and don't raise the budget.
 - After shrinking a listed file, lower its entry with `npm run check:gateway-size -- --update` or `npm --prefix web run check:file-size -- --update`.
+
+### Budgets only tighten
+
+The size policy, the token, raw control and literal budgets, the list of dynamic i18n call sites, the known a11y violations and the ESLint suppressions are ratchets. CI's `verify` job fails a pull request that raises a number or adds an entry in one of them. An entry may move with a renamed file. Run `npm run check:budget-tamper` for the same check against `origin/master`.
+
+Loosening one is a maintainer's decision: put the `budget-change` label on the pull request and the reason in its body. AI agents ask for the label and never set it.
 
 ## Translations (i18n)
 
