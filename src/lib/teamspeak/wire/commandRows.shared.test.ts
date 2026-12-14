@@ -1,14 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FIXTURES, fixtureFile, hasFixture, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
+import { FIXTURES, fixtureFile, hasSessions, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
 import { shareFirstRowFields, splitCommandRows } from "./commandRows.js";
 import { parseCommand } from "./commandText.js";
 
 // Capture fixtures stay local, CI skips the capture tests.
-const hasFixtures = hasFixture(FIXTURES.ts6Session);
-
 function capturedCommands(file: string): string[] {
-  const session = JSON.parse(readFileSync(fixtureFile(file)!, "utf8")) as { commands: { direction: string; text: string }[] };
+  const session = JSON.parse(readFileSync(fixtureFile(file), "utf8")) as { commands: { direction: string; text: string }[] };
   return session.commands.filter((command) => command.direction === "s2c").map((command) => command.text);
 }
 
@@ -49,19 +47,20 @@ describe("shareFirstRowFields", () => {
   });
 });
 
-describe.skipIf(!hasFixtures)("row semantics against the phase 0 captures", () => {
+// The recorder puts a second client into the default channel, so joining gets one notification for two.
+describe.skipIf(!hasSessions)("row semantics against the captures", () => {
   it("resolves the batched notifycliententerview of the TS6 session", () => {
     const text = capturedCommands(FIXTURES.ts6Session).find((command) => command.startsWith("notifycliententerview"))!;
-    const { rows } = parseCommand(text);
-    expect(rows).toHaveLength(2);
-    expect(rows.map((row) => [row.cfid, row.ctid, row.reasonid, row.clid])).toEqual([
-      ["0", "1", "2", "129"],
-      ["0", "1", "2", "133"],
+    // A server can also list query logins, such as the one that created the channels.
+    const rows = parseCommand(text).rows.filter((row) => row.client_type === "0");
+    expect(rows.map((row) => row.client_nickname).sort()).toEqual(["Capture Recorder", "Capture Witness"]);
+    expect(rows.map((row) => [row.cfid, row.reasonid])).toEqual([
+      ["0", "2"],
+      ["0", "2"],
     ]);
+    expect(rows[1].ctid).toBe(rows[0].ctid);
     // Apart from the shared fields both rows carry the same complete field set.
     expect(Object.keys(rows[1]).sort()).toEqual(Object.keys(rows[0]).sort());
-    expect(rows[0].client_database_id).toBe("111");
-    expect(rows[1].client_database_id).toBe("3");
   });
 
   it("finds no other field that only the first row carries, in either session", () => {
@@ -70,6 +69,8 @@ describe.skipIf(!hasFixtures)("row semantics against the phase 0 captures", () =
         const segments = splitCommandRows(text);
         if (segments.length < 2) continue;
         const name = text.split(" ")[0];
+        // The permission list marks its groups with rows of their own, which carry no shared field.
+        if (name === "notifypermissionlist") continue;
         const keysOf = (segment: string) =>
           new Set(
             segment

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -44,6 +44,18 @@ async function record(handshake: Handshake) {
     clearInterval(pump);
   }
 }
+
+it("keeps the earlier recording when writing the new one breaks off", async () => {
+  const file = join(folder, "ts3LegacyPackets.json");
+  writeFileSync(file, "earlier");
+  // A directory in the way of the partial file, as a stand-in for a full disk.
+  mkdirSync(`${file}.partial`);
+  const { recording } = await record("ts3");
+
+  expect(() => writeRecording(folder, "ts3", recording)).toThrow();
+
+  expect(readFileSync(file, "utf8")).toBe("earlier");
+});
 
 const read = (name: string) => JSON.parse(readFileSync(join(folder, name), "utf8"));
 

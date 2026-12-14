@@ -11,7 +11,7 @@ const isDummy = (key: Buffer) => key.equals(DUMMY_PACKET_KEY.key) || key.equals(
 describe.skipIf(!hasCaptures || !hasFixture(FIXTURES.ts6Schedule))("alpha key schedule against the recorded packets", () => {
   it("reproduces the session key and nonce and decrypts every session packet", () => {
     const sharedIv = Buffer.from(
-      (JSON.parse(readFileSync(fixtureFile(FIXTURES.ts6Schedule)!, "utf8")) as { entries: { sharedIV: string }[] }).entries[0].sharedIV,
+      (JSON.parse(readFileSync(fixtureFile(FIXTURES.ts6Schedule), "utf8")) as { entries: { sharedIV: string }[] }).entries[0].sharedIV,
       "hex",
     );
     const keys = new Ts6PacketKeys(sharedIv);

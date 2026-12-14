@@ -1,11 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FIXTURES, fixtureFile, hasFixture } from "../../../../test/support/tsCaptureFixtures.js";
+import { FIXTURES, fixtureFile, hasCaptures } from "../../../../test/support/tsCaptureFixtures.js";
 import { eaxDecrypt, eaxEncrypt } from "./eax.js";
 import { DUMMY_PACKET_KEY, DUMMY_PACKET_KEY_256 } from "./packetKeys.js";
-
-// Capture fixtures stay local, CI skips these tests.
-const hasFixtures = hasFixture(FIXTURES.ts6Packets);
 
 interface CapturedPacket {
   direction: "c2s" | "s2c";
@@ -17,14 +14,15 @@ interface CapturedPacket {
 }
 
 function encryptedPackets(file: string): Required<CapturedPacket>[] {
-  const capture = JSON.parse(readFileSync(fixtureFile(file)!, "utf8")) as { packets: CapturedPacket[] };
+  const capture = JSON.parse(readFileSync(fixtureFile(file), "utf8")) as { packets: CapturedPacket[] };
   return capture.packets.filter((packet): packet is Required<CapturedPacket> => packet.key !== undefined);
 }
 
-describe.skipIf(!hasFixtures)("EAX against the captures", () => {
+describe.skipIf(!hasCaptures)("EAX against the captures", () => {
   for (const [file, kinds] of [
     [FIXTURES.ts3Packets, ["dummy128", "session128"]],
     [FIXTURES.ts6Packets, ["dummy128", "dummy256", "session256"]],
+    [FIXTURES.ts6LegacyPackets, ["dummy128", "session128"]],
   ] as const) {
     it(`opens and reseals every encrypted packet of ${file}`, () => {
       const packets = encryptedPackets(file);

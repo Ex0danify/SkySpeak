@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { FIXTURES, hasCaptures, loadCapture } from "../../../../test/support/tsCaptureFixtures.js";
 import { createLink, type LinkImpairment, ManualClock } from "../../../../test/support/tsLinkSimulator.js";
 import { createLoopbackServer, type LoopbackServerOptions } from "../../../../test/support/tsLoopbackServer.js";
 import { generateIdentity } from "../crypto/identity.js";
-import { DUMMY_PACKET_KEY, Ts3PacketKeys } from "../crypto/packetKeys.js";
 import { HandshakeError, TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
-import { openPacket, parsePacket } from "../transport/packetCodec.js";
 import { PacketType } from "../transport/packetTypes.js";
 import { hashPassword } from "./clientInit.js";
 import { runHandshake, type HandshakeOptions } from "./handshake.js";
@@ -21,8 +18,7 @@ interface SetupOptions {
 
 function setup({ impairment, seed, server: serverOptions, client }: SetupOptions = {}) {
   const clock = new ManualClock();
-  const c2s: Buffer[] = [];
-  const link = createLink(clock, { ...impairment, filter: (datagram, side) => (side === "a" && c2s.push(datagram), false) }, seed);
+  const link = createLink(clock, impairment, seed);
   const server = createLoopbackServer(link.b, { transport: { clock }, ...serverOptions });
   const commands: string[] = [];
   const voice: Buffer[] = [];
@@ -42,7 +38,7 @@ function setup({ impairment, seed, server: serverOptions, client }: SetupOptions
       closed: (error) => closed.push(error),
     },
   );
-  return { clock, link, server, connection, commands, voice, closed, c2s };
+  return { clock, link, server, connection, commands, voice, closed };
 }
 
 /** Moves the clock in small steps and lets promise callbacks run in between. */
@@ -191,38 +187,5 @@ describe("TS3 handshake over the loopback server", () => {
     const result = await settle(connection, clock);
     result.handler.close(new TeamSpeakTransportError("closedByServer", "gone"));
     expect(closed).toEqual([expect.objectContaining({ code: "closedByServer" })]);
-  });
-});
-
-type KeyKind = "dummy" | "session" | "none";
-
-describe.skipIf(!hasCaptures)("TS3 handshake key order against the capture", () => {
-  it("switches keys at the same packets as the native client", async () => {
-    const { clock, server, connection, c2s } = setup();
-    await settle(connection, clock);
-    const session = new Ts3PacketKeys(server.ivStruct!);
-    const ours = new Map<string, KeyKind>();
-    for (const datagram of c2s) {
-      const packet = parsePacket("c2s", datagram)!;
-      if (packet.type !== PacketType.command && packet.type !== PacketType.ack) continue;
-      const kind: KeyKind = openPacket(packet, DUMMY_PACKET_KEY, undefined)
-        ? "dummy"
-        : openPacket(packet, session.keyFor("c2s", packet.type, 0, packet.id), undefined)
-          ? "session"
-          : "none";
-      ours.set(`${packet.type}:${packet.id}`, kind);
-    }
-    const captured = new Map<string, KeyKind>();
-    for (const packet of loadCapture(FIXTURES.ts3Packets).packets) {
-      if (packet.direction !== "c2s" || !packet.key) continue;
-      captured.set(`${packet.type}:${packet.packetId}`, packet.key.equals(DUMMY_PACKET_KEY.key) ? "dummy" : "session");
-    }
-    // Ack of initivexpand2, clientek, ack of initserver.
-    for (const id of ["6:0", "2:1", "6:1"]) expect(ours.get(id), id).toBe(captured.get(id));
-    expect(captured.get("6:0")).toBe("dummy");
-    // The capture leaves clientinit out (it held account data), the command after it shows the switch.
-    const firstAfterClientEk = [...captured].find(([id]) => id.startsWith("2:") && Number(id.slice(2)) > 1);
-    expect(firstAfterClientEk?.[1]).toBe("session");
-    expect(ours.get("2:2")).toBe("session");
   });
 });

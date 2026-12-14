@@ -1,21 +1,22 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FIXTURES, fixtureFile, hasFixture } from "../../../../test/support/tsCaptureFixtures.js";
+import { FIXTURES, fixtureFile, hasCaptures } from "../../../../test/support/tsCaptureFixtures.js";
+import { PacketFlag, PacketType } from "../transport/packetTypes.js";
 import { parseCommand } from "../wire/commandText.js";
 import { importTsPublicKey, verifyTsSignature } from "./identity.js";
 import { ts3Uid, ts6Uid } from "./uid.js";
 
-// Capture fixtures stay local, CI skips these tests.
-const hasFixtures = hasFixture(FIXTURES.ts3Packets);
-
-/** The uncompressed single-packet commands of a capture, as text. */
+/** The uncompressed single-packet commands of a capture, as text. The client's first one travels inside Init1. */
 function plainCommands(file: string): string[] {
-  const capture = JSON.parse(readFileSync(fixtureFile(file)!, "utf8")) as {
+  const capture = JSON.parse(readFileSync(fixtureFile(file), "utf8")) as {
     packets: { type: number; flags: number; plain?: string }[];
   };
-  return capture.packets
-    .filter((packet) => packet.type === 2 && packet.plain !== undefined && (packet.flags & 0x50) === 0)
-    .map((packet) => Buffer.from(packet.plain!, "hex").toString("utf8"));
+  return capture.packets.flatMap(({ type, flags, plain }) => {
+    if (plain === undefined) return [];
+    const text = Buffer.from(plain, "hex").toString("utf8");
+    if (type === PacketType.init1) return text.includes("clientinitiv ") ? [text.slice(text.indexOf("clientinitiv "))] : [];
+    return type === PacketType.command && (flags & (PacketFlag.fragmented | PacketFlag.compressed)) === 0 ? [text] : [];
+  });
 }
 
 function firstRow(commands: string[], name: string) {
@@ -24,7 +25,7 @@ function firstRow(commands: string[], name: string) {
   return parseCommand(text!).rows[0];
 }
 
-describe.skipIf(!hasFixtures)("identities against the captures", () => {
+describe.skipIf(!hasCaptures)("identities against the captures", () => {
   it("verifies the TS3 server's initivexpand2 proof and the client's clientek proof", () => {
     const commands = plainCommands(FIXTURES.ts3Packets);
     const client = firstRow(commands, "clientinitiv");
