@@ -1,0 +1,25 @@
+# TeamSpeak library rules
+
+This folder is an independent library for talking to TeamSpeak 3 and 6 servers. It must stay extractable into its own package at any time.
+
+**Belongs here:** the wire protocol and what it takes to speak it. UDP transport and reliability, crypto and identities, handshake, commands, session state, file transfer, server discovery.
+
+**Does not belong here:** anything about the application that uses it. No application concepts, config or logging, no data shape chosen for one consumer, no workarounds named after a consumer's behaviour.
+
+## Rules
+
+1. **Imports stay inside this folder,** plus `node:*` and `@noble/curves`. No `process.env`, no global singletons.
+2. **The consumer adapts to the library, never the reverse.** The model uses TeamSpeak's names. Mapping into another shape happens in the consumer.
+3. **Generic API.** A new function must make sense to any TeamSpeak client author.
+4. **Dependencies are injected:** clock, UDP socket, random numbers, TCP and DNS. Logging goes through a logger interface passed in.
+5. **One public entry point, `index.ts`.** Its exports are the package API. Export deliberately and ask first. Removing or renaming one is a breaking change.
+6. **Self-contained tests.** New fakes and fixtures go in this folder. Some older tests import from `test/support`, do not add to them.
+7. **Project-neutral comments, test names and docs.** Do not name the application or its parts.
+
+## Layers
+
+`errors`, `wire`, `crypto`, `transport`, `handshake`, `command`, `session`, `client`: a folder imports only folders before it. `discovery` and `fileTransfer` import `errors` and `wire` only, and only `client` imports them. A new folder goes into the lists of `.dependency-cruiser.cjs`.
+
+## Tests
+
+Line coverage of 90 % and branch coverage of 80 % are required for the libraries (`npm run test:coverage`). Tests that need recorded server traffic skip when `TEST_FIXTURE_FOLDER` is not set, so a green run may not have run them.

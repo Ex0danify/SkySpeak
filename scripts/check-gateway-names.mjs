@@ -4,6 +4,7 @@
 //
 // Rules: files and folders are camelCase, no utils, helpers, common or misc basenames, tests are
 // name.aspect.test.ts with every part before .test.ts camelCase. The basename is the part before the first dot.
+// AGENTS.md is exempt, coding agents look for that exact name.
 // SEVERITY error fails the run, warn only lists offenders.
 import { readdirSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -14,10 +15,12 @@ const SEVERITY = "error";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CAMEL = /^[a-z][A-Za-z0-9]*$/;
 const BANNED = new Set(["utils", "helpers", "common", "misc"]);
+const FIXED_NAMES = new Set(["AGENTS.md"]);
 
 const offenders = [];
 
 function check(relPath, name, isDir) {
+  if (FIXED_NAMES.has(name)) return;
   const parts = isDir ? [name] : name.replace(/\.test\.[cm]?[jt]s$/, "").split(".");
   const isTest = !isDir && /\.test\.[cm]?[jt]s$/.test(name);
   // Plain files are checked by basename only (`a.b.ts` -> `a`); tests also check each aspect.
