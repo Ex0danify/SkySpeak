@@ -5,6 +5,7 @@ import js from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 import vue from "eslint-plugin-vue";
+import importX from "eslint-plugin-import-x";
 import prettier from "eslint-config-prettier";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -14,6 +15,8 @@ const promiseRules = {
   "@typescript-eslint/no-misused-promises": "error",
   "@typescript-eslint/await-thenable": "error",
 };
+
+const testFiles = ["**/*.test.ts", "test/**", "e2e/**", "web/src/testSetup.ts", "web/src/testSupport/**"];
 
 const area = (files, project, extra = {}) => ({
   files,
@@ -42,6 +45,26 @@ export default tseslint.config(
       "vue/require-default-prop": "off",
       "vue/multi-word-component-names": "off",
     },
+  },
+  {
+    // Function limits for everything but tests. What was already over is counted in eslint-suppressions.json.
+    ignores: testFiles,
+    rules: {
+      "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true }],
+      complexity: ["error", 15],
+      "max-params": ["error", 5],
+      "max-depth": ["error", 4],
+    },
+  },
+  {
+    // Barrels and translations only list things. src/index.ts wires the gateway, so it counts.
+    ignores: [...testFiles, "src/*/**/index.ts", "web/src/**/index.ts", "web/src/**/i18n/**"],
+    plugins: { "import-x": importX },
+    rules: { "import-x/max-dependencies": ["error", { max: 20, ignoreTypeImports: true }] },
+  },
+  {
+    files: ["**/*.vue"],
+    rules: { "vue/max-lines-per-block": ["error", { script: 250, template: 200, skipBlankLines: true }] },
   },
   {
     // Same rule as `check:imports` (web/scripts/check-import-style.mjs), flagged while editing.

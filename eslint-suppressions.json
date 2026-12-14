@@ -1,0 +1,453 @@
+{
+  "scripts/bench-webrtc-frames.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/index.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/infra/persistence/connectionRepository.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/infra/persistence/databaseMigrations.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/infra/security/openTargetPolicy.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/lib/teamspeak/discovery/addressResolver.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/teamspeak/discovery/tsdns.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/teamspeak/handshake/handshake.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/lib/teamspeak/transport/quickLz.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/admin/adminService.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/modules/admin/adminSettingsNormalizer.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/admin/routes/registerServerRoutes.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/linkPreview/htmlMeta.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/modules/linkPreview/safeFetch.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/relay/accelerationRelayClient.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/relay/accelerationRelayServer.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/modules/screenShare/screenShareHub.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/screenShare/screenShareNative.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/screenShare/screenShareProtocol.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "src/modules/screenShare/screenSharePublish.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/modules/teamspeak/nativeEvents.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/teamspeak/teamSpeakClient.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/voice/audio/audioDownlink.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/voice/directory/voiceDirectory.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/voice/messages/voiceCommands.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/voice/session/voiceConnection.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/modules/voice/session/voiceFailures.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/voice/session/voiceSessionAdmin.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/voice/voiceAdmission.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/modules/voice/webrtc/webrtcIceInfo.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/shared/errorDiagnostics.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/shared/errors.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/transport/http/httpServer.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/transport/http/routes/registerJoinRoutes.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "web/scripts/check-i18n-literals.mjs": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "web/src/features/admin/core/adminFormat.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/admin/core/adminSession.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/admin/gateway/adminServerDialog.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/admin/settings/adminServerSettings.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/admin/users/invites/adminInvites.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/identity/identityMintClient.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/src/features/identity/useIdentityManager.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/join/useJoinForm.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/audioSettings/useAudioSettingsPanel.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/channelEdit/ChannelDialog.vue": {
+    "import-x/max-dependencies": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/channelEdit/channelForm.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/channelEdit/useChannelEditor.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/chat/chatMarkdown.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/src/features/room/chat/useChat.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/members/buildChannelTree.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/members/channelRails.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/members/useChannelTree.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/profile/ProfileDialog.vue": {
+    "import-x/max-dependencies": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/profile/ScreenShareStats.vue": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/shell/RoomWorkspace.vue": {
+    "import-x/max-dependencies": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/shell/useRoomSounds.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/room/useRoomSession.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/screenShare/screenSharePeerLifecycle.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/screenShare/screenShareSender.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/src/features/screenShare/screenShareSignalling.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "web/src/features/screenShare/useScreenShare.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/screenShare/useScreenSharePeers.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/screenShare/useScreenShareStats.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "web/src/features/session/iceServers.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/src/features/session/messageRouter.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/session/sessionStore.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/session/useConnection.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 2
+    }
+  },
+  "web/src/features/session/useSessionActions.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/voice/engine/useAudioOutput.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/voice/engine/useMicrophone.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "web/src/features/voice/engine/usePlayback.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "web/src/features/voice/engine/useWebRtcAccompaniment.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/voice/engine/useWebRtcTransport.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/features/voice/engine/voiceStats.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/src/features/voice/useAudioPreferences.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/shared/composables/useGatewayStatus.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/views/UiGallery.vue": {
+    "import-x/max-dependencies": {
+      "count": 1
+    }
+  }
+}

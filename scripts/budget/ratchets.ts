@@ -80,5 +80,5 @@ export const RATCHETS: Ratchet[] = [
   { path: "web/scripts/raw-controls-budget.json", fileRoot: "web/", read: rawControls },
   { path: "web/scripts/i18n-dynamic-keys.json", fileRoot: "web/src/", read: dynamicKeys },
   { path: "e2e/a11y/known-violations.ts", fileRoot: "", read: knownViolations },
-  { path: "eslint-suppressions.json", fileRoot: "", optional: true, read: (text) => perFile(JSON.parse(text) as Record<string, Counts>) },
+  { path: "eslint-suppressions.json", fileRoot: "", read: (text) => perFile(JSON.parse(text) as Record<string, Counts>) },
 ];
