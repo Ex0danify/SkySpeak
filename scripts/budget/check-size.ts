@@ -4,12 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fileShape, type FileShape } from "./codeLines.js";
-import { evaluateSizes, type SizePolicy } from "./sizeRules.js";
-
-const AREAS: Record<string, { roots: string[]; extensions: RegExp }> = {
-  gateway: { roots: ["src", "test"], extensions: /\.ts$/ },
-  web: { roots: ["web/src"], extensions: /\.(vue|ts)$/ },
-};
+import { AREAS, evaluateSizes, type SizePolicy } from "./sizeRules.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const policyPath = join(root, "scripts", "budget", "size-policy.json");

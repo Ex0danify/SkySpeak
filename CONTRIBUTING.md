@@ -8,6 +8,7 @@ The repository is one gateway (`src/`, Node and TypeScript) and one web app (`we
 cp .env.example .env              # every deployment setting is read from .env, strictly and without defaults
 npm ci && npm --prefix web ci
 npm run build                     # check (every static gate), then compile (web and gateway)
+npm run check:fast                # seconds: size, names and layer gates, ESLint on changed files
 npm run dev                       # gateway (tsx) + Vite dev server with HMR; open http://localhost:5173
 ```
 
@@ -124,6 +125,21 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
 
 - When a check fails, move one cohesive concern into its own file. Don't split by line count and don't raise the budget.
 - After shrinking a listed file, lower its entry with `npm run check:gateway-size -- --update` or `npm --prefix web run check:file-size -- --update`.
+
+`scripts/budget/edit-hook.ts` says the same right after an edit: nothing within the soft limit, a hint above it, and exit code 2 above the hard limit. It takes file paths as arguments, or a Claude Code tool call on stdin. To have Claude Code run it, put this in your own `.claude/settings.local.json`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|mcp__(serena|phpstorm|webstorm|pycharm|idea)__.*",
+        "hooks": [{ "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && node --import tsx scripts/budget/edit-hook.ts", "timeout": 30 }]
+      }
+    ]
+  }
+}
+```
 
 ### Budgets only tighten
 

@@ -175,7 +175,7 @@ The web does not validate frames at runtime. It keeps the clamps on data that st
 
 ## Gates
 
-`npm run check` runs every one of them, and `npm run build` runs `check` before it compiles. CI runs `check` once, in the `verify` job. The other jobs and the Docker build only compile (`compile:web`, `compile:gateway`). Each gate also runs alone by name, the web ones with `npm --prefix web run`.
+`npm run check` runs every one of them, and `npm run build` runs `check` before it compiles. CI runs `check` once, in the `verify` job. The other jobs and the Docker build only compile (`compile:web`, `compile:gateway`). Each gate also runs alone by name, the web ones with `npm --prefix web run`. `npm run check:fast` is the quick subset for while you edit: the size, names and layer gates of both sides and ESLint on the changed files.
 
 | Script | Gates |
 |---|---|
