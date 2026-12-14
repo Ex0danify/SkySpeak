@@ -1,8 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { EnvError, loadEnvFile, readRelayEnv } from "./config/env.js";
 import { APP_NAME } from "./shared/brand.js";
 import { createAccelerationRelayServer } from "./modules/relay/index.js";
 
-loadEnvFile(new URL("../.env", import.meta.url).pathname);
+loadEnvFile(fileURLToPath(new URL("../.env", import.meta.url)));
 
 try {
   const server = await createAccelerationRelayServer(readRelayEnv());
