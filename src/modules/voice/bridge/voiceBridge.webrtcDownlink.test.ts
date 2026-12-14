@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RTCPeerConnection, useOPUS } from "werift";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { ask, joinVoice } from "../../../../test/support/voice.js";
+import { WebRtcMixer } from "../webrtc/webrtcMixer.js";
 
 const gateways = useGateway();
 const browsers: RTCPeerConnection[] = [];
@@ -46,5 +47,24 @@ describe("TeamSpeak to browser while WebRTC sets up", () => {
     bob.speak(Buffer.from([4, 5, 6]), 4);
     await ask(alice, "sendTextMessage", { message: "" });
     expect(alice.socket.binary).toHaveLength(relayed);
+  });
+
+  it("frees the mixer state of a member who leaves", async () => {
+    const removed = vi.spyOn(WebRtcMixer.prototype, "removeSpeaker");
+    const gateway = await gateways.start({ voiceBridgeOptions: WEBRTC_ON });
+    const bob = gateway.ts.addMember("bob");
+    const alice = await joinVoice(gateway, { nickname: "alice" });
+    const browser = new RTCPeerConnection({ iceServers: [], codecs: { audio: [useOPUS()] } });
+    browsers.push(browser);
+    browser.addTransceiver("audio", { direction: "sendrecv" });
+    await browser.setLocalDescription(await browser.createOffer());
+    alice.socket.send({ type: "webrtcOffer", payload: { sdp: { type: "offer", sdp: browser.localDescription!.sdp } } });
+    await alice.socket.waitForMessage("webrtcAnswer");
+
+    gateway.ts.removeMember(bob.id);
+    await alice.socket.waitForMessage("memberLeave");
+
+    expect(removed).toHaveBeenCalledWith(bob.id);
+    removed.mockRestore();
   });
 });

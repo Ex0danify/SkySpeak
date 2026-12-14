@@ -188,7 +188,7 @@ export async function handleCommand(
       await entry.tsClient.setAccompanimentActive(active);
     } else if (command.type === "setMemberVolume") {
       const { clientId } = command.payload;
-      entry.webrtc?.setMemberVolume(clientId, command.payload.volume);
+      entry.webrtc?.mixer.setMemberVolume(clientId, command.payload.volume);
     }
     if (command.requestId) send({ type: "commandCompleted", requestId: command.requestId });
   } catch (error: unknown) {

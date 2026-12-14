@@ -54,7 +54,7 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     const wasKnown = ctx.entry.members.has(info.id);
     const leavingMember = ctx.entry.members.get(info.id);
     const leftFrom = ctx.directory.getClientChannelId(info.id);
-    ctx.entry.webrtc?.setMemberVolume(info.id, 1);
+    ctx.entry.webrtc?.mixer.removeSpeaker(info.id);
     ctx.directory.applyClientLeave(info.id);
     refreshDirectory(ctx);
     if (ctx.state.tsReady && ctx.state.initialStateSent && wasKnown) {
