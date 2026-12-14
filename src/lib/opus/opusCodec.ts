@@ -27,17 +27,22 @@ class WasmOpusCodec implements OpusCodec {
     const m = opusModule();
     this.enc = m.ccall("enc_create", "number", ["number", "number"], [sampleRate, channels]);
     this.dec = m.ccall("dec_create", "number", ["number", "number"], [sampleRate, channels]);
-    if (!this.enc || !this.dec) {
+    this.pcmPtr = m._malloc(MAX_FRAME_SAMPLES * channels * 2);
+    this.pktPtr = m._malloc(MAX_PACKET_BYTES);
+    if (!this.enc || !this.dec || !this.pcmPtr || !this.pktPtr) {
       this.dispose();
       throw new Error("Opus codec could not be created");
     }
-    this.pcmPtr = m._malloc(MAX_FRAME_SAMPLES * channels * 2);
-    this.pktPtr = m._malloc(MAX_PACKET_BYTES);
   }
 
   encode(pcm: Buffer): Buffer {
     const m = opusModule();
-    const frameSize = pcm.length / 2 / this.channels;
+    const bytesPerSample = 2 * this.channels;
+    // The scratch buffer is fixed, so a longer copy would overwrite the neighbouring allocation.
+    if (pcm.length === 0 || pcm.length % bytesPerSample !== 0 || pcm.length > MAX_FRAME_SAMPLES * bytesPerSample) {
+      throw new RangeError(`Opus encode got ${pcm.length} bytes of PCM`);
+    }
+    const frameSize = pcm.length / bytesPerSample;
     m.HEAPU8.set(pcm, this.pcmPtr);
     const len = m.ccall(
       "enc_encode",
