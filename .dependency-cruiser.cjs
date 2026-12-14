@@ -16,7 +16,7 @@ const { order: LIB_TS_ORDER, leaves: LIB_TS_LEAVES } = teamspeakLib;
 assertListed(__filename, "src", SRC_FOLDERS, "gateway.src");
 assertListed(__filename, "src/lib", LIBS, "gateway.lib");
 assertListed(__filename, "src/lib/teamspeak", [...LIB_TS_ORDER, ...LIB_TS_LEAVES], "gateway.teamspeakLib");
-assertListed(__filename, "src/modules", MODULE_ORDER, "gateway.modules");
+assertListed(__filename, "src/modules", MODULE_ORDER, "gateway.modules", (name) => `run npm run new:module -- ${name} --after <module>`);
 
 const libOrderRules = LIB_TS_ORDER.map((name, i) => ({
   name: `ts-lib-order-${name}`,

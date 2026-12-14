@@ -9,12 +9,11 @@
 import { readdirSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BANNED_NAMES, CAMEL_NAME } from "./nameRules.mjs";
 
 const SEVERITY = "error";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const CAMEL = /^[a-z][A-Za-z0-9]*$/;
-const BANNED = new Set(["utils", "helpers", "common", "misc"]);
 const FIXED_NAMES = new Set(["AGENTS.md"]);
 
 const offenders = [];
@@ -26,8 +25,8 @@ function check(relPath, name, isDir) {
   // Plain files are checked by basename only (`a.b.ts` -> `a`); tests also check each aspect.
   const checked = isDir ? parts : isTest ? parts : [parts[0]];
   const problems = [];
-  for (const part of checked) if (!CAMEL.test(part)) problems.push(`"${part}" is not camelCase`);
-  if (BANNED.has(parts[0].toLowerCase())) problems.push(`banned name "${parts[0]}"`);
+  for (const part of checked) if (!CAMEL_NAME.test(part)) problems.push(`"${part}" is not camelCase`);
+  if (BANNED_NAMES.has(parts[0].toLowerCase())) problems.push(`banned name "${parts[0]}"`);
   if (problems.length) offenders.push(`${relPath}${isDir ? "/" : ""}: ${problems.join(", ")}`);
 }
 

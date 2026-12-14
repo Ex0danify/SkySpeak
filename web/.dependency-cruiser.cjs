@@ -20,8 +20,13 @@ const ADMIN = "^src/features/admin/";
 const ADMIN_LAYERS = admin.layers;
 
 assertListed(__filename, "src", SRC_FOLDERS, "web.src");
-assertListed(__filename, "src/features", Object.values(FEATURES).flat(), "web.features");
-assertListed(__filename, "src/features/admin", [...ADMIN_LAYERS.flatMap((layer) => layer.folders), ...admin.unlayered], "web.admin");
+assertListed(__filename, "src/features", Object.values(FEATURES).flat(), "web.features", (name) => {
+  return `run npm run new:feature -- ${name} --layer feature|base`;
+});
+const ADMIN_FOLDERS = [...ADMIN_LAYERS.flatMap((layer) => layer.folders), ...admin.unlayered];
+assertListed(__filename, "src/features/admin", ADMIN_FOLDERS, "web.admin", (name) => {
+  return `run npm run new:folder -- web/src/features/admin/${name} --layer <layer>`;
+});
 
 const adminLayerRules = ADMIN_LAYERS.slice(0, -1).map((layer, i) => {
   const lower = ADMIN_LAYERS.slice(0, i).flatMap((l) => l.folders);
