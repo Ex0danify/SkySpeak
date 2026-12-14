@@ -129,8 +129,6 @@ const NON_RETRYABLE_CODES: ReadonlySet<GatewayErrorCode> = new Set<GatewayErrorC
 const LIB_TRANSPORT_ERROR_CODES: Readonly<Record<string, GatewayErrorCode>> = {
   timeout: "timeout",
   ackTimeout: "timeout",
-  handshakeFailed: "protocol_negotiation_failed",
-  cryptoInit: "protocol_negotiation_failed",
   malformedData: "protocol_negotiation_failed",
   closedByServer: "connection_reset",
   closed: "connection_reset",
@@ -228,11 +226,8 @@ export function normalizeTeamSpeakError(error: unknown): GatewayError {
   const errorName = (diagnostics.name ?? "").toLowerCase();
   const transportCode = errorName === "teamspeaktransporterror" ? LIB_TRANSPORT_ERROR_CODES[diagnostics.code ?? ""] : undefined;
   if (transportCode) return createTeamSpeakError(transportCode, error, diagnostics);
-  if (/eaxtagmismatch|fakesignaturemismatch|cryptoinit|invalididentity|license/.test(errorName)) {
+  if (/invalididentity/.test(errorName)) {
     return createTeamSpeakError("protocol_negotiation_failed", error, diagnostics);
-  }
-  if (/alreadyconnected/.test(errorName)) {
-    return createTeamSpeakError("identity_limit_reached", error, diagnostics);
   }
   if (/timeout/.test(errorName)) {
     return createTeamSpeakError("timeout", error, diagnostics);

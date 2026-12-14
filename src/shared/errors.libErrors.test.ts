@@ -65,8 +65,6 @@ describe("normalizeTeamSpeakError with the lib error classes", () => {
   it.each<[TeamSpeakTransportErrorCode, GatewayErrorCode]>([
     ["timeout", "timeout"],
     ["ackTimeout", "timeout"],
-    ["handshakeFailed", "protocol_negotiation_failed"],
-    ["cryptoInit", "protocol_negotiation_failed"],
     ["malformedData", "protocol_negotiation_failed"],
     ["closedByServer", "connection_reset"],
     ["closed", "connection_reset"],

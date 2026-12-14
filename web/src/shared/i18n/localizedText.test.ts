@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick } from "vue";
 import { mount } from "@vue/test-utils";
 import { registerMessages, useI18n } from "@/shared/i18n/useI18n";
-import { LocalizedError, errorText, isLocalizedText, resolveText, text } from "@/shared/i18n/localizedText";
+import { LocalizedError, errorText, resolveText, text } from "@/shared/i18n/localizedText";
 import { testKey } from "@/testSupport/testKey";
 
 const messages = {
@@ -15,12 +15,6 @@ describe("text", () => {
   it("builds a key with optional params", () => {
     expect(text(testKey("lt_plain"))).toEqual({ key: "lt_plain" });
     expect(text(testKey("lt_hello"), { name: "Ada" })).toEqual({ key: testKey("lt_hello"), params: { name: "Ada" } });
-  });
-
-  it("is recognised by isLocalizedText, strings and null are not", () => {
-    expect(isLocalizedText(text(testKey("lt_plain")))).toBe(true);
-    const notText: unknown[] = ["lt_plain", null, undefined, 1, {}, { key: 1 }];
-    for (const value of notText) expect(isLocalizedText(value)).toBe(false);
   });
 });
 

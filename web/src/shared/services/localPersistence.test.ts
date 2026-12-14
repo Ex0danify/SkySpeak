@@ -19,47 +19,13 @@ afterEach(() => {
 });
 
 const favorite = (id: string, label = id): Persistence.FavoriteServer => ({ id, label, address: `${id}.example:9987` });
-const recent = (id: string, lastConnectedAt: number): Persistence.RecentServer => ({ id, address: `${id}.example:9987`, lastConnectedAt });
-
-describe("identity", () => {
-  it("is null before anything was saved", async () => {
-    expect(await store.loadStoredIdentity()).toBeNull();
-  });
-
-  it("saves and loads the private material under the fixed id 'current'", async () => {
-    expect(await store.saveStoredIdentity("secret-material", "Laptop")).toBe(true);
-    expect(await store.loadStoredIdentity()).toMatchObject({ id: "current", label: "Laptop", privateMaterial: "secret-material" });
-  });
-
-  it("labels a default save 'This device'", async () => {
-    await store.saveStoredIdentity("a");
-    expect(await store.loadStoredIdentity()).toMatchObject({ label: "This device" });
-  });
-
-  it("replaces the identity on a second save but keeps createdAt", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(1_000);
-    await store.saveStoredIdentity("first");
-    vi.setSystemTime(5_000);
-    await store.saveStoredIdentity("second");
-    expect(await store.loadStoredIdentity()).toMatchObject({ privateMaterial: "second", createdAt: 1_000, lastUsedAt: 5_000 });
-  });
-
-  it("removes it, and removing when there is none is fine", async () => {
-    await store.removeStoredIdentity();
-    await store.saveStoredIdentity("x");
-    await store.removeStoredIdentity();
-    expect(await store.loadStoredIdentity()).toBeNull();
-  });
-
-  it("is still there after the module is loaded again on the same database", async () => {
-    const factory = new IDBFactory();
-    await fresh(factory);
-    await store.saveStoredIdentity("persisted");
-    await fresh(factory);
-    expect(await store.loadStoredIdentity()).toMatchObject({ privateMaterial: "persisted" });
-  });
+const identity = (id: string): Persistence.StoredIdentity => ({
+  id,
+  privateMaterial: `material-${id}`,
+  createdAt: 1_000,
+  lastUsedAt: 1_000,
 });
+const recent = (id: string, lastConnectedAt: number): Persistence.RecentServer => ({ id, address: `${id}.example:9987`, lastConnectedAt });
 
 describe("multi-identity accessors", () => {
   const record = (id: string, lastUsedAt: number, label = id): Persistence.StoredIdentity => ({
@@ -68,6 +34,14 @@ describe("multi-identity accessors", () => {
     privateMaterial: `material-${id}`,
     createdAt: 1_000,
     lastUsedAt,
+  });
+
+  it("is still there after the module is loaded again on the same database", async () => {
+    const factory = new IDBFactory();
+    await fresh(factory);
+    await store.saveIdentity(identity("a"));
+    await fresh(factory);
+    expect(await store.getIdentity("a")).toMatchObject({ privateMaterial: "material-a" });
   });
 
   it("lists nothing before anything is saved", async () => {
@@ -99,12 +73,6 @@ describe("multi-identity accessors", () => {
     await store.saveIdentity(record("b", 2_000));
     await store.removeIdentity("a");
     expect((await store.listIdentities()).map((identity) => identity.id)).toEqual(["b"]);
-  });
-
-  it("shares the 'current' slot with the single-slot accessors", async () => {
-    await store.saveStoredIdentity("material", "This device");
-    expect(await store.getIdentity("current")).toMatchObject({ id: "current", privateMaterial: "material" });
-    expect((await store.listIdentities()).map((identity) => identity.id)).toEqual(["current"]);
   });
 });
 
@@ -201,12 +169,12 @@ describe("recent servers", () => {
 
 describe("clearLocalData", () => {
   it("empties all four stores", async () => {
-    await store.saveStoredIdentity("x");
+    await store.saveIdentity(identity("x"));
     await store.saveLocalPreferences({ schemaVersion: 1, theme: "dark", volumesByUid: { a: 1 } });
     await store.saveFavorite(favorite("1"));
     await store.recordRecentServer(recent("r", 1));
     await store.clearLocalData();
-    expect(await store.loadStoredIdentity()).toBeNull();
+    expect(await store.getIdentity("x")).toBeNull();
     expect(await store.loadLocalPreferences()).toEqual({ schemaVersion: 1, volumesByUid: {} });
     expect(await store.listFavorites()).toEqual([]);
     expect(await store.listRecentServers()).toEqual([]);
@@ -222,9 +190,9 @@ describe("when IndexedDB is unavailable", () => {
   });
 
   it("reads answer empty and writes report failure or do nothing", async () => {
-    expect(await store.loadStoredIdentity()).toBeNull();
-    expect(await store.saveStoredIdentity("x")).toBe(false);
-    await expect(store.removeStoredIdentity()).resolves.toBeUndefined();
+    expect(await store.getIdentity("x")).toBeNull();
+    expect(await store.saveIdentity(identity("x"))).toBe(false);
+    await expect(store.removeIdentity("x")).resolves.toBeUndefined();
     expect(await store.loadLocalPreferences()).toEqual({ schemaVersion: 1, volumesByUid: {} });
     await expect(store.saveLocalPreferences({ schemaVersion: 1, theme: "dark" })).resolves.toBeUndefined();
     expect(await store.listFavorites()).toEqual([]);
@@ -251,18 +219,18 @@ describe("when opening the database fails", () => {
   it("answers empty and reports the failed save", async () => {
     await fresh(failingFactory());
     expect(store.isLocalPersistenceAvailable()).toBe(true);
-    expect(await store.loadStoredIdentity()).toBeNull();
-    expect(await store.saveStoredIdentity("x")).toBe(false);
+    expect(await store.getIdentity("x")).toBeNull();
+    expect(await store.saveIdentity(identity("x"))).toBe(false);
     expect(await store.listFavorites()).toEqual([]);
     expect(await store.loadLocalPreferences()).toEqual({ schemaVersion: 1, volumesByUid: {} });
   });
 
   it("does not remember the failure: the next call opens the database again", async () => {
     await fresh(failingFactory());
-    expect(await store.saveStoredIdentity("x")).toBe(false);
+    expect(await store.saveIdentity(identity("x"))).toBe(false);
     vi.stubGlobal("indexedDB", new IDBFactory());
-    expect(await store.saveStoredIdentity("x")).toBe(true);
-    expect(await store.loadStoredIdentity()).toMatchObject({ privateMaterial: "x" });
+    expect(await store.saveIdentity(identity("x"))).toBe(true);
+    expect(await store.getIdentity("x")).toMatchObject({ privateMaterial: "material-x" });
   });
 });
 

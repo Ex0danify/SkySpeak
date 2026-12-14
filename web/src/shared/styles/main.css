@@ -13,9 +13,7 @@
   }
 }
 
-/*
- * Resets the scoped view styles still rely on. Preflight already sets equivalents, so they go with the legacy CSS.
- */
+/* Buttons and inputs take the page font, and buttons have no border unless a utility adds one. */
 @layer base {
   button,
   input {

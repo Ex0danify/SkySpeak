@@ -12,6 +12,7 @@ import { mountClient, warmClient } from "@/testSupport/mountClient";
 
 const STORED = "stored-identity-material";
 const OTHER = "other-identity-material";
+const current = () => ({ id: "current", privateMaterial: STORED, createdAt: Date.now(), lastUsedAt: Date.now() });
 
 type Manager = {
   selectedId: { value: string | undefined };
@@ -80,7 +81,7 @@ describe("binding the selected identity on mount", () => {
 
   it("arrives at the default identity, not the last session's pick", async () => {
     const now = Date.now();
-    await store.saveStoredIdentity(STORED); // "current": newest, so the default
+    await store.saveIdentity(current()); // "current": newest, so the default
     await store.saveIdentity({ id: "work", label: "Work", privateMaterial: OTHER, createdAt: now - 1000, lastUsedAt: now - 1000 });
     // A previous session ended on the non-default identity.
     await store.saveLocalPreferences({ schemaVersion: 1, selectedIdentityId: "work" });
@@ -101,7 +102,7 @@ describe("binding the selected identity on mount", () => {
 
 describe("switching the selection", () => {
   it("clears the material and remembered flag when ephemeral is chosen", async () => {
-    await store.saveStoredIdentity(STORED);
+    await store.saveIdentity(current());
     await store.saveLocalPreferences({ schemaVersion: 1, selectedIdentityId: "current" });
     const view = await mountView();
     await view.identityManager.select(undefined);
@@ -113,7 +114,7 @@ describe("switching the selection", () => {
 
   it("loads the material of a newly selected identity, then returns to the default on reload", async () => {
     const now = Date.now();
-    await store.saveStoredIdentity(STORED); // "current": newest, so the default
+    await store.saveIdentity(current()); // "current": newest, so the default
     await store.saveIdentity({ id: "work", label: "Work", privateMaterial: OTHER, createdAt: now - 1000, lastUsedAt: now - 1000 });
     const view = await mountView();
     await view.identityManager.select("work");

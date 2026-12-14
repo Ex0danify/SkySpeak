@@ -20,7 +20,7 @@
   ],
   "budget": {
     "src/infra/persistence/database.schema.test.ts": 333,
-    "src/infra/persistence/database.ts": 310,
+    "src/infra/persistence/database.ts": 304,
     "src/infra/persistence/databaseMigrations.ts": 297,
     "src/lib/teamspeak/client/teamSpeakConnection.ts": 272,
     "src/lib/teamspeak/transport/packetHandler.ts": 314,
@@ -37,7 +37,7 @@
     "src/modules/voice/session/voiceConnection.ts": 303,
     "src/modules/voice/voiceAdmission.ts": 307,
     "src/modules/voice/webrtc/webrtcAudioSession.ts": 300,
-    "src/shared/errors.ts": 286,
+    "src/shared/errors.ts": 281,
     "test/support/fakeTsClient.ts": 333,
     "web/src/features/admin/core/adminFormat.ts": 260,
     "web/src/features/identity/useIdentityManager.test.ts": 304,
@@ -67,6 +67,6 @@
     "web/src/features/voice/engine/useMicrophone.ts": 322,
     "web/src/features/voice/engine/useWebRtcTransport.test.ts": 340,
     "web/src/features/voice/engine/useWebRtcTransport.ts": 348,
-    "web/src/shared/services/localPersistence.ts": 289
+    "web/src/shared/services/localPersistence.ts": 262
   }
 }

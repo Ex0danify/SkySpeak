@@ -1,10 +1,9 @@
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useDialog } from "@/shared/composables/useDialog";
 import { useToast } from "@/shared/composables/useToast";
 import { LocalizedError, text } from "@/shared/i18n/localizedText";
 import { useSessionStore } from "@/features/session";
-import { clearState, notifyBlocking, notifyEvent, notifyMuteSyncFailure, notifyState } from "@/features/room/shell/roomNotify";
+import { clearState, notifyEvent, notifyMuteSyncFailure, notifyState } from "@/features/room/shell/roomNotify";
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -93,16 +92,6 @@ describe("notifyState", () => {
     notifyState("CODE", "again", { variant: "warning" });
     vi.advanceTimersByTime(2000);
     expect(notices()).toHaveLength(1);
-  });
-});
-
-describe("notifyBlocking", () => {
-  it("raises a dialog and resolves once it is acknowledged", async () => {
-    const done = vi.fn();
-    void notifyBlocking({ title: "Stop", confirmLabel: "OK" }).then(done);
-    expect(useDialog).toBeDefined();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(done).not.toHaveBeenCalled();
   });
 });
 

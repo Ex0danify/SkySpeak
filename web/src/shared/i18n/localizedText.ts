@@ -39,10 +39,6 @@ export function errorText(error: unknown, fallback: LocalizedText): MaybeLocaliz
   return fallback;
 }
 
-export function isLocalizedText(value: unknown): value is LocalizedText {
-  return typeof value === "object" && value !== null && typeof (value as LocalizedText).key === "string";
-}
-
 /** Render at the edge (a component template or a computed), in the active language. Reads the shared
  *  `language` ref through `t()`, so a template or computed calling this re-renders on a switch. */
 export function resolveText(value: MaybeLocalizedText): string;
