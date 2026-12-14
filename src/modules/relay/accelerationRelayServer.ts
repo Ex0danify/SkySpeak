@@ -12,6 +12,10 @@ import {
   verifyFrame,
   type Frame,
 } from "./accelerationRelayFrames.js";
+import { createReplayWindow } from "./replayWindow.js";
+
+// The relay numbers its frames from here, far above any client, so one sent back to it is told apart.
+const RELAY_SEQUENCE_BASE = 0x80_00_00_00;
 
 export async function createAccelerationRelayServer({
   host = "0.0.0.0",
@@ -35,6 +39,7 @@ export async function createAccelerationRelayServer({
   if (!token || token.length < 16) throw new Error("Acceleration relay token must contain at least 16 characters");
   const socket = createSocket(isIP(host) === 6 ? "udp6" : "udp4");
   const sessions = new Map<number, RelaySession>();
+  const openedSessionIds = new Set<number>();
   let closed = false;
 
   const send = (session: RelaySession, type: FrameType, payload: Buffer<ArrayBufferLike> = Buffer.alloc(0)): void => {
@@ -57,11 +62,16 @@ export async function createAccelerationRelayServer({
     if (!frame || !verifyFrame(frame, token)) return;
     const client = { address: rinfo.address, port: rinfo.port };
     if (frame.type === FrameType.OPEN) {
+      // A signed OPEN never expires and a gateway sends it once, so a second one is a copy. It gets no answer,
+      // because a signed OPEN_ERR with this session id could be turned against the live session.
+      if (openedSessionIds.has(frame.sessionId)) return;
+      openedSessionIds.add(frame.sessionId);
       void openRelaySession(frame, client, socket, sessions, token, allowPrivate, lookupAddresses, send, cleanup);
       return;
     }
     const session = sessions.get(frame.sessionId);
     if (!session || session.client.address !== rinfo.address || session.client.port !== rinfo.port) return;
+    if (frame.sequence >= RELAY_SEQUENCE_BASE || !session.acceptSequence(frame.sequence)) return;
     session.lastActivity = Date.now();
     if (frame.type === FrameType.DATA && session.targetSocket) session.targetSocket.send(frame.payload);
     else if (frame.type === FrameType.PING) send(session, FrameType.PONG);
@@ -127,6 +137,7 @@ interface RelaySession {
   client: { address: string; port: number };
   targetSocket: ReturnType<typeof createSocket> | null;
   outSequence: number;
+  acceptSequence: (sequence: number) => boolean;
   lastActivity: number;
   closed: boolean;
 }
@@ -162,13 +173,12 @@ async function openRelaySession(
     reply(FrameType.OPEN_ERR, jsonPayload({ code: "PRIVATE_TARGET_BLOCKED" }));
     return;
   }
-  const previous = sessions.get(frame.sessionId);
-  if (previous) cleanup(previous);
   const session: RelaySession = {
     id: frame.sessionId,
     client,
     targetSocket: null,
-    outSequence: 1,
+    outSequence: RELAY_SEQUENCE_BASE,
+    acceptSequence: createReplayWindow(frame.sequence),
     lastActivity: Date.now(),
     closed: false,
   };
