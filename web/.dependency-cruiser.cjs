@@ -1,47 +1,27 @@
 // Layer rules from docs/architecture.md. Every rule is an error.
-const { readdirSync } = require("node:fs");
-const { join } = require("node:path");
+const { assertListed, lists } = require("../scripts/architecture.cjs");
 
 const SEVERITY = "error";
 
 // The folders the rules are written for. assertListed fails the run for any other.
-const SRC_FOLDERS = ["features", "shared", "views", "testSupport"];
+const { src: SRC_FOLDERS, features: FEATURES, admin } = lists.web;
 
 // Code that composes the whole app and may reach into any feature: the entry point, the Vitest
 // setup file and the shared test helpers (testSupport/ builds the full room session).
 const COMPOSITION_ROOTS = "^src/(main\\.ts|testSetup\\.ts|testSupport/)";
 
 // The feature layers below room/. A layer never imports its own peers, only the layers under it.
-const SCREEN_OR_ENGINE = "voice|screenShare|join|admin|demo";
-const BASE = "session|identity";
+const SCREEN_OR_ENGINE = FEATURES.feature.join("|");
+const BASE = FEATURES.base.join("|");
 
 // The admin console's folders, bottom up. A folder imports only lower layers, never a peer of its own layer. Tests may
 // cross them, since they drive a page through the stores the shell wires.
 const ADMIN = "^src/features/admin/";
-const ADMIN_LAYERS = [
-  { name: "core", folders: ["core"] },
-  { name: "ui", folders: ["ui"] },
-  { name: "shared", folders: ["settings", "events"] },
-  { name: "pages", folders: ["dashboard", "gateway", "web", "users", "diagnostics"] },
-  { name: "shell", folders: ["shell"] },
-];
+const ADMIN_LAYERS = admin.layers;
 
-// A folder missing from the lists would pass every rule unchecked, so the run fails instead. It also fails when a list
-// names a folder that is gone.
-function assertListed(dir, listed, listName) {
-  const present = readdirSync(join(__dirname, dir), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
-  const problems = [
-    ...present.filter((name) => !listed.includes(name)).map((name) => `${dir}/${name}/ is in no list, add it to ${listName}`),
-    ...listed.filter((name) => !present.includes(name)).map((name) => `${listName} lists ${name}, but ${dir}/${name}/ is gone`),
-  ];
-  if (problems.length) throw new Error(`${__filename}: ${problems.join("; ")}`);
-}
-
-assertListed("src", SRC_FOLDERS, "SRC_FOLDERS");
-assertListed("src/features", ["room", ...SCREEN_OR_ENGINE.split("|"), ...BASE.split("|")], "SCREEN_OR_ENGINE or BASE");
-assertListed("src/features/admin", [...ADMIN_LAYERS.flatMap((layer) => layer.folders), "i18n"], "ADMIN_LAYERS");
+assertListed(__filename, "src", SRC_FOLDERS, "web.src");
+assertListed(__filename, "src/features", Object.values(FEATURES).flat(), "web.features");
+assertListed(__filename, "src/features/admin", [...ADMIN_LAYERS.flatMap((layer) => layer.folders), ...admin.unlayered], "web.admin");
 
 const adminLayerRules = ADMIN_LAYERS.slice(0, -1).map((layer, i) => {
   const lower = ADMIN_LAYERS.slice(0, i).flatMap((l) => l.folders);
@@ -94,7 +74,7 @@ module.exports = {
     {
       name: "base-imports-no-feature",
       severity: SEVERITY,
-      comment: "session/ and identity/ are the base layer: they import shared/ only, not each other.",
+      comment: `${FEATURES.base.join(", ")} are the base layer: they import shared/ only, not each other.`,
       from: { path: `^src/features/(${BASE})/` },
       to: { path: "^src/features/", pathNot: "^src/features/$1/" },
     },
@@ -108,7 +88,7 @@ module.exports = {
     {
       name: "same-layer-no-imports",
       severity: SEVERITY,
-      comment: "voice, screenShare, join, admin and demo are one layer and never import each other.",
+      comment: `${FEATURES.feature.join(", ")} are one layer and never import each other.`,
       from: { path: `^src/features/(${SCREEN_OR_ENGINE})/` },
       to: {
         path: `^src/features/(${SCREEN_OR_ENGINE})/`,

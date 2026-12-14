@@ -1,0 +1,44 @@
+{
+  "gateway": {
+    "src": ["lib", "protocol", "shared", "config", "infra", "modules", "transport"],
+    "lib": ["teamspeak", "opus"],
+    "teamspeakLib": {
+      "order": ["errors", "wire", "crypto", "transport", "handshake", "command", "session", "client"],
+      "leaves": ["discovery", "fileTransfer"]
+    },
+    "modules": ["relay", "teamspeak", "identity", "linkPreview", "join", "screenShare", "voice", "admin"]
+  },
+  "web": {
+    "src": ["features", "shared", "views", "testSupport"],
+    "features": {
+      "room": ["room"],
+      "feature": ["voice", "screenShare", "join", "admin", "demo"],
+      "base": ["session", "identity"]
+    },
+    "admin": {
+      "layers": [
+        {
+          "name": "core",
+          "folders": ["core"]
+        },
+        {
+          "name": "ui",
+          "folders": ["ui"]
+        },
+        {
+          "name": "shared",
+          "folders": ["settings", "events"]
+        },
+        {
+          "name": "pages",
+          "folders": ["dashboard", "gateway", "web", "users", "diagnostics"]
+        },
+        {
+          "name": "shell",
+          "folders": ["shell"]
+        }
+      ],
+      "unlayered": ["i18n"]
+    }
+  }
+}

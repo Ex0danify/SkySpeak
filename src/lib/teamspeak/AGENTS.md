@@ -18,7 +18,7 @@ This folder is an independent library for talking to TeamSpeak 3 and 6 servers. 
 
 ## Layers
 
-`errors`, `wire`, `crypto`, `transport`, `handshake`, `command`, `session`, `client`: a folder imports only folders before it. `discovery` and `fileTransfer` import `errors` and `wire` only, and only `client` imports them. A new folder goes into the lists of `.dependency-cruiser.cjs`.
+`errors`, `wire`, `crypto`, `transport`, `handshake`, `command`, `session`, `client`: a folder imports only folders before it. `discovery` and `fileTransfer` import `errors` and `wire` only, and only `client` imports them. A new folder goes into the lists of `scripts/architecture.json`.
 
 ## Tests
 
