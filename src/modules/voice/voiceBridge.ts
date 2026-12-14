@@ -14,6 +14,7 @@ import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { cleanupEntry, getSessionSummaries, terminateSession, type SessionCleanupDeps } from "./session/voiceSessionAdmin.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 import type { LinkPreviewService } from "../linkPreview/index.js";
+import { isSameOrigin } from "../../shared/http/sameOrigin.js";
 import {
   ScreenShareHub,
   discoverExistingTeamSpeakStreams,
@@ -113,7 +114,12 @@ export class VoiceBridge {
 
   attach(server: Server): void {
     // Avatars travel as a data URL in memberAvatar, keep the frame limit above the encoded ceiling plus JSON.
-    this.wss = new WebSocketServer({ server, path: "/ws/voice", maxPayload: 512 * 1024 });
+    this.wss = new WebSocketServer({
+      server,
+      path: "/ws/voice",
+      maxPayload: 512 * 1024,
+      verifyClient: ({ req }, done) => done(this.allowsOrigin(req), 403),
+    });
     this.startHeartbeat();
 
     this.wss.on("connection", (ws: WebSocket, req: IncomingMessage) => {
@@ -192,6 +198,13 @@ export class VoiceBridge {
       }
     }, HEARTBEAT_INTERVAL_MS);
     this.heartbeatTimer.unref?.();
+  }
+
+  private allowsOrigin(request: IncomingMessage): boolean {
+    if (isSameOrigin(request)) return true;
+    const { origin, host } = request.headers;
+    this.logger.warn({ origin, host }, "Voice WebSocket upgrade refused, origin does not match host");
+    return false;
   }
 
   private resolveConnection(url: URL): JoinTicketPayload | null {

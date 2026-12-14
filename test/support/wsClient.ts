@@ -39,10 +39,10 @@ export class WsClient {
     });
   }
 
-  /** Resolves once the socket is open. Rejects when the upgrade is refused. */
+  /** Resolves once the socket is open. Rejects when the upgrade is refused. Sends the gateway's own origin unless told otherwise. */
   static open(url: string, headers: Record<string, string> = {}): Promise<WsClient> {
     return new Promise((resolve, reject) => {
-      const socket = new WebSocket(url, { headers });
+      const socket = new WebSocket(url, { headers: { origin: `http://${new URL(url).host}`, ...headers } });
       const client = new WsClient(socket);
       socket.once("open", () => resolve(client));
       socket.once("unexpected-response", (_request, response) =>
