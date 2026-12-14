@@ -81,6 +81,21 @@ describe("opusCodec resilience", () => {
     expect(() => codec.dispose()).not.toThrow();
   });
 
+  it("writes nothing into the freed buffers when used after dispose", () => {
+    const codec = createOpusCodec(RATE, 1);
+    const packet = codec.encode(tone());
+    codec.dispose();
+    const setSpy = vi.spyOn(opusModule().HEAPU8, "set");
+    try {
+      expect(() => codec.encode(tone())).toThrow("Opus codec is disposed");
+      expect(codec.decode(packet).length).toBe(0);
+      expect(() => codec.reset()).not.toThrow();
+      expect(setSpy).not.toHaveBeenCalled();
+    } finally {
+      setSpy.mockRestore();
+    }
+  });
+
   it("does not leak heap across many create/dispose cycles", () => {
     const pcm = tone();
     // Warm up so one-time allocations settle before the baseline.
