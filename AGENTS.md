@@ -32,6 +32,7 @@ These must pass before you call a change finished:
 | `npm test` | Vitest, gateway and web projects |
 | `npm run lint` | ESLint |
 | `npm run format:check` | Prettier, `npm run format` rewrites |
+| `npm run check:budget-tamper` | no budget or suppression is looser than on `origin/master` |
 | `npm run test:e2e` and `npm run test:a11y` | for changes the browser sees, after `npm run build:web` |
 
 While editing, `npm run check:fast` runs the size, name and layer gates and lints the changed files. It type-checks nothing and runs no test, so run it before you commit and the table above before you finish.
@@ -71,6 +72,8 @@ A file over its soft limit is listed in the budget and may only shrink. No other
 
 `npm run lint` also limits functions (80 code lines, complexity 15, 5 parameters, depth 4) and imports per file (20), tests aside. What was already over is counted in `eslint-suppressions.json`. Never add to it: extract a function, or pass an options object. After fixing a violation, run `npx eslint --prune-suppressions <file>`.
 
+A function with a suppression cannot move to another file as it is, because its entry would count as new there. Bring it under the limit as you move it. Renaming the whole file is fine.
+
 No gate catches a unit that does too many jobs. An options object holds values that belong together, not whatever gets a function under the limit. A composable or store returns what its own job needs, and does not pass through what others already expose.
 
 ### Extraction playbook
@@ -78,7 +81,7 @@ No gate catches a unit that does too many jobs. An options object holds values t
 1. Find a real seam: one concern, with few references to the rest of the file. A line count is not a seam.
 2. Move it into a new sibling file named after its main export. Use a sub-folder when three or more files share a prefix or the folder passes about 16 files. A new module or feature gets an `index.ts` barrel, a sub-folder inside one has none.
 3. Move the tests with the code.
-4. Make a new folder with `npm run new:module -- <name> --after <module>`, `npm run new:feature -- <name> --layer feature|base` or `npm run new:folder -- <path>`. They also list it in `scripts/architecture.json`, which the layer rules read. A new folder directly in `web/src/features/admin/` needs `--layer`.
+4. Make a new folder with `npm run new:module -- <name> --after <module>`, `npm run new:feature -- <name> --layer feature|base` or `npm run new:folder -- <path>`. They also list it in `scripts/architecture.json`, which the layer rules read. `new:folder` only works inside a gateway module or web feature. Anywhere else, such as `src/shared/`, create the folder by hand. A new folder directly in `web/src/features/admin/` needs `--layer`.
 5. Keep behaviour the same, and commit the move apart from other changes.
 6. Lower the budget entry: `npm run check:gateway-size -- --update` or `npm --prefix web run check:file-size -- --update`.
 

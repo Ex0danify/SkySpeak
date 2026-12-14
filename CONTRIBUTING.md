@@ -85,7 +85,7 @@ Specs import `test` and `expect` from `e2e/fixtures`, not from `@playwright/test
 
 ### Visual and accessibility tests
 
-Visual baselines are not committed; they live in `.snapshots/baseline/` and are only good on the machine and Chromium that made them. Capture the baseline from the commit you compare against, then run on your change:
+Never commit a baseline yourself. After each merge to `master`, a bot in CI rebuilds the screenshots in `e2e/visual/baseline/` and commits them, and a pull request's visual job compares against those. Local baselines live in `.snapshots/baseline/` and are only good on the machine and Chromium that made them. Capture the baseline from the commit you compare against, then run on your change:
 
 ```bash
 npm run build:web
