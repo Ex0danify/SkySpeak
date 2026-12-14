@@ -71,6 +71,8 @@ A file over its soft limit is listed in the budget and may only shrink. No other
 
 `npm run lint` also limits functions (80 code lines, complexity 15, 5 parameters, depth 4) and imports per file (20), tests aside. What was already over is counted in `eslint-suppressions.json`. Never add to it: extract a function, or pass an options object. After fixing a violation, run `npx eslint --prune-suppressions <file>`.
 
+No gate catches a unit that does too many jobs. An options object holds values that belong together, not whatever gets a function under the limit. A composable or store returns what its own job needs, and does not pass through what others already expose.
+
 ### Extraction playbook
 
 1. Find a real seam: one concern, with few references to the rest of the file. A line count is not a seam.
