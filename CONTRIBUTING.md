@@ -57,6 +57,21 @@ Before any layer that serves the frontend, run `npm run build:web`. It writes `w
 
 Tests are never emitted into `dist/`: `tsconfig.build.json` excludes them, and the root `tsconfig.json` is the editor config that includes them.
 
+### Recorded captures
+
+Some TeamSpeak library tests compare the code against traffic recorded from real TS3 and TS6 sessions. Without the recordings those tests skip, and `npm test` ends with a line that says how many. CI has no recordings, so there the line is a warning annotation on the run.
+
+The recordings hold packet keys and decrypted traffic, so they are not part of the repository. No script here records them yet. If you have them, point `TEST_FIXTURE_FOLDER` at their folder, in the environment or in `.env`.
+
+| File | Holds |
+|---|---|
+| `ts3LegacyPackets.json`, `ts6AlphaPackets.json` | the datagrams of one session, with key, nonce, plaintext and fake MAC where they apply, and the list of command messages |
+| `ts6AlphaKeySchedule.json` | recorded outputs of the TS6 per-packet key schedule |
+| `handshakeVectors.json` | license chains, derived keys and handshake values of both protocols |
+| `ts3ServerSession.json`, `ts6ServerSession.json` | the command texts of a native client session |
+
+`test/support/tsCaptureFixtures.ts` reads them. Some tests also expect values of the original sessions, such as client ids and channel counts, so a new recording needs those assertions updated.
+
 ### Writing tests
 
 - **Name the rule.** A test title states the behavior it protects (`refuses a build after a source file changed`), not the function it calls.

@@ -1,5 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
+
+/** How an import of this module ends. The capture skip report finds the tests that need fixtures by it. */
+export const captureImport = `${basename(fileURLToPath(import.meta.url), ".ts")}.js"`;
 
 function readDotEnvFolder(): string | undefined {
   try {
