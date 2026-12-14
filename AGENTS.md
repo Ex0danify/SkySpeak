@@ -34,7 +34,9 @@ These must pass before you call a change finished:
 | `npm run format:check` | Prettier, `npm run format` rewrites |
 | `npm run test:e2e` and `npm run test:a11y` | for changes the browser sees, after `npm run build:web` |
 
-While editing, run only what you touched: `npx vitest run <path>`, or one gate by name (`npm run check:gateway-size`, `npm --prefix web run check:names`). `npm run check` lists them all.
+While editing, `npm run check:fast` runs the size, name and layer gates and lints the changed files. It type-checks nothing and runs no test, so run it before you commit and the table above before you finish.
+
+For anything else run only what you touched: `npx vitest run <path>`, or one gate by name (`npm run check:gateway-size`, `npm --prefix web run check:names`). `npm run check` lists them all.
 
 ### Known flaky tests
 
