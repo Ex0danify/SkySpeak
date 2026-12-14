@@ -4,13 +4,12 @@
 import { readdirSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BANNED_NAMES, CAMEL_NAME } from "../../scripts/nameRules.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const srcDir = join(root, "src");
 
 const PASCAL = /^[A-Z][A-Za-z0-9]*$/;
-const CAMEL = /^[a-z][A-Za-z0-9]*$/;
-const BANNED = new Set(["utils", "helpers", "common", "misc"]);
 const BANNED_EXEMPT = "shared/i18n/common";
 const FIXED_NAMES = new Set(["vite-env.d.ts"]);
 
@@ -24,10 +23,10 @@ function check(relPath, name, isDir) {
   const problems = [];
   if (isVue) {
     if (!PASCAL.test(base)) problems.push("expected PascalCase");
-  } else if (!CAMEL.test(base) && !(isTest && PASCAL.test(base))) {
+  } else if (!CAMEL_NAME.test(base) && !(isTest && PASCAL.test(base))) {
     problems.push("expected camelCase");
   }
-  if (BANNED.has(base.toLowerCase()) && !`${relPath}/`.startsWith(`${BANNED_EXEMPT}/`)) {
+  if (BANNED_NAMES.has(base.toLowerCase()) && !`${relPath}/`.startsWith(`${BANNED_EXEMPT}/`)) {
     problems.push(`banned name "${base}"`);
   }
   if (problems.length) offenders.push(`${relPath}${isDir ? "/" : ""}: ${problems.join(", ")}`);

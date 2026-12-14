@@ -13,7 +13,7 @@ const SKIPPED_DIRS = new Set(["node_modules", "dist", "data", "test-results"]);
 const EXTENSION = /\.(?:ts|vue|mjs|cjs|js|json|md|yml|yaml|css|sh|c|wasm|example)$/;
 const TOP_LEVEL = /^(?:src|web|test|e2e|scripts|docs|\.github)\//;
 const NPM_CALL = /\bnpm\s+(?:--prefix[\s=](\S+)\s+)?(?:run\s+([\w:.-]+)|(test|start)\b)/g;
-const BARE_SCRIPT = /^(?:audit|build|check|compile|dev|format|i18n|lint|test):[\w:-]+$/;
+const BARE_SCRIPT = /^(?:audit|build|check|compile|dev|format|i18n|lint|new|test):[\w:-]+$/;
 const LINK_TARGET = /\]\(([^)\s]+)\)/g;
 const SPAN = /`([^`]+)`/g;
 

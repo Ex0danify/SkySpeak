@@ -81,7 +81,7 @@ views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  
 3. Used by two or more features and knows neither: `shared/`, or `features/session/` when it is gateway or roster state.
 4. A pure function with no Vue and no I/O: `shared/lib/<topic>` or the feature's own file.
 5. It touches `window`, `localStorage` or `fetch`: `shared/services/` or `<feature>Api.ts`.
-6. Nothing fits: add a feature and place it in a layer list of `web/.dependency-cruiser.cjs`, which `check:deps` names until it has one. Never add a `misc` file.
+6. Nothing fits: add a feature with `npm run new:feature -- <name> --layer feature|base`, which also places it in `scripts/architecture.json`. Never add a `misc` file.
 
 A feature folder past about ten files gets sub-folders by sub-feature, or by role inside `voice/`, never by kind at the top of a feature.
 
@@ -133,7 +133,7 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  
 - `lib/` holds self-contained libraries that could become npm packages. A `lib/` folder imports nothing else from `src/`. `lib/teamspeak` uses `node:*` and `@noble/curves` only, and only `modules/teamspeak` imports it, through its `index.ts`.
 - Inside `lib/teamspeak/` the order is `errors < wire < crypto < transport < handshake < command < session < client`: a folder imports only folders to its left. `discovery/` and `fileTransfer/` import `errors` and `wire` only, and only `client/` imports them.
 - Inside `modules/` the order is `relay < teamspeak < identity < linkPreview < join < screenShare < voice < admin`: a module imports only modules to its left, through their `index.ts`.
-- A new folder in `src/`, `lib/`, `lib/teamspeak/` or `modules/` needs a place in the lists of `.dependency-cruiser.cjs`. `check:gateway-deps` fails and names the list until it has one.
+- A new folder in `src/`, `lib/`, `lib/teamspeak/` or `modules/` needs a place in the lists of `scripts/architecture.json`. `check:gateway-deps` fails and names the list until it has one. `npm run new:module -- <name> --after <module>` makes a module and places it.
 - `screenShare` never imports `voice`. `voice/audio/` and `voice/webrtc/` never import each other. `voice/session/` never imports `voice/messages/`.
 - `voice/directory/` is a leaf: it imports no other voice subfolder. No voice subfolder imports `voiceBridge.ts`; the bridge assembles them, not the reverse.
 - `infra/`, `config/` and `shared/` import no module; type imports count too.

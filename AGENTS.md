@@ -74,16 +74,16 @@ A file over its soft limit is listed in the budget and may only shrink. No other
 ### Extraction playbook
 
 1. Find a real seam: one concern, with few references to the rest of the file. A line count is not a seam.
-2. Move it into a new sibling file named after its main export. Use a sub-folder when three or more files share a prefix or the folder passes about 16 files. A new module or feature gets an `index.ts` barrel, a sub-folder inside one does what its neighbours do.
+2. Move it into a new sibling file named after its main export. Use a sub-folder when three or more files share a prefix or the folder passes about 16 files. A new module or feature gets an `index.ts` barrel, a sub-folder inside one has none.
 3. Move the tests with the code.
-4. A new top-level, module or feature folder goes into the lists of `.dependency-cruiser.cjs` or `web/.dependency-cruiser.cjs`. The gate names the list.
+4. Make a new folder with `npm run new:module -- <name> --after <module>`, `npm run new:feature -- <name> --layer feature|base` or `npm run new:folder -- <path>`. They also list it in `scripts/architecture.json`, which the layer rules read. A new folder directly in `web/src/features/admin/` needs `--layer`.
 5. Keep behaviour the same, and commit the move apart from other changes.
 6. Lower the budget entry: `npm run check:gateway-size -- --update` or `npm --prefix web run check:file-size -- --update`.
 
 ## Never do this to make a gate pass
 
 - Raise a number or add an entry in a budget or allow-list (`scripts/budget/size-policy.json`, `scripts/gateway-literals-budget.json`, `web/scripts/*-budget.json`, `web/scripts/i18n-dynamic-keys.json`, `e2e/a11y/known-violations.ts`, ESLint suppressions).
-- Change a rule in a `.dependency-cruiser.cjs`. Listing a new folder is fine.
+- Change a rule in a `.dependency-cruiser.cjs`, or move an entry in `scripts/architecture.json`. Listing a new folder is fine.
 - Rename a file to get past the name check, or name one `utils`, `helpers`, `common` or `misc`.
 - Split a file by line count.
 - Let a gate skip a missing input. A gate whose input is gone fails.

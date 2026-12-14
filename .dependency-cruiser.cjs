@@ -1,41 +1,22 @@
 // Layer rules for the gateway, from docs/architecture.md. SEVERITY "error" fails the run.
-const { readdirSync } = require("node:fs");
-const { join } = require("node:path");
+const { assertListed, lists } = require("./scripts/architecture.cjs");
 
 const SEVERITY = "error";
 
 // The folders the rules are written for. assertListed fails the run for any other.
-const SRC_FOLDERS = ["lib", "protocol", "shared", "config", "infra", "modules", "transport"];
-const LIBS = ["teamspeak", "opus"];
-
-// Inside modules/ a module may import only modules to its left.
-const MODULE_ORDER = ["relay", "teamspeak", "identity", "linkPreview", "join", "screenShare", "voice", "admin"];
+const { src: SRC_FOLDERS, lib: LIBS, modules: MODULE_ORDER, teamspeakLib } = lists.gateway;
 
 const ROOTS = "^src/(index|relay)\\.ts$";
 
 // Inside lib/teamspeak/ each folder imports only folders to its left. discovery/ and fileTransfer/ are
 // side leaves: they sit on wire and below and only client/ uses them.
 const LIB_TS = "^src/lib/teamspeak/";
-const LIB_TS_ORDER = ["errors", "wire", "crypto", "transport", "handshake", "command", "session", "client"];
-const LIB_TS_LEAVES = ["discovery", "fileTransfer"];
+const { order: LIB_TS_ORDER, leaves: LIB_TS_LEAVES } = teamspeakLib;
 
-// A folder missing from the lists would pass every rule unchecked, so the run fails instead. It also fails when a list
-// names a folder that is gone.
-function assertListed(dir, listed, listName) {
-  const present = readdirSync(join(__dirname, dir), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
-  const problems = [
-    ...present.filter((name) => !listed.includes(name)).map((name) => `${dir}/${name}/ is in no list, add it to ${listName}`),
-    ...listed.filter((name) => !present.includes(name)).map((name) => `${listName} lists ${name}, but ${dir}/${name}/ is gone`),
-  ];
-  if (problems.length) throw new Error(`${__filename}: ${problems.join("; ")}`);
-}
-
-assertListed("src", SRC_FOLDERS, "SRC_FOLDERS");
-assertListed("src/lib", LIBS, "LIBS");
-assertListed("src/lib/teamspeak", [...LIB_TS_ORDER, ...LIB_TS_LEAVES], "LIB_TS_ORDER or LIB_TS_LEAVES");
-assertListed("src/modules", MODULE_ORDER, "MODULE_ORDER");
+assertListed(__filename, "src", SRC_FOLDERS, "gateway.src");
+assertListed(__filename, "src/lib", LIBS, "gateway.lib");
+assertListed(__filename, "src/lib/teamspeak", [...LIB_TS_ORDER, ...LIB_TS_LEAVES], "gateway.teamspeakLib");
+assertListed(__filename, "src/modules", MODULE_ORDER, "gateway.modules", (name) => `run npm run new:module -- ${name} --after <module>`);
 
 const libOrderRules = LIB_TS_ORDER.map((name, i) => ({
   name: `ts-lib-order-${name}`,
