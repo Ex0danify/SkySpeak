@@ -4,8 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "vue-tsc --noEmit && npm run check:styles && npm run check:scoped-style && npm run check:tokens && npm run check:raw-controls && npm run check:i18n && npm run check:i18n-literals && npm run check:i18n-keys && npm run check:deps && npm run check:names && npm run check:imports && npm run check:file-size && vite build && node ../scripts/build-stamp.mjs",
+    "build": "npm run check && npm run compile",
+    "compile": "vite build && node ../scripts/build-stamp.mjs",
     "preview": "vite preview",
+    "check": "npm run check:types && npm run check:styles && npm run check:scoped-style && npm run check:tokens && npm run check:raw-controls && npm run check:i18n && npm run check:i18n-literals && npm run check:i18n-keys && npm run check:deps && npm run check:names && npm run check:imports && npm run check:file-size",
+    "check:types": "vue-tsc --noEmit",
     "check:styles": "node scripts/check-styles.mjs",
     "check:scoped-style": "node scripts/check-scoped-style.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",

@@ -63,7 +63,7 @@ jobs:
             npm version --no-git-tag-version $releaseVersion
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          npm run build
+          npm run compile
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # The web tests run in a simulated browser that hardly touches the OS, so Linux alone runs them.
           npm test -- --maxWorkers=4 --project gateway

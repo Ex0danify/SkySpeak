@@ -33,7 +33,7 @@ jobs:
           token: ${{ secrets.CI_PUSH_TOKEN }}
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
-      - run: npm run build:web
+      - run: npm run compile:web
       - run: npm run test:visual -- --update-snapshots
       - name: Commit changed baseline
         run: |

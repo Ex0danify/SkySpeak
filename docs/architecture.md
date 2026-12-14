@@ -175,11 +175,11 @@ The web does not validate frames at runtime. It keeps the clamps on data that st
 
 ## Gates
 
-They run inside the two build chains, so a red gate fails the same command CI runs.
+`npm run check` runs every one of them, and `npm run build` runs `check` before it compiles. CI runs `check` once, in the `verify` job. The other jobs and the Docker build only compile (`compile:web`, `compile:gateway`). Each gate also runs alone by name, the web ones with `npm --prefix web run`.
 
-| Chain | Gates |
+| Script | Gates |
 |---|---|
-| `npm run build:gateway` | `tsc`, `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (size budget `scripts/budget/size-policy.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
-| `npm run build:web` | `vue-tsc`, `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (size budget `scripts/budget/size-policy.json`, covers `web/src/`), then `vite build` and a build stamp |
+| `npm run check:gateway` | `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (size budget `scripts/budget/size-policy.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
+| `npm run check:web` | `check:types` (`vue-tsc`), `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (size budget `scripts/budget/size-policy.json`, covers `web/src/`) |
 
 Comments, test names and docs say why, not when. They carry no plan, step or finding ids.
