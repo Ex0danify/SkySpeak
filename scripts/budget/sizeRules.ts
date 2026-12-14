@@ -1,6 +1,6 @@
 // Hard limits fail outright. Files over a soft limit are listed in the budget and may only shrink.
 import { matchesGlob } from "node:path";
-import type { FileShape } from "./size/codeLines.js";
+import type { FileShape } from "./codeLines.js";
 
 export interface Category {
   name: string;

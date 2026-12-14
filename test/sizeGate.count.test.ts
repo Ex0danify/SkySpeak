@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileShape } from "../scripts/size/codeLines.js";
+import { fileShape } from "../scripts/budget/codeLines.js";
 
 const count = (text: string, path = "a.ts"): number => fileShape(path, text).codeLines;
 

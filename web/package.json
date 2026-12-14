@@ -16,7 +16,7 @@
     "check:deps": "depcruise src --config .dependency-cruiser.cjs",
     "check:names": "node scripts/check-names.mjs",
     "check:imports": "node scripts/check-import-style.mjs",
-    "check:file-size": "tsx ../scripts/check-size.ts web"
+    "check:file-size": "tsx ../scripts/budget/check-size.ts web"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",

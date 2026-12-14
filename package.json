@@ -11,7 +11,8 @@
   "scripts": {
     "check:gateway-types": "tsc --noEmit -p tsconfig.json",
     "check:e2e-types": "tsc --noEmit -p e2e/tsconfig.json",
-    "check:gateway-size": "tsx scripts/check-size.ts gateway",
+    "check:gateway-size": "tsx scripts/budget/check-size.ts gateway",
+    "check:budget-tamper": "tsx scripts/budget/check-tamper.ts",
     "dev": "concurrently -n gateway,web -c blue,magenta -k \"npm:dev:gateway\" \"npm:dev:web\"",
     "dev:https": "cross-env SKYSPEAK_DEV_HTTPS=1 npm run dev",
     "dev:gateway": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx src/index.ts",
