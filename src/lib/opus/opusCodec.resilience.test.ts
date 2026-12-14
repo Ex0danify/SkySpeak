@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createOpusCodec } from "./opusCodec.js";
+import { opusModule } from "./opusModule.js";
 
 const RATE = 48000;
 const FRAME = 960;
@@ -33,13 +34,54 @@ describe("opusCodec resilience", () => {
     }
   });
 
+  it.each([
+    ["empty", 1, 0],
+    ["an odd length", 1, FRAME * 2 + 1],
+    ["half a stereo sample", 2, FRAME * 4 + 2],
+    ["more than the largest frame", 1, 5760 * 2 + 2],
+  ])("rejects PCM of %s before writing it", (_case, channels, bytes) => {
+    const codec = createOpusCodec(RATE, channels);
+    try {
+      expect(() => codec.encode(Buffer.alloc(bytes))).toThrow(RangeError);
+    } finally {
+      codec.dispose();
+    }
+  });
+
+  it.each([
+    ["first", 0],
+    ["second", 1],
+  ])("frees what it allocated when the %s scratch buffer cannot be allocated", (_case, failing) => {
+    const m = opusModule();
+    const malloc = m._malloc.bind(m);
+    const allocated: number[] = [];
+    let calls = 0;
+    const mallocSpy = vi.spyOn(m, "_malloc").mockImplementation((size) => {
+      if (calls++ === failing) return 0;
+      const ptr = malloc(size);
+      allocated.push(ptr);
+      return ptr;
+    });
+    const freeSpy = vi.spyOn(m, "_free");
+    const ccallSpy = vi.spyOn(m, "ccall");
+    try {
+      expect(() => createOpusCodec(RATE, 1)).toThrow("Opus codec could not be created");
+      expect(freeSpy.mock.calls.map(([ptr]) => ptr)).toEqual(allocated);
+      expect(ccallSpy.mock.calls.map(([name]) => name)).toEqual(["enc_create", "dec_create", "enc_destroy", "dec_destroy"]);
+    } finally {
+      mallocSpy.mockRestore();
+      freeSpy.mockRestore();
+      ccallSpy.mockRestore();
+    }
+  });
+
   it("is idempotent on dispose", () => {
     const codec = createOpusCodec(RATE, 1);
     codec.dispose();
     expect(() => codec.dispose()).not.toThrow();
   });
 
-  it("does not leak heap across many create/dispose cycles", async () => {
+  it("does not leak heap across many create/dispose cycles", () => {
     const pcm = tone();
     // Warm up so one-time allocations settle before the baseline.
     for (let i = 0; i < 50; i++) {
@@ -47,7 +89,6 @@ describe("opusCodec resilience", () => {
       c.decode(c.encode(pcm));
       c.dispose();
     }
-    const { opusModule } = await import("./opusModule.js");
     const before = opusModule().HEAPU8.length;
     for (let i = 0; i < 2000; i++) {
       const c = createOpusCodec(RATE, 1);
