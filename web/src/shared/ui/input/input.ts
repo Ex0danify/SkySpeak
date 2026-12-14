@@ -1,4 +1,4 @@
-import { cva, type VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 
 /** Shared look of text-like controls (Input and Select). */
 export const controlVariants = cva(
@@ -27,5 +27,3 @@ export const controlVariants = cva(
     defaultVariants: { invalid: false, look: "box" },
   },
 );
-
-export type ControlVariants = VariantProps<typeof controlVariants>;

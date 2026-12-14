@@ -22,13 +22,7 @@ import { ServerRepository } from "./serverRepository.js";
 import { SettingsRepository } from "./settingsRepository.js";
 
 export { DATABASE_SCHEMA_VERSION };
-export type {
-  ConnectionAudioPath,
-  ConnectionAudioSummary,
-  ConnectionIceSummary,
-  ConnectionRecord,
-  ConnectionStatus,
-} from "./connectionRepository.js";
+export type { ConnectionRecord } from "./connectionRepository.js";
 export type {
   AccessMode,
   ManagedInviteRecord,

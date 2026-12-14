@@ -3,17 +3,7 @@ export {
   DEFAULT_ACCELERATION_RELAY_PORT,
   type AccelerationRelayClient,
   type AccelerationRelayOptions,
-  type AccelerationTarget,
   type ConfiguredAccelerationRelay,
 } from "./accelerationRelayClient.js";
 export { createAccelerationRelayServer } from "./accelerationRelayServer.js";
-export {
-  collectTeamSpeakPings,
-  pingTeamSpeakHost,
-  pingTeamSpeakSession,
-  summarizeTeamSpeakPings,
-  type HostPingExecutor,
-  type TeamSpeakCommandExecutor,
-  type TeamSpeakPingAttempt,
-  type TeamSpeakPingResult,
-} from "./networkProbe.js";
+export { pingTeamSpeakHost, pingTeamSpeakSession, type TeamSpeakPingResult } from "./networkProbe.js";

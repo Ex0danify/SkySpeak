@@ -7,8 +7,6 @@ export type {
   AdminServer,
   AdminConnectionAudio,
   AdminConnectionAudioPath,
-  AdminConnectionClient,
-  AdminConnectionIce,
   AdminConnectionRecord,
   AdminEvent,
   AdminEventCategory,
