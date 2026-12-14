@@ -22,4 +22,4 @@ This folder is an independent library for talking to TeamSpeak 3 and 6 servers. 
 
 ## Tests
 
-Line coverage of 90 % and branch coverage of 80 % are required for the libraries (`npm run test:coverage`). Tests that need recorded server traffic skip when `TEST_FIXTURE_FOLDER` is not set, so a green run may not have run them.
+Line coverage of 90 % and branch coverage of 80 % are required for the libraries (`npm run test:coverage`). Tests that need recorded server traffic skip until it has been recorded (`npm run capture`), so a green run may not have run them. The recorder asks a person to accept the server licenses. Never answer those questions yourself.

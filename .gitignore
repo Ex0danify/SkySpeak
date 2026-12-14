@@ -10,5 +10,8 @@ claude.pem
 coverage/
 test-results/
 
+# Recorded TeamSpeak sessions of scripts/ts-lib-capture.ts (packet keys and plaintext)
+/captures/
+
 # Identities of the real-server tests (private keys), made on first run
 e2e/real/.identities.json

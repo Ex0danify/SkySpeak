@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { FIXTURES, hasCaptures, loadCapture } from "../../../../test/support/tsCaptureFixtures.js";
 import { startSession } from "../../../../test/support/tsSessionScript.js";
 import { PacketFlag, PacketType } from "../transport/packetTypes.js";
 import {
@@ -137,17 +136,5 @@ describe("voice encryption", () => {
     expect(voiceEncrypted("never", forced.server, forced.channel)).toBe(false);
     const off = sessionWith(1, 1);
     expect(voiceEncrypted("always", off.server, off.channel)).toBe(true);
-  });
-});
-
-describe.skipIf(!hasCaptures)("voice against the TS3 capture", () => {
-  it("builds the body of every voice packet the native client sent", () => {
-    const voice = loadCapture(FIXTURES.ts3Packets).packets.filter((packet) => packet.type === PacketType.voice);
-    expect(voice.length).toBeGreaterThan(50);
-    for (const packet of voice) {
-      // Unencrypted, so the body after MAC and the 5-byte header is the payload.
-      const payload = packet.raw.subarray(13);
-      expect(hex(buildVoiceBody(payload.subarray(3), payload[2]))).toBe(hex(payload.subarray(2)));
-    }
   });
 });

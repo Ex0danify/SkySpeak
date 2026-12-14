@@ -1,52 +1,28 @@
 import { existsSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
-function readDotEnvFolder(): string | undefined {
-  try {
-    for (const raw of readFileSync(fileURLToPath(new URL("../../.env", import.meta.url)), "utf8").split("\n")) {
-      const line = raw.trim();
-      if (line.startsWith("TEST_FIXTURE_FOLDER="))
-        return (
-          line
-            .slice("TEST_FIXTURE_FOLDER=".length)
-            .trim()
-            .replace(/^["']|["']$/g, "") || undefined
-        );
-    }
-  } catch {
-    // no .env
-  }
-  return undefined;
-}
+/** How an import of this module ends. The capture skip report finds the tests that need fixtures by it. */
+export const captureImport = `${basename(fileURLToPath(import.meta.url), ".ts")}.js"`;
 
-function resolveFixtureFolder(): string | undefined {
-  const folder = process.env.TEST_FIXTURE_FOLDER?.trim() || readDotEnvFolder();
-  if (!folder) return undefined;
-  return folder.endsWith("/") ? folder : `${folder}/`;
-}
+/** Where `scripts/ts-lib-capture.ts` records to and the capture tests read from. Git ignores it. */
+export const fixtureFolder = fileURLToPath(new URL("../../captures/", import.meta.url));
 
-/** The fixture folder with a trailing slash, or undefined when TEST_FIXTURE_FOLDER is not set. */
-export const fixtureFolder = resolveFixtureFolder();
+export const fixtureFile = (name: string): string => `${fixtureFolder}${name}`;
 
-/** Full path of a fixture, or undefined without a folder. */
-export const fixtureFile = (name: string): string | undefined => (fixtureFolder === undefined ? undefined : `${fixtureFolder}${name}`);
-
-/** Whether a named fixture is present in the configured folder. */
-export function hasFixture(name: string): boolean {
-  const path = fixtureFile(name);
-  return path !== undefined && existsSync(path);
-}
+export const hasFixture = (name: string): boolean => existsSync(fixtureFile(name));
 
 export const FIXTURES = {
   ts3Packets: "ts3LegacyPackets.json",
   ts6Packets: "ts6AlphaPackets.json",
+  ts6LegacyPackets: "ts6LegacyPackets.json",
   ts6Schedule: "ts6AlphaKeySchedule.json",
   handshakeVectors: "handshakeVectors.json",
   ts3Session: "ts3ServerSession.json",
   ts6Session: "ts6ServerSession.json",
 } as const;
 
-export const CAPTURE_FILES = [FIXTURES.ts3Packets, FIXTURES.ts6Packets] as const;
+export const CAPTURE_FILES = [FIXTURES.ts3Packets, FIXTURES.ts6Packets, FIXTURES.ts6LegacyPackets] as const;
 export type CaptureFile = (typeof CAPTURE_FILES)[number];
 
 export const hasCaptures = CAPTURE_FILES.every((file) => hasFixture(file));
@@ -73,9 +49,9 @@ export interface CapturedMessage {
 
 interface RawPacket {
   direction: "c2s" | "s2c";
-  packetId: string;
-  type: string;
-  flags: string;
+  packetId: number;
+  type: number;
+  flags: number;
   raw: string;
   key?: string;
   nonce?: string;
@@ -86,16 +62,16 @@ interface RawPacket {
 const hex = (value: string | undefined) => (value === undefined ? undefined : Buffer.from(value, "hex"));
 
 export function loadCapture(file: CaptureFile): { packets: CapturedPacket[]; messages: CapturedMessage[] } {
-  const capture = JSON.parse(readFileSync(fixtureFile(file)!, "utf8")) as {
+  const capture = JSON.parse(readFileSync(fixtureFile(file), "utf8")) as {
     packets: RawPacket[];
     messages: (CapturedMessage & { dropped: boolean })[];
   };
   return {
     packets: capture.packets.map((packet) => ({
       direction: packet.direction,
-      packetId: Number(packet.packetId),
-      type: Number(packet.type),
-      flags: Number(packet.flags),
+      packetId: packet.packetId,
+      type: packet.type,
+      flags: packet.flags,
       raw: Buffer.from(packet.raw, "hex"),
       key: hex(packet.key),
       nonce: hex(packet.nonce),
@@ -121,7 +97,7 @@ export const hasSessions = SESSION_FILES.every((file) => hasFixture(file));
 
 /** Decrypted command texts of a native client session, server side only, in arrival order. */
 export function loadServerCommands(file: SessionFile): string[] {
-  const session = JSON.parse(readFileSync(fixtureFile(file)!, "utf8")) as {
+  const session = JSON.parse(readFileSync(fixtureFile(file), "utf8")) as {
     commands: { direction: "c2s" | "s2c"; text: string }[];
   };
   return session.commands.filter((command) => command.direction === "s2c").map((command) => command.text);

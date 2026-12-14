@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { FIXTURES, fixtureFile, hasFixture } from "../../../../test/support/tsCaptureFixtures.js";
 import { Ts6PacketKeys, ts6Secrets, deriveIvStruct, Ts3PacketKeys } from "./packetKeys.js";
 
-const hasFixtures = hasFixture(FIXTURES.handshakeVectors);
+// Only a TS6 recording has the alpha values.
+const hasFixtures = hasFixture(FIXTURES.ts6Schedule);
 
 const ivStruct = Buffer.from("0102030405060708090a0b0c0d0e0f10111213141516171819", "hex");
 
@@ -62,10 +63,10 @@ describe("Ts6PacketKeys", () => {
     expect(key.subarray(2).equals(hash.subarray(2, 32))).toBe(true);
   });
 
-  describe.skipIf(!hasFixture(FIXTURES.ts6Schedule))("against the recorded schedule", () => {
+  describe.skipIf(!hasFixtures)("against the recorded schedule", () => {
     const entries = () =>
       (
-        JSON.parse(readFileSync(fixtureFile(FIXTURES.ts6Schedule)!, "utf8")) as {
+        JSON.parse(readFileSync(fixtureFile(FIXTURES.ts6Schedule), "utf8")) as {
           entries: { output: string; direction: "c2s" | "s2c"; packetType: number; generation: number; sharedIV: string }[];
         }
       ).entries;
@@ -101,7 +102,7 @@ describe("ts6Secrets", () => {
     const vector = () =>
       hasFixtures
         ? (
-            JSON.parse(readFileSync(fixtureFile(FIXTURES.handshakeVectors)!, "utf8")) as {
+            JSON.parse(readFileSync(fixtureFile(FIXTURES.handshakeVectors), "utf8")) as {
               alpha: { sharedIvVector?: { ecdh: string; alpha: string; beta: string; sharedIV: string; fakeMac: string } };
             }
           ).alpha.sharedIvVector

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIXTURES, hasSessions, loadServerCommands, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
+import { hasSessions, loadServerCommands, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
 import { cmd, enter, startSession, WELCOME_CHANNELS } from "../../../../test/support/tsSessionScript.js";
 import { CommandTracker } from "../command/commandTracker.js";
 import { PacketType } from "../transport/packetTypes.js";
@@ -126,26 +126,16 @@ describe("welcome", () => {
   });
 });
 
+// The recorder connects a second client and creates three channels before it records, see its server state.
 describe.skipIf(!hasSessions)("captured welcomes", () => {
-  const expected = {
-    [FIXTURES.ts3Session]: {
-      selfId: 1,
-      clients: [1],
-      top: [3n, 4n, 5n, 1n, 7n, 6n, 2n],
-      unapplied: [],
-    },
-    [FIXTURES.ts6Session]: {
-      selfId: 133,
-      clients: [129, 133],
-      top: [1n, 10n, 11n, 12n, 2n, 3n, 4n, 5n, 6n, 7n, 8n, 9n],
-      unapplied: ["notifyeffectivepermissions"],
-    },
-  } as const;
-
   it.each(SESSION_FILES)("replays %s through the tracker", (file) => {
-    const [initServer, ...rest] = loadServerCommands(file).filter((text) => !text.startsWith("initiv"));
+    const commands = loadServerCommands(file).filter((text) => !text.startsWith("initiv"));
+    // Up to our own leave, which would empty the session again.
+    const leave = commands.findIndex((text) => text.startsWith("notifyclientleftview "));
+    const [initServer, ...rest] = leave < 0 ? commands : commands.slice(0, leave);
+    const start = parseCommand(initServer).rows[0];
     const session = new SessionState();
-    session.start(parseCommand(initServer).rows[0], expected[file].selfId);
+    session.start(start, Number(start.aclid));
     const events: SessionEvent[] = [];
     // The real path: the tracker drops answers to commands we did not send and hands on the rest.
     const tracker = new CommandTracker(
@@ -156,10 +146,15 @@ describe.skipIf(!hasSessions)("captured welcomes", () => {
 
     expect(session.welcomeComplete).toBe(true);
     expect(events.findIndex((event) => event.type === "welcomeComplete")).toBeGreaterThan(0);
-    expect(session.channels()).toHaveLength(expected[file].top.length);
-    expect(session.clients().map((client) => client.id)).toEqual(expected[file].clients);
-    expect(session.self.channelId).toBe(1n);
-    expect(session.children(0n).map((channel) => channel.id)).toEqual(expected[file].top);
+    // A server can also list query logins, such as the one that created the channels.
+    const people = session.clients().filter((client) => client.type === 0);
+    expect(people.map((client) => client.nickname).sort()).toEqual(["Capture Recorder", "Capture Witness"]);
+    const home = session.channels().find((channel) => channel.isDefault)!;
+    expect(session.self.channelId).toBe(home.id);
+    // The second channel was created below the default one, ahead of the first.
+    const top = session.children(0n);
+    expect(top.map((channel) => channel.name)).toEqual([home.name, "Capture second", "Capture first"]);
+    expect(session.children(top[2].id).map((channel) => channel.name)).toEqual(["Capture child"]);
     expect(session.serverGroups.size).toBeGreaterThan(0);
     expect(session.channelGroups.size).toBe(8);
     // channelsubscribeall answered for every channel but our own.
@@ -168,9 +163,9 @@ describe.skipIf(!hasSessions)("captured welcomes", () => {
         .channels()
         .filter((channel) => !channel.subscribed)
         .map((channel) => channel.id),
-    ).toEqual([1n]);
+    ).toEqual([home.id]);
     expect(session.server.name).not.toBe("");
     const unapplied = events.flatMap((event) => (event.type === "notification" ? [event.command.name] : []));
-    expect(unapplied).toEqual(expected[file].unapplied);
+    expect(unapplied).toEqual([]);
   });
 });

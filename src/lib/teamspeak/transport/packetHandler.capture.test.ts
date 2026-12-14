@@ -21,7 +21,7 @@ class CapturedKeys implements PacketKeySchedule {
   }
 }
 
-function replay(file: CaptureFile) {
+function replay(file: CaptureFile, lost?: number) {
   const { packets, messages } = loadCapture(file);
   let handlers: DatagramHandlers | undefined;
   const sent: Buffer[] = [];
@@ -39,7 +39,8 @@ function replay(file: CaptureFile) {
   );
   const fakeMac = packets.find((packet) => packet.type !== PacketType.init1 && packet.flags & PacketFlag.unencrypted)!.fakeMac!;
   handler.switchKeys({ keys: new CapturedKeys(packets), fakeMac, receiveFrom: { [PacketType.command]: 0, [PacketType.ack]: 0 } });
-  for (const packet of packets) if (packet.direction === "s2c") handlers!.message(packet.raw);
+  const dropped = (packet: (typeof packets)[number]) => packet.type === PacketType.command && packet.packetId === lost;
+  for (const packet of packets) if (packet.direction === "s2c" && !dropped(packet)) handlers!.message(packet.raw);
   const expected = messages.filter((message) => message.direction === "s2c");
   return { commands, init1, sent, expected, handler };
 }
@@ -47,15 +48,18 @@ function replay(file: CaptureFile) {
 describe.skipIf(!hasCaptures)("PacketHandler replaying the captured server side", () => {
   it("delivers every TS6 server command in order, decompressed and reassembled", () => {
     const { commands, init1, expected } = replay(FIXTURES.ts6Packets);
-    expect(init1).toHaveLength(1);
+    // The cookie and the puzzle.
+    expect(init1).toHaveLength(2);
     expect(commands.map((message) => message.payload.toString("utf8").split(" ", 1)[0])).toEqual(expected.map((message) => message.name));
-    expect(Math.max(...commands.map((message) => message.payload.length))).toBe(21_391);
+    // The permission list, split over many packets and compressed.
+    expect(Math.max(...commands.map((message) => message.payload.length))).toBeGreaterThan(10_000);
   });
 
-  it("stops at the TS3 command that was cut from the capture instead of skipping it", () => {
-    const { commands, expected, handler } = replay(FIXTURES.ts3Packets);
-    // Server command 21 (a notifyclientupdated with account data) was removed from the capture.
-    const beforeGap = expected.filter((message) => Math.max(...message.packetIds) < 21);
+  it("stops at a missing TS3 command instead of skipping it", () => {
+    const answers = loadCapture(FIXTURES.ts3Packets).messages.filter((message) => message.direction === "s2c");
+    const lost = answers[3].packetIds[0];
+    const { commands, expected, handler } = replay(FIXTURES.ts3Packets, lost);
+    const beforeGap = expected.filter((message) => Math.max(...message.packetIds) < lost);
     expect(beforeGap.length).toBeLessThan(expected.length);
     expect(commands.map((message) => message.payload.toString("utf8").split(" ", 1)[0])).toEqual(beforeGap.map((message) => message.name));
     expect(handler.closed).toBe(false);

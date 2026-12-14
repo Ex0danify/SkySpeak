@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vitest/config";
+import { CaptureSkipReporter } from "./test/support/captureSkipReporter.js";
 
 const ci = process.env.CI === "true" || process.env.CI === "1";
 
@@ -24,7 +25,8 @@ export default defineConfig({
     // Two tests are load-sensitive (useJoinIdentity "remember-identity", gateway admin setup): CI retries them, and the reporter marks a test that passed on retry as flaky.
     retry: ci ? 2 : 0,
     // In CI a JUnit report lands in test-results/ (gitignored) next to the console output.
-    reporters: ci ? ["default", "junit"] : ["default"],
+    // The second reporter says how many tests were skipped for lack of recorded traffic.
+    reporters: ["default", ...(ci ? ["junit"] : []), new CaptureSkipReporter({ annotate: process.env.GITHUB_ACTIONS === "true" })],
     outputFile: { junit: "test-results/junit-vitest.xml" },
     projects: [
       {
