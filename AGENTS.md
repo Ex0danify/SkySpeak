@@ -69,6 +69,8 @@ Gates count code lines, so blank and comment lines are free. The limits are in `
 
 A file over its soft limit is listed in the budget and may only shrink. No other file may cross it. **Before you add to a file above 250, extract first.**
 
+`npm run lint` also limits functions (80 code lines, complexity 15, 5 parameters, depth 4) and imports per file (20), tests aside. What was already over is counted in `eslint-suppressions.json`. Never add to it: extract a function, or pass an options object. After fixing a violation, run `npx eslint --prune-suppressions <file>`.
+
 ### Extraction playbook
 
 1. Find a real seam: one concern, with few references to the rest of the file. A line count is not a seam.

@@ -141,6 +141,24 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
 }
 ```
 
+### Function limits
+
+`npm run lint` also limits the shape of code outside tests:
+
+| Limit | At most |
+|---|---|
+| Lines per function, blank and comment lines free | 80 |
+| Complexity of a function | 15 |
+| Parameters, pass an options object beyond that | 5 |
+| Nesting depth | 4 |
+| Modules a file imports, type-only imports, barrels and translations aside | 20 |
+| Lines of a `.vue` block | `<script>` 250, `<template>` 200 |
+
+What was already over is counted in `eslint-suppressions.json`, per file and rule. One more violation fails lint. Because it is only a count, a listed function could still grow, so extract from it before you add to it.
+
+- After fixing a violation, run `npx eslint --prune-suppressions <file>`. Lint fails until the count is lowered.
+- After moving a file, rename its key in `eslint-suppressions.json`.
+
 ### Budgets only tighten
 
 The size policy, the token, raw control and literal budgets, the list of dynamic i18n call sites, the known a11y violations and the ESLint suppressions are ratchets. CI's `verify` job fails a pull request that raises a number or adds an entry in one of them. An entry may move with a renamed file. Run `npm run check:budget-tamper` for the same check against `origin/master`.
