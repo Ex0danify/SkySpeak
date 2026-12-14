@@ -20,6 +20,21 @@ export interface SizeResult {
   budget: Record<string, number>;
 }
 
+export interface SizeHint {
+  overHard: boolean;
+  message: string;
+}
+
+export const AREAS: Record<string, { roots: string[]; extensions: RegExp }> = {
+  gateway: { roots: ["src", "test"], extensions: /\.ts$/ },
+  web: { roots: ["web/src"], extensions: /\.(vue|ts)$/ },
+};
+
+/** Whether one of the areas counts this repository path. */
+export function isSizeChecked(file: string): boolean {
+  return Object.values(AREAS).some((area) => area.extensions.test(file) && area.roots.some((dir) => file.startsWith(`${dir}/`)));
+}
+
 const LISTED_FUNCTIONS = 3;
 
 const ADVICE = [
@@ -47,6 +62,28 @@ function failure(file: string, shape: FileShape, category: Category, listed: num
     `  Longest functions: ${longest || "none"}. Imports: ${shape.imports}.`,
     ADVICE,
   ].join("\n");
+}
+
+/** The most code lines a file may have without a hint, whatever its budget says. */
+export function softLimit(policy: SizePolicy, file: string): number {
+  const category = categoryOf(policy, file);
+  return category.soft ?? category.hard;
+}
+
+function ratchetState(codeLines: number, listed: number | undefined): string {
+  if (listed === undefined) return "  The size gate fails: only files listed in the budget may be over the soft limit.";
+  if (codeLines > listed) return `  The size gate fails until this file is back at its budget of ${listed}.`;
+  return "  The size gate passes, but extract before you add more.";
+}
+
+/** What to tell whoever just edited this file, or nothing while it is within the soft limit. */
+export function sizeHint(policy: SizePolicy, file: string, shape: FileShape): SizeHint | undefined {
+  if (shape.codeLines <= softLimit(policy, file)) return undefined;
+  const category = categoryOf(policy, file);
+  const listed = policy.budget[file];
+  const message = failure(file, shape, category, listed);
+  if (shape.codeLines > category.hard) return { overHard: true, message };
+  return { overHard: false, message: `${message}\n${ratchetState(shape.codeLines, listed)}` };
 }
 
 /** `budget` in the result only lowers or removes entries of the given one. */

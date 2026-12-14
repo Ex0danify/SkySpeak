@@ -126,6 +126,21 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
 - When a check fails, move one cohesive concern into its own file. Don't split by line count and don't raise the budget.
 - After shrinking a listed file, lower its entry with `npm run check:gateway-size -- --update` or `npm --prefix web run check:file-size -- --update`.
 
+`scripts/budget/edit-hook.ts` says the same right after an edit: nothing within the soft limit, a hint above it, and exit code 2 above the hard limit. It takes file paths as arguments, or a Claude Code tool call on stdin. To have Claude Code run it, put this in your own `.claude/settings.local.json`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|mcp__(serena|phpstorm|webstorm|pycharm|idea)__.*",
+        "hooks": [{ "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && node --import tsx scripts/budget/edit-hook.ts", "timeout": 30 }]
+      }
+    ]
+  }
+}
+```
+
 ### Budgets only tighten
 
 The size policy, the token, raw control and literal budgets, the list of dynamic i18n call sites, the known a11y violations and the ESLint suppressions are ratchets. CI's `verify` job fails a pull request that raises a number or adds an entry in one of them. An entry may move with a renamed file. Run `npm run check:budget-tamper` for the same check against `origin/master`.
