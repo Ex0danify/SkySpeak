@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isSameOrigin } from "./sameOrigin.js";
 
-const request = (headers: Record<string, string>) => ({ header: (name: string) => headers[name] });
+const request = (headers: Record<string, string>) => ({ headers });
 
 describe("isSameOrigin", () => {
   it("matches the origin host against the host header", () => {
