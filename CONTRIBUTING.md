@@ -61,7 +61,7 @@ Tests are never emitted into `dist/`: `tsconfig.build.json` excludes them, and t
 
 Some TeamSpeak library tests compare the code against traffic recorded from real TS3 and TS6 sessions. Without the recordings those tests skip, and `npm test` ends with a line that says how many. CI has no recordings, so there the line is a warning annotation on the run.
 
-The recordings hold packet keys and decrypted traffic, so they are not part of the repository. No script here records them yet. If you have them, point `TEST_FIXTURE_FOLDER` at their folder, in the environment or in `.env`.
+The recordings hold packet keys and decrypted traffic, so they are not part of the repository. Point `TEST_FIXTURE_FOLDER` at their folder, in the environment or in `.env`.
 
 | File | Holds |
 |---|---|
@@ -70,7 +70,18 @@ The recordings hold packet keys and decrypted traffic, so they are not part of t
 | `handshakeVectors.json` | license chains, derived keys and handshake values of both protocols |
 | `ts3ServerSession.json`, `ts6ServerSession.json` | the command texts of a native client session |
 
-`test/support/tsCaptureFixtures.ts` reads them. Some tests also expect values of the original sessions, such as client ids and channel counts, so a new recording needs those assertions updated.
+`test/support/tsCaptureFixtures.ts` reads them. The tests were written for recordings of the native client and expect values of those sessions, such as client ids and channel counts, so they do not all pass on a new recording.
+
+`scripts/ts-lib-capture.ts` records our own client against a disposable server in Docker and removes the server afterwards:
+
+```bash
+SKYSPEAK_TEST_TS_LICENSE=accept npx tsx scripts/ts-lib-capture.ts ts6    # TS6 and TS3 handshake
+SKYSPEAK_TEST_TS3_LICENSE=accept npx tsx scripts/ts-lib-capture.ts ts3   # TS3 handshake
+```
+
+The files go to `captures/`, which git ignores, or to the folder after `--out`. As with `test:real`, you accept the license of each server yourself (`docker run --rm -e TS3SERVER_LICENSE=view teamspeak` shows the TS3 one).
+
+A `FAILED` line means that the server no longer accepts our client, or that the derived keys do not open its packets. To check a new server release, name its image in `SKYSPEAK_TEST_TS_IMAGE` or `SKYSPEAK_TEST_TS3_IMAGE`. The application speaks the TS3 handshake to every server, the TS6 handshake is only used by the recorder and the library tests.
 
 ### Writing tests
 
