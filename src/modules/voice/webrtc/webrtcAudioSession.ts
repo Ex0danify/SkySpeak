@@ -85,7 +85,7 @@ export class WebRtcAudioSession {
   private readonly opusPayloadTypes = new Set<number>();
   private audioTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly activityTimer: ReturnType<typeof setInterval>;
-  private readonly mixer: WebRtcMixer;
+  readonly mixer: WebRtcMixer;
   private sequenceNumber = randomInt(0, 65_536);
   private timestamp = randomInt(0, UINT32_RANGE) >>> 0;
   private readonly ssrc = randomInt(1, UINT32_RANGE) >>> 0;
@@ -327,10 +327,6 @@ export class WebRtcAudioSession {
     // The burst on the old codec ends, the next frame starts a new one on the other.
     if (active !== this.accompanimentActive) this.endUplink();
     this.accompanimentActive = active;
-  }
-
-  setMemberVolume(clientId: number, volume: number): void {
-    this.mixer.setMemberVolume(clientId, volume);
   }
 
   /** The payload types the browser chose for Opus. Guessing a default would label other audio as Opus. */

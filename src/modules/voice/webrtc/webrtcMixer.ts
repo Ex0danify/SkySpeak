@@ -14,6 +14,7 @@ const MAX_MIXER_QUEUE_FRAMES = 4;
 export const MAX_MIXER_PACER_LAG_MS = AUDIO_CLOCK_INTERVAL_MS * 2;
 const MAX_MIXER_FRAME_AGE_MS = MAX_MIXER_QUEUE_FRAMES * AUDIO_CLOCK_INTERVAL_MS;
 const MIXER_UNDERRUN_WINDOW_MS = 200;
+const SPEAKER_IDLE_MS = 60_000;
 // Only drives the speaking indicator and must never gate forwarding. Quiet and comfort-noise
 // Opus packets are valid media, dropping them breaks decoder continuity.
 const SPEAKER_ACTIVITY_RMS = 160;
@@ -37,6 +38,7 @@ interface SpeakerDecoder {
   codec: number;
   channels: 1 | 2;
   opus: OpusCodec;
+  lastFrameAt: number;
 }
 
 /**
@@ -115,22 +117,42 @@ export class WebRtcMixer {
   /** A speaker switching between voice and music changes the channel count, so the old decoder and its queued audio go. */
   private decoderFor(data: TSVoiceData): SpeakerDecoder | null {
     const existing = this.decoderByClient.get(data.clientId);
-    if (existing?.codec === data.codec) return existing;
-    if (existing) {
-      existing.opus.dispose();
-      this.decoderByClient.delete(data.clientId);
-      this.partialPcmByClient.delete(data.clientId);
-      this.pendingFrames.delete(data.clientId);
+    if (existing?.codec === data.codec) {
+      existing.lastFrameAt = performance.now();
+      return existing;
     }
+    this.dropDecoder(data.clientId);
+    this.dropIdleDecoders();
     const channels: 1 | 2 = data.codec === CODEC_OPUS_MUSIC ? 2 : 1;
     try {
-      const decoder: SpeakerDecoder = { codec: data.codec, channels, opus: createOpusCodec(AUDIO_SAMPLE_RATE, channels) };
+      const opus = createOpusCodec(AUDIO_SAMPLE_RATE, channels);
+      const decoder: SpeakerDecoder = { codec: data.codec, channels, opus, lastFrameAt: performance.now() };
       this.decoderByClient.set(data.clientId, decoder);
       return decoder;
     } catch (error: unknown) {
       this.logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Could not create WebRTC mixer decoder");
       return null;
     }
+  }
+
+  /** A departed client's id gets reused, so nothing of theirs may stay behind. */
+  removeSpeaker(clientId: number): void {
+    this.dropDecoder(clientId);
+    this.memberVolumes.delete(clientId);
+    this.activeSpeakerIds.delete(clientId);
+  }
+
+  private dropDecoder(clientId: number): void {
+    this.decoderByClient.get(clientId)?.opus.dispose();
+    this.decoderByClient.delete(clientId);
+    this.partialPcmByClient.delete(clientId);
+    this.pendingFrames.delete(clientId);
+  }
+
+  /** Speakers who only switched channel never leave, and a late packet can follow a leave. */
+  private dropIdleDecoders(): void {
+    const cutoff = performance.now() - SPEAKER_IDLE_MS;
+    for (const [clientId, decoder] of this.decoderByClient) if (decoder.lastFrameAt < cutoff) this.dropDecoder(clientId);
   }
 
   /** Takes one frame from every speaker queue and returns the Opus packet to send, or null. */
