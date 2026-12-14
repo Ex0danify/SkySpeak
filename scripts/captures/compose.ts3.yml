@@ -1,14 +1,12 @@
 # Disposable TeamSpeak 3 server for `scripts/ts-lib-capture.ts`, which starts and removes it.
 # Nothing is kept: the data volume is removed with the container.
 #
-# The license is accepted by the person who runs the recorder. `SKYSPEAK_TEST_TS3_LICENSE` has no
-# default on purpose: no file in this repository accepts it for anyone.
+# The recorder sets both variables below, the license one only after the person running it typed `accept`.
 name: skyspeak-capture-ts3
 
 services:
   tsserver:
-    # 3.13.9, pinned by digest so a run cannot change license or protocol behavior silently.
-    image: ${SKYSPEAK_TEST_TS3_IMAGE:-teamspeak@sha256:88335936d0969ffb7182c292f72319167db3722770a8db0c175b4e6fb8bc03ad}
+    image: ${SKYSPEAK_TEST_TS3_IMAGE:?set by scripts/ts-lib-capture.ts}
     environment:
       TS3SERVER_LICENSE: ${SKYSPEAK_TEST_TS3_LICENSE:?the person running the recorder must accept the TeamSpeak server license}
     ports:

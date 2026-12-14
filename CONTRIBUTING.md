@@ -33,55 +33,51 @@ Add a row to the wire-text tests in `test/wireText.*.test.ts` when the frame car
 
 ## Testing
 
-| Command | What it runs | Needs |
-|---|---|---|
-| `npm test` | Vitest: gateway project (node) and web project (happy-dom) | nothing |
-| `npm run test:watch`, `test:coverage` | the same, watching or with a v8 report in `test-results/coverage/` | nothing |
-| `npm run test:e2e` | Playwright against the real gateway with a fake TeamSpeak server, desktop (1440x900) and mobile (390x844, touch) | Chromium, a fresh web build |
-| `SKYSPEAK_TEST_TS_LICENSE=accept npm run test:real` | Playwright, serial, real gateway and a disposable TeamSpeak 6 server in Docker | Docker, internet, Chromium, a fresh web build |
-| `npm run test:visual` | screenshots compared with a local baseline | Chromium, a fresh web build, a baseline |
-| `npm run test:a11y` | axe scans, keyboard, touch targets, overflow, theme flash | Chromium, a fresh web build |
-| `npm run test:full` | build the web app once, then unit, e2e, visual and a11y (not `test:real`) | Chromium |
-| `npx tsx scripts/bench-voice-frames.ts`, `bench-webrtc-frames.ts` | manual benchmarks of the audio paths; not in CI, judge on a median of 5 | nothing |
+| Command                                                           | What it runs                                                                                                     | Needs                                         |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `npm test`                                                        | Vitest: gateway project (node) and web project (happy-dom)                                                       | nothing                                       |
+| `npm run test:watch`, `test:coverage`                             | the same, watching or with a v8 report in `test-results/coverage/`                                               | nothing                                       |
+| `npm run test:e2e`                                                | Playwright against the real gateway with a fake TeamSpeak server, desktop (1440x900) and mobile (390x844, touch) | Chromium, a fresh web build                   |
+| `SKYSPEAK_TEST_TS_LICENSE=accept npm run test:real`               | Playwright, serial, real gateway and a disposable TeamSpeak 6 server in Docker                                   | Docker, internet, Chromium, a fresh web build |
+| `npm run capture`                                                 | records traffic of a disposable TS6 and TS3 server for the capture tests                                         | Docker, internet, a terminal                  |
+| `npm run test:visual`                                             | screenshots compared with a local baseline                                                                       | Chromium, a fresh web build, a baseline       |
+| `npm run test:a11y`                                               | axe scans, keyboard, touch targets, overflow, theme flash                                                        | Chromium, a fresh web build                   |
+| `npm run test:full`                                               | build the web app once, then unit, e2e, visual and a11y (not `test:real`)                                        | Chromium                                      |
+| `npx tsx scripts/bench-voice-frames.ts`, `bench-webrtc-frames.ts` | manual benchmarks of the audio paths; not in CI, judge on a median of 5                                          | nothing                                       |
 
 Before any layer that serves the frontend, run `npm run build:web`. It writes `web/dist/.build-stamp`, and the browser layers refuse to run against a bundle that no longer matches the sources.
 
 ### Where tests live
 
-| Kind | Location |
-|---|---|
-| Gateway unit and API tests | `name.aspect.test.ts` beside the code in `src/`, cross-cutting ones (wire text, environment, identities) in `test/` |
-| Gateway test support (fake TeamSpeak server and client, gateway harness) | `test/support/` |
-| Web unit and component tests | `*.test.ts` beside the code in `web/src/`, shared fakes in `web/src/testSupport/` |
-| Browser tests | `e2e/*.spec.ts`, `e2e/a11y/`, `e2e/visual/`, `e2e/real/`; fixtures in `e2e/fixtures/`, helpers in `e2e/helpers/` |
+| Kind                                                                     | Location                                                                                                            |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Gateway unit and API tests                                               | `name.aspect.test.ts` beside the code in `src/`, cross-cutting ones (wire text, environment, identities) in `test/` |
+| Gateway test support (fake TeamSpeak server and client, gateway harness) | `test/support/`                                                                                                     |
+| Web unit and component tests                                             | `*.test.ts` beside the code in `web/src/`, shared fakes in `web/src/testSupport/`                                   |
+| Browser tests                                                            | `e2e/*.spec.ts`, `e2e/a11y/`, `e2e/visual/`, `e2e/real/`; fixtures in `e2e/fixtures/`, helpers in `e2e/helpers/`    |
 
 Tests are never emitted into `dist/`: `tsconfig.build.json` excludes them, and the root `tsconfig.json` is the editor config that includes them.
 
 ### Recorded captures
 
-Some TeamSpeak library tests compare the code against traffic recorded from real TS3 and TS6 sessions. Without the recordings those tests skip, and `npm test` ends with a line that says how many. CI has no recordings, so there the line is a warning annotation on the run.
+Some TeamSpeak library tests compare the code against traffic recorded from real TS3 and TS6 servers. Without the recordings those tests skip, and `npm test` ends with a line that says how many. CI has no recordings, so there the line is a warning annotation on the run.
 
-The recordings hold packet keys and decrypted traffic, so they are not part of the repository. Point `TEST_FIXTURE_FOLDER` at their folder, in the environment or in `.env`.
-
-| File | Holds |
-|---|---|
-| `ts3LegacyPackets.json`, `ts6AlphaPackets.json` | the datagrams of one session, with key, nonce, plaintext and fake MAC where they apply, and the list of command messages |
-| `ts6AlphaKeySchedule.json` | recorded outputs of the TS6 per-packet key schedule |
-| `handshakeVectors.json` | license chains, derived keys and handshake values of both protocols |
-| `ts3ServerSession.json`, `ts6ServerSession.json` | the command texts of a native client session |
-
-`test/support/tsCaptureFixtures.ts` reads them. The tests were written for recordings of the native client and expect values of those sessions, such as client ids and channel counts, so they do not all pass on a new recording.
-
-`scripts/ts-lib-capture.ts` records our own client against a disposable server in Docker and removes the server afterwards:
+The recordings hold packet keys and decrypted traffic, so they are not part of the repository. You record your own:
 
 ```bash
-SKYSPEAK_TEST_TS_LICENSE=accept npx tsx scripts/ts-lib-capture.ts ts6    # TS6 and TS3 handshake
-SKYSPEAK_TEST_TS3_LICENSE=accept npx tsx scripts/ts-lib-capture.ts ts3   # TS3 handshake
+npm run capture
 ```
 
-The files go to `captures/`, which git ignores, or to the folder after `--out`. As with `test:real`, you accept the license of each server yourself (`docker run --rm -e TS3SERVER_LICENSE=view teamspeak` shows the TS3 one).
+The command downloads the newest TS6 server and the pinned TS3 server, saves their licenses to `captures/licenses/` and starts nothing until you have typed `accept` for each. Then, for one server after the other, it connects a second client, creates a few channels, records and removes the server again. The files go to `captures/`, which git ignores, and `npm test` picks them up from there.
 
-A `FAILED` line means that the server no longer accepts our client, or that the derived keys do not open its packets. To check a new server release, name its image in `SKYSPEAK_TEST_TS_IMAGE` or `SKYSPEAK_TEST_TS3_IMAGE`. The application speaks the TS3 handshake to every server, the TS6 handshake is only used by the recorder and the library tests.
+| File                                                                     | Holds                                                                                                                                                                            |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ts3LegacyPackets.json`, `ts6AlphaPackets.json`, `ts6LegacyPackets.json` | the datagrams of one session, with key, nonce, plaintext and fake MAC where they apply, and the list of command messages. The last one is the TS3 handshake against a TS6 server |
+| `ts6AlphaKeySchedule.json`                                               | recorded outputs of the TS6 per-packet key schedule                                                                                                                              |
+| `handshakeVectors.json`                                                  | license chains, derived keys and handshake values of both protocols                                                                                                              |
+| `ts3ServerSession.json`, `ts6ServerSession.json`                         | the command texts of a session                                                                                                                                                   |
+
+A `FAILED` line means that the server no longer accepts our client, or that the derived keys do not open its packets, so record again after a server release. A recording that fails leaves the files of the run before in place, so read the output: the tests still pass against the older server. A new TS6 release can change its license or protocol, which is why you are asked every time. `SKYSPEAK_TEST_TS_IMAGE` or `SKYSPEAK_TEST_TS3_IMAGE` name another image. A TS6 beta image stops starting about two months after its release. The application speaks the TS3 handshake to every server, the TS6 handshake is only used by the recorder and the library tests.
 
 ### Writing tests
 
@@ -160,7 +156,9 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
     "PostToolUse": [
       {
         "matcher": "Edit|Write|mcp__(serena|phpstorm|webstorm|pycharm|idea)__.*",
-        "hooks": [{ "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && node --import tsx scripts/budget/edit-hook.ts", "timeout": 30 }]
+        "hooks": [
+          { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && node --import tsx scripts/budget/edit-hook.ts", "timeout": 30 }
+        ]
       }
     ]
   }
@@ -171,14 +169,14 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
 
 `npm run lint` also limits the shape of code outside tests:
 
-| Limit | At most |
-|---|---|
-| Lines per function, blank and comment lines free | 80 |
-| Complexity of a function | 15 |
-| Parameters, pass an options object beyond that | 5 |
-| Nesting depth | 4 |
-| Modules a file imports, type-only imports, barrels and translations aside | 20 |
-| Lines of a `.vue` block | `<script>` 250, `<template>` 200 |
+| Limit                                                                     | At most                          |
+| ------------------------------------------------------------------------- | -------------------------------- |
+| Lines per function, blank and comment lines free                          | 80                               |
+| Complexity of a function                                                  | 15                               |
+| Parameters, pass an options object beyond that                            | 5                                |
+| Nesting depth                                                             | 4                                |
+| Modules a file imports, type-only imports, barrels and translations aside | 20                               |
+| Lines of a `.vue` block                                                   | `<script>` 250, `<template>` 200 |
 
 What was already over is counted in `eslint-suppressions.json`, per file and rule. One more violation fails lint. Because it is only a count, a listed function could still grow, so extract from it before you add to it.
 
@@ -278,13 +276,13 @@ A new server event kind needs the same: `kind` and `params` on the wire, an `eve
 
 ### Checks
 
-| Command | Checks |
-|---|---|
-| `npm --prefix web run check:i18n` | every language file exists in every folder, every key in every language, no duplicate declarations |
-| `npm --prefix web run check:i18n-keys` | every used key exists, every `err_*` has a gateway code and vice versa, dynamic keys are pinned, unused keys fail |
-| `npm --prefix web run check:i18n-literals` | no text outside English in `web/src` (tests included, language files excluded) and `web/scripts`, and no hard-coded user-visible text outside i18n files |
-| `npm run check:gateway-literals` | no text outside English in `src/`, `test/`, `e2e/`, `scripts/` |
-| `npm test` | `keyParity.test.ts` (same keys and placeholders per language, each language only in its own scripts, no untranslated value unless allowlisted), `languages.test.ts` |
-| `npm run test:e2e` | `language.matrix.spec.ts` loads the main pages in every discovered language (build the web app first) |
+| Command                                    | Checks                                                                                                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm --prefix web run check:i18n`          | every language file exists in every folder, every key in every language, no duplicate declarations                                                                  |
+| `npm --prefix web run check:i18n-keys`     | every used key exists, every `err_*` has a gateway code and vice versa, dynamic keys are pinned, unused keys fail                                                   |
+| `npm --prefix web run check:i18n-literals` | no text outside English in `web/src` (tests included, language files excluded) and `web/scripts`, and no hard-coded user-visible text outside i18n files            |
+| `npm run check:gateway-literals`           | no text outside English in `src/`, `test/`, `e2e/`, `scripts/`                                                                                                      |
+| `npm test`                                 | `keyParity.test.ts` (same keys and placeholders per language, each language only in its own scripts, no untranslated value unless allowlisted), `languages.test.ts` |
+| `npm run test:e2e`                         | `language.matrix.spec.ts` loads the main pages in every discovered language (build the web app first)                                                               |
 
 The first four run inside the `build` scripts.

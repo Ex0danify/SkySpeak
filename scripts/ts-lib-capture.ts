@@ -1,11 +1,11 @@
 /**
- * Records sessions of the own TeamSpeak client against a disposable server in Docker, as fixtures for
- * the capture tests. A failed handshake means that server no longer accepts our client. Not part of CI.
+ * Records sessions of the own TeamSpeak client against a disposable TS6 and TS3 server in Docker, as
+ * fixtures for the capture tests, into `captures/`. A failed handshake means that server no longer
+ * accepts our client. It asks you to accept both server licenses first, so it only runs in a terminal.
  *
- *   SKYSPEAK_TEST_TS_LICENSE=accept npx tsx scripts/ts-lib-capture.ts ts6 [--out folder]
- *   SKYSPEAK_TEST_TS3_LICENSE=accept npx tsx scripts/ts-lib-capture.ts ts3 [--out folder]
+ *   npm run capture
  *
- * SKYSPEAK_TEST_TS_IMAGE or SKYSPEAK_TEST_TS3_IMAGE try another server release.
+ * The TS6 server is the newest release. SKYSPEAK_TEST_TS_IMAGE or SKYSPEAK_TEST_TS3_IMAGE name another one.
  */
 import { generateIdentity } from "../src/lib/teamspeak/crypto/identity.js";
 import type { TeamSpeakConnection } from "../src/lib/teamspeak/client/teamSpeakConnection.js";
@@ -19,8 +19,11 @@ import {
   TextMessageTarget,
   version,
 } from "../src/lib/teamspeak/command/clientCommands.js";
-import { startCaptureServer } from "./captures/captureServers.js";
-import { type Handshake, recordSession } from "./captures/recordSession.js";
+import { parseCommand } from "../src/lib/teamspeak/wire/commandText.js";
+import { fixtureFolder } from "../test/support/tsCaptureFixtures.js";
+import { acceptLicense, startCaptureServer } from "./captures/captureServers.js";
+import { type Handshake, type Recording, recordSession } from "./captures/recordSession.js";
+import { prepareServer } from "./captures/serverState.js";
 import { type ServerKind, writeRecording } from "./captures/writeRecording.js";
 
 // A TS6 server also gets the TS3 handshake, which is what the application speaks to it.
@@ -44,28 +47,46 @@ async function exercise(connection: TeamSpeakConnection): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 }
 
-const [kind, ...rest] = process.argv.slice(2);
-if (kind !== "ts3" && kind !== "ts6") throw new Error("usage: ts-lib-capture.ts ts3|ts6 [--out folder]");
-const out = rest[0] === "--out" && rest[1] ? rest[1] : "captures";
-
-const server = await startCaptureServer(kind);
-try {
-  for (const handshake of HANDSHAKES[kind]) {
-    const label = `${handshake.toUpperCase()} handshake against the ${kind.toUpperCase()} server`;
-    try {
-      const recording = await recordSession({
-        handshake,
-        address: { host: server.host, port: server.port },
-        identity: generateIdentity(8),
-        exercise,
-      });
-      const files = writeRecording(out, kind, recording);
-      console.log(`OK      ${label}: ${recording.packets.length} packets, ${files.join(", ")} in ${out}/`);
-    } catch (error) {
-      console.error(`FAILED  ${label}: ${(error as Error).message}`);
-      process.exitCode = 1;
-    }
-  }
-} finally {
-  await server.stop();
+function serverVersion(recording: Recording): string {
+  const initServer = recording.messages.find((message) => message.name === "initserver");
+  return (initServer && parseCommand(initServer.text).rows[0].virtualserver_version) ?? "of unknown version";
 }
+
+function fail(what: string, error: unknown): void {
+  console.error(`FAILED  ${what}: ${(error as Error).message}`);
+  process.exitCode = 1;
+}
+
+async function recordHandshake(kind: ServerKind, handshake: Handshake, address: { host: string; port: number }): Promise<void> {
+  const label = `${handshake.toUpperCase()} handshake against the ${kind.toUpperCase()} server`;
+  try {
+    const recording = await recordSession({ handshake, address, identity: generateIdentity(8), exercise });
+    const files = writeRecording(fixtureFolder, kind, recording);
+    console.log(`OK      ${label} ${serverVersion(recording)}: ${recording.packets.length} packets, ${files.join(", ")} in captures/`);
+  } catch (error) {
+    // Nothing was written, so the files of an earlier run are still there.
+    fail(`${label}, earlier recording kept`, error);
+  }
+}
+
+async function recordServer(kind: ServerKind): Promise<void> {
+  const server = await startCaptureServer(kind);
+  let witness: TeamSpeakConnection | undefined;
+  try {
+    // The handshakes are still worth trying when this fails, only the tests that expect the witness miss it.
+    witness = await prepareServer(server).catch((error: unknown) => {
+      fail(`setting up the ${kind.toUpperCase()} server`, error);
+      return undefined;
+    });
+    for (const handshake of HANDSHAKES[kind]) await recordHandshake(kind, handshake, { host: server.host, port: server.port });
+  } finally {
+    await witness?.disconnect();
+    await server.stop();
+  }
+}
+
+// TS6 goes first, a new release of it is what can lock the client out.
+const SERVERS: ServerKind[] = ["ts6", "ts3"];
+
+for (const kind of SERVERS) await acceptLicense(kind);
+for (const kind of SERVERS) await recordServer(kind).catch((error: unknown) => fail(`${kind.toUpperCase()} server`, error));
