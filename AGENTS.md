@@ -89,6 +89,7 @@ No gate catches a unit that does too many jobs. An options object holds values t
 - Rename a file to get past the name check, or name one `utils`, `helpers`, `common` or `misc`.
 - Split a file by line count.
 - Let a gate skip a missing input. A gate whose input is gone fails.
+- Add an `entry` or `ignore` to `knip.json` to hide dead code. An entry is only for a file that is run or loaded some way `knip` cannot see.
 
 Loosening a budget is the maintainer's decision. Ask them for the `budget-change` label and give the reason in the pull request. Do not set it yourself.
 

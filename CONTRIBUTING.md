@@ -159,6 +159,10 @@ What was already over is counted in `eslint-suppressions.json`, per file and rul
 - After fixing a violation, run `npx eslint --prune-suppressions <file>`. Lint fails until the count is lowered.
 - After moving a file that is listed in `eslint-suppressions.json`, rename its key there.
 
+### Dead code
+
+`npm run check:dead-code` runs `knip` over both packages and fails on any unused file, export or dependency. There is no budget: delete what it reports. A file that is run by hand, loaded by URL or is the public API of a `lib/` needs an `entry` in `knip.json`, because nothing imports it. Code that only its own tests use is not reported.
+
 ### Budgets only tighten
 
 The size policy, the token, raw control and literal budgets, the list of dynamic i18n call sites, the known a11y violations and the ESLint suppressions are ratchets. CI's `verify` job fails a pull request that raises a number or adds an entry in one of them. An entry may move with a renamed file. Run `npm run check:budget-tamper` for the same check against `origin/master`.
