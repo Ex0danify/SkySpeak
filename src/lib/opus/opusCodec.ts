@@ -36,6 +36,8 @@ class WasmOpusCodec implements OpusCodec {
   }
 
   encode(pcm: Buffer): Buffer {
+    // After dispose the scratch buffers may belong to another codec.
+    if (this.disposed) throw new Error("Opus codec is disposed");
     const m = opusModule();
     const bytesPerSample = 2 * this.channels;
     // The scratch buffer is fixed, so a longer copy would overwrite the neighbouring allocation.
@@ -56,8 +58,8 @@ class WasmOpusCodec implements OpusCodec {
 
   decode(packet: Buffer): Buffer {
     const m = opusModule();
-    // Empty (end of transmission), oversized or garbage input yields no audio rather than throwing.
-    if (packet.length === 0 || packet.length > MAX_PACKET_BYTES) return Buffer.alloc(0);
+    // Empty (end of transmission), oversized or garbage input yields no audio rather than throwing, as does a disposed codec.
+    if (this.disposed || packet.length === 0 || packet.length > MAX_PACKET_BYTES) return Buffer.alloc(0);
     m.HEAPU8.set(packet, this.pktPtr);
     const samples = m.ccall(
       "dec_decode",
