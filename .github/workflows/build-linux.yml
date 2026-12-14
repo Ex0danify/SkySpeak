@@ -60,7 +60,7 @@ jobs:
           if [ "$current_version" != "$release_version" ]; then
             npm version --no-git-tag-version "$release_version"
           fi
-          npm run build
+          npm run compile
           npm test -- --maxWorkers=4
           npm prune --omit=dev --no-audit --no-fund
       - name: Failed tests on the run summary

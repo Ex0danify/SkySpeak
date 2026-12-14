@@ -51,7 +51,7 @@ jobs:
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-  # Static checks only. The build and unit tests run on each target platform in linux-build and windows-build.
+  # The only place the static gates run. The other jobs just compile, and unit tests run in linux-build and windows-build.
   verify:
     needs: format
     if: ${{ !cancelled() && needs.format.result != 'failure' && needs.format.outputs.changed != 'true' }}
@@ -70,6 +70,7 @@ jobs:
         run: npm run check:budget-tamper -- HEAD^1
       - run: npm run format:check
       - run: npm run lint
+      - run: npm run check
 
   e2e:
     name: e2e (shard ${{ matrix.shard }}/3)
@@ -90,7 +91,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
-      - run: npm run build:web
+      - run: npm run compile:web
       - run: npm run test:e2e -- --workers=2 --shard=${{ matrix.shard }}/3
       - name: Failed tests on the run summary
         if: ${{ !cancelled() }}
@@ -114,7 +115,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
-      - run: npm run build:web
+      - run: npm run compile:web
       - run: npm run test:a11y -- --workers=2
       - name: Failed tests on the run summary
         if: ${{ !cancelled() }}
@@ -140,7 +141,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
-      - run: npm run build:web
+      - run: npm run compile:web
       - name: Compare screenshots
         run: |
           if ! ls e2e/visual/baseline/*.png >/dev/null 2>&1; then

@@ -52,4 +52,12 @@ describe("assertFreshBuild", () => {
     put("node_modules/dep/index.js", "x");
     expect(() => assertFreshBuild(web)).not.toThrow();
   });
+
+  it("ignores test files, which the bundle never contains", () => {
+    writeBuildStamp(web);
+    put("src/main.test.ts", "x");
+    put("src/testSupport/fake.ts", "x");
+    put("src/testSetup.ts", "x");
+    expect(() => assertFreshBuild(web)).not.toThrow();
+  });
 });

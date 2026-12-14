@@ -7,7 +7,7 @@ The repository is one gateway (`src/`, Node and TypeScript) and one web app (`we
 ```bash
 cp .env.example .env              # every deployment setting is read from .env, strictly and without defaults
 npm ci && npm --prefix web ci
-npm run build                     # alias for build:all = build:web + build:gateway, runs every gate
+npm run build                     # check (every static gate), then compile (web and gateway)
 npm run dev                       # gateway (tsx) + Vite dev server with HMR; open http://localhost:5173
 ```
 
@@ -97,7 +97,7 @@ npm run test:visual                      # a shot fails above 0.01 % differing p
 
 ### CI
 
-`.github/workflows/ci.yml` runs `format:check`, lint and `check:budget-tamper` in the `verify` job, `test:e2e` in three shards, `test:a11y` in its own job, `test:visual` against the baseline, `npm run build` and `npm test` with a packaged smoke test on Linux and Windows (Windows runs only the gateway tests), and a Docker health smoke test. The `require-ci` ruleset on `master` merges a pull request only when its `ci-pass` check is green and its branch is up to date with `master`, so every commit on `master` was tested as it is. When another pull request lands first, use **Update branch** and let CI run again. The release-please pull request only changes version numbers, so it runs just `verify`. `release.yml` runs `npm test` before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:real` never runs in CI.
+`.github/workflows/ci.yml` runs `format:check`, lint, `check` and `check:budget-tamper` in the `verify` job, which is the only job that runs the static gates (the others just compile). It runs `test:e2e` in three shards, `test:a11y` in its own job, `test:visual` against the baseline, `compile` and `npm test` with a packaged smoke test on Linux and Windows (Windows runs only the gateway tests), and a Docker health smoke test. The `require-ci` ruleset on `master` merges a pull request only when its `ci-pass` check is green and its branch is up to date with `master`, so every commit on `master` was tested as it is. When another pull request lands first, use **Update branch** and let CI run again. The release-please pull request only changes version numbers, so it runs just `verify`. `release.yml` runs `check` before it publishes and `npm test` before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:real` never runs in CI.
 
 ### Commits, pull requests and releases
 
@@ -119,7 +119,7 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
 
 ### File size
 
-`check:gateway-size` and `check:file-size` (both run by `build`) count code lines, so blank and comment lines are free. The limits are in `scripts/budget/size-policy.json`. No file goes over the hard limit of 400 (600 for translation files and fixtures). The files in its `budget` are over the soft limit (250, tests 300) and may shrink but not grow, and no other file may cross it.
+`check:gateway-size` and `check:file-size` (both run by `check`) count code lines, so blank and comment lines are free. The limits are in `scripts/budget/size-policy.json`. No file goes over the hard limit of 400 (600 for translation files and fixtures). The files in its `budget` are over the soft limit (250, tests 300) and may shrink but not grow, and no other file may cross it.
 
 - When a check fails, move one cohesive concern into its own file. Don't split by line count and don't raise the budget.
 - After shrinking a listed file, lower its entry with `npm run check:gateway-size -- --update` or `npm --prefix web run check:file-size -- --update`.

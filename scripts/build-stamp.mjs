@@ -18,13 +18,16 @@ const INPUTS = [
   "vite.config.ts",
 ];
 
+// Never in the bundle, so editing a unit test must not make it stale.
+const TEST_ONLY = /^(testSupport|testSetup\.ts)$|\.test\.ts$/;
+
 function* walk(path) {
   if (!existsSync(path)) return;
   if (!statSync(path).isDirectory()) {
     yield path;
     return;
   }
-  for (const entry of readdirSync(path).sort()) yield* walk(join(path, entry));
+  for (const entry of readdirSync(path).sort()) if (!TEST_ONLY.test(entry)) yield* walk(join(path, entry));
 }
 
 /** Hash of every file that feeds the web build. Independent of git. */
