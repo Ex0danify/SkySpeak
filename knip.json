@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "exclude": ["duplicates"],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/relay.ts",
+        "src/lib/*/index.ts",
+        "scripts/bench-*.ts",
+        "scripts/ts-lib-*.ts",
+        "scripts/budget/edit-hook.ts"
+      ],
+      "ignore": ["scripts/nameRules.d.mts"]
+    },
+    "web": {
+      "entry": ["public/mic-capture-worklet.js"]
+    }
+  }
+}

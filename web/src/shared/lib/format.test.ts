@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avatarInitial, avatarStyle, formatTime, median, serverKey } from "@/shared/lib/format";
+import { avatarStyle, formatTime, median, serverKey } from "@/shared/lib/format";
 
 describe("median", () => {
   it("returns null for an empty list", () => {
@@ -24,21 +24,6 @@ describe("median", () => {
 describe("serverKey", () => {
   it("trims and lowercases so one server has one favorites key", () => {
     expect(serverKey("  TS.Example.COM:9987 ")).toBe("ts.example.com:9987");
-  });
-});
-
-describe("avatarInitial", () => {
-  it.each([
-    ["alice", "A"],
-    ["  bob", "B"],
-    ["\u00e4rger", "\u00c4"],
-    ["\u5f35\u4e09", "\u5f35"],
-  ])("uses the first visible character of %j", (name, initial) => {
-    expect(avatarInitial(name)).toBe(initial);
-  });
-
-  it.each(["", "   "])("falls back to ? for %j", (name) => {
-    expect(avatarInitial(name)).toBe("?");
   });
 });
 

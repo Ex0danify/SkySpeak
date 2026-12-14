@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const lookup = vi.hoisted(() => vi.fn());
 vi.mock("node:dns/promises", () => ({ lookup }));
 
-import { UnsafeTeamSpeakTargetError, assertSafeOpenTarget, isRestrictedAddress, resolveSafeOpenTarget } from "./openTargetPolicy.js";
+import { UnsafeTeamSpeakTargetError, isRestrictedAddress, resolveSafeOpenTarget } from "./openTargetPolicy.js";
 
 // Addresses a public gateway must never connect to on a visitor's behalf.
 const BLOCKED_IPV4 = [
@@ -237,16 +237,16 @@ describe("resolveSafeOpenTarget", () => {
   });
 });
 
-describe("assertSafeOpenTarget", () => {
+describe("resolveSafeOpenTarget with a literal address", () => {
   beforeEach(() => {
     lookup.mockReset();
   });
 
   it("resolves for a public target", async () => {
-    await expect(assertSafeOpenTarget({ host: "1.1.1.1", port: 9987 })).resolves.toBeUndefined();
+    await expect(resolveSafeOpenTarget({ host: "1.1.1.1", port: 9987 })).resolves.toEqual({ host: "1.1.1.1", port: 9987 });
   });
 
   it("rejects with the open-mode message for a blocked target", async () => {
-    await expect(assertSafeOpenTarget({ host: "127.0.0.1", port: 9987 })).rejects.toThrow("not allowed in open mode");
+    await expect(resolveSafeOpenTarget({ host: "127.0.0.1", port: 9987 })).rejects.toThrow("not allowed in open mode");
   });
 });

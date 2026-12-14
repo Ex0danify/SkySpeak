@@ -1,5 +1,5 @@
-export { useConnection, type ConnectionDeps } from "@/features/session/useConnection";
-export { useSessionActions, type RoomActionsDeps } from "@/features/session/useSessionActions";
+export { useConnection } from "@/features/session/useConnection";
+export { useSessionActions } from "@/features/session/useSessionActions";
 export { useSessionStore, type PokeNotification } from "@/features/session/sessionStore";
 export { createMessageRouter, createRosterHandlers, type MessageHandlers } from "@/features/session/messageRouter";
 export { SCREEN_SHARE_NEGOTIATION_TIMEOUT_MS, getScreenShareIceServers } from "@/features/session/iceServers";
@@ -16,7 +16,6 @@ export type {
   GroupNotice,
   LatencyProbeResult,
   LinkPreviewData,
-  LinkPreviewImage,
   PermissionEntry,
   RequestCommand,
   RoomNotice,

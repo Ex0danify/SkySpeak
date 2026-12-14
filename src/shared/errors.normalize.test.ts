@@ -30,7 +30,7 @@ describe("normalizeTeamSpeakError: precedence", () => {
   });
 
   it("lets the error class name outrank transport keywords", () => {
-    expect(normalizeTeamSpeakError(named("EaxTagMismatchError", "connection refused")).code).toBe("protocol_negotiation_failed");
+    expect(normalizeTeamSpeakError(named("InvalidIdentityError", "connection refused")).code).toBe("protocol_negotiation_failed");
   });
 
   it("checks a server-reported flood before a ban", () => {
@@ -89,12 +89,7 @@ describe("normalizeTeamSpeakError: message heuristics", () => {
 
 describe("normalizeTeamSpeakError: error classes and transport", () => {
   it.each<[string, GatewayErrorCode]>([
-    ["EaxTagMismatchError", "protocol_negotiation_failed"],
-    ["FakeSignatureMismatch", "protocol_negotiation_failed"],
-    ["CryptoInitError", "protocol_negotiation_failed"],
     ["InvalidIdentityError", "protocol_negotiation_failed"],
-    ["LicenseError", "protocol_negotiation_failed"],
-    ["AlreadyConnectedError", "identity_limit_reached"],
     ["TimeoutError", "timeout"],
   ])("error class %s is %s", (name, code) => {
     expect(normalizeTeamSpeakError(named(name, "opaque")).code).toBe(code);

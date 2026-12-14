@@ -1,7 +1,6 @@
 import type { Language } from "@/shared/i18n/languages.js";
 const DB_NAME = "skyspeak-local";
 const DB_VERSION = 1;
-const CURRENT_IDENTITY_KEY = "current";
 const PREFERENCES_KEY = "singleton";
 
 export interface StoredIdentity {
@@ -100,12 +99,6 @@ async function request<T>(
   });
 }
 
-const DEFAULT_IDENTITY_LABEL = "This device";
-
-export async function loadStoredIdentity(): Promise<StoredIdentity | null> {
-  return getIdentity(CURRENT_IDENTITY_KEY);
-}
-
 export async function listIdentities(): Promise<StoredIdentity[]> {
   try {
     const identities = await request<StoredIdentity[]>("identities", "readonly", (store, resolve, reject) => {
@@ -170,30 +163,6 @@ export async function removeIdentity(id: string): Promise<void> {
   } catch {
     // Identity removal is best effort when browser storage is unavailable.
   }
-}
-
-export async function saveStoredIdentity(privateMaterial: string, label = DEFAULT_IDENTITY_LABEL): Promise<boolean> {
-  try {
-    const existing = await loadStoredIdentity();
-    await request("identities", "readwrite", (store, resolve, reject) => {
-      const put = store.put({
-        id: CURRENT_IDENTITY_KEY,
-        label,
-        privateMaterial,
-        createdAt: existing?.createdAt ?? Date.now(),
-        lastUsedAt: Date.now(),
-      } satisfies StoredIdentity);
-      put.onsuccess = () => resolve(undefined);
-      put.onerror = () => reject(put.error);
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function removeStoredIdentity(): Promise<void> {
-  await removeIdentity(CURRENT_IDENTITY_KEY);
 }
 
 export async function loadLocalPreferences(): Promise<LocalPreferences> {

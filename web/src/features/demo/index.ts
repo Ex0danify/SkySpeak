@@ -3,5 +3,5 @@ export { default as DemoChannelPanel } from "@/features/demo/DemoChannelPanel.vu
 export { default as DemoChatPanel } from "@/features/demo/DemoChatPanel.vue";
 export { default as DemoHeader } from "@/features/demo/DemoHeader.vue";
 export { default as DemoVoiceSection } from "@/features/demo/DemoVoiceSection.vue";
-export type { DemoChannel, DemoMember, DemoMessage, DemoTab } from "@/features/demo/demoTypes";
+export type { DemoChannel, DemoMessage, DemoTab } from "@/features/demo/demoTypes";
 export { demoPanel } from "@/features/demo/demoPanel";

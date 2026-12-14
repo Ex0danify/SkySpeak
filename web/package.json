@@ -55,9 +55,6 @@
     "@vitejs/plugin-vue": "^5.2.3",
     "@vue/test-utils": "^2.5.1",
     "dependency-cruiser": "^18.4.0",
-    "pixelmatch": "^7.2.0",
-    "playwright-core": "^1.63.0",
-    "pngjs": "^7.0.0",
     "typescript": "^6.0.2",
     "vite": "^6.4.3",
     "vue-tsc": "^3.4.1"

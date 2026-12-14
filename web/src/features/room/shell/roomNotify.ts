@@ -1,16 +1,15 @@
 import { toast, type ToastAction } from "@/shared/composables/useToast.js";
-import { useDialog, type AlertOptions } from "@/shared/composables/useDialog.js";
 import { LocalizedError, resolveText, text, type MaybeLocalizedText } from "@/shared/i18n/localizedText.js";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import { useSessionStore, type RoomNotice } from "@/features/session";
 import type { StatusVariant } from "@/shared/ui/shared/status";
 
-// How the room tells the user something, three ways. Pick by what the thing is, not by how serious it feels:
+// How the room tells the user something, two ways. Pick by what the thing is, not by how serious it feels:
 //   notifyEvent     something that just happened and can be forgotten (a refusal, a throttle). A toast.
 //   notifyState     a condition that stays true until it is fixed (audio degraded). A banner that goes
 //                   away with the condition, so whoever raises it also clears it.
-//   notifyBlocking  the user has to acknowledge or decide before going on. A dialog.
-// Problems that belong to one form or section are shown inline there, not through these.
+// What the user has to acknowledge or decide first is a dialog (useDialog). Problems that belong to one form or section are shown
+// inline there, not through these.
 
 const EVENT_TOAST_MS = 6000;
 
@@ -94,11 +93,6 @@ export function notifyState(code: string, message: MaybeLocalizedText, options: 
 export function clearState(code: string): void {
   stopExpiry(code);
   useSessionStore().clearRoomNotice(code);
-}
-
-/** A dialog the user has to dismiss, resolves once they have. */
-export function notifyBlocking(options: AlertOptions): Promise<void> {
-  return useDialog().alert(options);
 }
 
 /** The local mute stays when the sync fails, so the toast says what others may see instead. */

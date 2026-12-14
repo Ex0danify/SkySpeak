@@ -7,7 +7,6 @@ export type {
   ChannelSettings,
   ChannelType,
   LinkPreviewData,
-  LinkPreviewImage,
   PermissionEntry,
   ServerEvent,
   ServerEventKind,

@@ -39,5 +39,3 @@ export const toLinkPreviewLimits = (kib: LinkPreviewKib): LinkPreviewLimits => (
   svgBytes: kib.svgKib * KIB,
   cacheBytes: kib.cacheKib * KIB,
 });
-
-export const DEFAULT_LINK_PREVIEW_LIMITS: LinkPreviewLimits = toLinkPreviewLimits(DEFAULT_LINK_PREVIEW_KIB);

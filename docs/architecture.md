@@ -15,7 +15,7 @@ The browser talks to the gateway over one WebSocket (`modules/voice`) and a few 
 5. **camelCase files and folders.** PascalCase only for Vue components and, by convention, for types. Only `scripts/*.mjs` use kebab-case.
 6. **Tests sit next to the code**, named `name.aspect.test.ts`.
 7. **Hot paths keep closure state.** Audio nodes, decoders, timers, PCM buffers, peers and sockets are never in Pinia or a `ref`. Modules do not import each other; they are wired through late-bound callbacks. No per-frame persistent logging.
-8. **Files have a size budget.** Sizes are counted in code lines, so blank and comment lines are free. No file goes over 400, or 600 for translation files and fixtures. Files over 250 (tests: 300) are listed in `scripts/budget/size-policy.json` with their current size and may only shrink. CI rejects a pull request that loosens this or any other budget without the `budget-change` label.
+8. **Files have a size budget.** Sizes are counted in code lines, so blank and comment lines are free. No file goes over 400, or 600 for translation files and fixtures. Files over 250 (tests: 300) are listed in `scripts/budget/size-policy.json` with their current size and may only shrink. CI rejects a pull request that loosens this or any other budget without the `budget-change` label. The project this one was forked from had files of more than 10,000 lines. The limits keep that from growing back, since splitting such a file later is far harder than keeping it small.
 9. **Functions have a size budget too.** ESLint limits their length, complexity, parameters and nesting, and how many modules a file imports. What was already over is counted in `eslint-suppressions.json` and may only shrink. The numbers are in [CONTRIBUTING.md](../CONTRIBUTING.md#function-limits).
 
 ## Web app (`web/src/`)
@@ -183,5 +183,6 @@ The web does not validate frames at runtime. It keeps the clamps on data that st
 | `npm run check:gateway` | `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (size budget `scripts/budget/size-policy.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
 | `npm run check:web` | `check:types` (`vue-tsc`), `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (size budget `scripts/budget/size-policy.json`, covers `web/src/`) |
 | `npm run check:agent-docs` | every file, link and npm script named in an `AGENTS.md` exists |
+| `npm run check:dead-code` | `knip` finds no unused file, export or dependency in either package (`knip.json`) |
 
 Comments, test names and docs say why, not when. They carry no plan, step or finding ids.

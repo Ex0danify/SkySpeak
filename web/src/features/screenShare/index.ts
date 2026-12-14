@@ -1,5 +1,5 @@
 export { useScreenSharePeers } from "@/features/screenShare/useScreenSharePeers";
-export { useScreenShare, type ScreenShareResolutionPreset, type UseScreenShareOptions } from "@/features/screenShare/useScreenShare";
+export { useScreenShare } from "@/features/screenShare/useScreenShare";
 export { useScreenShareStore } from "@/features/screenShare/stores/screenShareStore";
 export { default as ScreenSharePlayer } from "@/features/screenShare/ScreenSharePlayer.vue";
 export { default as ScreenShareSettingsDialog } from "@/features/screenShare/ScreenShareSettingsDialog.vue";

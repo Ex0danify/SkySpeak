@@ -27,7 +27,6 @@ function resolveFixtureFolder(): string | undefined {
 
 /** The fixture folder with a trailing slash, or undefined when TEST_FIXTURE_FOLDER is not set. */
 export const fixtureFolder = resolveFixtureFolder();
-export const hasFixtureFolder = fixtureFolder !== undefined;
 
 /** Full path of a fixture, or undefined without a folder. */
 export const fixtureFile = (name: string): string | undefined => (fixtureFolder === undefined ? undefined : `${fixtureFolder}${name}`);

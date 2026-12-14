@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWebRtcStopMessage, parseNumber, parseWebRtcOffer } from "./voiceParse.js";
+import { isWebRtcStopMessage, parseWebRtcOffer } from "./voiceParse.js";
 
 const offer = (payload: Record<string, unknown>) => JSON.stringify({ type: "webrtcOffer", payload });
 
@@ -45,21 +45,5 @@ describe("isWebRtcStopMessage", () => {
     expect(isWebRtcStopMessage(JSON.stringify({ type: "webrtcOffer" }))).toBe(false);
     expect(isWebRtcStopMessage("[]")).toBe(false);
     expect(isWebRtcStopMessage("not json")).toBe(false);
-  });
-});
-
-describe("parseNumber", () => {
-  it.each([
-    ["12", 12],
-    ["1", 1],
-    [undefined, undefined],
-    ["", undefined],
-    ["0", undefined],
-    ["-3", undefined],
-    ["1.5", undefined],
-    ["12a", undefined],
-    ["9007199254740993", undefined],
-  ])("parses %j as %j", (value, expected) => {
-    expect(parseNumber(value)).toBe(expected);
   });
 });

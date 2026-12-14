@@ -20,7 +20,7 @@
     "build": "npm run check && npm run compile",
     "build:web": "npm --prefix web run build",
     "build:gateway": "npm run check:gateway && npm run compile:gateway",
-    "check": "npm run check:gateway && npm run check:web && npm run check:agent-docs",
+    "check": "npm run check:gateway && npm run check:web && npm run check:agent-docs && npm run check:dead-code",
     "check:agent-docs": "node scripts/check-agent-docs.mjs",
     "check:fast": "tsx scripts/check-fast.ts",
     "check:gateway": "npm run check:gateway-types && npm run check:e2e-types && npm run check:gateway-size && npm run check:gateway-names && npm run check:gateway-deps && npm run check:gateway-literals",
@@ -50,7 +50,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format:check": "prettier --check web/src web/scripts e2e src test scripts",
-    "audit:ci": "node scripts/audit-deps.mjs"
+    "audit:ci": "node scripts/audit-deps.mjs",
+    "check:dead-code": "knip"
   },
   "dependencies": {
     "@noble/curves": "^2.4.0",
@@ -79,6 +80,7 @@
     "fake-indexeddb": "^6.2.5",
     "globals": "^17.13.0",
     "happy-dom": "^21.0.4",
+    "knip": "^6.56.0",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tsx": "^4.21.0",

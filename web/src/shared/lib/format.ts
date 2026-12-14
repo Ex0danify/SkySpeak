@@ -10,10 +10,6 @@ export function serverKey(address: string): string {
   return address.trim().toLocaleLowerCase();
 }
 
-export function avatarInitial(name: string) {
-  return (name.trim()[0] || "?").toUpperCase();
-}
-
 // Fixed pastel identity colors (`--color-avatar-N` in tokens.css) picked by nickname hash.
 const avatarColors = Array.from({ length: 7 }, (_, index) => `var(--color-avatar-${index + 1})`);
 

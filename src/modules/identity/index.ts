@@ -1,1 +1,1 @@
-export { IdentityMintQueue, QueueFullError, type MintSubmitOptions } from "./identityMintQueue.js";
+export { IdentityMintQueue, QueueFullError } from "./identityMintQueue.js";
