@@ -157,7 +157,7 @@ Dependabot titles its updates of the Docker base image `fix(docker): …`, so me
 What was already over is counted in `eslint-suppressions.json`, per file and rule. One more violation fails lint. Because it is only a count, a listed function could still grow, so extract from it before you add to it.
 
 - After fixing a violation, run `npx eslint --prune-suppressions <file>`. Lint fails until the count is lowered.
-- After moving a file, rename its key in `eslint-suppressions.json`.
+- After moving a file that is listed in `eslint-suppressions.json`, rename its key there.
 
 ### Budgets only tighten
 
