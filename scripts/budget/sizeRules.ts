@@ -38,8 +38,8 @@ export function isSizeChecked(file: string): boolean {
 const LISTED_FUNCTIONS = 3;
 
 const ADVICE = [
-  "  Extract one cohesive concern into a new file named after its main export (same folder, or a subfolder with an",
-  "  index.ts barrel when 3+ files share a prefix).",
+  "  Extract one cohesive concern into a new file named after its main export (same folder, or a subfolder when 3+",
+  "  files share a prefix).",
   "  Do not split by line count, do not rename to dodge the name check, do not raise the budget.",
 ].join("\n");
 
