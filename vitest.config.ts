@@ -56,8 +56,16 @@ export default defineConfig({
       exclude: ["**/*.test.ts", "**/*.d.ts"],
       reporter: ci ? ["text-summary", "json-summary", "lcov", "html"] : ["text-summary", "html"],
       reportsDirectory: "test-results/coverage",
-      // Only the own TeamSpeak client has a gate (PLAN.md D7), the rest of the project is a review target.
-      thresholds: { "src/lib/**": { lines: 90, branches: 80 } },
+      // A ratchet, each floor sits just under what CI measures, which is without recorded captures.
+      // Raise a floor when coverage grows and never lower one. test/coverageAreas.test.ts keeps the globs alive.
+      thresholds: {
+        "src/lib/**": { lines: 90, branches: 80 },
+        "src/modules/**": { lines: 90, branches: 82 },
+        "src/infra/**": { lines: 97, branches: 93 },
+        "src/transport/**": { lines: 88, branches: 79 },
+        // Components are covered by the browser tests, so only the logic has a floor here.
+        "web/src/**/*.ts": { lines: 96, branches: 89 },
+      },
     },
   },
 });
