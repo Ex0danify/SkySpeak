@@ -6,7 +6,7 @@ The repository is one gateway (`src/`, Node and TypeScript) and one web app (`we
 
 ```bash
 cp .env.example .env              # every deployment setting is read from .env, strictly and without defaults
-npm ci && npm --prefix web ci
+npm ci                            # one lockfile for the gateway and the web workspace
 npm run build                     # check (every static gate), then compile (web and gateway)
 npm run check:fast                # seconds: size, names and layer gates, ESLint on changed files
 npm run dev                       # gateway (tsx) + Vite dev server with HMR; open http://localhost:5173

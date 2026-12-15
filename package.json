@@ -8,6 +8,9 @@
   "engines": {
     "node": ">=24.0.0"
   },
+  "workspaces": [
+    "web"
+  ],
   "scripts": {
     "check:gateway-types": "tsc --noEmit -p tsconfig.json",
     "check:e2e-types": "tsc --noEmit -p e2e/tsconfig.json",
@@ -92,6 +95,10 @@
   "overrides": {
     "body-parser": "^2.3.0",
     "esbuild": "^0.28.2",
+    "js-beautify": {
+      "glob": "^15.0.3",
+      "editorconfig": "^4.0.3"
+    },
     "tar": "^7.5.22"
   }
 }

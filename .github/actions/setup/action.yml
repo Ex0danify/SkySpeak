@@ -1,5 +1,5 @@
 name: Set up SkySpeak
-description: Node, root and web dependencies
+description: Node and the dependencies of the gateway and the web app
 runs:
   using: composite
   steps:
@@ -7,10 +7,6 @@ runs:
       with:
         node-version-file: .node-version
         cache: npm
-        cache-dependency-path: |
-          package-lock.json
-          web/package-lock.json
+        cache-dependency-path: package-lock.json
     - shell: bash
-      run: |
-        npm ci --ignore-scripts --no-audit --no-fund
-        npm --prefix web ci --no-audit --no-fund
+      run: npm ci --ignore-scripts --no-audit --no-fund

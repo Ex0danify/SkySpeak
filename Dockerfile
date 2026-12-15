@@ -6,7 +6,8 @@ FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c0303
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+# The web workspace is left out, its bundle is built in the next stage.
+RUN npm ci --omit=dev --workspaces=false --ignore-scripts --no-audit --no-fund
 
 FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS build
 
@@ -16,9 +17,8 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
-COPY web/package.json web/package-lock.json ./web/
+COPY web/package.json ./web/
 RUN npm ci --ignore-scripts --no-audit --no-fund
-RUN npm --prefix web ci
 
 COPY . .
 RUN npm run compile

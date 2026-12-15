@@ -12,7 +12,7 @@ const INPUTS = [
   "public",
   "index.html",
   "package.json",
-  "package-lock.json",
+  "../package-lock.json",
   "tsconfig.json",
   "tsconfig.build.json",
   "vite.config.ts",

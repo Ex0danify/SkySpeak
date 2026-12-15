@@ -37,9 +37,7 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            web/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: Audit shipped dependencies
         if: ${{ inputs.audit }}
         run: npm run audit:ci
@@ -55,7 +53,6 @@ jobs:
           fi
           echo "RELEASE_VERSION=$release_version" >> "$GITHUB_ENV"
           npm ci --ignore-scripts --no-audit --no-fund
-          npm --prefix web ci --no-audit --no-fund
           current_version="$(node -p "require('./package.json').version")"
           if [ "$current_version" != "$release_version" ]; then
             npm version --no-git-tag-version "$release_version"
@@ -63,7 +60,8 @@ jobs:
           npm run compile
           # Also the coverage gate. Linux alone runs it, the web tests do not run on Windows.
           npm run test:coverage -- --maxWorkers=4
-          npm prune --omit=dev --no-audit --no-fund
+          # Without the web workspace, so the web app's dependencies stay out of the package.
+          npm prune --omit=dev --workspaces=false --no-audit --no-fund
       - name: Failed tests on the run summary
         if: ${{ !cancelled() }}
         run: node scripts/ci-summary.mjs

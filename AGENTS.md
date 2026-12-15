@@ -20,7 +20,7 @@ When your change makes a line in any `AGENTS.md` wrong, fix that line in the sam
 Run everything from the repository root.
 
 ```bash
-npm ci && npm --prefix web ci
+npm ci
 npm run dev              # gateway and web app with reload, needs .env (see .env.example)
 ```
 
