@@ -48,10 +48,9 @@ interface WorkerFixtures {
 interface TestFixtures {
   /**
    * A new browser context with identity `index` and a unique nickname. Closed after the test, before the gateway leak check.
-   * `options.gateway` joins through another gateway, `options.seeded: false` is a first-time visitor (`identity` is then
-   * unused).
+   * `options.gateway` joins through another gateway.
    */
-  person: (index: number, label: string, options?: { gateway?: Gateway; seeded?: boolean }) => Promise<Person>;
+  person: (index: number, label: string, options?: { gateway?: Gateway }) => Promise<Person>;
   /**
    * A gateway of the test's own, for a test that ends it (the worker's cannot be restarted on its port). Stopped after
    * the test. `webRtc: true` turns WebRTC audio on, by default voice travels as Opus over the WebSocket. `target`
@@ -108,7 +107,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         timezoneId: project.timezoneId,
         colorScheme: project.colorScheme,
         reducedMotion: project.reducedMotion,
-        ...(options.seeded === false ? {} : { storageState: storageStateFor(index, through.url) as never }),
+        storageState: storageStateFor(index, through.url) as never,
       });
       contexts.push(context);
       const page = await context.newPage();

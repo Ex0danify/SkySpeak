@@ -14,7 +14,9 @@ test.use({
   ]),
 });
 
-const shareSettings = (page: Page): Locator => page.getByRole("button", { name: "Share settings" });
+// The dock's button opens the settings dialog, the dialog has a "Share screen" button of its own.
+const shareSettings = (page: Page): Locator =>
+  page.getByRole("toolbar", { name: "Audio controls" }).getByRole("button", { name: "Share screen" });
 const settingsDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Share settings" });
 const startButton = (page: Page): Locator => page.getByRole("button", { name: "Share screen" });
 const stopButton = (page: Page): Locator => page.getByRole("button", { name: "Stop sharing" });
