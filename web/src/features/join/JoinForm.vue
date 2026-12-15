@@ -123,14 +123,9 @@
         ></Input>
       </Field>
 
-      <details class="group mt-2 text-caption text-fg-muted">
-        <summary
-          class="w-fit cursor-pointer text-accent group-open:mb-2.5 max-compact:-my-3.75 max-compact:py-3.75 group-open:max-compact:mb-2.5"
-        >
-          {{ t("identityOptions") }}
-        </summary>
+      <Disclosure :title="t('identityOptions')" variant="plain" keep-mounted class="mt-2">
         <IdentityPicker :manager="identityManager" :target="identityTarget" :server-id="serverId" />
-      </details>
+      </Disclosure>
 
       <GatewayStatus :status="gatewayStatus" :retry-in="gatewayRetryIn" />
 
@@ -158,6 +153,7 @@ import { Banner } from "@/shared/ui/banner";
 import GatewayStatus from "@/features/join/GatewayStatus.vue";
 import type { GatewayStatus as GatewayStatusValue } from "@/shared/composables/useGatewayStatus";
 import { Button } from "@/shared/ui/button";
+import { Disclosure } from "@/shared/ui/disclosure";
 import { Field } from "@/shared/ui/field";
 import { Icon } from "@/shared/ui/icon";
 import { Input } from "@/shared/ui/input";
