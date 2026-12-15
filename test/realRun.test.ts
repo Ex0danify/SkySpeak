@@ -20,9 +20,8 @@ const commit = (message: string) => {
 /** What the reporter does after a full green run. */
 const record = () => put(RESULT_FILE, JSON.stringify({ fingerprint: realRunFingerprint(root) }));
 
-beforeEach(() => {
+function seed() {
   root = mkdtempSync(join(tmpdir(), "real-run-"));
-  git("init", "-q");
   put("src/index.ts", "export const a = 1;\n");
   put("web/src/main.ts", "export const b = 1;\n");
   put("e2e/real/chat.spec.ts", "export {};\n");
@@ -30,10 +29,24 @@ beforeEach(() => {
   put("package-lock.json", "{}\n");
   put("README.md", "docs\n");
   record();
-  commit("base");
-});
+}
 
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+// Spawning git is slow on the Windows runner, so only the tests that need a repository get one.
+const SETUP_TIMEOUT = 30_000;
+
+function useFiles() {
+  beforeEach(seed);
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+}
+
+function useRepository() {
+  beforeEach(() => {
+    seed();
+    git("init", "-q");
+    commit("base");
+  }, SETUP_TIMEOUT);
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+}
 
 describe("which paths the real run covers", () => {
   it.each([
@@ -61,6 +74,8 @@ describe("which paths the real run covers", () => {
 });
 
 describe("fingerprint", () => {
+  useFiles();
+
   it("is the same for the same inputs and changes with a covered file", () => {
     const before = realRunFingerprint(root);
     expect(realRunFingerprint(root)).toBe(before);
@@ -86,6 +101,8 @@ describe("fingerprint", () => {
 });
 
 describe("gate", () => {
+  useRepository();
+
   it("passes a change that no real run sees, even with a stale result", () => {
     put("src/index.ts", "export const a = 2;\n");
     commit("stale master");
