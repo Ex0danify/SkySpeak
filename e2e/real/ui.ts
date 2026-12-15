@@ -1,4 +1,5 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { openMemberMenu } from "../helpers";
 import type { WebQuery } from "./server";
 
 // Handles on the connected view that several real-server specs share. Same locators as the layer 4 specs (roles and visible
@@ -6,12 +7,27 @@ import type { WebQuery } from "./server";
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** The button of a channel with `count` people in it, so a count that follows a move can be awaited. An empty channel shows no count. */
-export const channelWith = (page: Page, channel: string, count: number): Locator =>
-  page.getByRole("button", { name: count ? `${channel} ${count}` : channel, exact: true });
+/**
+ * The button of a channel with `count` people in it, so a count that follows a move can be awaited. An empty channel shows no
+ * count. A channel with a password carries a lock that is part of the button's name.
+ */
+export const channelWith = (page: Page, channel: string, count: number, options: { protected?: boolean } = {}): Locator =>
+  page.getByRole("button", {
+    name: new RegExp(`^${escapeRegExp(channel)}${options.protected ? "\\s*Password protected" : ""}${count ? `\\s*${count}` : ""}$`),
+  });
 
-/** A tab of the chat panel (the channel's own, "Server", or a private chat named by the person). */
-export const chatTab = (page: Page, name: string): Locator => page.getByRole("tab", { name, exact: true });
+/** A tab of the chat panel (the channel's own, "Server", or a private chat named by the person), with or without its unread mark. */
+export const chatTab = (page: Page, name: string): Locator =>
+  page.getByRole("tab", { name: new RegExp(`^${escapeRegExp(name)}( Unread messages)?$`) });
+
+/** Pokes a member through the menu and the dialog that asks for the message. `null` sends the poke without one. */
+export async function poke(page: Page, nickname: string, message: string | null): Promise<void> {
+  await menuAction(await openMemberMenu(page, nickname), "Poke").click();
+  const dialog = page.getByRole("dialog", { name: `Poke ${nickname}` });
+  if (message !== null) await dialog.getByRole("textbox", { name: "Poke message (optional)" }).fill(message);
+  await dialog.getByRole("button", { name: "Poke", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
 
 /** One message: its sender ("You" for your own) and its text. */
 export const message = (page: Page, sender: string, text: string): Locator =>

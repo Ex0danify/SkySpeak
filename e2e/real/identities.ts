@@ -4,8 +4,8 @@ import type { BrowserContextOptions } from "@playwright/test";
 import { generateIdentity, identityFromString, ts6Uid } from "../../src/lib/teamspeak/index.js";
 
 /**
- * Seeded, not persisted by a browser profile, because the client only restores an identity when `skyspeak:remember-identity` is
- * "1" and never writes it unless the checkbox is toggled. This also keeps the TeamSpeak UID stable so granted rights survive.
+ * Seeded, not persisted by a browser profile, because a browser without a saved identity joins with a temporary one. This also
+ * keeps the TeamSpeak UID stable so granted rights survive.
  */
 export interface SeededIdentity {
   index: number;

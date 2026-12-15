@@ -42,7 +42,7 @@
     "test:coverage": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning vitest run --coverage",
     "test:e2e": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning playwright test -c e2e/playwright.config.ts",
     "capture": "tsx scripts/ts-lib-capture.ts",
-    "test:real": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning playwright test -c e2e/real/playwright.config.ts",
+    "test:real": "npm run compile:web && cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning playwright test -c e2e/real/playwright.config.ts",
     "test:visual": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning playwright test -c e2e/visual/playwright.config.ts",
     "test:a11y": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning playwright test -c e2e/a11y/playwright.config.ts",
     "test:full": "npm run build:web && npm test && npm run test:e2e && npm run test:visual && npm run test:a11y",

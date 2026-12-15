@@ -52,9 +52,9 @@ test("a protected channel asks for its password, refuses a wrong one and lets th
   await query.call("channeledit", { cid: vault.id, channel_password: "open-sesame" });
   const alice = await person(GUEST_IDENTITY, "pw-channel");
   await alice.join(home.name);
-  await expect(channelWith(alice.page, vault.name, 0)).toBeVisible();
+  await expect(channelWith(alice.page, vault.name, 0, { protected: true })).toBeVisible();
 
-  await channelWith(alice.page, vault.name, 0).click();
+  await channelWith(alice.page, vault.name, 0, { protected: true }).click();
   const dialog = alice.page.getByRole("dialog", { name: "Enter protected channel" });
   const password = dialog.getByLabel("Enter the channel password");
   await password.fill("wrong");
@@ -71,6 +71,6 @@ test("a protected channel asks for its password, refuses a wrong one and lets th
     (cid) => cid === vault.id,
     { message: "the server to move Alice into the protected channel" },
   );
-  await expect(channelWith(alice.page, vault.name, 1)).toBeVisible();
+  await expect(channelWith(alice.page, vault.name, 1, { protected: true })).toBeVisible();
   await expect(channelWith(alice.page, home.name, 0)).toBeVisible();
 });

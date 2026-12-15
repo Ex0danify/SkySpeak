@@ -134,7 +134,6 @@ test("Terminate in the console removes a real client from the server", async ({ 
   );
 
   await openAdmin(page, gateway, "/users");
-  page.on("dialog", (dialog) => dialog.accept());
   await page
     .locator("table")
     .first()
@@ -142,6 +141,7 @@ test("Terminate in the console removes a real client from the server", async ({ 
     .filter({ hasText: guest.nickname })
     .getByRole("button", { name: "Terminate" })
     .click();
+  await page.getByRole("dialog", { name: "Terminate session" }).getByRole("button", { name: "Terminate" }).click();
 
   await expect(guest.page.getByRole("button", { name: "Enter voice space" })).toBeVisible();
   await poll(

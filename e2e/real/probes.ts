@@ -30,19 +30,29 @@ function probeScript(options: ProbeOptions & { speakerId: string }): void {
   w.__peers = [];
   w.__sinks = [];
 
-  // A notification sound is the only oscillator the page makes: one entry per beep, with its two frequencies.
+  // Notification sounds are the only oscillators the page makes. A cue schedules all its notes in one go, so the oscillators
+  // started before the next microtask are one entry. A note is a carrier and a modulator at the same pitch, started in that
+  // order, and only the carrier's pitch is recorded.
+  let cue: number[] | null = null;
+  let started = 0;
   const createOscillator = AudioContext.prototype.createOscillator;
   AudioContext.prototype.createOscillator = function (this: AudioContext): OscillatorNode {
     const oscillator = createOscillator.call(this);
-    const frequencies: number[] = [];
+    let pitch = 0;
     const setValueAtTime = oscillator.frequency.setValueAtTime.bind(oscillator.frequency);
     oscillator.frequency.setValueAtTime = (value: number, time: number) => {
-      frequencies.push(value);
+      pitch = value;
       return setValueAtTime(value, time);
     };
     const start = oscillator.start.bind(oscillator);
     oscillator.start = (when?: number) => {
-      w.__notes.push([...frequencies]);
+      if (!cue) {
+        cue = [];
+        started = 0;
+        w.__notes.push(cue);
+        queueMicrotask(() => (cue = null));
+      }
+      if (started++ % 2 === 0) cue.push(pitch);
       start(when);
     };
     return oscillator;
@@ -102,7 +112,7 @@ export async function installProbes(page: Page, options: ProbeOptions = {}): Pro
   await page.addInitScript(probeScript, { ...options, speakerId: PROBE_SPEAKER_ID });
 }
 
-/** Every notification beep so far, as its two frequencies. */
+/** Every notification cue so far, as the pitch of each of its notes. */
 export const notifications = (page: Page): Promise<number[][]> => page.evaluate(() => (window as unknown as ProbeWindow).__notes);
 
 /**

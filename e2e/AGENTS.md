@@ -2,7 +2,7 @@
 
 Adds to the root [AGENTS.md](../AGENTS.md). Full guide in [CONTRIBUTING.md](../CONTRIBUTING.md#browser-tests). Run commands from the repository root.
 
-Every layer that serves the web app needs a fresh build first: `npm run build:web`. A stale bundle is refused.
+Every layer that serves the web app needs a fresh build first: `npm run build:web`. A stale bundle is refused. `npm run test:real` compiles the web app itself.
 
 | Folder        | Command                                                                |
 | ------------- | ---------------------------------------------------------------------- |
