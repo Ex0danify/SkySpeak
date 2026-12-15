@@ -16,7 +16,7 @@ gateway --{ code, params?, message (English, logs only) }--> browser --t("err_<C
 - **Admin-authored content** (the welcome text) is stored per language in the database, not in the i18n files. It lives in the `welcome_texts` table. Defaults live in `src/modules/admin/siteCopy.ts`; a language without one falls back to `en`.
 - **Everything internal is English**: code, comments, logs, tests and docs. Text in other languages lives in the translation files. Test input in another script is written as `\u` escapes. The few lines of real text in another language outside them, such as the German default welcome text, are counted in the literal budgets (see Checks).
 
-Strings live in `web/src/features/<feature>/i18n/{en,de}.ts` and `web/src/shared/i18n/common/`. The modules are `common`, `join`, `room`, `chat` (`room/chat`), `session`, `screenShare`, `voice`, `admin` and `demo`.
+Strings live in `web/src/features/<feature>/i18n/{en,de}.ts` and `web/src/shared/i18n/common/`.
 
 ## Add a language
 
