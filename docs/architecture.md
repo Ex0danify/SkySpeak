@@ -1,6 +1,6 @@
 # Architecture
 
-Where code lives, which way imports point, how files are named, and which gates enforce it. Scope: the gateway (`src/`, Node and TypeScript) and the web app (`web/src/`, Vue 3). Testing is in [CONTRIBUTING.md](../CONTRIBUTING.md), translations are in its Translations section.
+Where code lives, which way imports point, how files are named, and which gates enforce it. Scope: the gateway (`src/`, Node and TypeScript) and the web app (`web/src/`, Vue 3). Testing is in [CONTRIBUTING.md](../CONTRIBUTING.md), translations are in its Translations section. The reasons behind the bigger choices are in [docs/adr](adr/README.md).
 
 ## Overview
 
