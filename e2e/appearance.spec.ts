@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { join, overflowScan } from "./helpers";
-import { loadJoinRoomTranslations } from "./helpers/translations";
+import { join, overflowScan } from "./support";
+import { loadJoinRoomTranslations } from "./support/translations";
 
 // The merged common, join and room messages per language (a key lives in exactly one of the three).
 const translations = await loadJoinRoomTranslations();

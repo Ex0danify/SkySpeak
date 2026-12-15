@@ -64,15 +64,15 @@ views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  
 
 ### Naming
 
-| Thing | Convention | Example |
-|---|---|---|
-| Vue component | `PascalCase.vue` | `MemberRow.vue` |
-| Folder | camelCase | `screenShare/`, `audioSettings/` |
-| Composable | `useThing.ts` exporting `useThing` | `useChat.ts` |
-| Store | `thingStore.ts` exporting `useThingStore` | `voiceAudioStore.ts` |
-| Types, API | `thingTypes.ts`, `thingApi.ts` | |
-| Other module | `camelCase.ts` named for the topic | `messageRouter.ts` |
-| Test | `name.test.ts` or `name.aspect.test.ts` | `useRoomSession.reset.test.ts` |
+| Thing         | Convention                                | Example                          |
+| ------------- | ----------------------------------------- | -------------------------------- |
+| Vue component | `PascalCase.vue`                          | `MemberRow.vue`                  |
+| Folder        | camelCase                                 | `screenShare/`, `audioSettings/` |
+| Composable    | `useThing.ts` exporting `useThing`        | `useChat.ts`                     |
+| Store         | `thingStore.ts` exporting `useThingStore` | `voiceAudioStore.ts`             |
+| Types, API    | `thingTypes.ts`, `thingApi.ts`            |                                  |
+| Other module  | `camelCase.ts` named for the topic        | `messageRouter.ts`               |
+| Test          | `name.test.ts` or `name.aspect.test.ts`   | `useRoomSession.reset.test.ts`   |
 
 ### Where a new file goes
 
@@ -142,22 +142,22 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  
 - `voiceBridge.ts` holds the `WebSocketServer`, the heartbeat, shutdown and hooks. `voiceAdmission.ts` admits a connection: it builds the per-connection `VoiceConnection` context and registers the listeners in a fixed order before `connect()`, because `clientEnter` and `clientLeave` fire during the handshake. Gateway state is plain TypeScript; there is no Pinia on the gateway.
 - `lib/opus` is the Opus codec, built from upstream libopus to WebAssembly (`node:*` and itself only). Only `modules/voice/voiceOpus.ts` imports it, through its `index.ts`, and re-exports it.
 
-Gateway files are camelCase and prefixed by the module when they would otherwise be generic (`voiceCommands.ts`, not `commands.ts`). Tests are `name.aspect.test.ts` beside the file; cross-cutting tests live in `test/`, their helpers in `test/support/`.
+Gateway files are camelCase and prefixed by the module when they would otherwise be generic (`voiceCommands.ts`, not `commands.ts`). Tests are `name.aspect.test.ts` beside the file; cross-cutting tests live in `test/`, their helpers in `test/support/`. Browser specs are `name.aspect.spec.ts` in `e2e/`, camelCase like everything else, with their steps in `e2e/support/`.
 
 ## Browser protocol (`src/protocol/`)
 
 Gateway and web ship in the same image, so the declared type is the contract between them, and both compilers check it.
 
-| File | Holds |
-|---|---|
-| `connectionFrames.ts`, `rosterFrames.ts`, `chatFrames.ts`, `mediaFrames.ts`, `screenShareFrames.ts` | gateway to browser frames, by area |
-| `serverFrame.ts` | `ServerFrame`, the union of all of them, `FrameOf<type>` and `SendFrame` |
-| `clientCommands.ts` | `ClientCommandPayloads`, the payload of every command the browser sends, and the WebRTC frames |
-| `screenShareMessages.ts` | browser to gateway screen share messages |
-| `protocolCodes.ts` | the message code catalog and the code lists the browser translates |
-| `closeCodes.ts`, `protocolLimits.ts` | WebSocket close codes and reasons, text and name limits |
-| `http/` | request and response bodies of the HTTP routes, a barrel of its own |
-| `protocolVersion.ts` | `PROTOCOL_VERSION`, a fingerprint of everything above |
+| File                                                                                                | Holds                                                                                          |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `connectionFrames.ts`, `rosterFrames.ts`, `chatFrames.ts`, `mediaFrames.ts`, `screenShareFrames.ts` | gateway to browser frames, by area                                                             |
+| `serverFrame.ts`                                                                                    | `ServerFrame`, the union of all of them, `FrameOf<type>` and `SendFrame`                       |
+| `clientCommands.ts`                                                                                 | `ClientCommandPayloads`, the payload of every command the browser sends, and the WebRTC frames |
+| `screenShareMessages.ts`                                                                            | browser to gateway screen share messages                                                       |
+| `protocolCodes.ts`                                                                                  | the message code catalog and the code lists the browser translates                             |
+| `closeCodes.ts`, `protocolLimits.ts`                                                                | WebSocket close codes and reasons, text and name limits                                        |
+| `http/`                                                                                             | request and response bodies of the HTTP routes, a barrel of its own                            |
+| `protocolVersion.ts`                                                                                | `PROTOCOL_VERSION`, a fingerprint of everything above                                          |
 
 Each direction has one way out and one way in:
 
@@ -178,11 +178,11 @@ The web does not validate frames at runtime. It keeps the clamps on data that st
 
 `npm run check` runs every one of them, and `npm run build` runs `check` before it compiles. CI runs `check` once, in the `verify` job. The other jobs and the Docker build only compile (`compile:web`, `compile:gateway`). Each gate also runs alone by name, the web ones with `npm --prefix web run`. `npm run check:fast` is the quick subset for while you edit: the size, names and layer gates of both sides and ESLint on the changed files.
 
-| Script | Gates |
-|---|---|
-| `npm run check:gateway` | `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (size budget `scripts/budget/size-policy.json`, covers `src/` and `test/`), `check:gateway-names`, `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
-| `npm run check:web` | `check:types` (`vue-tsc`), `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (size budget `scripts/budget/size-policy.json`, covers `web/src/`) |
-| `npm run check:agent-docs` | every file, link and npm script named in an `AGENTS.md` exists |
-| `npm run check:dead-code` | `knip` finds no unused file, export or dependency in either package (`knip.json`) |
+| Script                     | Gates                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check:gateway`    | `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (size budget `scripts/budget/size-policy.json`, covers `src/`, `test/` and `e2e/`), `check:gateway-names` (the same folders, `.ts` files only in `e2e/`), `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
+| `npm run check:web`        | `check:types` (`vue-tsc`), `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (size budget `scripts/budget/size-policy.json`, covers `web/src/`)                      |
+| `npm run check:agent-docs` | every file, link and npm script named in an `AGENTS.md` exists                                                                                                                                                                                                                                                                                                                                                         |
+| `npm run check:dead-code`  | `knip` finds no unused file, export or dependency in either package (`knip.json`)                                                                                                                                                                                                                                                                                                                                      |
 
 Comments, test names and docs say why, not when. They carry no plan, step or finding ids.

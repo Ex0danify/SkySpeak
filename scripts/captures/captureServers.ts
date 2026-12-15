@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { poll } from "../../e2e/helpers/poll.js";
+import { poll } from "../../e2e/support/poll.js";
 import { LICENSE_VARIABLE, startServer, stopServer, WebQuery } from "../../e2e/real/server.js";
 import type { TeamSpeakConnection } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
 import { probeTeamSpeak } from "../../src/modules/teamspeak/index.js";

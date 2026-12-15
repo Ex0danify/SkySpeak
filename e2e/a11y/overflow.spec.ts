@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
-import { loadJoinRoomTranslations } from "../helpers/translations";
+import { loadJoinRoomTranslations } from "../support/translations";
 
 import { expect, test } from "../fixtures";
-import { adminScreens, useCannedApi } from "../fixtures/canned-api";
-import { installVoiceFixture } from "../fixtures/scripted-gateway";
-import { overflowScan } from "../helpers";
+import { adminScreens, useCannedApi } from "../fixtures/cannedApi";
+import { installVoiceFixture } from "../fixtures/scriptedGateway";
+import { overflowScan } from "../support";
 
 // The merged common, join and room messages per language (a key lives in exactly one of the three).
 const translations = await loadJoinRoomTranslations();

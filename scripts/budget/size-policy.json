@@ -7,7 +7,7 @@
     },
     {
       "name": "test",
-      "match": ["**/*.test.ts", "test/**", "web/src/testSetup.ts", "web/src/testSupport/**"],
+      "match": ["**/*.test.ts", "test/**", "e2e/**", "web/src/testSetup.ts", "web/src/testSupport/**"],
       "hard": 400,
       "soft": 300
     },

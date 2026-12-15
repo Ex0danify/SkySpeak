@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { AudioCounters, expectQuiet } from "./counters";
-import { openMemberMenu, withAudioTone } from "../helpers";
+import { openMemberMenu, withAudioTone } from "../support";
 import { clientIdOf, menuAction } from "./ui";
 
 // Whisper through the real server. Every fake microphone plays a steady 1000 Hz tone, so each browser talks all the time and

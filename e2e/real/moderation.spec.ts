@@ -11,7 +11,7 @@ import { buildCommand } from "../../src/lib/teamspeak/wire/commandText.js";
 import type { TSClient } from "../../src/modules/teamspeak/teamSpeakClient";
 import { MAX_MODERATION_REASON_LENGTH } from "../../src/protocol";
 import { normalizeTeamSpeakError } from "../../src/shared/errors";
-import { poll } from "../helpers/poll";
+import { poll } from "../support/poll";
 import { expect, test } from "./fixtures";
 import { GUEST_IDENTITY, identities } from "./identities";
 import { connectAs, databaseIdOf } from "./provision";

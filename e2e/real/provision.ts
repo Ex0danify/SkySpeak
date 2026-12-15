@@ -1,6 +1,6 @@
 import { identityFromString } from "../../src/lib/teamspeak/index.js";
 import { TSClient } from "../../src/modules/teamspeak/teamSpeakClient";
-import { poll } from "../helpers/poll";
+import { poll } from "../support/poll";
 import { ADMIN_IDENTITIES, GUEST_IDENTITY, type IdentityStore, identities } from "./identities";
 import { type RealServer, WebQuery, silentLogger } from "./server";
 

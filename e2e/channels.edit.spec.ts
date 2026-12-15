@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { channelGroup, channelHeading, join } from "./helpers";
+import { channelGroup, channelHeading, join } from "./support";
 import { channelLog } from "../test/support/fakeTsFiles";
 import type { Gateway } from "../test/support/gateway";
 

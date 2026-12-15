@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { openMemberMenu } from "../helpers";
+import { openMemberMenu } from "../support";
 import { chatTab, menuAction, message, say } from "./ui";
 
 // Text chat through the real server. What one browser sends is what the others receive, in the scope it was sent in. Three

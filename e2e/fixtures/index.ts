@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { test as base, expect, type BrowserContext } from "@playwright/test";
-import { Session } from "../helpers/session";
+import { Session } from "../support/session";
 import { type Gateway, type GatewayOptions, startGateway } from "../../test/support/gateway";
 import type { FakeRemoteMember } from "../../test/support/fakeTsClient";
 import { allowChannelEditing } from "../../test/support/fakeTsFiles";

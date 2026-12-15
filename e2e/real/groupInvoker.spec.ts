@@ -8,7 +8,7 @@ import type { CommandRequest } from "../../src/lib/teamspeak/command/commandTrac
 import { SessionState } from "../../src/lib/teamspeak/session/sessionState.js";
 import { buildCommand } from "../../src/lib/teamspeak/wire/commandText.js";
 import type { TSClient } from "../../src/modules/teamspeak/teamSpeakClient";
-import { poll } from "../helpers/poll";
+import { poll } from "../support/poll";
 import { expect, test } from "./fixtures";
 import { GUEST_IDENTITY } from "./identities";
 import { connectAs } from "./provision";

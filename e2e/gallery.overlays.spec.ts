@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { gallerySection, openGallery } from "./helpers";
+import { gallerySection, openGallery } from "./support";
 
 // Dialog, Popover, Tooltip, Toast and Banner in the gallery: the focus, Esc and outside-click
 // contracts of their doc comments, which are reka-ui's and the browser's, not happy-dom's.

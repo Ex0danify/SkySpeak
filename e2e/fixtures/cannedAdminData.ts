@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import type {
   AdminConnections,
   AdminConnectionTest,
@@ -8,17 +7,15 @@ import type {
   AdminLiveSession,
   AdminOverview,
   AdminServers,
-  AdminSessionState,
   AdminSettings,
-  PublicConfig,
 } from "../../src/protocol/http";
 
-// Canned /api responses for the visual and accessibility tests, so the guest page and the authenticated admin screens render
-// without a gateway that has real data. Times are fixed and the page runs in UTC, so shots are deterministic.
+// What the admin console's pages show in the visual and accessibility tests. Times are fixed and the page runs in UTC, so shots
+// are deterministic.
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 0, 15, 12, 0) - minutes * 60_000).toISOString();
 
-const overview = {
+export const overview = {
   gateway: { status: "running", version: "0.0.0-snapshot", uptimeSeconds: 93_784 },
   servers: [
     {
@@ -44,7 +41,7 @@ const overview = {
   invites: { active: 1 },
 } satisfies AdminOverview;
 
-const servers = {
+export const servers = {
   servers: [
     {
       id: "server-main",
@@ -68,19 +65,19 @@ const servers = {
 } satisfies AdminServers;
 
 // The probes of the server list: the first answers, the second stays silent.
-const probeAnswered = {
+export const probeAnswered = {
   ok: true,
   latencyMs: 32,
   hostPing: { ok: true, latencyMs: 30, packetLossPercent: 0, attempts: 4, successfulAttempts: 4 },
 } satisfies AdminConnectionTest;
-const probeSilent = {
+export const probeSilent = {
   ok: false,
   latencyMs: null,
   errorCode: "TIMEOUT",
   hostPing: { ok: false, latencyMs: null, packetLossPercent: 100, attempts: 4, successfulAttempts: 0 },
 } satisfies AdminConnectionTest;
 
-const server = {
+export const server = {
   ...servers,
   accessMode: "fixed",
   siteName: "SkySpeak",
@@ -88,7 +85,7 @@ const server = {
   privacyNoticeUrl: "",
   welcomeDefaults: {
     en: "No TeamSpeak client installation required. Open your browser and join a voice channel with low-latency audio built for conversation.",
-    de: "Keine Installation des TeamSpeak-Clients nötig. Öffne den Browser und tritt einem Sprachkanal bei – leichtgewichtig und mit geringer Latenz.",
+    de: "Keine Installation des TeamSpeak-Clients n\u00f6tig. \u00d6ffne den Browser und tritt einem Sprachkanal bei – leichtgewichtig und mit geringer Latenz.",
   },
   webRtcEnabled: true,
   webRtcUdpStart: 40000,
@@ -112,7 +109,7 @@ const server = {
   updatedAt: at(30),
 } satisfies AdminSettings;
 
-const sessions = {
+export const sessions = {
   sessions: [
     {
       id: "s1",
@@ -146,7 +143,7 @@ const sessions = {
   // The console shows no audio counters, so the canned sessions carry none.
 } satisfies { sessions: Omit<AdminLiveSession, "audio">[] };
 
-const invites = {
+export const invites = {
   invites: [
     {
       id: "i1",
@@ -188,7 +185,7 @@ const invites = {
   total: 3,
 } satisfies AdminInvites;
 
-const diagnostics = {
+export const diagnostics = {
   generatedAt: at(0),
   gateway: { version: "0.0.0-snapshot", uptimeSeconds: 93_784, node: "v22.11.0", platform: "linux", arch: "x64" },
   sessions: { active: 3, peak: 7, created: 128, limit: 100 },
@@ -196,7 +193,7 @@ const diagnostics = {
   database: { schemaVersion: 7 },
 } satisfies AdminDiagnostics;
 
-const connections = {
+export const connections = {
   records: [
     {
       id: "c1",
@@ -273,7 +270,7 @@ const connections = {
   total: 3,
 } satisfies AdminConnections;
 
-const audit = {
+export const audit = {
   events: [
     {
       id: 5,
@@ -309,91 +306,3 @@ const audit = {
   ],
   total: 5,
 } satisfies AdminEvents;
-
-export const publicConfig = {
-  version: "0.0.0-snapshot",
-  initialized: true,
-  siteName: "SkySpeak",
-  welcomeTexts: {
-    en: "Welcome to SkySpeak",
-    de: "Willkommen bei SkySpeak",
-  },
-  privacyNoticeUrl: "",
-  accessMode: "fixed",
-  servers: [
-    { id: "server-main", name: "Main server" },
-    { id: "server-lan", name: "LAN party" },
-  ],
-  visitorNumber: 1234,
-  visitorTotal: 5678,
-  accelerationAvailable: false,
-  accelerationRelays: [],
-} satisfies PublicConfig;
-
-export interface Screen {
-  id: string;
-  path: string;
-  langs: string[];
-  admin?: boolean;
-}
-
-export const adminScreens: Screen[] = [
-  { id: "admin-dashboard", path: "/admin", langs: ["en", "de"], admin: true },
-  { id: "admin-gateway", path: "/admin/gateway", langs: ["en", "de"], admin: true },
-  { id: "admin-web", path: "/admin/web", langs: ["en", "de"], admin: true },
-  { id: "admin-users", path: "/admin/users", langs: ["en", "de"], admin: true },
-  { id: "admin-users-invites", path: "/admin/users/invites", langs: ["en", "de"], admin: true },
-  { id: "admin-users-sessions", path: "/admin/users/sessions", langs: ["en", "de"], admin: true },
-  { id: "admin-diagnostics", path: "/admin/diagnostics", langs: ["en", "de"], admin: true },
-  { id: "admin-diagnostics-events", path: "/admin/diagnostics/events", langs: ["en", "de"], admin: true },
-];
-
-// Returns [status, body] for an authenticated admin request, or null when not mocked.
-export function adminApi(pathname: string): [number, unknown] | null {
-  if (pathname === "/api/admin/session")
-    return [
-      200,
-      { initialized: true, authenticated: true, mustChangePassword: false, csrfToken: "snapshot-csrf" } satisfies AdminSessionState,
-    ];
-  if (pathname === "/api/admin/overview") return [200, overview];
-  if (pathname === "/api/admin/server") return [200, server];
-  if (pathname === "/api/admin/servers") return [200, servers];
-  if (pathname === "/api/admin/servers/server-main/test") return [200, probeAnswered];
-  if (pathname === "/api/admin/servers/server-lan/test") return [200, probeSilent];
-  if (pathname === "/api/admin/sessions") return [200, sessions];
-  if (pathname === "/api/admin/invites") return [200, invites];
-  if (pathname === "/api/admin/diagnostics") return [200, diagnostics];
-  if (pathname === "/api/admin/connections") return [200, connections];
-  if (pathname === "/api/admin/audit") return [200, audit];
-  return null;
-}
-
-/**
- * Before the first navigation: the language and theme the page starts in, and the canned `/api`
- * answers (`admin` adds the signed-in console's). Whatever else asks for `/api` gets a 404.
- */
-export async function useCannedApi(page: Page, { lang, theme, admin }: { lang: string; theme: string; admin?: boolean }): Promise<void> {
-  await page.addInitScript(
-    ({ language, themeMode }) => {
-      try {
-        localStorage.setItem("skyspeak:language", language);
-        localStorage.setItem("skyspeak:theme", themeMode);
-      } catch {
-        // storage unavailable
-      }
-    },
-    { language: lang, themeMode: theme },
-  );
-  await page.context().route("**/api/**", (route) => {
-    const { pathname } = new URL(route.request().url());
-    const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-    // The Join page polls this; without it the gateway status sits offline and its retry countdown ticks under the screenshot.
-    if (pathname === "/api/health") return json(200, { status: "ok", version: "0.0.0-test" });
-    if (pathname === "/api/public-config") return json(200, publicConfig);
-    const authenticated = admin ? adminApi(pathname) : null;
-    if (authenticated) return json(authenticated[0], authenticated[1]);
-    if (pathname === "/api/admin/session")
-      return json(200, { initialized: true, authenticated: false, mustChangePassword: false } satisfies AdminSessionState);
-    return json(404, { error: "NOT_MOCKED" });
-  });
-}

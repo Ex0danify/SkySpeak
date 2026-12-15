@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { expectInRoom, poll } from "../helpers";
+import { expectInRoom, poll } from "../support";
 import { GUEST_IDENTITY } from "./identities";
 import { channelIdOf, channelWith } from "./ui";
 

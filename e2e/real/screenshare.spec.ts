@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { launchOptions, poll } from "../helpers";
+import { launchOptions, poll } from "../support";
 import { expect, test, type Person } from "./fixtures";
 
 // Screen share through the real TeamSpeak server. The share is WebRTC between the two browsers (the gateway relays the

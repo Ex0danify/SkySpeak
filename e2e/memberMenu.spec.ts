@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { join, memberRow, openMemberMenu, poll } from "./helpers";
+import { join, memberRow, openMemberMenu, poll } from "./support";
 import type { Gateway } from "../test/support/gateway";
 
 // The menu of another member, a popup on a right click on desktop and a bottom sheet on a phone (the row's "..." button or the

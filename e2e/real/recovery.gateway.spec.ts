@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { poll } from "../helpers";
+import { poll } from "../support";
 import { channelIdOf } from "./ui";
 
 // The gateway goes away under a live browser. `Gateway.stop()` is as close to a kill as one process gets, the sockets close

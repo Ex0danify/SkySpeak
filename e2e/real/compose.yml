@@ -1,10 +1,10 @@
 # Disposable TeamSpeak 6 server for layer 5 (`npm run test:real`). Started and removed by
-# `global-setup.ts` / `global-teardown.ts`, which pass every variable below; do not run it by hand
+# `globalSetup.ts` / `globalTeardown.ts`, which pass every variable below; do not run it by hand
 # without them. Nothing here is persisted: the data directory is a tmpfs, so every run starts empty.
 #
 # The license is accepted by the person who runs the tests. `SKYSPEAK_TEST_TS_LICENSE` has no
 # default on purpose: no file in this repository accepts it for anyone.
-name: ${SKYSPEAK_TEST_TS_PROJECT:?set by e2e/real/global-setup.ts}
+name: ${SKYSPEAK_TEST_TS_PROJECT:?set by e2e/real/globalSetup.ts}
 
 services:
   tsserver:
@@ -19,8 +19,8 @@ services:
       # same HTTP API the gateway uses for the channel list.
       TSSERVER_QUERY_HTTP_ENABLED: "1"
       TSSERVER_QUERY_HTTP_ALLOW_GUEST: "0"
-      TSSERVER_QUERY_ADMIN_API_KEY: ${SKYSPEAK_TEST_TS_API_KEY:?set by e2e/real/global-setup.ts}
-      # A file, not an address: written by global-setup with the loopback and the bridge gateway.
+      TSSERVER_QUERY_ADMIN_API_KEY: ${SKYSPEAK_TEST_TS_API_KEY:?set by e2e/real/globalSetup.ts}
+      # A file, not an address: written by globalSetup with the loopback and the bridge gateway.
       TSSERVER_QUERY_ALLOW_LIST: /run/skyspeak/query_ip_allowlist.txt
       TSSERVER_QUERY_SKIP_BRUTE_FORCE_CHECK: "1"
     ports:

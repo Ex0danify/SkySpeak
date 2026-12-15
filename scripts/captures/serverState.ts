@@ -1,4 +1,4 @@
-import { poll } from "../../e2e/helpers/poll.js";
+import { poll } from "../../e2e/support/poll.js";
 import { TeamSpeakConnection } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
 import { generateIdentity } from "../../src/lib/teamspeak/crypto/identity.js";
 import type { CaptureServer, CreateChannel } from "./captureServers.js";

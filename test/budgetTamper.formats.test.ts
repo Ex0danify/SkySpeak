@@ -80,7 +80,7 @@ describe("other ratchets", () => {
   it("rejects a known a11y violation in one more state", async () => {
     const source = (states: string) =>
       `export const knownViolations: unknown[] = [{ rule: "region", source: "menu", reason: "r", at: { desktop: [${states}] } }];`;
-    const path = "e2e/a11y/known-violations.ts";
+    const path = "e2e/a11y/knownViolations.ts";
     expect(await loosened(path, source(`"a", "b"`), source(`"a"`))).toEqual([]);
     expect(await loosened(path, source(`"a"`), source(`"a", "b"`))).toHaveLength(1);
   });

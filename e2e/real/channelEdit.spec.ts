@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { channelGroup, poll } from "../helpers";
+import { channelGroup, poll } from "../support";
 import { expect, test } from "./fixtures";
 import { GUEST_IDENTITY } from "./identities";
 import type { WebQuery } from "./server";

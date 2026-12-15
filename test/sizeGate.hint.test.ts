@@ -28,7 +28,8 @@ describe("size hint after an edit", () => {
   });
 
   it("covers the folders and file types of the size gate", () => {
-    for (const file of ["src/a.ts", "test/a.ts", "web/src/A.vue", "web/src/a.ts"]) expect(isSizeChecked(file), file).toBe(true);
-    for (const file of ["e2e/a.ts", "scripts/a.ts", "src/a.json", "../src/a.ts"]) expect(isSizeChecked(file), file).toBe(false);
+    for (const file of ["src/a.ts", "test/a.ts", "e2e/a.spec.ts", "web/src/A.vue", "web/src/a.ts"])
+      expect(isSizeChecked(file), file).toBe(true);
+    for (const file of ["scripts/a.ts", "src/a.json", "../src/a.ts"]) expect(isSizeChecked(file), file).toBe(false);
   });
 });

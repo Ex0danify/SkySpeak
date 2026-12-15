@@ -1,4 +1,4 @@
-import { withAudioTone } from "../helpers";
+import { withAudioTone } from "../support";
 import { AudioCounters } from "./counters";
 import { expect, test } from "./fixtures";
 

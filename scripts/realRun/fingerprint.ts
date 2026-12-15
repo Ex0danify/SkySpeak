@@ -6,7 +6,7 @@ import { join, posix } from "node:path";
 export const RESULT_FILE = "e2e/real/last-run.json";
 
 // What the real-server suite can notice: the gateway, the web app, the suite itself and the dependencies.
-export const DIRECTORIES = ["src", "web/src", "e2e/real", "e2e/helpers"];
+export const DIRECTORIES = ["src", "web/src", "e2e/real", "e2e/support"];
 const FILES = ["package.json", "package-lock.json", "web/package.json"];
 
 // Unit tests, their support code, docs and local leftovers (the identities of the suite) change nothing a real run sees.

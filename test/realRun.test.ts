@@ -55,7 +55,7 @@ describe("which paths the real run covers", () => {
     "src/modules/voice/talk.ts",
     "web/src/App.vue",
     "e2e/real/chat.spec.ts",
-    "e2e/helpers/poll.ts",
+    "e2e/support/poll.ts",
     "package-lock.json",
     "web/package.json",
   ])("%s asks for a run", (path) => expect(isFingerprinted(path)).toBe(true));

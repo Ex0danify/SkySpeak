@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import { useCannedApi } from "../fixtures/canned-api";
+import { useCannedApi } from "../fixtures/cannedApi";
 
 // A stored theme has to be on the page before the first paint, or a reload flashes the other theme (about 20 to 55 ms
 // measured). Timing is flaky, so the test blocks every script and reads what the page looks like then, which holds because

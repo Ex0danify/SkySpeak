@@ -2,8 +2,8 @@ import { fileURLToPath } from "node:url";
 import { test as base, expect, type Page } from "@playwright/test";
 import { type Gateway, startGateway } from "../../test/support/gateway";
 import { JoinRateLimiter } from "../../src/modules/join/joinRateLimit";
-import { Session, expectInRoom, poll, submitJoin } from "../helpers";
-import { assertFreshBuild } from "../helpers/build-stamp";
+import { Session, expectInRoom, poll, submitJoin } from "../support";
+import { assertFreshBuild } from "../support/buildStamp";
 import { type SeededIdentity, identities, storageStateFor } from "./identities";
 import { type RealServer, WebQuery, realServerFromEnv } from "./server";
 

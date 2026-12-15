@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Logger } from "../../src/shared/logger";
-import { poll } from "../helpers/poll";
+import { poll } from "../support/poll";
 
 const composeFile = fileURLToPath(new URL("./compose.yml", import.meta.url));
 const runRoot = fileURLToPath(new URL("../../test-results/real", import.meta.url));

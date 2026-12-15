@@ -1,4 +1,4 @@
-import { channelGroup, memberRow, poll } from "../helpers";
+import { channelGroup, memberRow, poll } from "../support";
 import { expect, test } from "./fixtures";
 import { channelIdOf, channelWith } from "./ui";
 

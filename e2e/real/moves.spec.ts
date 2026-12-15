@@ -1,6 +1,6 @@
 import { GUEST_IDENTITY } from "./identities";
 import { expect, test } from "./fixtures";
-import { channelGroup, openMemberMenu, poll } from "../helpers";
+import { channelGroup, openMemberMenu, poll } from "../support";
 import { channelIdOf, channelWith, menuAction, moveTarget } from "./ui";
 
 // Moving another member through the member menu. What decides it is the server's own permissions, identities 0 to 3 are Server

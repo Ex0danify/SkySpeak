@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
-import { installVoiceFixture } from "./fixtures/scripted-gateway";
-import { discoveredLanguages, loadFolder } from "./helpers/translations";
+import { installVoiceFixture } from "./fixtures/scriptedGateway";
+import { discoveredLanguages, loadFolder } from "./support/translations";
 
 // Switching the language inside the room re-renders what is already on screen (a screen-share
 // error and a server event, both held as codes/kinds, not as sentences) without a new socket.

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { expectInRoom, memberRow, submitJoin } from "./helpers";
+import { expectInRoom, memberRow, submitJoin } from "./support";
 
 // The dialogs of the join flow and what a lost connection does to the form, against the real gateway and the fake TeamSpeak
 // server. The fake server is shared by a worker's tests, so a test that protects the server or a channel takes it back off.

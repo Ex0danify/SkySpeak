@@ -1,17 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { expectComposerText, join, pasteIntoComposer, poll, selectedText, selectInComposer } from "./helpers";
-import type { Gateway } from "../test/support/gateway";
+import { composer, expectComposerText, join, openChat, pasteIntoComposer, poll, selectedText, selectInComposer, sentBy } from "./support";
 
 // The message box: an editor that shows the formatting while it is typed, a formatting toolbar, line breaks, and the height that
 // stops growing. Real gateway, fake TeamSpeak server.
 
-async function openChat(page: Page): Promise<void> {
-  const tab = page.getByRole("tab", { name: "Chat" });
-  if (await tab.isVisible()) await tab.click();
-}
-
-const composer = (page: Page): Locator => page.getByRole("textbox", { name: "Send" });
 const toolbar = (page: Page): Locator => page.getByRole("toolbar", { name: "Text formatting" });
 
 /** The toolbar is closed on a phone until its toggle is used. */
@@ -24,10 +17,6 @@ async function showToolbar(page: Page): Promise<void> {
 const paste = pasteIntoComposer;
 
 const lines = (count: number): string => Array.from({ length: count }, (_, i) => `line ${i}`).join("\n");
-
-function sentBy(gateway: Gateway, nickname: string) {
-  return gateway.ts.created.find((client) => client.options.nickname === nickname)!.sentMessages;
-}
 
 /** How the editor draws the first span with `text` in it. */
 const look = (box: Locator, text: string) =>

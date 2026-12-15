@@ -1,5 +1,6 @@
 export { launchOptions } from "./chromium";
 export { focusInfo, overflowScan } from "./inspect";
+export { chatTab, composer, idOf, message, openChat, sendButton, sentBy } from "./chat";
 export { expectComposerText, pasteIntoComposer, selectedText, selectInComposer } from "./composer";
 export { poll, type PollOptions } from "./poll";
 export { channelGroup, channelHeading, expectInRoom, join, memberRow, openMemberMenu, submitJoin } from "./room";
