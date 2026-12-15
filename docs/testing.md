@@ -1,6 +1,6 @@
 # Testing
 
-For most changes `npm test` is enough. If the browser can see what you changed, also run `npm run build:web`, then `npm run test:e2e` and `npm run test:a11y`. The rest of the table is for special cases. The two commands that need Docker are described in [testing-optional.md](testing-optional.md), and CI runs the visual tests for you.
+For most changes `npm test` is enough. If the browser can see what you changed, also run `npm run build:web`, then `npm run test:e2e` and `npm run test:a11y`. The rest of the table is for special cases. CI runs the visual tests for you. `npm run test:real` needs Docker and is required before merging most code changes, see [testing-real-server.md](testing-real-server.md). Recording captures for the library tests is optional, see [testing-captures.md](testing-captures.md).
 
 | Command                                                           | What it runs                                                                                                     | Needs                                         |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |

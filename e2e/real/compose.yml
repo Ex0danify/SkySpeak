@@ -14,7 +14,7 @@ services:
     image: ${SKYSPEAK_TEST_TS_IMAGE:-teamspeaksystems/teamspeak6-server:latest}
     pull_policy: always
     environment:
-      TSSERVER_LICENSE_ACCEPTED: ${SKYSPEAK_TEST_TS_LICENSE:?the person running the tests must accept the TeamSpeak server license, see docs/testing-optional.md}
+      TSSERVER_LICENSE_ACCEPTED: ${SKYSPEAK_TEST_TS_LICENSE:?the person running the tests must accept the TeamSpeak server license, see docs/testing-real-server.md}
       # WebQuery is off by default. The key is per run, so the suite can drive the server with the
       # same HTTP API the gateway uses for the channel list.
       TSSERVER_QUERY_HTTP_ENABLED: "1"
