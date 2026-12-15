@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { memberRow, openMemberMenu, openSettings, poll, withAudioTone } from "../helpers";
+import { NOTIFICATION_SOUNDS } from "../../web/src/features/voice/engine/notificationSounds";
 import { PROBE_SPEAKER_ID, installProbes, notifications, silentGains, sinkCalls } from "./probes";
 import { expect, test } from "./fixtures";
-import { menuAction, say } from "./ui";
+import { menuAction, poke, say } from "./ui";
 
 // The output side of the browser through the real server, meaning the notification beeps, the loudspeaker gain of "Mute all
 // audio" and the output-device choice. A test cannot judge how it sounds, but it sees which beep, gain node and device id the
@@ -13,14 +14,15 @@ test.use(withAudioTone({ frequencyHz: 1000 }));
 
 const dock = (page: Page) => page.getByRole("toolbar", { name: "Audio controls" });
 
-const CONNECTED: number[] = [660, 880];
-const POKE: number[] = [740, 980];
-const PRIVATE: number[] = [600, 760];
+// What the probe records of a cue is the pitch of each of its notes.
+const pitches = (cue: keyof typeof NOTIFICATION_SOUNDS): number[] => NOTIFICATION_SOUNDS[cue].map((note) => note.frequency);
+const CONNECTED = pitches("connected");
+const POKE = pitches("poke");
+const PRIVATE = pitches("private");
 
 /** The `nth` poke of this page (1-based): each one leaves its "Poke sent" toast, so the count is what tells them apart. */
-async function poke(page: Page, nickname: string, nth: number): Promise<void> {
-  page.once("dialog", (dialog) => dialog.accept("beep"));
-  await menuAction(await openMemberMenu(page, nickname), "Poke").click();
+async function sendPoke(page: Page, nickname: string, nth: number): Promise<void> {
+  await poke(page, nickname, "beep");
   await expect(page.getByText("Poke sent", { exact: true })).toHaveCount(nth);
 }
 
@@ -47,7 +49,7 @@ test("joining, a poke and a private message each play their own beep, and Mute a
   // Bob's own arrival is the first beep; Alice's arrival makes none.
   expect(await nextBeep(bob.page, 0)).toEqual(CONNECTED);
 
-  await poke(alice.page, bob.nickname, 1);
+  await sendPoke(alice.page, bob.nickname, 1);
   expect(await nextBeep(bob.page, 1)).toEqual(POKE);
 
   await menuAction(await openMemberMenu(alice.page, bob.nickname), "Private message").click();
@@ -57,7 +59,7 @@ test("joining, a poke and a private message each play their own beep, and Mute a
   // Muted, the poke still arrives as a banner but nothing is played.
   await dock(bob.page).getByRole("button", { name: "Mute all audio" }).click();
   await expect(dock(bob.page).getByRole("button", { name: "Restore audio" })).toHaveAttribute("aria-pressed", "true");
-  await poke(alice.page, bob.nickname, 2);
+  await sendPoke(alice.page, bob.nickname, 2);
   await expect(bob.page.getByRole("status").filter({ hasText: "poked you" })).toHaveCount(2);
   expect(await notifications(bob.page)).toHaveLength(3);
 });
@@ -84,7 +86,7 @@ test("a notification volume of zero plays nothing", async ({ person, testChannel
   await slider.press("Home");
   await expect(slider).toHaveAttribute("aria-valuenow", "0");
   await dialog.getByRole("button", { name: "Done" }).click();
-  await poke(alice.page, bob.nickname, 1);
+  await sendPoke(alice.page, bob.nickname, 1);
   await expect(bob.page.getByRole("status").filter({ hasText: "poked you" })).toHaveCount(1);
   expect(await notifications(bob.page)).toHaveLength(beeps);
 });

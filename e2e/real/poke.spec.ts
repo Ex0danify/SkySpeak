@@ -1,15 +1,7 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { openMemberMenu } from "../helpers";
-import { menuAction } from "./ui";
+import { poke } from "./ui";
 
-// Poking through the real server. Poking asks for its message with the browser's prompt.
-
-async function poke(page: Page, nickname: string, answer: string | null): Promise<void> {
-  page.once("dialog", (dialog) => (answer === null ? dialog.dismiss() : dialog.accept(answer)));
-  await menuAction(await openMemberMenu(page, nickname), "Poke").click();
-  await expect(page.getByText("Poke sent", { exact: true })).toBeVisible();
-}
+// Poking through the real server. Poking asks for its message in a dialog of its own.
 
 test("a poke arrives as a banner with the sender's name and message, and Close removes it", async ({ person, testChannel }) => {
   const room = await testChannel("real-poke");
@@ -19,6 +11,7 @@ test("a poke arrives as a banner with the sender's name and message, and Close r
   await bob.join(room.name);
 
   await poke(alice.page, bob.nickname, "wake up");
+  await expect(alice.page.getByText("Poke sent", { exact: true })).toBeVisible();
   const banner = bob.page.getByRole("status").filter({ hasText: "poked you" });
   await expect(banner).toHaveCount(1);
   await expect(banner).toContainText(`${alice.nickname} poked you`);
@@ -37,6 +30,7 @@ test("a poke works across channels, and one without a message is only the title"
   await bob.join(there.name);
 
   await poke(alice.page, bob.nickname, null);
+  await expect(alice.page.getByText("Poke sent", { exact: true })).toBeVisible();
   await expect(bob.page.getByRole("status").filter({ hasText: "poked you" })).toHaveText(
     new RegExp(`^\\s*${alice.nickname} poked you\\s*$`),
   );
