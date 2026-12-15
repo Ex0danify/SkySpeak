@@ -68,6 +68,12 @@ jobs:
       - name: Budgets only tighten
         if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'budget-change') && !startsWith(github.head_ref, 'release-please--') }}
         run: npm run check:budget-tamper -- HEAD^1
+      # Nobody can run the real-server suite for these, so the gate is off for them. A maintainer's own pull request carries the file.
+      - name: Real-server run matches the change
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          SKYSPEAK_SKIP_REAL_RUN_GATE: ${{ (github.actor == 'dependabot[bot]' || startsWith(github.head_ref, 'release-please--') || github.event.pull_request.head.repo.full_name != github.repository) && '1' || '0' }}
+        run: npm run check:real-run -- HEAD^1
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check
