@@ -106,7 +106,8 @@ Specs import `test` and `expect` from `e2e/fixtures`, not from `@playwright/test
 `npm run test:real` starts `teamspeaksystems/teamspeak6-server` from `e2e/real/compose.yml` (voice on UDP 19987, WebQuery on 127.0.0.1:19080, data in a tmpfs) and removes it afterwards.
 
 - **License.** You accept the server's license, the repository does not. Read it (`docker run --rm --entrypoint cat teamspeaksystems/teamspeak6-server /opt/tsserver/LICENSE`) and export `SKYSPEAK_TEST_TS_LICENSE=accept` yourself. Without it the run stops before starting anything.
-- **Internet.** The server contacts `accounting2.teamspeak.com` on start.
+- **Image.** Every run pulls the newest `teamspeaksystems/teamspeak6-server`, so nothing here is pinned and nothing expires. A server release that breaks a spec shows in the next run. `SKYSPEAK_TEST_TS_IMAGE` names another image or digest, for example to find out which release broke something.
+- **Internet.** The server contacts `accounting2.teamspeak.com` on start, and the image is pulled.
 - **Slots.** A second run or worktree sets `SKYSPEAK_TEST_TS_SLOT=n` (0 to 100); ports, compose project and network move together. Never run two against one server.
 - **Flood ban.** With the server's default limits the fifth join in a row is banned. Global setup raises the antiflood points, and `flood.spec.ts` fails if that stops working.
 - **Leftovers** of a killed run are removed by the next run, or by hand with `docker compose -p skyspeak-test-ts-0 down -v`.

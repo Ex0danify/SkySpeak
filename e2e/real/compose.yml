@@ -8,10 +8,11 @@ name: ${SKYSPEAK_TEST_TS_PROJECT:?set by e2e/real/global-setup.ts}
 
 services:
   tsserver:
-    # 6.0.0-beta14. Pinned by digest so a run cannot change license or protocol behavior silently.
-    # A beta build stops starting once its built-in license runs out, then the pin has to move on.
-    # `SKYSPEAK_TEST_TS_IMAGE` tries another release, whose license the person running it accepts just the same.
-    image: ${SKYSPEAK_TEST_TS_IMAGE:-teamspeaksystems/teamspeak6-server@sha256:324c5a1e6d22e12b78f4342f7dbe215edcf4ca2fda6205c25ffb504e81463bc4}
+    # The newest release, pulled on every run. A beta build stops starting once its built-in license runs out, so a pinned
+    # one would block the suite after about two months, and a server change shows up in the run of the person who has to
+    # make it anyway. `SKYSPEAK_TEST_TS_IMAGE` tries another release, whose license the person running it accepts just the same.
+    image: ${SKYSPEAK_TEST_TS_IMAGE:-teamspeaksystems/teamspeak6-server:latest}
+    pull_policy: always
     environment:
       TSSERVER_LICENSE_ACCEPTED: ${SKYSPEAK_TEST_TS_LICENSE:?the person running the tests must accept the TeamSpeak server license, see CONTRIBUTING.md}
       # WebQuery is off by default. The key is per run, so the suite can drive the server with the
