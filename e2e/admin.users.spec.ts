@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { overflowScan } from "./helpers";
+import { overflowScan } from "./support";
 import { TEST_ADMIN_PASSWORD, type Gateway } from "../test/support/gateway";
 
 // The admin console's Users page: the live sessions and the invite links, and the pages at a

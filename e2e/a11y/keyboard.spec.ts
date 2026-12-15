@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import { useCannedApi } from "../fixtures/canned-api";
-import { channelRights, installVoiceFixture } from "../fixtures/scripted-gateway";
-import { expectInRoom, memberRow, openMemberMenu, openSettings, submitJoin } from "../helpers";
+import { useCannedApi } from "../fixtures/cannedApi";
+import { channelRights, installVoiceFixture } from "../fixtures/scriptedGateway";
+import { expectInRoom, memberRow, openMemberMenu, openSettings, submitJoin } from "../support";
 import { describeFocus, tabRound } from "./keys";
 
 // Keyboard use of the guest page and the room: the Tab order, the ring on every stop, dialogs that

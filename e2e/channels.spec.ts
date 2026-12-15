@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, type Script, test } from "./fixtures";
-import { channelGroup, channelHeading, join, memberRow } from "./helpers";
+import { channelGroup, channelHeading, join, memberRow } from "./support";
 import type { FakeRemoteMember } from "../test/support/fakeTsClient";
 import type { Gateway } from "../test/support/gateway";
 

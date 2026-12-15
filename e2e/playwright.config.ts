@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
-import { launchOptions } from "./helpers/chromium";
+import { launchOptions } from "./support/chromium";
 
 const ci = process.env.CI === "true" || process.env.CI === "1";
 
@@ -9,7 +9,7 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   // Layer 5 (real TeamSpeak server) and layer 6 (visual, a11y) have their own config and command.
   testIgnore: ["real/**", "visual/**", "a11y/**"],
-  globalSetup: fileURLToPath(new URL("./global-setup.ts", import.meta.url)),
+  globalSetup: fileURLToPath(new URL("./globalSetup.ts", import.meta.url)),
   outputDir: "../test-results/e2e",
   fullyParallel: true,
   workers: 4,

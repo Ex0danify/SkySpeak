@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { identityFromString } from "../src/lib/teamspeak/index.js";
 import { expect, test } from "./fixtures";
-import { installVoiceFixture, type ScriptedGatewayOptions } from "./fixtures/scripted-gateway";
-import { expectInRoom, submitJoin } from "./helpers";
+import { installVoiceFixture, type ScriptedGatewayOptions } from "./fixtures/scriptedGateway";
+import { expectInRoom, submitJoin } from "./support";
 
 // The scripted gateway serves states the fake TeamSpeak client cannot produce cheaply. These tests show that each one reaches
 // the screen, not what the UI does with them.

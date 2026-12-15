@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { gallerySection, openGallery } from "./helpers";
+import { gallerySection, openGallery } from "./support";
 
 // The keyboard and label contracts of the form controls, as their doc comments state them, in the gallery on a Vite dev server.
 // Behaviors of reka-ui and the browser that happy-dom cannot judge.

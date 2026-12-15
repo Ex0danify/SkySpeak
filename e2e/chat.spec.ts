@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, type Script, test } from "./fixtures";
-import { expectComposerText, join, openMemberMenu, overflowScan, pasteIntoComposer, poll } from "./helpers";
+import { expectComposerText, join, openMemberMenu, overflowScan, pasteIntoComposer, poll } from "./support";
 import type { Gateway } from "../test/support/gateway";
 
 // The chat panel of the connected view: the channel, server and private tabs, the event log popover and the

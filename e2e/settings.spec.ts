@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { focusInfo, join, openSettings, settingsDialog } from "./helpers";
+import { focusInfo, join, openSettings, settingsDialog } from "./support";
 
 // The audio settings dialog of the connected view. Real gateway, fake TeamSpeak server, Chromium's
 // fake microphone. On desktop it opens from the audio dock, on a phone from the "More" tab.

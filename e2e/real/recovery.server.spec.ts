@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { expectInRoom, poll } from "../helpers";
+import { expectInRoom, poll } from "../support";
 import { provisionServer } from "./provision";
 import { type RealServer, WebQuery, startContainer, stopContainer, waitForQuery } from "./server";
 import { channelIdOf } from "./ui";

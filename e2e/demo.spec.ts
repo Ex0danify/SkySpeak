@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { overflowScan } from "./helpers";
+import { overflowScan } from "./support";
 
 // The /demo page: simulated data, no gateway session. It is served by the gateway from the fresh
 // build like the real pages. The fixtures store English first, so tests do not depend on the browser's language.

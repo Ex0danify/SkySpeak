@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { openGatewayPage, openWebPage, reloadGatewayPage, reloadWebPage } from "./helpers/admin";
+import { openGatewayPage, openWebPage, reloadGatewayPage, reloadWebPage } from "./support/admin";
 import type { Gateway } from "../test/support/gateway";
 
 // The admin console's Gateway and Web pages: what the administrator edits, what a save keeps, and what the

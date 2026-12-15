@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { join, memberRow } from "./helpers";
+import { join, memberRow } from "./support";
 import type { Gateway } from "../test/support/gateway";
 
 // Server and channel groups on the real gateway and the fake TeamSpeak server: the icons in a member row and what you are told

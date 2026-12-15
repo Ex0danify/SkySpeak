@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { assertFreshBuild } from "../e2e/helpers/build-stamp";
+import { assertFreshBuild } from "../e2e/support/buildStamp";
 // @ts-expect-error untyped build script
 import { writeBuildStamp } from "../scripts/build-stamp.mjs";
 

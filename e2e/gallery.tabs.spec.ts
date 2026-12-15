@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { gallerySection, openGallery } from "./helpers";
+import { gallerySection, openGallery } from "./support";
 
 // Tabs, Segmented and the segmented variant of Tabs: the keyboard contract in the doc comments
 // ("arrow keys · Home and End · tablist or radiogroup") in the gallery.

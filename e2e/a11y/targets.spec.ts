@@ -1,16 +1,16 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import { useCannedApi } from "../fixtures/canned-api";
-import { channelRights, installVoiceFixture } from "../fixtures/scripted-gateway";
-import { discoveredLanguages, loadFolder, loadJoinRoomTranslations } from "../helpers/translations";
-import { smallTargetRows } from "./small-targets";
+import { useCannedApi } from "../fixtures/cannedApi";
+import { channelRights, installVoiceFixture } from "../fixtures/scriptedGateway";
+import { discoveredLanguages, loadFolder, loadJoinRoomTranslations } from "../support/translations";
+import { smallTargetRows } from "./smallTargets";
 import { smallTargets, TOUCH_TARGET } from "./targets";
 
 // Touch targets at 390 px on the guest page and in the room (join form, the phone's four panels, the audio settings dialog, the
 // member sheet, the channel tree of someone who may change it with its sheet and dialogs). The admin console and the demo page
 // are not scanned, one is a desk tool and the other a preview.
 
-// small-targets.ts is keyed by English labels, so English is checked against it. Every other language is checked against
+// smallTargets.ts is keyed by English labels, so English is checked against it. Every other language is checked against
 // English in the same run, since a longer label may wrap and make a target taller, but no state may gain a small target or
 // shrink below its English size.
 
@@ -130,7 +130,7 @@ function byTag(measured: Measured): Measured {
 }
 
 for (const lang of discoveredLanguages()) {
-  test(`${lang}: every touch target is 44 px${lang === "en" ? " or listed in small-targets.ts" : " or no smaller than in English"}`, async ({
+  test(`${lang}: every touch target is 44 px${lang === "en" ? " or listed in smallTargets.ts" : " or no smaller than in English"}`, async ({
     page,
   }, { project }) => {
     test.skip(project.name !== "mobile", "touch targets are measured on the phone viewport");

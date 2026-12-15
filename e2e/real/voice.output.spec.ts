@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { memberRow, openMemberMenu, openSettings, poll, withAudioTone } from "../helpers";
+import { memberRow, openMemberMenu, openSettings, poll, withAudioTone } from "../support";
 import { NOTIFICATION_SOUNDS } from "../../web/src/features/voice/engine/notificationSounds";
 import { PROBE_SPEAKER_ID, installProbes, notifications, silentGains, sinkCalls } from "./probes";
 import { expect, test } from "./fixtures";

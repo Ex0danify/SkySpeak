@@ -1,10 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import { adminScreens, useCannedApi } from "../fixtures/canned-api";
-import { channelRights, installVoiceFixture, type ScriptedGatewayOptions, type ScriptedScenario } from "../fixtures/scripted-gateway";
-import { expectInRoom, openMemberMenu, openSettings, submitJoin } from "../helpers";
-import { knownFor } from "./known-violations";
+import { adminScreens, useCannedApi } from "../fixtures/cannedApi";
+import { channelRights, installVoiceFixture, type ScriptedGatewayOptions, type ScriptedScenario } from "../fixtures/scriptedGateway";
+import { expectInRoom, openMemberMenu, openSettings, submitJoin } from "../support";
+import { knownFor } from "./knownViolations";
 
 // An axe scan of each screen and each important state, in light and dark, on a desktop and a phone.
 // The guest page, the demo and the admin console use the canned API; the room is the scripted
@@ -254,11 +254,11 @@ for (const theme of ["light", "dark"] as const) {
             (violation) =>
               `${violation.id} (${violation.impact}): ${violation.help} at ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,
           );
-        expect(unexpected, "violations that are not in known-violations.ts").toEqual([]);
+        expect(unexpected, "violations that are not in knownViolations.ts").toEqual([]);
 
         const seen = new Set(violations.map((violation) => violation.id));
         const gone = [...known.values()].filter((row) => !seen.has(row.rule)).map((row) => `${row.rule} (${row.source})`);
-        expect(gone, "rows of known-violations.ts that no longer happen: delete them").toEqual([]);
+        expect(gone, "rows of knownViolations.ts that no longer happen: delete them").toEqual([]);
       });
     }
   });

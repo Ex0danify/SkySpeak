@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { gallerySection, openGallery } from "./helpers";
+import { gallerySection, openGallery } from "./support";
 
 // The component gallery (`/__ui`) on a Vite dev server of the worker, because only the dev build has
 // it. This file checks that it renders; the keyboard contracts of the components are in

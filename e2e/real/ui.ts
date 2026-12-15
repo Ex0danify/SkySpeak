@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { openMemberMenu } from "../helpers";
+import { openMemberMenu } from "../support";
 import type { WebQuery } from "./server";
 
 // Handles on the connected view that several real-server specs share. Same locators as the layer 4 specs (roles and visible

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { expectComposerText, join, pasteIntoComposer, poll, selectedText, selectInComposer } from "./helpers";
+import { expectComposerText, join, pasteIntoComposer, poll, selectedText, selectInComposer } from "./support";
 import type { Gateway } from "../test/support/gateway";
 
 // The message box: an editor that shows the formatting while it is typed, a formatting toolbar, line breaks, and the height that

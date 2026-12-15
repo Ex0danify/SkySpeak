@@ -1,4 +1,4 @@
-import { memberRow, withAudioTone } from "../helpers";
+import { memberRow, withAudioTone } from "../support";
 import { expect, test } from "./fixtures";
 import { clientIdOf } from "./ui";
 

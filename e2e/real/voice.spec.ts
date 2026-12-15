@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { memberRow, poll, withAudioTone } from "../helpers";
+import { memberRow, poll, withAudioTone } from "../support";
 import { AudioCounters, expectQuiet } from "./counters";
 import { expect, test, type Person } from "./fixtures";
 import { clientIdOf } from "./ui";

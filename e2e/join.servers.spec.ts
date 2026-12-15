@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { expectInRoom, pickServer, serverOptions, serverPicker } from "./helpers";
+import { expectInRoom, pickServer, serverOptions, serverPicker } from "./support";
 import type { Gateway } from "../test/support/gateway";
 
 // The server choice of the join form: the configured servers by name, the typed address that open access adds, and what the

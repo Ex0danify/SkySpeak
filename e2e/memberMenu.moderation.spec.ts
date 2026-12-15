@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { join, memberRow, openMemberMenu, poll } from "./helpers";
+import { join, memberRow, openMemberMenu, poll } from "./support";
 import { moderationLog } from "../test/support/fakeTsFiles";
 import type { Gateway } from "../test/support/gateway";
 

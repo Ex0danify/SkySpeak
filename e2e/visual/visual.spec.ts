@@ -1,8 +1,8 @@
 import { expect, test } from "../fixtures";
-import { connectedScenarios, installVoiceFixture, type ScriptedScenario } from "../fixtures/scripted-gateway";
-import { expectInRoom, submitJoin } from "../helpers";
-import { adminScreens, type Screen, useCannedApi } from "../fixtures/canned-api";
-import { discoveredLanguages, loadFolder } from "../helpers/translations";
+import { connectedScenarios, installVoiceFixture, type ScriptedScenario } from "../fixtures/scriptedGateway";
+import { expectInRoom, submitJoin } from "../support";
+import { adminScreens, type Screen, useCannedApi } from "../fixtures/cannedApi";
+import { discoveredLanguages, loadFolder } from "../support/translations";
 
 // Every shot has the name `<screen>-<language>-<theme>-<desktop|mobile>` (the room shots
 // `room-<state>-en-<theme>-<size>`, plus `room-connected-<language>-<theme>-<size>` for each other language).

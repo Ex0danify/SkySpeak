@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { openGatewayPage, reloadGatewayPage } from "./helpers/admin";
-import { serverOptions } from "./helpers";
+import { openGatewayPage, reloadGatewayPage } from "./support/admin";
+import { serverOptions } from "./support";
 import { TeamSpeakProbeError } from "../src/modules/teamspeak/teamSpeakProbe";
 
 // The server list of the admin console's Server page: adding, changing and removing servers, the status dot of each and the

@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { installVoiceFixture, type ScriptedGateway } from "./fixtures/scripted-gateway";
-import { expectInRoom, join, openMemberMenu, submitJoin } from "./helpers";
+import { installVoiceFixture, type ScriptedGateway } from "./fixtures/scriptedGateway";
+import { expectInRoom, join, openMemberMenu, submitJoin } from "./support";
 
 // Banners stay in the layout until the situation changes, toasts are for something that happened and can be forgotten. The
 // reconnect states, audio notice and stacked pokes come from the scripted gateway, a person's poke and an action's toast go

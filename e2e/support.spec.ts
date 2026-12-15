@@ -1,4 +1,4 @@
-import { focusInfo, join, memberRow, openMemberMenu, overflowScan, poll, toneWav } from "./helpers";
+import { focusInfo, join, memberRow, openMemberMenu, overflowScan, poll, toneWav } from "./support";
 import { expect, test } from "./fixtures";
 
 test.describe("join, room and session", () => {

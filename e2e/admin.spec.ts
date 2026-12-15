@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { BOOTSTRAP } from "../test/support/adminService";
-import { logOut } from "./helpers/admin";
+import { logOut } from "./support/admin";
 import { TEST_ADMIN_PASSWORD, type Gateway } from "../test/support/gateway";
 
 // The admin console against a gateway of its own (`ownGateway`), because these tests change what

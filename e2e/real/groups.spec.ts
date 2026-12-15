@@ -1,4 +1,4 @@
-import { poll } from "../helpers/poll";
+import { poll } from "../support/poll";
 import { expect, test } from "./fixtures";
 import { GUEST_IDENTITY } from "./identities";
 import { connectAs, databaseIdOf } from "./provision";

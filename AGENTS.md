@@ -2,10 +2,10 @@
 
 SkySpeak lets a browser join TeamSpeak servers. A Node gateway (`src/`) speaks to TeamSpeak, a Vue 3 web app (`web/`) speaks to the gateway. Both ship together, so there is no code for older gateways or web apps.
 
-| Read | For |
-|---|---|
-| [docs/architecture.md](docs/architecture.md) | layers, naming, where a new file goes, the gates |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | tests, translations, adding a frame or command, commits, releases |
+| Read                                         | For                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md) | layers, naming, where a new file goes, the gates                  |
+| [CONTRIBUTING.md](CONTRIBUTING.md)           | tests, translations, adding a frame or command, commits, releases |
 
 Some folders have rules of their own. Read theirs before you change them: [web](web/AGENTS.md), [e2e](e2e/AGENTS.md), [src/protocol](src/protocol/AGENTS.md), [src/lib/teamspeak](src/lib/teamspeak/AGENTS.md), [src/lib/opus](src/lib/opus/AGENTS.md).
 
@@ -26,16 +26,16 @@ npm run dev              # gateway and web app with reload, needs .env (see .env
 
 These must pass before you call a change finished:
 
-| Command | What it does |
-|---|---|
-| `npm run build` | every static gate (`npm run check`), then compiles gateway and web |
-| `npm test` | Vitest, gateway and web projects |
-| `npm run test:coverage` | the same with a coverage floor per area, CI runs it on Linux. Add `-- --maxWorkers=4` on many cores |
-| `npm run lint` | ESLint |
-| `npm run format:check` | Prettier, `npm run format` rewrites |
-| `npm run check:budget-tamper` | no budget or suppression is looser than on `origin/master` |
-| `npm run check:real-run` | a change under `src/`, `web/src/`, `e2e/real/`, `e2e/helpers/` or a `package.json` or lockfile has the result file of a matching `test:real` run. Only a warning on a developer machine, CI fails the pull request |
-| `npm run test:e2e` and `npm run test:a11y` | for changes the browser sees, after `npm run build:web` |
+| Command                                    | What it does                                                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run build`                            | every static gate (`npm run check`), then compiles gateway and web                                                                                                                                                 |
+| `npm test`                                 | Vitest, gateway and web projects                                                                                                                                                                                   |
+| `npm run test:coverage`                    | the same with a coverage floor per area, CI runs it on Linux. Add `-- --maxWorkers=4` on many cores                                                                                                                |
+| `npm run lint`                             | ESLint                                                                                                                                                                                                             |
+| `npm run format:check`                     | Prettier, `npm run format` rewrites                                                                                                                                                                                |
+| `npm run check:budget-tamper`              | no budget or suppression is looser than on `origin/master`                                                                                                                                                         |
+| `npm run check:real-run`                   | a change under `src/`, `web/src/`, `e2e/real/`, `e2e/support/` or a `package.json` or lockfile has the result file of a matching `test:real` run. Only a warning on a developer machine, CI fails the pull request |
+| `npm run test:e2e` and `npm run test:a11y` | for changes the browser sees, after `npm run build:web`                                                                                                                                                            |
 
 `check:real-run` needs a full green `npm run test:real`, which writes a result file in `e2e/real/`. The person running it accepts the TeamSpeak server license, so an agent never sets `SKYSPEAK_TEST_TS_LICENSE` and never writes or edits that file. When it warns, say that a run is due before the pull request can merge, and go on.
 
@@ -65,11 +65,11 @@ Another module or feature is imported through its `index.ts` only. Tests sit bes
 
 Gates count code lines, so blank and comment lines are free. The limits are in `scripts/budget/size-policy.json`.
 
-| | Soft | Hard |
-|---|---|---|
-| Code | 250 | 400 |
-| Tests | 300 | 400 |
-| Translations and fixtures | none | 600 |
+|                           | Soft | Hard |
+| ------------------------- | ---- | ---- |
+| Code                      | 250  | 400  |
+| Tests                     | 300  | 400  |
+| Translations and fixtures | none | 600  |
 
 A file over its soft limit is listed in the budget and may only shrink. No other file may cross it. **Before you add to a file above 250, extract first.**
 
@@ -90,7 +90,7 @@ No gate catches a unit that does too many jobs. An options object holds values t
 
 ## Never do this to make a gate pass
 
-- Raise a number or add an entry in a budget or allow-list (`scripts/budget/size-policy.json`, `scripts/gateway-literals-budget.json`, `web/scripts/*-budget.json`, `web/scripts/i18n-dynamic-keys.json`, `e2e/a11y/known-violations.ts`, ESLint suppressions).
+- Raise a number or add an entry in a budget or allow-list (`scripts/budget/size-policy.json`, `scripts/gateway-literals-budget.json`, `web/scripts/*-budget.json`, `web/scripts/i18n-dynamic-keys.json`, `e2e/a11y/knownViolations.ts`, ESLint suppressions).
 - Lower a coverage floor or remove a coverage area in `vitest.config.ts`.
 - Change a rule in a `.dependency-cruiser.cjs`, or move an entry in `scripts/architecture.json`. Listing a new folder is fine.
 - Rename a file to get past the name check, or name one `utils`, `helpers`, `common` or `misc`.

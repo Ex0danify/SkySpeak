@@ -1,6 +1,6 @@
 import type { AdminApi, Gateway } from "../../test/support/gateway";
 import type { AudioFlowStats } from "../../src/modules/voice/index";
-import { poll, type PollOptions } from "../helpers";
+import { poll, type PollOptions } from "../support";
 
 /**
  * The gateway's own audio counters of one session, read through the admin sessions API (the same

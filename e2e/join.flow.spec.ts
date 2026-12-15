@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { expectInRoom, join } from "./helpers";
+import { expectInRoom, join } from "./support";
 import type { Gateway } from "../test/support/gateway";
 
 // Invite links, and what the join form does when the gateway ends the session. Real gateway, fake

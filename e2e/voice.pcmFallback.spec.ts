@@ -1,5 +1,5 @@
 import { decodeOpus, powerAt } from "../test/support/audio";
-import { join, poll, withAudioTone } from "./helpers";
+import { join, poll, withAudioTone } from "./support";
 import { expect, test } from "./fixtures";
 
 // Launch options force a new worker, so they are set for the whole file.

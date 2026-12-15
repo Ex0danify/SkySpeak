@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { installVoiceFixture } from "./fixtures/scripted-gateway";
-import { discoveredLanguages, loadFolder } from "./helpers/translations";
+import { installVoiceFixture } from "./fixtures/scriptedGateway";
+import { discoveredLanguages, loadFolder } from "./support/translations";
 import { foreignScript } from "../web/src/shared/i18n/languageScripts";
 import { TEST_ADMIN_PASSWORD } from "../test/support/gateway";
 

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { pickServer, poll } from "../helpers";
+import { pickServer, poll } from "../support";
 import { GUEST_IDENTITY as GUEST } from "./identities";
 import { channelIdOf } from "./ui";
 import { TEST_ADMIN_PASSWORD, type Gateway } from "../../test/support/gateway";

@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
-import { launchOptions } from "../helpers/chromium";
+import { launchOptions } from "../support/chromium";
 
 const ci = process.env.CI === "true" || process.env.CI === "1";
 
@@ -9,8 +9,8 @@ const ci = process.env.CI === "true" || process.env.CI === "1";
 export default defineConfig({
   testDir: ".",
   testMatch: "**/*.spec.ts",
-  globalSetup: fileURLToPath(new URL("./global-setup.ts", import.meta.url)),
-  globalTeardown: fileURLToPath(new URL("./global-teardown.ts", import.meta.url)),
+  globalSetup: fileURLToPath(new URL("./globalSetup.ts", import.meta.url)),
+  globalTeardown: fileURLToPath(new URL("./globalTeardown.ts", import.meta.url)),
   outputDir: "../../test-results/real/artifacts",
   fullyParallel: false,
   workers: 1,

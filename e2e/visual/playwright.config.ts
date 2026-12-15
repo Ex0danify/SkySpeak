@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
-import { withAudioTone } from "../helpers/tone";
+import { withAudioTone } from "../support/tone";
 
 const ci = process.env.CI === "true" || process.env.CI === "1";
 
@@ -10,7 +10,7 @@ const ci = process.env.CI === "true" || process.env.CI === "1";
 export default defineConfig({
   testDir: ".",
   testMatch: "**/*.spec.ts",
-  globalSetup: fileURLToPath(new URL("../global-setup.ts", import.meta.url)),
+  globalSetup: fileURLToPath(new URL("../globalSetup.ts", import.meta.url)),
   outputDir: "../../test-results/visual",
   // CI points this at the baseline committed on master; locally it stays the gitignored .snapshots.
   snapshotDir: process.env.SKYSPEAK_VISUAL_BASELINE ?? "../../.snapshots/baseline",

@@ -1,6 +1,6 @@
 import { TeamSpeakServerError } from "../src/lib/teamspeak/index.js";
 import { expect, test } from "./fixtures";
-import { expectInRoom, memberRow, submitJoin } from "./helpers";
+import { expectInRoom, memberRow, submitJoin } from "./support";
 import { storageStateFor } from "./real/identities";
 
 // The join form against the real gateway and the fake TeamSpeak server behind it. The workers'

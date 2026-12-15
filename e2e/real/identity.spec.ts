@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { poll } from "../helpers";
+import { poll } from "../support";
 import { channelIdOf } from "./ui";
 import type { WebQuery } from "./server";
 

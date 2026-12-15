@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { memberRow, poll, withAudioTone } from "../helpers";
+import { memberRow, poll, withAudioTone } from "../support";
 import { AudioCounters, expectQuiet } from "./counters";
 import { expect, test } from "./fixtures";
 import { inboundAudio, installProbes, webRtcElement } from "./probes";

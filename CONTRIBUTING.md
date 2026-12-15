@@ -49,12 +49,12 @@ Before any layer that serves the frontend, run `npm run build:web`. It writes `w
 
 ### Where tests live
 
-| Kind                                                                     | Location                                                                                                            |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Gateway unit and API tests                                               | `name.aspect.test.ts` beside the code in `src/`, cross-cutting ones (wire text, environment, identities) in `test/` |
-| Gateway test support (fake TeamSpeak server and client, gateway harness) | `test/support/`                                                                                                     |
-| Web unit and component tests                                             | `*.test.ts` beside the code in `web/src/`, shared fakes in `web/src/testSupport/`                                   |
-| Browser tests                                                            | `e2e/*.spec.ts`, `e2e/a11y/`, `e2e/visual/`, `e2e/real/`; fixtures in `e2e/fixtures/`, helpers in `e2e/helpers/`    |
+| Kind                                                                     | Location                                                                                                              |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Gateway unit and API tests                                               | `name.aspect.test.ts` beside the code in `src/`, cross-cutting ones (wire text, environment, identities) in `test/`   |
+| Gateway test support (fake TeamSpeak server and client, gateway harness) | `test/support/`                                                                                                       |
+| Web unit and component tests                                             | `*.test.ts` beside the code in `web/src/`, shared fakes in `web/src/testSupport/`                                     |
+| Browser tests                                                            | `e2e/*.spec.ts`, `e2e/a11y/`, `e2e/visual/`, `e2e/real/`; fixtures in `e2e/fixtures/`, shared steps in `e2e/support/` |
 
 Tests are never emitted into `dist/`: `tsconfig.build.json` excludes them, and the root `tsconfig.json` is the editor config that includes them.
 
@@ -111,7 +111,7 @@ Specs import `test` and `expect` from `e2e/fixtures`, not from `@playwright/test
 - **Slots.** A second run or worktree sets `SKYSPEAK_TEST_TS_SLOT=n` (0 to 100); ports, compose project and network move together. Never run two against one server.
 - **Flood ban.** With the server's default limits the fifth join in a row is banned. Global setup raises the antiflood points, and `flood.spec.ts` fails if that stops working.
 - **Leftovers** of a killed run are removed by the next run, or by hand with `docker compose -p skyspeak-test-ts-0 down -v`.
-- **Result file.** CI cannot run this suite, since a person has to accept the server's license. A full green run (plain `npm run test:real`, no file, grep, shard or `--last-failed`) writes `e2e/real/last-run.json`: a fingerprint of the inputs, the server image it ran against, the counts and the time. `npm run check:real-run`, part of `npm run check` and `check:fast`, complains when your change touches `src/`, `web/src/`, `e2e/real/`, `e2e/helpers/` or a `package.json` or lockfile (unit tests, docs and the result file itself do not count) and the file does not match the tree. On your machine that is a warning, so you can work on a change without a real run for every edit. CI (`CI=true`) fails the pull request, so run the suite once before it is ready. Run `npm run format` first: the run is not recorded while Prettier would still change a file in those folders, so the `format` job in CI never has anything to fix there that would invalidate the file. Run the suite, then commit the new file with your change. Never edit it by hand, and rebase or update the branch without a run only when nothing under those paths changed. Pull requests from Dependabot, release-please and forks skip the gate in CI, since nobody can run Docker for them.
+- **Result file.** CI cannot run this suite, since a person has to accept the server's license. A full green run (plain `npm run test:real`, no file, grep, shard or `--last-failed`) writes `e2e/real/last-run.json`: a fingerprint of the inputs, the server image it ran against, the counts and the time. `npm run check:real-run`, part of `npm run check` and `check:fast`, complains when your change touches `src/`, `web/src/`, `e2e/real/`, `e2e/support/` or a `package.json` or lockfile (unit tests, docs and the result file itself do not count) and the file does not match the tree. On your machine that is a warning, so you can work on a change without a real run for every edit. CI (`CI=true`) fails the pull request, so run the suite once before it is ready. Run `npm run format` first: the run is not recorded while Prettier would still change a file in those folders, so the `format` job in CI never has anything to fix there that would invalidate the file. Run the suite, then commit the new file with your change. Never edit it by hand, and rebase or update the branch without a run only when nothing under those paths changed. Pull requests from Dependabot, release-please and forks skip the gate in CI, since nobody can run Docker for them.
 
 ### Visual and accessibility tests
 
@@ -125,7 +125,7 @@ git switch <your change>                 # build it, then:
 npm run test:visual                      # a shot fails above 0.01 % differing pixels
 ```
 
-`npm run test:a11y` holds `axe.spec.ts` (every screen and state in both themes; `known-violations.ts` lists today's exceptions and fails on a stale row, so a fix deletes its row), `keyboard.spec.ts`, `targets.spec.ts` (touch targets at 390 px, `small-targets.ts` is a ratchet), `overflow.spec.ts` (every page and language at phone width) and `theme-flash.spec.ts`. The color tokens also have a browserless contrast test, `web/src/shared/styles/tokens.contrast.test.ts`.
+`npm run test:a11y` holds `axe.spec.ts` (every screen and state in both themes; `knownViolations.ts` lists today's exceptions and fails on a stale row, so a fix deletes its row), `keyboard.spec.ts`, `targets.spec.ts` (touch targets at 390 px, `smallTargets.ts` is a ratchet), `overflow.spec.ts` (every page and language at phone width) and `theme-flash.spec.ts`. The color tokens also have a browserless contrast test, `web/src/shared/styles/tokens.contrast.test.ts`.
 
 ### CI
 

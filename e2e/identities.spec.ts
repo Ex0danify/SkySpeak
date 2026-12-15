@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { join, submitJoin } from "./helpers";
+import { join, submitJoin } from "./support";
 import { identities, storageStateFor } from "./real/identities";
 
 // The seeded identities of layer 5 (`e2e/real/identities.ts`), checked here against the fake

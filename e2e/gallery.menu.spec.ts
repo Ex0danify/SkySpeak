@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { gallerySection, openGallery } from "./helpers";
+import { gallerySection, openGallery } from "./support";
 
 // Menu in the gallery: a popup on desktop (reka-ui's dropdown menu) and, at 740 px and below, a bottom
 // sheet of buttons in a dialog. Both are opened from the first "Member actions" trigger.

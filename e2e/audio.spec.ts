@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { join, memberRow, openSettings, poll, type Session, withAudioTone } from "./helpers";
+import { join, memberRow, openSettings, poll, type Session, withAudioTone } from "./support";
 
 // Muting, deafening and the audio dock of the connected view. The fake microphone plays a steady
 // tone, so the browser keeps sending audio until the person mutes it. Launch options are set for
