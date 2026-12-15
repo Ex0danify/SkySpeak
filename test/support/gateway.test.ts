@@ -52,6 +52,13 @@ describe("admin login", () => {
     expect((await gateway.request("/api/admin/overview")).status).toBe(401);
   });
 
+  it("logs in once for adminSession, so polls through it do not pay for a login each time", async () => {
+    const gateway = await gateways.start();
+    const admin = await gateway.adminSession();
+    expect(await gateway.adminSession()).toBe(admin);
+    expect((await admin.get("overview")).status).toBe(200);
+  });
+
   it("leaves the first-run account alone when forcePasswordChange is set, and admin routes then ask for a change", async () => {
     const gateway = await gateways.start({ forcePasswordChange: true });
     await expect(gateway.adminLogin(TEST_ADMIN_PASSWORD)).rejects.toThrow("HTTP 401");

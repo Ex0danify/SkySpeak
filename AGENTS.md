@@ -45,7 +45,6 @@ For anything else run only what you touched: `npx vitest run <path>`, or one gat
 These can fail when the full suite runs and usually pass on their own. Run one alone before you blame your change. A test that also fails alone is a real failure.
 
 - UDP and timing tests: `src/modules/teamspeak/teamSpeakProbe.test.ts`, `test/support/udpImpairmentProxy.test.ts`, `src/lib/teamspeak/fileTransfer/fileDownload.tcp.test.ts`.
-- Rare 5 s timeouts: gateway tests that call `gateways.start()`, mostly those using `adminLogin()`, sometimes fail with "Test timed out in 5000ms". Hypothesis: a port race in `freePort` (`test/support/gateway.ts`), which closes its probe socket before `start()` binds.
 
 ## Where code goes
 
