@@ -26,7 +26,9 @@ function seed() {
   put("src/index.ts", "export const a = 1;\n");
   put("web/src/main.ts", "export const b = 1;\n");
   put("e2e/real/chat.spec.ts", "export {};\n");
+  put("e2e/support/page.ts", "export {};\n");
   put("package.json", "{}\n");
+  put("web/package.json", "{}\n");
   put("package-lock.json", "{}\n");
   put("README.md", "docs\n");
   record();
@@ -99,6 +101,14 @@ describe("fingerprint", () => {
     rmSync(join(root, "web/src/main.ts"));
     expect(realRunFingerprint(root)).not.toBe(before);
   });
+
+  it.each(["src", "web/src", "e2e/real", "e2e/support", "package.json", "package-lock.json", "web/package.json"])(
+    "fails when the input %s is gone",
+    (input) => {
+      rmSync(join(root, input), { recursive: true });
+      expect(() => realRunFingerprint(root)).toThrow(new RegExp(`${input} is an input of the real run and is missing`));
+    },
+  );
 });
 
 describe("gate", () => {

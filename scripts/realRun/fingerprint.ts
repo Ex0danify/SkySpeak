@@ -21,7 +21,6 @@ export function isFingerprinted(path: string): boolean {
 
 function* walk(root: string, path: string): Generator<string> {
   const absolute = join(root, path);
-  if (!existsSync(absolute)) return;
   if (!statSync(absolute).isDirectory()) {
     yield path;
     return;
@@ -35,6 +34,9 @@ function* walk(root: string, path: string): Generator<string> {
 export function realRunFingerprint(root: string): string {
   const hash = createHash("sha256");
   for (const input of [...DIRECTORIES, ...FILES]) {
+    // A skipped input would shrink what the recorded run covers without a word.
+    if (!existsSync(join(root, input)))
+      throw new Error(`${input} is an input of the real run and is missing, update scripts/realRun/fingerprint.ts`);
     for (const path of walk(root, input)) {
       if (!isFingerprinted(path)) continue;
       hash.update(path);
