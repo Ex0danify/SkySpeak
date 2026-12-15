@@ -19,7 +19,7 @@ Other devices on your network get the microphone only over HTTPS. `npm run dev:h
 ## Architecture
 
 Where code lives, which way imports point, how files are named and which gates enforce it: [docs/architecture.md](docs/architecture.md).
-Coding agents start at [AGENTS.md](AGENTS.md). `check:agent-docs` fails when it or a nested one names a file or script that is gone.
+Coding agents start at [AGENTS.md](AGENTS.md). `check:agent-docs` fails when it or a nested one names a file or script that is gone, and when a link in any of the documents points at a file or heading that does not exist.
 
 ### Add a frame or a command
 
