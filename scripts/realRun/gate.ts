@@ -23,6 +23,9 @@ function changedSince(root: string, base: string): string[] {
   return [...new Set([...tracked, ...untracked])].filter(Boolean);
 }
 
+/** CI fails on a stale result, a developer's machine only warns, so a change can be worked on without a real run each time. */
+export const failsOnProblems = (env: NodeJS.ProcessEnv = process.env): boolean => env.CI === "true" || env.CI === "1";
+
 const short = (hash: string): string => hash.slice(0, 12);
 
 /**
