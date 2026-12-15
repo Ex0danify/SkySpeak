@@ -26,7 +26,7 @@ export interface SizeHint {
 }
 
 export const AREAS: Record<string, { roots: string[]; extensions: RegExp }> = {
-  gateway: { roots: ["src", "test"], extensions: /\.ts$/ },
+  gateway: { roots: ["src", "test", "e2e"], extensions: /\.ts$/ },
   web: { roots: ["web/src"], extensions: /\.(vue|ts)$/ },
 };
 

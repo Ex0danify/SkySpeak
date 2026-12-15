@@ -1,4 +1,4 @@
-// Naming check for src/ and test/. Twin of web/scripts/check-names.mjs.
+// Naming check for src/, test/ and e2e/. Twin of web/scripts/check-names.mjs.
 //
 //   npm run check:gateway-names
 //
@@ -30,14 +30,16 @@ function check(relPath, name, isDir) {
   if (problems.length) offenders.push(`${relPath}${isDir ? "/" : ""}: ${problems.join(", ")}`);
 }
 
-function walk(dir) {
+// `only` limits which files are named-checked. e2e/ holds generated and data files (last-run.json, compose.yml, screenshots)
+// that nobody names by hand, so only its TypeScript files and folders count.
+function walk(dir, only = /./) {
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const full = join(dir, entry.name);
     const rel = relative(root, full).split(sep).join("/");
     if (entry.isDirectory()) {
       check(rel, entry.name, true);
-      walk(full);
-    } else {
+      walk(full, only);
+    } else if (only.test(entry.name)) {
       check(rel, entry.name, false);
     }
   }
@@ -45,6 +47,7 @@ function walk(dir) {
 
 walk(join(root, "src"));
 walk(join(root, "test"));
+walk(join(root, "e2e"), /\.ts$/);
 
 const label = SEVERITY === "error" ? "FAIL" : "WARN";
 for (const line of offenders) console.error(`${label}: ${line}`);
