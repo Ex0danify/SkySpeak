@@ -26,7 +26,7 @@ describe("TeamSpeak to browser while WebRTC sets up", () => {
     const gateway = await gateways.start({ voiceBridgeOptions: WEBRTC_ON });
     const bob = gateway.ts.addMember("bob");
     const alice = await joinVoice(gateway, { nickname: "alice" });
-    const browser = new RTCPeerConnection({ iceServers: [], codecs: { audio: [useOPUS()] } });
+    const browser = new RTCPeerConnection({ iceServers: [], iceUseDefaultStunServer: false, codecs: { audio: [useOPUS()] } });
     browsers.push(browser);
     browser.addTransceiver("audio", { direction: "sendrecv" });
     await browser.setLocalDescription(await browser.createOffer());
@@ -54,7 +54,7 @@ describe("TeamSpeak to browser while WebRTC sets up", () => {
     const gateway = await gateways.start({ voiceBridgeOptions: WEBRTC_ON });
     const bob = gateway.ts.addMember("bob");
     const alice = await joinVoice(gateway, { nickname: "alice" });
-    const browser = new RTCPeerConnection({ iceServers: [], codecs: { audio: [useOPUS()] } });
+    const browser = new RTCPeerConnection({ iceServers: [], iceUseDefaultStunServer: false, codecs: { audio: [useOPUS()] } });
     browsers.push(browser);
     browser.addTransceiver("audio", { direction: "sendrecv" });
     await browser.setLocalDescription(await browser.createOffer());

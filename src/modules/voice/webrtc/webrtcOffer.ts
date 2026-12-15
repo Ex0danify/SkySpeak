@@ -114,6 +114,7 @@ export async function handleWebRtcOffer(
     connectionId: entry.id,
     ...(publicAddresses.length ? { publicAddresses } : {}),
     udpPortRange: config.udpPortRange,
+    ...(config.stunServers?.length ? { stunServers: config.stunServers } : {}),
     logger: ctx.logger,
     microphoneMuted: muted,
     accompanimentActive: offer.accompanimentActive === true,

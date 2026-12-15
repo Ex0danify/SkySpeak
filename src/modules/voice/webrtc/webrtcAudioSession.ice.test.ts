@@ -20,7 +20,7 @@ afterEach(async () => {
 
 async function connectedPair() {
   const session = await WebRtcAudioSession.create({ connectionId: "ice", logger, onVoiceFrame() {}, onVoiceActivity() {} });
-  const browser = new RTCPeerConnection({ iceServers: [], codecs: { audio: [useOPUS()] } });
+  const browser = new RTCPeerConnection({ iceServers: [], iceUseDefaultStunServer: false, codecs: { audio: [useOPUS()] } });
   open.push(session, browser);
   browser.addTransceiver("audio", { direction: "sendrecv" });
   await browser.setLocalDescription(await browser.createOffer());
@@ -59,7 +59,7 @@ describe("the ICE result of a WebRTC session", () => {
 
   it("records a session whose browser never completed ICE, without a path, which is what a blocked UDP range looks like", async () => {
     const session = await WebRtcAudioSession.create({ connectionId: "ice", logger, onVoiceFrame() {}, onVoiceActivity() {} });
-    const browser = new RTCPeerConnection({ iceServers: [], codecs: { audio: [useOPUS()] } });
+    const browser = new RTCPeerConnection({ iceServers: [], iceUseDefaultStunServer: false, codecs: { audio: [useOPUS()] } });
     open.push(session, browser);
     browser.addTransceiver("audio", { direction: "sendrecv" });
     await browser.setLocalDescription(await browser.createOffer());

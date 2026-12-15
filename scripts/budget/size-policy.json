@@ -36,7 +36,7 @@
     "src/modules/voice/directory/voiceDirectory.ts": 252,
     "src/modules/voice/session/voiceConnection.ts": 303,
     "src/modules/voice/voiceAdmission.ts": 307,
-    "src/modules/voice/webrtc/webrtcAudioSession.ts": 297,
+    "src/modules/voice/webrtc/webrtcAudioSession.ts": 295,
     "src/shared/errors.ts": 281,
     "test/support/fakeTsClient.ts": 333,
     "web/src/features/admin/core/adminFormat.ts": 260,

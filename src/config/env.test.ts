@@ -60,6 +60,7 @@ describe("readGatewayEnv", () => {
       dataDir: "./data",
       trustProxy: false,
       screenShareIceServers: undefined,
+      webrtcStunServers: [],
       adminUsername: "admin",
       adminPassword: undefined,
       tsClientVersion: { profile: "ts3", override: undefined },
@@ -114,6 +115,42 @@ describe("readGatewayEnv", () => {
   it("fails on a bad port or switch, naming the variable", () => {
     expect(() => readGatewayEnv({ ...GATEWAY, SKYSPEAK_PORT: "abc" })).toThrow("SKYSPEAK_PORT");
     expect(() => readGatewayEnv({ ...GATEWAY, SKYSPEAK_TRUST_PROXY: "maybe" })).toThrow("SKYSPEAK_TRUST_PROXY");
+  });
+
+  describe("the WebRTC STUN servers", () => {
+    const stunServers = (value: string) => readGatewayEnv({ ...GATEWAY, SKYSPEAK_WEBRTC_STUN_SERVERS: value }).webrtcStunServers;
+
+    it("are none when the variable is missing, as in a .env from before it existed", () => {
+      expect(readGatewayEnv(GATEWAY).webrtcStunServers).toEqual([]);
+    });
+
+    it("are none when it is empty", () => {
+      expect(stunServers("  ")).toEqual([]);
+    });
+
+    it("take URLs separated by commas or spaces, without duplicates", () => {
+      expect(stunServers("stun:a.example.org:3478, stun:b.example.org stun:a.example.org:3478")).toEqual([
+        "stun:a.example.org:3478",
+        "stun:b.example.org",
+      ]);
+      expect(stunServers("stun:[2001:db8::1]:3478")).toEqual(["stun:[2001:db8::1]:3478"]);
+    });
+
+    it.each([
+      "a.example.org:3478",
+      "turn:a.example.org",
+      "stun:",
+      "stun:a.example.org:port",
+      "stun://a.example.org",
+      '["stun:a.example.org"]',
+    ])("reject %j and name the variable", (value) => {
+      expect(() => stunServers(value)).toThrow(/^SKYSPEAK_WEBRTC_STUN_SERVERS takes stun:host or stun:host:port URLs/);
+    });
+
+    it("take a handful of servers at most", () => {
+      const urls = Array.from({ length: 9 }, (_, index) => `stun:s${index}.example.org`).join(" ");
+      expect(() => stunServers(urls)).toThrow("at most 8");
+    });
   });
 });
 
