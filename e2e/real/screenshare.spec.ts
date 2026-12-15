@@ -18,7 +18,6 @@ test.use({
 const shareSettings = (page: Page): Locator =>
   page.getByRole("toolbar", { name: "Audio controls" }).getByRole("button", { name: "Share screen" });
 const settingsDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Share settings" });
-const startButton = (page: Page): Locator => page.getByRole("button", { name: "Share screen" });
 // The dock button that shows a share is running ("Sharing your screen. Stop sharing") asks for confirmation first.
 const stopButton = (page: Page): Locator => page.getByRole("button", { name: "Stop sharing" });
 const confirmStop = (page: Page): Locator => page.getByRole("button", { name: "Stop sharing", exact: true });
@@ -167,7 +166,7 @@ test("stopping the share clears the sharer's card and the viewer's player and bu
 
   await stopButton(alice.page).click();
   await confirmStop(alice.page).click();
-  await expect(startButton(alice.page)).toBeVisible();
+  await expect(shareSettings(alice.page)).toBeVisible();
   await expect(stopButton(alice.page)).toHaveCount(0);
   await expect(alice.page.getByText("Live", { exact: true })).toHaveCount(0);
   await expect(player(bob.page)).toBeHidden();
@@ -176,7 +175,8 @@ test("stopping the share clears the sharer's card and the viewer's player and bu
   expect(await videoState(bob.page)).toBeNull();
 
   // The room is as it was: sharing again works and shows up for the viewer again.
-  await startButton(alice.page).click();
+  await shareSettings(alice.page).click();
+  await settingsDialog(alice.page).getByRole("button", { name: "Share screen" }).click();
   await expect(stopButton(alice.page)).toBeVisible();
   await expect(watchButton(bob.page)).toBeVisible();
 });
