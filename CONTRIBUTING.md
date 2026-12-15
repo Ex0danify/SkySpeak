@@ -143,6 +143,12 @@ There is no changelog file to write. `.github/workflows/release-please.yml` keep
 
 Dependabot titles its updates of the Docker base image `fix(docker): …`, so merging one makes a patch release and republishes the image with the base's security fixes.
 
+### Dependencies
+
+The gateway and the web app are two npm workspaces with one `package-lock.json` at the root. `npm ci` installs both, and a new dependency goes into the `package.json` of the package that uses it, for example `npm install <name> --workspace web`. A package both use, such as `typescript`, is declared in the root only. Versions are caret ranges, and the lockfile is what pins them, so a version only moves in a pull request. Dependabot sends one grouped pull request a week for minor and patch updates and one pull request for each major update. The shipped packages and the Docker image carry only the production dependencies of the gateway, the web app is bundled.
+
+The libopus build in `src/lib/opus/` is not an npm package, so no bot watches it. `provenance.md` there tells how its releases are tracked.
+
 ## Code style
 
 `npm run format` rewrites the code with Prettier (140 columns, Tailwind class order); `npm run format:check` is the CI check. `npm run lint` (ESLint with typescript-eslint and eslint-plugin-vue, including the unawaited-promise rules) must be clean too; `npm run lint:fix` applies the safe fixes.
