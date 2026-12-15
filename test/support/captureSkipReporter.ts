@@ -29,7 +29,7 @@ export class CaptureSkipReporter implements Reporter {
     const skipped = testModules.map(skippedForCaptures).filter((count) => count > 0);
     if (skipped.length === 0) return;
     const tests = skipped.reduce((sum, count) => sum + count, 0);
-    const message = `${tests} capture tests in ${skipped.length} files were skipped, their fixtures are missing. See "Recorded captures" in CONTRIBUTING.md.`;
+    const message = `${tests} capture tests in ${skipped.length} files were skipped, their fixtures are missing. See "Recorded captures" in docs/testing-optional.md.`;
     this.#write(this.#annotate ? `::warning title=Capture tests skipped::${message}\n` : `\n${message}\n`);
   }
 }

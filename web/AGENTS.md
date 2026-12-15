@@ -35,7 +35,7 @@ Adds to the root [AGENTS.md](../AGENTS.md). Vue 3, Pinia, Tailwind CSS v4, reka-
 - Every visible string is an i18n key, present in every language of `src/features/<feature>/i18n/`.
 - Stores and composables hold a `LocalizedText`, not a rendered sentence.
 - TeamSpeak text (nicknames, channel names, chat) is shown as it is and never enters a catalog.
-- How to add keys and languages: [CONTRIBUTING.md](../CONTRIBUTING.md#translations-i18n).
+- How to add keys and languages: [docs/translations.md](../docs/translations.md).
 
 ## Checks
 

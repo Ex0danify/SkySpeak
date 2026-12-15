@@ -2,16 +2,22 @@
 
 SkySpeak lets a browser join TeamSpeak servers. A Node gateway (`src/`) speaks to TeamSpeak, a Vue 3 web app (`web/`) speaks to the gateway. Both ship together, so there is no code for older gateways or web apps.
 
-| Read                                         | For                                                               |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md) | layers, naming, where a new file goes, the gates                  |
-| [CONTRIBUTING.md](CONTRIBUTING.md)           | tests, translations, adding a frame or command, commits, releases |
+| Read                                                 | For                                                            |
+| ---------------------------------------------------- | -------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)         | layers, naming, where a new file goes, the gates               |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                   | setup, how to make a change, the guides below                  |
+| [docs/testing.md](docs/testing.md)                   | tests, where they live, writing them, browser and visual tests |
+| [docs/testing-optional.md](docs/testing-optional.md) | `test:real` with the license, recorded captures                |
+| [docs/code-quality.md](docs/code-quality.md)         | size and function limits, budgets, dead code                   |
+| [docs/protocol.md](docs/protocol.md)                 | adding a frame, a command or a message code                    |
+| [docs/translations.md](docs/translations.md)         | translations, adding a language or a string                    |
+| [docs/ci-and-releases.md](docs/ci-and-releases.md)   | CI, commit and pull request titles, releases, dependencies     |
 
 Some folders have rules of their own. Read theirs before you change them: [web](web/AGENTS.md), [e2e](e2e/AGENTS.md), [src/protocol](src/protocol/AGENTS.md), [src/lib/teamspeak](src/lib/teamspeak/AGENTS.md), [src/lib/opus](src/lib/opus/AGENTS.md).
 
 ## Keep these instructions true
 
-When your change makes a line in any `AGENTS.md` wrong, fix that line in the same pull request. Look after you move or rename something, change a command, gate, layer rule or size limit, or replace something a file tells you to reuse. The same goes for [docs/architecture.md](docs/architecture.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+When your change makes a line in any `AGENTS.md` wrong, fix that line in the same pull request. Look after you move or rename something, change a command, gate, layer rule or size limit, or replace something a file tells you to reuse. The same goes for [CONTRIBUTING.md](CONTRIBUTING.md) and the pages in `docs/`.
 
 `check:agent-docs` only catches names that are gone, not advice that stopped being true. Remove what no longer applies, and prefer naming a folder over a file.
 
