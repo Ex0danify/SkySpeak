@@ -25,4 +25,5 @@ Every layer that serves the web app needs a fresh build first: `npm run build:we
 - `e2e/a11y/known-violations.ts` and `e2e/a11y/small-targets.ts` only shrink. A fix deletes its row.
 - Never edit `e2e/visual/baseline/` by hand. CI rebuilds it after a merge.
 - The TeamSpeak server license is accepted by a person. Never set `SKYSPEAK_TEST_TS_LICENSE` yourself.
+- A change in `e2e/real/` or `e2e/helpers/` needs a new full `npm run test:real`, which rewrites `e2e/real/last-run.json`. `npm run check:real-run` fails until it has run. Never write or edit that file. Say that a run is due and stop.
 - Only ever test against a disposable TeamSpeak server.

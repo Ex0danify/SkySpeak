@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changedFiles, mergeBase } from "./changedFiles.js";
 
-const GATEWAY_GATES = ["check:gateway-size", "check:gateway-names", "check:gateway-deps"];
+const GATEWAY_GATES = ["check:gateway-size", "check:gateway-names", "check:gateway-deps", "check:real-run"];
 const WEB_GATES = ["check:file-size", "check:names", "check:deps"];
 const LINTABLE = /\.(?:ts|vue|js|mjs|cjs)$/;
 

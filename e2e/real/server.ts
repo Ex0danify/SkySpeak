@@ -68,6 +68,8 @@ export interface RealServer extends Slot {
   host: string;
   apiKey: string;
   runDir: string;
+  /** What the container runs: the image's digest, or its id when it was never pulled from a registry. */
+  image: string;
 }
 
 const ENV_KEY = "SKYSPEAK_REAL_TS";
@@ -153,10 +155,11 @@ export async function startServer(slotNumber = Number(process.env.SKYSPEAK_TEST_
   const runDir = `${runRoot}/slot-${slot.slot}`;
   mkdirSync(runDir, { recursive: true });
   writeFileSync(`${runDir}/query_ip_allowlist.txt`, allowListFor(slot));
-  const server: RealServer = { ...slot, host: "127.0.0.1", apiKey: `BA${randomBytes(28).toString("base64url")}`, runDir };
+  const server: RealServer = { ...slot, host: "127.0.0.1", apiKey: `BA${randomBytes(28).toString("base64url")}`, runDir, image: "unknown" };
   compose(server, ["down", "--volumes", "--remove-orphans"], { allowFailure: true });
   compose(server, ["up", "--detach"]);
   try {
+    server.image = runningImage(server);
     await waitForQuery(server);
   } catch (error) {
     const logs = compose(server, ["logs", "--tail", "60", "tsserver"], { allowFailure: true });
@@ -164,6 +167,19 @@ export async function startServer(slotNumber = Number(process.env.SKYSPEAK_TEST_
     throw new Error(`${(error as Error).message}\n\nServer log:\n${logs}`, { cause: error });
   }
   return server;
+}
+
+/** The image the container started from. The compose file pulls `latest`, so this is the only record of which build ran. */
+function runningImage(server: RealServer): string {
+  const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  try {
+    const container = compose(server, ["ps", "--quiet", "tsserver"]).match(/^[0-9a-f]{12,}$/m)?.[0] ?? "";
+    const imageId = docker("inspect", "--format", "{{.Image}}", container);
+    const [digest] = JSON.parse(docker("image", "inspect", "--format", "{{json .RepoDigests}}", imageId)) as string[];
+    return digest ?? imageId;
+  } catch {
+    return "unknown";
+  }
 }
 
 /** Waits until WebQuery answers with this run's key. */
