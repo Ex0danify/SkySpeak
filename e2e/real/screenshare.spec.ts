@@ -19,7 +19,9 @@ const shareSettings = (page: Page): Locator =>
   page.getByRole("toolbar", { name: "Audio controls" }).getByRole("button", { name: "Share screen" });
 const settingsDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Share settings" });
 const startButton = (page: Page): Locator => page.getByRole("button", { name: "Share screen" });
+// The dock button that shows a share is running ("Sharing your screen. Stop sharing") asks for confirmation first.
 const stopButton = (page: Page): Locator => page.getByRole("button", { name: "Stop sharing" });
+const confirmStop = (page: Page): Locator => page.getByRole("button", { name: "Stop sharing", exact: true });
 const watchButton = (page: Page): Locator => page.getByRole("button", { name: "Watch screen" });
 const player = (page: Page): Locator => page.getByRole("region", { name: "Screen sharing" });
 const volume = (page: Page): Locator => player(page).getByRole("slider", { name: "Share volume" });
@@ -164,6 +166,7 @@ test("stopping the share clears the sharer's card and the viewer's player and bu
   await shareAndWatch(alice, bob);
 
   await stopButton(alice.page).click();
+  await confirmStop(alice.page).click();
   await expect(startButton(alice.page)).toBeVisible();
   await expect(stopButton(alice.page)).toHaveCount(0);
   await expect(alice.page.getByText("Live", { exact: true })).toHaveCount(0);
