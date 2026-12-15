@@ -1,10 +1,10 @@
 # Browser protocol changes
 
-How to add a frame, a command or a message code. What the protocol is and why it looks the way it does is in [architecture.md](architecture.md#browser-protocol-srcprotocol).
+The browser and the gateway talk over one WebSocket. A **frame** is a message the gateway sends to the browser, a **command** is a message the browser sends to the gateway, and a **message code** is a stable name the gateway sends instead of a sentence, so the browser can show the text in the user's language. This page shows how to add each one. What the protocol is and why it looks the way it does is in [architecture.md](architecture.md#browser-protocol-srcprotocol).
 
 ## Add a frame or a command
 
-Everything on the WebSocket is declared in `src/protocol` ([Browser protocol](architecture.md#browser-protocol-srcprotocol)). The compilers lead you through the rest.
+Everything on the WebSocket is declared in `src/protocol`, and both sides compile it. That means you can't forget a step, because the compilers lead you through the rest. Changing the protocol also changes `PROTOCOL_VERSION` and reloads every open browser, so ask a maintainer first.
 
 1. **Declare it.** A frame the gateway sends goes into the area union in `src/protocol/*Frames.ts`. A command the browser sends gets its payload in `ClientCommandPayloads` (`clientCommands.ts`). Fields the gateway always sends are required. Then set `PROTOCOL_VERSION` to the value `test/protocolVersion.test.ts` names, so pages cached from the old build reload.
 2. **Send it.** The gateway sends a frame with `send({ type, ... })`. A new command needs its check in `CHECKS` (`voiceProtocol.ts`) and a valid payload in `VALID` (`voiceProtocol.test.ts`), or the gateway does not compile. The web sends it with `sendCmd` or `sendCommandAndWait`.

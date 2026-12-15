@@ -1,5 +1,7 @@
 # Testing
 
+For most changes `npm test` is enough. If the browser can see what you changed, also run `npm run build:web`, then `npm run test:e2e` and `npm run test:a11y`. The rest of the table is for special cases. The two commands that need Docker are described in [testing-optional.md](testing-optional.md), and CI runs the visual tests for you.
+
 | Command                                                           | What it runs                                                                                                     | Needs                                         |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | `npm test`                                                        | Vitest: gateway project (node) and web project (happy-dom)                                                       | nothing                                       |
@@ -49,7 +51,9 @@ Specs import `test` and `expect` from `e2e/fixtures`, not from `@playwright/test
 
 ## Visual and accessibility tests
 
-Never commit a baseline yourself. After each merge to `master`, a bot in CI rebuilds the screenshots in `e2e/visual/baseline/` and commits them, and a pull request's visual job compares against those. Local baselines live in `.snapshots/baseline/` and are only good on the machine and Chromium that made them. Capture the baseline from the commit you compare against, then run on your change:
+**In CI.** Never commit a baseline yourself. After each merge to `master`, a bot rebuilds the screenshots in `e2e/visual/baseline/` on the CI runner and commits them (see [ADR 0003](adr/0003-a-bot-maintains-the-visual-baseline.md)). A pull request's visual job compares against those. If your pull request changes the look on purpose, a maintainer adds the `visual-change` label. That skips the comparison, and the baseline is rebuilt after the merge. Put before and after screenshots in the description, because a labelled pull request gets no automated visual review. A refactor never carries the label.
+
+**On your machine.** A local baseline lives in `.snapshots/baseline/` and is only good on the machine and Chromium that made it, since fonts differ from the CI runner. Capture it from the commit you compare against, then run on your change:
 
 ```bash
 npm run build:web
@@ -59,4 +63,4 @@ git switch <your change>                 # build it, then:
 npm run test:visual                      # a shot fails above 0.01 % differing pixels
 ```
 
-`npm run test:a11y` holds `axe.spec.ts` (every screen and state in both themes; `knownViolations.ts` lists today's exceptions and fails on a stale row, so a fix deletes its row), `keyboard.spec.ts`, `targets.spec.ts` (touch targets at 390 px, `smallTargets.ts` is a ratchet), `overflow.spec.ts` (every page and language at phone width) and `theme-flash.spec.ts`. The color tokens also have a browserless contrast test, `web/src/shared/styles/tokens.contrast.test.ts`.
+`npm run test:a11y` holds `axe.spec.ts` (every screen and state in both themes; `knownViolations.ts` lists today's exceptions and fails on a stale row, so a fix deletes its row), `keyboard.spec.ts`, `targets.spec.ts` (touch targets at 390 px, `smallTargets.ts` lists the known small ones and may only shrink), `overflow.spec.ts` (every page and language at phone width) and `theme-flash.spec.ts`. The color tokens also have a browserless contrast test, `web/src/shared/styles/tokens.contrast.test.ts`.

@@ -1,6 +1,6 @@
 # Translations (i18n)
 
-SkySpeak ships English (`en`, default and fallback) and German (`de`). A language is a set of files, one `<code>.ts` per i18n folder, so adding one needs no list, switcher or config edit.
+SkySpeak ships English (`en`, default and fallback) and German (`de`). A language is a set of files, one `<code>.ts` per i18n folder, so adding one needs no list, switcher or config edit. Adding a new message code the gateway can send is in [protocol.md](protocol.md#add-a-gateway-message-code).
 
 ## How text works
 

@@ -1,4 +1,8 @@
-# Code style
+# Code quality
+
+Formatting, size limits and dead code are all checked by machines, so reviews can be about the change itself. `npm run check:fast` runs the quickest of these while you edit, and `npm run build` runs all of them.
+
+## Formatting and lint
 
 `npm run format` rewrites the code with Prettier (140 columns, Tailwind class order); `npm run format:check` is the CI check. `npm run lint` (ESLint with typescript-eslint and eslint-plugin-vue, including the unawaited-promise rules) must be clean too; `npm run lint:fix` applies the safe fixes.
 
@@ -50,6 +54,6 @@ What was already over is counted in `eslint-suppressions.json`, per file and rul
 
 ## Budgets only tighten
 
-The size policy, the token, raw control and literal budgets, the list of dynamic i18n call sites, the known a11y violations and the ESLint suppressions are ratchets. CI's `verify` job fails a pull request that raises a number or adds an entry in one of them. An entry may move with a renamed file. Run `npm run check:budget-tamper` for the same check against `origin/master`.
+Many limits here come with a list of the places that were already over the limit when it was introduced. That list is a ratchet, like the tool that turns only one way. Entries can be removed and numbers can go down, but they never go up. The ratchets are the size policy, the token, raw control and literal budgets, the list of dynamic i18n call sites, the known a11y violations and the ESLint suppressions. CI's `verify` job fails a pull request that raises a number or adds an entry in one of them. An entry may move with a renamed file. Run `npm run check:budget-tamper` for the same check against `origin/master`.
 
 Loosening one is a maintainer's decision: put the `budget-change` label on the pull request and the reason in its body. AI agents ask for the label and never set it.
