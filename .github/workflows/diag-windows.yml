@@ -1,0 +1,44 @@
+name: Diagnose Windows WebRTC timing
+
+# Temporary. Runs on pushes to the dependency branch that touch the probe, remove with .github/diag.
+on:
+  push:
+    branches: [chore/dependency-hygiene]
+    paths:
+      - .github/workflows/diag-windows.yml
+      - .github/diag/**
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --prefix "$env:RUNNER_TEMP/old" werift@0.24.4 --no-audit --no-fund
+      - name: werift 0.29 from the lockfile
+        shell: pwsh
+        run: node .github/diag/weriftTiming.mjs
+      - name: werift 0.24.4 for comparison
+        shell: pwsh
+        env:
+          WERIFT_BASE: ${{ runner.temp }}/old
+        run: node .github/diag/weriftTiming.mjs
+      - name: werift 0.29 gateway options with debug output
+        shell: pwsh
+        env:
+          DEBUG: "werift-ice*,werift-dtls*"
+          ONLY: gateway
+        run: node .github/diag/weriftTiming.mjs 2>&1 | Select-Object -First 400
