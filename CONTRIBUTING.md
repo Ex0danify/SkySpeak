@@ -1,6 +1,6 @@
 # Contributing
 
-SkySpeak lets a browser join a TeamSpeak server. It has two parts that ship together. The **gateway** in `src/` is a Node and TypeScript server that talks to TeamSpeak on one side and to the browser on the other. The **web app** in `web/` is what the user sees, built with Vue 3, Pinia and Tailwind CSS v4. Documentation for people who run SkySpeak is in the [wiki](https://github.com/Ex0danify/SkySpeak/wiki). This file is for people who change the code.
+SkySpeak lets a browser join a TeamSpeak server. It has two parts that ship together. The **gateway** in `src/` is a Node and TypeScript server that talks to TeamSpeak on one side and to the browser on the other. The **web app** in `web/` is what the user sees, built with Vue 3, Pinia and Tailwind CSS v4. Documentation for people who only want to run SkySpeak is in the [wiki](https://github.com/Ex0danify/SkySpeak/wiki).
 
 ## Words you will meet
 
@@ -32,16 +32,16 @@ Other devices on your network get the microphone only over HTTPS. `npm run dev:h
 2. **Find the place.** [docs/architecture.md](docs/architecture.md) says where code lives and which way imports point. Tests sit next to the code as `name.aspect.test.ts`.
 3. **Change it.** While you edit, `npm run check:fast` takes seconds. It runs the size, name and layer gates and lints the files you changed.
 4. **Test what you touched.** `npx vitest run <path>` runs one file. A change the browser sees also needs `npm run build:web` and then `npm run test:e2e`. More in [docs/testing.md](docs/testing.md).
-5. **Check everything.** Before you push, run `npm run build` (every static gate, then compile), `npm test`, `npm run lint` and `npm run format:check`. `npm run format` fixes formatting.
+5. **Check everything.** Before you push, run `npm run build` (every static gate, then compile), `npm test`, `npm run lint` and `npm run format:check`. `npm run format` fixes formatting. On a branch in this repository, a change to `src/` or `web/src/` also needs a recorded real-server run, see below.
 6. **Open a pull request.** Its title is a [Conventional Commit](https://www.conventionalcommits.org) such as `fix(voice): keep the mute state after a reconnect`, subject in lowercase. [docs/ci-and-releases.md](docs/ci-and-releases.md) lists the types and says what CI runs.
 
 If a check complains about a size limit, extract a piece into its own file. Please don't raise the limit. [docs/code-quality.md](docs/code-quality.md) explains how.
 
-## What you can skip
+## What you may not need to run
 
 - **Visual tests.** CI compares screenshots against a baseline made on its own runner, and a local run looks different because of fonts. Leave them to CI.
-- **Real-server tests.** `npm run test:real` needs Docker and a TeamSpeak license you accept yourself. Most changes don't need it, but one that touches `src/`, `web/src/` or the dependencies needs a recorded run before it can merge. See [docs/testing-optional.md](docs/testing-optional.md).
-- **Recorded captures.** A few library tests skip without them. `npm test` says how many and CI shows a warning.
+- **Real-server tests.** `npm run test:real` runs the whole app against a real TeamSpeak server in Docker, and you accept the server's license yourself. CI can't run it. Instead, a change to `src/`, `web/src/` or the dependencies has to come with a recorded green run, which covers almost every code change. On a branch in this repository CI fails the pull request without one. Pull requests from a fork skip that check, so as an outside contributor you can leave it out. See [docs/testing-optional.md](docs/testing-optional.md).
+- **Recorded captures.** A few library tests skip without them. `npm test` says how many and CI shows a warning. You only need them when you work on `src/lib/teamspeak/`.
 
 ## Going deeper
 

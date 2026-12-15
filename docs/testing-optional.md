@@ -1,8 +1,8 @@
 # Optional testing
 
-Most changes need none of this. The two things here use Docker, the internet or a license you accept yourself, so CI can't run them. See [testing.md](testing.md) for the everyday tests.
+The two things here use Docker, the internet or a license you accept yourself, so CI can't run them. See [testing.md](testing.md) for the everyday tests.
 
-- **Real TeamSpeak server.** You need it once, before a pull request is ready, if your change touches `src/`, `web/src/` or the dependencies.
+- **Real TeamSpeak server.** A change to `src/`, `web/src/` or the dependencies needs a recorded green run before it can merge, which is nearly every code change. It is skipped in CI for pull requests from forks, Dependabot and release-please. See [The result file](#the-result-file).
 - **Recorded captures.** Some TeamSpeak library tests skip without them. You only record them when you work on `src/lib/teamspeak/`.
 
 ## Real TeamSpeak server

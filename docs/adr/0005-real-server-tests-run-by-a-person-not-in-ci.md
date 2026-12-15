@@ -8,4 +8,4 @@ So a person runs the whole suite and accepts the license. A full green run write
 
 The suite pulls the newest `teamspeak6-server` image on every run. Nothing expires, and a server release that breaks a spec shows in the next run.
 
-A contributor runs the suite once before the pull request is ready and commits the new result file with the change. Nobody edits it by hand. It is not protected against a copied fingerprint, because nobody is expected to do that. After a dependency bump the file on `master` can be stale, which only blocks pull requests that touch those paths. Skipped specs count as green and are written into the file.
+Whoever works on a branch in this repository runs the suite once before the pull request is ready and commits the new result file with the change. Nobody edits it by hand. It is not protected against a copied fingerprint, because nobody is expected to do that. After a dependency bump the file on `master` can be stale, which only blocks pull requests that touch those paths. Skipped specs count as green and are written into the file.
