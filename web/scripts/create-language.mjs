@@ -157,7 +157,7 @@ for (const { file, text, keys } of plan) {
 
 console.log(`\n${plan.length} files, ${total} keys, all prefilled with the English text.`);
 console.log(`meta: ${JSON.stringify(meta)}  (edit the flag/endonym/intl in shared/i18n/common/${code}.ts if wrong)`);
-console.log(`\nNext (details: CONTRIBUTING.md, "Translations"):
+console.log(`\nNext (details: docs/translations.md):
   1. Translate the values in the ${plan.length} new ${code}.ts files (keep every {{placeholder}}; keep one word per concept, see de.ts).
   2. Words that really are identical to English go in SAME_AS_ENGLISH in web/src/shared/i18n/keyParity.test.ts.
   3. Optional: a welcome-text default for "${code}" in src/modules/admin/siteCopy.ts (falls back to en).

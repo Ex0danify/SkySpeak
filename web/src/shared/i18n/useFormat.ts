@@ -45,8 +45,8 @@ function cached<T>(name: string, locale: string, options: object | undefined, ma
   return value;
 }
 
-/** Locale-aware formatters for one `Intl` locale. `Intl.DurationFormat` is missing from the supported browsers (Chrome 111) and
- *  Node 22, so `duration` composes the parts from `Intl.NumberFormat` units, giving one code path and the same output in tests. */
+/** Locale-aware formatters for one `Intl` locale. `Intl.DurationFormat` is missing from the supported browsers (Chrome 111), so
+ *  `duration` composes the parts from `Intl.NumberFormat` units, giving one code path and the same output in tests. */
 export function createFormat(locale: string) {
   const dateTime = (options: Intl.DateTimeFormatOptions) => cached("dtf", locale, options, () => new Intl.DateTimeFormat(locale, options));
   const numberFormat = (options: Intl.NumberFormatOptions) => cached("nf", locale, options, () => new Intl.NumberFormat(locale, options));

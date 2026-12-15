@@ -24,7 +24,7 @@ if (problems.length) {
     [
       "  Run the real-server suite on this tree, it writes the result file when everything passes:",
       "    SKYSPEAK_TEST_TS_LICENSE=accept npm run test:real",
-      "  The person running it accepts the TeamSpeak server license (CONTRIBUTING.md), an agent never does.",
+      "  The person running it accepts the TeamSpeak server license (docs/testing-real-server.md), an agent never does.",
       "  Commit the new file with the change. Do not edit it by hand.",
       enforced ? "  CI fails a pull request without it." : "  Only a warning here, CI fails a pull request without it.",
     ].join("\n"),

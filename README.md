@@ -37,7 +37,7 @@ Installation, configuration and usage are documented in the [wiki](https://githu
 
 ## Contributing
 
-[CONTRIBUTING.md](./CONTRIBUTING.md) covers testing, formatting and how to add a translation. [docs/architecture.md](./docs/architecture.md) explains how the code is organised.
+[CONTRIBUTING.md](./CONTRIBUTING.md) shows how to set up and make a change, and links to the guides for testing, code quality, translations and releases. [docs/architecture.md](./docs/architecture.md) explains how the code is organised.
 
 ## AI use
 

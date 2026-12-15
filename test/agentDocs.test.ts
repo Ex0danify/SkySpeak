@@ -23,7 +23,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "agent-docs-"));
   put("package.json", JSON.stringify({ scripts: { test: "x", "check:names": "x" } }));
   put("web/package.json", JSON.stringify({ scripts: { "check:deps": "x" } }));
-  put("docs/guide.md");
+  put("docs/guide.md", "# Guide\n\n## Join\n\n## Join\n\n## The `src/` folder (and more)\n\n```\n# not a heading\n```\n");
   put("src/modules/join/index.ts");
   put("src/modules/voice/index.ts");
 });
@@ -65,6 +65,29 @@ describe("checkAgentDocs", () => {
   it("reports a broken link, resolved from the document's folder", () => {
     put("web/AGENTS.md", "[up](../docs/guide.md) [wrong](docs/guide.md)");
     expect(problemsOf("")).toEqual(['web/AGENTS.md:1: broken link "docs/guide.md"']);
+  });
+
+  it("reports a link to a heading that is gone, with the same anchors GitHub makes", () => {
+    expect(
+      problemsOf(
+        "[a](docs/guide.md#join) [b](docs/guide.md#join-1) [c](docs/guide.md#the-src-folder-and-more) [d](#own-heading)",
+        "[e](docs/guide.md#join-2) [f](docs/guide.md#not-a-heading) [g](#missing)",
+        "## Own heading",
+      ),
+    ).toEqual([
+      'AGENTS.md:2: broken link "docs/guide.md#join-2", no such heading in docs/guide.md',
+      'AGENTS.md:2: broken link "docs/guide.md#not-a-heading", no such heading in docs/guide.md',
+      'AGENTS.md:2: broken link "#missing", no such heading in AGENTS.md',
+    ]);
+  });
+
+  it("reads only the links of README.md, CONTRIBUTING.md and docs/", () => {
+    put("CONTRIBUTING.md", "`src/gone.ts` and `npm run check:gone` are examples. [guide](docs/guide.md#join) [gone](docs/gone.md)");
+    put("docs/guide.md", "# Join\n[back](../CONTRIBUTING.md#nowhere)");
+    expect(problemsOf("")).toEqual([
+      'CONTRIBUTING.md:1: broken link "docs/gone.md"',
+      'docs/guide.md:2: broken link "../CONTRIBUTING.md#nowhere", no such heading in CONTRIBUTING.md',
+    ]);
   });
 
   it("reads a path relative to the document's folder first", () => {

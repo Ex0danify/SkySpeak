@@ -1,9 +1,11 @@
-// Fails when an AGENTS.md names a file or an npm script that does not exist.
+// Fails when an AGENTS.md names a file or an npm script that does not exist, or when a link in any of the project's
+// documents points at a file or a heading that is gone.
 //
 //   npm run check:agent-docs
 //
 // Only code spans, fenced blocks and links are read. A path is a word with a known extension, a trailing slash or a
-// first part such as src/. {a,b} is expanded, and a word holding <, > or * is a placeholder.
+// first part such as src/. {a,b} is expanded, and a word holding <, > or * is a placeholder. The other documents
+// (README.md, CONTRIBUTING.md and docs/) hold many examples, so only their links are read.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +19,9 @@ const BARE_SCRIPT = /^(?:audit|build|check|compile|dev|format|i18n|lint|new|test
 const LINK_TARGET = /\]\(([^)\s]+)\)/g;
 const SPAN = /`([^`]+)`/g;
 
-/** Every file name in the tree and the path of every AGENTS.md. */
+const LINK_ONLY_DOCS = /^(?:README\.md|CONTRIBUTING\.md|docs\/.+\.md)$/;
+
+/** Every file name in the tree, the path of every AGENTS.md and the documents whose links are read. */
 function scanTree(root, dir, found) {
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
     const path = posix.join(dir, entry.name);
@@ -27,9 +31,31 @@ function scanTree(root, dir, found) {
     } else {
       found.names.add(entry.name);
       if (entry.name === ROOT_DOC) found.agentDocs.push(path);
+      if (LINK_ONLY_DOCS.test(path)) found.linkDocs.push(path);
     }
   }
   return found;
+}
+
+/** The anchors GitHub gives the headings of a markdown file, with -1, -2 for repeated ones. */
+function headingAnchors(root, file) {
+  const seen = new Map();
+  let fenced = false;
+  const anchors = new Set();
+  for (const line of readFileSync(join(root, file), "utf8").split("\n")) {
+    if (line.trimStart().startsWith("```")) fenced = !fenced;
+    const heading = fenced ? null : /^#{1,6}\s+(.+?)\s*#*$/.exec(line);
+    if (!heading) continue;
+    const base = heading[1]
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+      .replace(/\s/g, "-");
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    anchors.add(count ? `${base}-${count}` : base);
+  }
+  return anchors;
 }
 
 function expandBraces(word) {
@@ -75,14 +101,22 @@ function missingPaths(root, docDir, code, names) {
     .map((path) => `no such file "${path}"`);
 }
 
-function brokenLinks(root, docDir, line) {
-  return [...line.matchAll(LINK_TARGET)]
-    .map(([, target]) => target.split("#")[0])
-    .filter((target) => target && !/^[a-z]+:/.test(target) && !existsSync(join(root, docDir, target)))
-    .map((target) => `broken link "${target}"`);
+/** Problems of the links on one line of `doc`. A link to a heading must find that heading in the markdown file it names. */
+function brokenLinks(root, doc, line, anchors) {
+  const docDir = dirname(doc);
+  return [...line.matchAll(LINK_TARGET)].flatMap(([, link]) => {
+    const [target, anchor] = link.split("#");
+    if (/^[a-z]+:/.test(link)) return [];
+    const file = target ? posix.join(docDir, target) : doc;
+    if (!existsSync(join(root, file))) return target ? [`broken link "${target}"`] : [];
+    if (!anchor || !file.endsWith(".md")) return [];
+    if (!anchors.has(file)) anchors.set(file, headingAnchors(root, file));
+    return anchors.get(file).has(anchor) ? [] : [`broken link "${link}", no such heading in ${file}`];
+  });
 }
 
-function checkDocument(root, doc, names) {
+/** The problems of a document. With `linksOnly` it reads the links and nothing else. */
+function checkDocument(root, doc, names, anchors, linksOnly) {
   const docDir = dirname(doc);
   let fenced = false;
   return readFileSync(join(root, doc), "utf8")
@@ -93,19 +127,24 @@ function checkDocument(root, doc, names) {
         return [];
       }
       const snippets = fenced ? [line.split(" #")[0].trim()] : [...line.matchAll(SPAN)].map(([, code]) => code);
-      const found = snippets.flatMap((code) => [...missingScripts(root, code), ...missingPaths(root, docDir, code, names)]);
-      if (!fenced) found.push(...brokenLinks(root, docDir, line));
+      const found = linksOnly
+        ? []
+        : snippets.flatMap((code) => [...missingScripts(root, code), ...missingPaths(root, docDir, code, names)]);
+      if (!fenced) found.push(...brokenLinks(root, doc, line, anchors));
       return found.map((problem) => `${doc}:${index + 1}: ${problem}`);
     });
 }
 
 export function checkAgentDocs(root) {
-  const { names, agentDocs } = scanTree(root, "", { names: new Set(), agentDocs: [] });
+  const { names, agentDocs, linkDocs } = scanTree(root, "", { names: new Set(), agentDocs: [], linkDocs: [] });
   const documents = [...new Set([ROOT_DOC, ...agentDocs])];
+  const anchors = new Map();
   const problems = documents.flatMap((doc) =>
-    existsSync(join(root, doc)) ? checkDocument(root, doc, names) : [`${doc}: required document is missing`],
+    existsSync(join(root, doc)) ? checkDocument(root, doc, names, anchors, false) : [`${doc}: required document is missing`],
   );
-  return { documents: documents.length, problems };
+  const others = linkDocs.filter((doc) => !documents.includes(doc));
+  problems.push(...others.flatMap((doc) => checkDocument(root, doc, names, anchors, true)));
+  return { documents: documents.length + others.length, problems };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

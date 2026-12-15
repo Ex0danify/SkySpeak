@@ -5,8 +5,9 @@ import { withAudioTone } from "../support/tone";
 const ci = process.env.CI === "true" || process.env.CI === "1";
 
 // Layer 6, screenshots of the guest page, the demo, the admin console and the connected room on the scripted gateway, in light
-// and dark, on desktop and phone. Baselines are not committed. Capture them once on the commit to compare against with `npm run
-// test:visual -- --update-snapshots`, then run `npm run test:visual`.
+// and dark, on desktop and phone. On master a bot commits the baseline in e2e/visual/baseline after every merge, and CI compares a
+// pull request against it. Locally the baseline is the ignored .snapshots/baseline: capture it on the commit to compare against
+// with `npm run test:visual -- --update-snapshots`, then run `npm run test:visual`.
 export default defineConfig({
   testDir: ".",
   testMatch: "**/*.spec.ts",

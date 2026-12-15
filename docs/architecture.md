@@ -1,6 +1,6 @@
 # Architecture
 
-Where code lives, which way imports point, how files are named, and which gates enforce it. Scope: the gateway (`src/`, Node and TypeScript) and the web app (`web/src/`, Vue 3). Testing is in [CONTRIBUTING.md](../CONTRIBUTING.md), translations are in its Translations section.
+Where code lives, which way imports point, how files are named, and which gates enforce it. Scope: the gateway (`src/`, Node and TypeScript) and the web app (`web/src/`, Vue 3). Setup and how to make a change are in [CONTRIBUTING.md](../CONTRIBUTING.md), testing in [testing.md](testing.md) and translations in [translations.md](translations.md). The reasons behind the bigger choices are in [docs/adr](adr/README.md).
 
 ## Overview
 
@@ -16,7 +16,7 @@ The browser talks to the gateway over one WebSocket (`modules/voice`) and a few 
 6. **Tests sit next to the code**, named `name.aspect.test.ts`.
 7. **Hot paths keep closure state.** Audio nodes, decoders, timers, PCM buffers, peers and sockets are never in Pinia or a `ref`. Modules do not import each other; they are wired through late-bound callbacks. No per-frame persistent logging.
 8. **Files have a size budget.** Sizes are counted in code lines, so blank and comment lines are free. No file goes over 400, or 600 for translation files and fixtures. Files over 250 (tests: 300) are listed in `scripts/budget/size-policy.json` with their current size and may only shrink. CI rejects a pull request that loosens this or any other budget without the `budget-change` label. The project this one was forked from had files of more than 10,000 lines. The limits keep that from growing back, since splitting such a file later is far harder than keeping it small.
-9. **Functions have a size budget too.** ESLint limits their length, complexity, parameters and nesting, and how many modules a file imports. What was already over is counted in `eslint-suppressions.json` and may only shrink. The numbers are in [CONTRIBUTING.md](../CONTRIBUTING.md#function-limits).
+9. **Functions have a size budget too.** ESLint limits their length, complexity, parameters and nesting, and how many modules a file imports. What was already over is counted in `eslint-suppressions.json` and may only shrink. The numbers are in [code-quality.md](code-quality.md#function-limits).
 
 ## Web app (`web/src/`)
 
@@ -77,7 +77,7 @@ views  ->  features/room  ->  features/{voice, screenShare, join, admin, demo}  
 ### Where a new file goes
 
 1. A design-system atom with no app knowledge: `shared/ui/`.
-2. It knows one feature's data or copy: that feature. New strings go in that feature's `i18n/` module (see the Translations section of [CONTRIBUTING.md](../CONTRIBUTING.md)).
+2. It knows one feature's data or copy: that feature. New strings go in that feature's `i18n/` module (see [translations.md](translations.md)).
 3. Used by two or more features and knows neither: `shared/`, or `features/session/` when it is gateway or roster state.
 4. A pure function with no Vue and no I/O: `shared/lib/<topic>` or the feature's own file.
 5. It touches `window`, `localStorage` or `fetch`: `shared/services/` or `<feature>Api.ts`.
@@ -172,7 +172,7 @@ An HTTP route declares its bodies in `http/`. The gateway types the handler's `r
 
 An admin refusal carries a code from `ADMIN_REFUSAL_CODES` (`http/adminCodes.ts`). The gateway cannot raise a code the list lacks, a test fails for a listed code it never raises, and the console's text map (`adminFormat.ts`) needs an entry for every code, so a new code does not compile until it has a text. The texts live in `features/admin/core/i18n/`.
 
-The web does not validate frames at runtime. It keeps the clamps on data that starts at TeamSpeak (names, texts, avatar and list sizes) and drops checks that only repeat the type. The steps to add a frame or command are in [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-frame-or-a-command).
+The web does not validate frames at runtime. It keeps the clamps on data that starts at TeamSpeak (names, texts, avatar and list sizes) and drops checks that only repeat the type. The steps to add a frame or command are in [protocol.md](protocol.md).
 
 ## Gates
 
@@ -182,7 +182,7 @@ The web does not validate frames at runtime. It keeps the clamps on data that st
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check:gateway`    | `check:gateway-types` (tests type-check too), `check:e2e-types` (Playwright strips types, so nothing else checks `e2e/`), `check:gateway-size` (size budget `scripts/budget/size-policy.json`, covers `src/`, `test/` and `e2e/`), `check:gateway-names` (the same folders, `.ts` files only in `e2e/`), `check:gateway-deps` (layers and module order, every folder placed in a layer list), `check:gateway-literals` |
 | `npm run check:web`        | `check:types` (`vue-tsc`), `check:styles`, `check:scoped-style`, `check:tokens`, `check:raw-controls`, `check:i18n`, `check:i18n-literals`, `check:i18n-keys`, `check:deps` (layers, every feature and admin folder placed in a layer list), `check:names`, `check:imports` (`@/` instead of `./` or `../`), `check:file-size` (size budget `scripts/budget/size-policy.json`, covers `web/src/`)                      |
-| `npm run check:agent-docs` | every file, link and npm script named in an `AGENTS.md` exists                                                                                                                                                                                                                                                                                                                                                         |
+| `npm run check:agent-docs` | every file, link and npm script named in an `AGENTS.md` exists, and every link in `README.md`, `CONTRIBUTING.md` and `docs/` finds its file and heading                                                                                                                                                                                                                                                                |
 | `npm run check:dead-code`  | `knip` finds no unused file, export or dependency in either package (`knip.json`)                                                                                                                                                                                                                                                                                                                                      |
 
 Comments, test names and docs say why, not when. They carry no plan, step or finding ids.
