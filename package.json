@@ -8,6 +8,9 @@
   "engines": {
     "node": ">=24.0.0"
   },
+  "workspaces": [
+    "web"
+  ],
   "scripts": {
     "check:gateway-types": "tsc --noEmit -p tsconfig.json",
     "check:e2e-types": "tsc --noEmit -p e2e/tsconfig.json",
@@ -56,11 +59,11 @@
   },
   "dependencies": {
     "@noble/curves": "^2.4.0",
-    "bowser": "2.15.0",
+    "bowser": "^2.15.0",
     "express": "^5.2.1",
     "fflate": "^0.8.3",
     "pino": "^10.3.1",
-    "werift": "0.24.4",
+    "werift": "^0.29.4",
     "ws": "^8.20.0"
   },
   "devDependencies": {
@@ -92,6 +95,10 @@
   "overrides": {
     "body-parser": "^2.3.0",
     "esbuild": "^0.28.2",
+    "js-beautify": {
+      "glob": "^15.0.3",
+      "editorconfig": "^4.0.3"
+    },
     "tar": "^7.5.22"
   }
 }

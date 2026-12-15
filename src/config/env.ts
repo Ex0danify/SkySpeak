@@ -19,6 +19,7 @@ export function loadEnvFile(path: string): boolean {
 }
 
 // Before 1.0 the variables were called WEBSPEAK_*, and an old .env would otherwise only show up as missing variables.
+// Variables added since then may be left out of an older .env, those keep their default (see readGatewayEnv).
 const RENAMED_PREFIX = "WEBSPEAK_";
 
 /**
@@ -61,6 +62,18 @@ export function parseSwitch(value: string, name: string): boolean {
   if (["1", "true", "yes", "on"].includes(normalized)) return true;
   if (["0", "false", "no", "off"].includes(normalized)) return false;
   throw new EnvError(`${name} must be 1 or 0`);
+}
+
+const STUN_URL_PATTERN = /^stun:(\[[0-9a-f:.]+\]|[^\s:/?[\]]+)(:\d{1,5})?$/i;
+const MAX_STUN_SERVERS = 8;
+
+/** Comma or space separated `stun:host[:port]` URLs, empty for none. A typo stops the start, a server that is silently skipped is hard to notice. */
+export function parseStunServers(value: string, name: string): string[] {
+  const urls = [...new Set(value.split(/[\s,]+/).filter(Boolean))];
+  const invalid = urls.find((url) => !STUN_URL_PATTERN.test(url));
+  if (invalid) throw new EnvError(`${name} takes stun:host or stun:host:port URLs, ${invalid} is not one`);
+  if (urls.length > MAX_STUN_SERVERS) throw new EnvError(`${name} takes at most ${MAX_STUN_SERVERS} servers`);
+  return urls;
 }
 
 const TS_CLIENT_PROFILES = ["ts3", "ts6"] as const;
@@ -121,6 +134,8 @@ export interface GatewayEnv {
   trustProxy: boolean;
   /** The raw value, parsed where the ICE servers are normalized. Undefined for none. */
   screenShareIceServers: string | undefined;
+  /** STUN servers the gateway asks for its own public address when WebRTC audio is on. None by default, so it contacts no third party. */
+  webrtcStunServers: string[];
   /** The raw bootstrap credentials, checked where the account is created. Only used on a fresh database. */
   adminUsername: string;
   adminPassword: string | undefined;
@@ -145,6 +160,7 @@ export function readGatewayEnv(env: NodeJS.ProcessEnv = process.env): GatewayEnv
     dataDir: requireText(env, "SKYSPEAK_DATA_DIR"),
     trustProxy: parseSwitch(text(env, "SKYSPEAK_TRUST_PROXY"), "SKYSPEAK_TRUST_PROXY"),
     screenShareIceServers: text(env, "SKYSPEAK_SCREEN_SHARE_ICE_SERVERS") || undefined,
+    webrtcStunServers: parseStunServers(text(env, "SKYSPEAK_WEBRTC_STUN_SERVERS"), "SKYSPEAK_WEBRTC_STUN_SERVERS"),
     adminUsername: text(env, "SKYSPEAK_ADMIN_USERNAME"),
     adminPassword: env.SKYSPEAK_ADMIN_PASSWORD || undefined,
     tsClientVersion: readTsClientVersion(env),

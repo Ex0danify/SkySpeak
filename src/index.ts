@@ -95,7 +95,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     logDir,
     voiceBridgeOptions: {
       joinTickets,
-      webRtc: () => adminService.getWebRtcAudioOptions(),
+      webRtc: () => ({ ...adminService.getWebRtcAudioOptions(), stunServers: env.webrtcStunServers }),
       screenShareIceServers: () => screenShareIceServers,
       // The public gateway only uses the relay config saved in the admin console. Env vars are for the
       // standalone relay process and must not bring the relay option back after an admin disabled it.

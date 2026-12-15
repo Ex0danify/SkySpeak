@@ -24,7 +24,7 @@ const deferred = () => {
 };
 
 async function offerSdp(): Promise<string> {
-  const browser = new RTCPeerConnection({ iceServers: [] });
+  const browser = new RTCPeerConnection({ iceServers: [], iceUseDefaultStunServer: false });
   browser.addTransceiver("audio", { direction: "sendrecv" });
   const offer = await browser.createOffer();
   await browser.close();

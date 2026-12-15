@@ -19,3 +19,7 @@
 | `opusGlue.mjs` | `a6ea53475b0fd38a0511320fc894fd2b3f78286b4bd95e16973f3646383b1385` |
 
 libopus is BSD-3-Clause; its licence is in `opusLicense.txt`.
+
+## Keeping it current
+
+No dependency bot sees this build. Watch the releases of [xiph/opus](https://github.com/xiph/opus/releases) on GitHub (Watch, Custom, Releases) and follow the CVE entries for libopus. A new libopus or Emscripten version means a rebuild with `buildInDocker.sh` and new values in the tables above. `opusModule.provenance.test.ts` fails when a committed output no longer matches its hash here, so a rebuild or an edit without a matching update does not pass CI.

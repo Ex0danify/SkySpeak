@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { MediaStreamTrack, RtpHeader, RtpPacket, RTCPeerConnection, type RTCRtpTransceiver, useOPUS } from "werift";
+import { MediaStreamTrack, RtpHeader, RtpPacket, RTCPeerConnection, type RTCRtpTransceiver } from "werift";
 import type { Logger as LoggerType } from "../../../shared/logger.js";
 import type { TSVoiceData } from "../../teamspeak/index.js";
 import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
@@ -15,6 +15,7 @@ import { setOpusFmtpParameters } from "./opusFmtp.js";
 import { WEBRTC_UDP_PORT_RANGE } from "../../../config/webrtcConfig.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
 import { readIceInfo } from "./webrtcIceInfo.js";
+import { webRtcPeerConfig } from "./webrtcPeerConfig.js";
 import { UplinkVoiceGate } from "./uplinkVoiceGate.js";
 import type { WebRtcDescription } from "../../../protocol/index.js";
 
@@ -35,6 +36,7 @@ export interface WebRtcAudioSessionOptions {
   /** IPv4 addresses advertised as extra host candidates, never a host name. */
   publicAddresses?: string[];
   udpPortRange?: [number, number];
+  stunServers?: string[];
   logger: LoggerType;
   microphoneMuted?: boolean;
   accompanimentActive?: boolean;
@@ -148,17 +150,13 @@ export class WebRtcAudioSession {
     this.accompanimentActive = options.accompanimentActive === true;
     this.outgoingTrack = new MediaStreamTrack({ kind: "audio" });
 
-    const iceAdditionalHostAddresses = options.publicAddresses?.length ? options.publicAddresses : undefined;
-    const udpPortRange = options.udpPortRange ?? WEBRTC_UDP_PORT_RANGE;
-    this.peer = new RTCPeerConnection({
-      iceServers: [],
-      codecs: { audio: [useOPUS()] },
-      iceUseIpv4: true,
-      iceUseIpv6: false,
-      iceUseTcp: false,
-      icePortRange: [...udpPortRange] as [number, number],
-      ...(iceAdditionalHostAddresses ? { iceAdditionalHostAddresses } : {}),
-    });
+    this.peer = new RTCPeerConnection(
+      webRtcPeerConfig({
+        udpPortRange: options.udpPortRange ?? WEBRTC_UDP_PORT_RANGE,
+        publicAddresses: options.publicAddresses,
+        stunServers: options.stunServers,
+      }),
+    );
 
     this.transceiver = this.peer.addTransceiver("audio", { direction: "sendrecv" });
     this.mixer = new WebRtcMixer(encoder, this.stats, this.logger);

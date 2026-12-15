@@ -11,4 +11,6 @@ export const WEBRTC_UDP_PORT_MAX = 65535;
 export interface WebRtcAudioOptions {
   enabled: boolean;
   udpPortRange?: [number, number];
+  /** `stun:` URLs from the environment. Without any the gateway asks nobody for its public address. */
+  stunServers?: string[];
 }

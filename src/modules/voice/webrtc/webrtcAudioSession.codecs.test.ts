@@ -25,7 +25,7 @@ const newSession = async () => {
 };
 
 async function offerWith(codecs: ReturnType<typeof useOPUS>[] | ReturnType<typeof usePCMU>[]) {
-  const browser = new RTCPeerConnection({ iceServers: [], codecs: { audio: codecs } });
+  const browser = new RTCPeerConnection({ iceServers: [], iceUseDefaultStunServer: false, codecs: { audio: codecs } });
   open.push(browser);
   browser.addTransceiver("audio", { direction: "sendrecv" });
   const offer = await browser.createOffer();

@@ -6,7 +6,7 @@ The repository is one gateway (`src/`, Node and TypeScript) and one web app (`we
 
 ```bash
 cp .env.example .env              # every deployment setting is read from .env, strictly and without defaults
-npm ci && npm --prefix web ci
+npm ci                            # one lockfile for the gateway and the web workspace
 npm run build                     # check (every static gate), then compile (web and gateway)
 npm run check:fast                # seconds: size, names and layer gates, ESLint on changed files
 npm run dev                       # gateway (tsx) + Vite dev server with HMR; open http://localhost:5173
@@ -142,6 +142,12 @@ Pull requests are squash-merged and the pull request title becomes the commit me
 There is no changelog file to write. `.github/workflows/release-please.yml` keeps a "release" pull request open on `master` with the next version number in `package.json`, `package-lock.json` and the image tag in `docker-compose.yml`. Merging it creates the `v*` tag and the GitHub release with the notes made from the commit titles; the tag starts `release.yml`, which attaches the Windows and Linux packages and pushes the image to Docker Hub as `ex0danify/skyspeak` (for 0.12.0 the tags `0.12.0`, `0.12` and `latest`). It logs in with the `DOCKER_HUB_PAT` secret. The settings are in `release-please-config.json`.
 
 Dependabot titles its updates of the Docker base image `fix(docker): …`, so merging one makes a patch release and republishes the image with the base's security fixes.
+
+### Dependencies
+
+The gateway and the web app are two npm workspaces with one `package-lock.json` at the root. `npm ci` installs both, and a new dependency goes into the `package.json` of the package that uses it, for example `npm install <name> --workspace web`. A package both use, such as `typescript`, is declared in the root only. Versions are caret ranges, and the lockfile is what pins them, so a version only moves in a pull request. Dependabot sends one grouped pull request a week for minor and patch updates and one pull request for each major update. The shipped packages and the Docker image carry only the production dependencies of the gateway, the web app is bundled.
+
+The libopus build in `src/lib/opus/` is not an npm package, so no bot watches it. `provenance.md` there tells how its releases are tracked.
 
 ## Code style
 
