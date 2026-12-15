@@ -184,7 +184,7 @@ describe("covered files that Prettier would change", () => {
   it(
     "lists a file with the wrong style",
     () => {
-      expect(check("const a  =  1\n")).toEqual([join("src", "a.ts")]);
+      expect(check("const a  =  1\n")).toEqual(["src/a.ts"]);
     },
     SETUP_TIMEOUT,
   );
