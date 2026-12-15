@@ -15,7 +15,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: ci ? 1 : 0,
-  reporter: ci ? [["list"], ["junit", { outputFile: "../../test-results/junit-real.xml" }]] : [["list"]],
+  reporter: ci ? [["list"], ["junit", { outputFile: "../../test-results/junit-real.xml", includeRetries: true }]] : [["list"]],
   use: {
     trace: "on-first-retry",
     locale: "en-US",

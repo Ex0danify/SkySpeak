@@ -322,7 +322,7 @@ describe("streams that started before the session joined", () => {
     await alice.socket.waitForMessage("screenShareStarted");
     alice.socket.close();
     await vi.waitFor(async () => {
-      const admin = await gateway.adminLogin();
+      const admin = await gateway.adminSession();
       expect(((await (await admin.get("sessions")).json()) as { sessions: unknown[] }).sessions).toEqual([]);
     });
     stream.stop();
@@ -343,7 +343,7 @@ describe("streams that started before the session joined", () => {
     await alice.socket.waitForMessage("screenShareStarted");
     alice.socket.close();
     await vi.waitFor(async () => {
-      const admin = await gateway.adminLogin();
+      const admin = await gateway.adminSession();
       expect(((await (await admin.get("sessions")).json()) as { sessions: unknown[] }).sessions).toEqual([]);
     });
     // The stream is still running (unlike endedWhileNobodyWasThere), so the next session should find it

@@ -18,7 +18,7 @@ async function settlingClient(gateway: Awaited<ReturnType<typeof gateways.start>
 }
 
 const sessionCount = async (gateway: Awaited<ReturnType<typeof gateways.start>>) => {
-  const admin = await gateway.adminLogin();
+  const admin = await gateway.adminSession();
   return ((await (await admin.get("sessions")).json()) as { sessions: unknown[] }).sessions.length;
 };
 

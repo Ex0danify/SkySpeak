@@ -30,7 +30,7 @@ interface AudioCounters {
 
 /** The audio counters of the session of `nickname`, read the way the admin console reads them. */
 async function counters(gateway: Gateway, nickname: string): Promise<AudioCounters> {
-  const admin = await gateway.adminLogin();
+  const admin = await gateway.adminSession();
   const { sessions } = (await (await admin.get("sessions")).json()) as { sessions: { nickname: string; audio: AudioCounters }[] };
   return sessions.find((session) => session.nickname === nickname)!.audio;
 }

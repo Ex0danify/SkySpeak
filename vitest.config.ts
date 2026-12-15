@@ -22,8 +22,6 @@ function publicAssets(): Plugin {
 
 export default defineConfig({
   test: {
-    // Two tests are load-sensitive (useJoinIdentity "remember-identity", gateway admin setup): CI retries them, and the reporter marks a test that passed on retry as flaky.
-    retry: ci ? 2 : 0,
     // In CI a JUnit report lands in test-results/ (gitignored) next to the console output.
     // The second reporter says how many tests were skipped for lack of recorded traffic.
     reporters: ["default", ...(ci ? ["junit"] : []), new CaptureSkipReporter({ annotate: process.env.GITHUB_ACTIONS === "true" })],
