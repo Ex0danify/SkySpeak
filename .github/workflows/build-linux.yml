@@ -61,7 +61,8 @@ jobs:
             npm version --no-git-tag-version "$release_version"
           fi
           npm run compile
-          npm test -- --maxWorkers=4
+          # Also the coverage gate. Linux alone runs it, the web tests do not run on Windows.
+          npm run test:coverage -- --maxWorkers=4
           npm prune --omit=dev --no-audit --no-fund
       - name: Failed tests on the run summary
         if: ${{ !cancelled() }}

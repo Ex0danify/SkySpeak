@@ -36,7 +36,7 @@ Add a row to the wire-text tests in `test/wireText.*.test.ts` when the frame car
 | Command                                                           | What it runs                                                                                                     | Needs                                         |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | `npm test`                                                        | Vitest: gateway project (node) and web project (happy-dom)                                                       | nothing                                       |
-| `npm run test:watch`, `test:coverage`                             | the same, watching or with a v8 report in `test-results/coverage/`                                               | nothing                                       |
+| `npm run test:watch`, `test:coverage`                             | the same, watching or with a v8 report in `test-results/coverage/` and the coverage floors                       | nothing                                       |
 | `npm run test:e2e`                                                | Playwright against the real gateway with a fake TeamSpeak server, desktop (1440x900) and mobile (390x844, touch) | Chromium, a fresh web build                   |
 | `SKYSPEAK_TEST_TS_LICENSE=accept npm run test:real`               | Playwright, serial, real gateway and a disposable TeamSpeak 6 server in Docker                                   | Docker, internet, Chromium, a fresh web build |
 | `npm run capture`                                                 | records traffic of a disposable TS6 and TS3 server for the capture tests                                         | Docker, internet, a terminal                  |
@@ -57,6 +57,12 @@ Before any layer that serves the frontend, run `npm run build:web`. It writes `w
 | Browser tests                                                            | `e2e/*.spec.ts`, `e2e/a11y/`, `e2e/visual/`, `e2e/real/`; fixtures in `e2e/fixtures/`, helpers in `e2e/helpers/`    |
 
 Tests are never emitted into `dist/`: `tsconfig.build.json` excludes them, and the root `tsconfig.json` is the editor config that includes them.
+
+### Coverage
+
+`npm run test:coverage` fails when an area listed under `coverage.thresholds` in `vitest.config.ts` drops below its line or branch floor. The floors sit just under what CI measures, without recorded captures. Raise one when you add tests, never lower one to make a change pass. Web components have no floor, the browser tests cover them.
+
+Instrumented tests are slower. On a machine with many cores, where they can run into their timeouts, add `-- --maxWorkers=4`.
 
 ### Recorded captures
 
@@ -121,7 +127,7 @@ npm run test:visual                      # a shot fails above 0.01 % differing p
 
 ### CI
 
-`.github/workflows/ci.yml` runs `format:check`, lint, `check` and `check:budget-tamper` in the `verify` job, which is the only job that runs the static gates (the others just compile). It runs `test:e2e` in three shards, `test:a11y` in its own job, `test:visual` against the baseline, `compile` and `npm test` with a packaged smoke test on Linux and Windows (Windows runs only the gateway tests), and a Docker health smoke test. The `require-ci` ruleset on `master` merges a pull request only when its `ci-pass` check is green and its branch is up to date with `master`, so every commit on `master` was tested as it is. When another pull request lands first, use **Update branch** and let CI run again. The release-please pull request only changes version numbers, so it runs just `verify`. `release.yml` runs `check` before it publishes and `npm test` before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:real` never runs in CI.
+`.github/workflows/ci.yml` runs `format:check`, lint, `check` and `check:budget-tamper` in the `verify` job, which is the only job that runs the static gates (the others just compile). It runs `test:e2e` in three shards, `test:a11y` in its own job, `test:visual` against the baseline, `compile` and the unit tests with a packaged smoke test on Linux and Windows, and a Docker health smoke test. Linux runs the unit tests as `test:coverage`, so the coverage floors gate the merge. Windows runs only the gateway tests. The `require-ci` ruleset on `master` merges a pull request only when its `ci-pass` check is green and its branch is up to date with `master`, so every commit on `master` was tested as it is. When another pull request lands first, use **Update branch** and let CI run again. The release-please pull request only changes version numbers, so it runs just `verify`. `release.yml` runs `check` before it publishes and the same unit tests before it packages, and boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing. `test:real` never runs in CI.
 
 ### Commits, pull requests and releases
 

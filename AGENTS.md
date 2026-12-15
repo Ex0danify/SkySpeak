@@ -30,6 +30,7 @@ These must pass before you call a change finished:
 |---|---|
 | `npm run build` | every static gate (`npm run check`), then compiles gateway and web |
 | `npm test` | Vitest, gateway and web projects |
+| `npm run test:coverage` | the same with a coverage floor per area, CI runs it on Linux. Add `-- --maxWorkers=4` on many cores |
 | `npm run lint` | ESLint |
 | `npm run format:check` | Prettier, `npm run format` rewrites |
 | `npm run check:budget-tamper` | no budget or suppression is looser than on `origin/master` |
@@ -88,6 +89,7 @@ No gate catches a unit that does too many jobs. An options object holds values t
 ## Never do this to make a gate pass
 
 - Raise a number or add an entry in a budget or allow-list (`scripts/budget/size-policy.json`, `scripts/gateway-literals-budget.json`, `web/scripts/*-budget.json`, `web/scripts/i18n-dynamic-keys.json`, `e2e/a11y/known-violations.ts`, ESLint suppressions).
+- Lower a coverage floor or remove a coverage area in `vitest.config.ts`.
 - Change a rule in a `.dependency-cruiser.cjs`, or move an entry in `scripts/architecture.json`. Listing a new folder is fine.
 - Rename a file to get past the name check, or name one `utils`, `helpers`, `common` or `misc`.
 - Split a file by line count.
