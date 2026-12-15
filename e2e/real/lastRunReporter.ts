@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 import { RESULT_FILE, realRunFingerprint } from "../../scripts/realRun/fingerprint";
+import { unformattedFiles } from "../../scripts/realRun/formatted";
 import type { RealRunResult } from "../../scripts/realRun/gate";
 import { realServerFromEnv } from "./server";
 
@@ -29,6 +30,12 @@ export default class LastRunReporter implements Reporter {
 
   onEnd(result: FullResult): void {
     if (!this.complete || result.status !== "passed" || this.passed === 0) return;
+    const unformatted = unformattedFiles(root);
+    if (unformatted.length) {
+      console.log(`real run not recorded: Prettier would change ${unformatted.length} file(s), for example ${unformatted[0]}.`);
+      console.log("Run `npm run format` and the suite again, so the format job in CI has nothing to change in what the run covered.");
+      return;
+    }
     const record: RealRunResult = {
       fingerprint: realRunFingerprint(root),
       image: realServerFromEnv().image,

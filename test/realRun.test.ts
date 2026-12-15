@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isPlainRun } from "../e2e/real/lastRunReporter";
 import { RESULT_FILE, isFingerprinted, realRunFingerprint } from "../scripts/realRun/fingerprint";
-import { checkRealRun } from "../scripts/realRun/gate";
+import { unformattedFiles } from "../scripts/realRun/formatted";
+import { checkRealRun, failsOnProblems } from "../scripts/realRun/gate";
 
 let root: string;
 const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "pipe" });
@@ -158,4 +159,41 @@ describe("a run that counts", () => {
     ["no config", ["test"]],
     ["another command", ["show-report"]],
   ])("is not one with %s", (_name, args) => expect(isPlainRun(args)).toBe(false));
+});
+
+describe("what a stale result does", () => {
+  it.each(["true", "1"])("fails in CI (CI=%s)", (ci) => expect(failsOnProblems({ CI: ci })).toBe(true));
+
+  it.each([undefined, "", "false", "0"])("only warns on a developer machine (CI=%s)", (ci) =>
+    expect(failsOnProblems({ CI: ci })).toBe(false),
+  );
+});
+
+describe("covered files that Prettier would change", () => {
+  const check = (code: string) => {
+    const dir = mkdtempSync(join(tmpdir(), "real-run-format-"));
+    try {
+      mkdirSync(join(dir, "src"));
+      writeFileSync(join(dir, "src/a.ts"), code);
+      return unformattedFiles(dir, ["src", "web/src"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it(
+    "lists a file with the wrong style",
+    () => {
+      expect(check("const a  =  1\n")).toEqual(["src/a.ts"]);
+    },
+    SETUP_TIMEOUT,
+  );
+
+  it(
+    "lists nothing when everything is formatted, and ignores a directory that is not there",
+    () => {
+      expect(check("const a = 1;\n")).toEqual([]);
+    },
+    SETUP_TIMEOUT,
+  );
 });

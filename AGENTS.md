@@ -34,10 +34,10 @@ These must pass before you call a change finished:
 | `npm run lint` | ESLint |
 | `npm run format:check` | Prettier, `npm run format` rewrites |
 | `npm run check:budget-tamper` | no budget or suppression is looser than on `origin/master` |
-| `npm run check:real-run` | a change under `src/`, `web/src/`, `e2e/real/`, `e2e/helpers/` or a `package.json` or lockfile has the result file of a matching `test:real` run |
+| `npm run check:real-run` | a change under `src/`, `web/src/`, `e2e/real/`, `e2e/helpers/` or a `package.json` or lockfile has the result file of a matching `test:real` run. Only a warning on a developer machine, CI fails the pull request |
 | `npm run test:e2e` and `npm run test:a11y` | for changes the browser sees, after `npm run build:web` |
 
-`check:real-run` needs a full green `npm run test:real`, which writes a result file in `e2e/real/`. The person running it accepts the TeamSpeak server license, so an agent never sets `SKYSPEAK_TEST_TS_LICENSE` and never writes or edits that file. Say that a run is due and stop.
+`check:real-run` needs a full green `npm run test:real`, which writes a result file in `e2e/real/`. The person running it accepts the TeamSpeak server license, so an agent never sets `SKYSPEAK_TEST_TS_LICENSE` and never writes or edits that file. When it warns, say that a run is due before the pull request can merge, and go on.
 
 While editing, `npm run check:fast` runs the size, name and layer gates and lints the changed files. It type-checks nothing and runs no test, so run it before you commit and the table above before you finish.
 
