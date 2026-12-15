@@ -14,7 +14,7 @@ const WEBRTC_ON = { webRtc: () => ({ enabled: true, udpPortRange: [41_200, 41_24
 
 /** The ICE state of the session of `nickname` as the gateway sees it, read the way the admin console reads it. */
 async function gatewayIceState(gateway: Gateway, nickname: string): Promise<string | undefined> {
-  const admin = await gateway.adminLogin();
+  const admin = await gateway.adminSession();
   const { sessions } = (await (await admin.get("sessions")).json()) as {
     sessions: { nickname: string; audio: { webrtcIce: { state: string } | null } }[];
   };

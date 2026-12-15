@@ -1,5 +1,4 @@
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, type Mock, vi } from "vitest";
@@ -80,6 +79,11 @@ export interface Gateway {
   /** Opens `/ws/voice` with a ticket (a fresh one for `nickname` by default). Closed with the gateway. */
   openVoice(ticket?: string, headers?: Record<string, string>): Promise<WsClient>;
   adminLogin(password?: string): Promise<AdminApi>;
+  /**
+   * One administrator session, logged in on first use. Polls read through it, because a login
+   * derives the password key and can alone outlast a `waitFor` on a busy machine.
+   */
+  adminSession(): Promise<AdminApi>;
   /** The gateway's own `stop()`, for tests of shutdown. `close()` still cleans up afterwards. */
   stop(): Promise<void>;
   /** Closes the sockets from the client side, stops the gateway and removes the data directory. */
@@ -88,7 +92,6 @@ export interface Gateway {
 
 /**
  * Starts the real createWebServer on a free port with a temp data dir, a real AdminService and a fake TS server.
- * start() does not report the bound port, so it is picked first and nothing else is expected to grab it.
  */
 export async function startGateway(options: GatewayOptions = {}): Promise<Gateway> {
   const dataDir = mkdtempSync(join(tmpdir(), "skyspeak-gateway-"));
@@ -100,8 +103,6 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     options.ping ??
       (async () => ({ ok: true, latencyMs: 3, packetLossPercent: 0, attempts: 4, successfulAttempts: 4, samples: [3, 3, 3, 3] })),
   );
-  // start() does not report the bound port, so it is picked first and nothing else is expected to grab it.
-  const port = await freePort();
   const adminProbe = options.realTeamSpeak && !options.probe ? probeTeamSpeak : probe;
   const adminPing = options.realTeamSpeak && !options.ping ? undefined : ping;
   const adminService = new AdminService(database, MASTER_SECRET, logger, adminProbe as unknown as ProbeFn, "9.9.9", adminPing);
@@ -112,7 +113,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
   const joinTickets = new JoinTicketStore();
   const gatewayEvents = new GatewayEvents(database);
   const webServer: WebServer = createWebServer({
-    port,
+    port: 0,
     version: "9.9.9",
     staticDir: options.staticDir,
     // The same wiring as src/index.ts; `options.voiceBridgeOptions` can override any of it.
@@ -132,11 +133,12 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     nextVisitorNumber: () => database.nextVisitorNumber(),
     visitorCount: () => database.getVisitorCount(),
   });
-  await webServer.start();
+  const port = await webServer.start();
 
   const url = `http://127.0.0.1:${port}`;
   const sockets = new Set<WsClient>();
   let closing: Promise<void> | null = null;
+  let session: Promise<AdminApi> | undefined;
   const request = (path: string, init: RequestInit = {}) => fetch(url + path, { ...init, headers: { origin: url, ...init.headers } });
   const gateway: Gateway = {
     url,
@@ -182,6 +184,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
         delete: (path) => call("DELETE", path, {}),
       };
     },
+    adminSession: () => (session ??= gateway.adminLogin()),
     stop: () => webServer.stop(),
     close() {
       closing ??= (async () => {
@@ -214,15 +217,4 @@ export function useGateway() {
 
 function jsonInit(method: string, body?: unknown): RequestInit {
   return { method, headers: { "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
-}
-
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const { port } = probe.address() as { port: number };
-      probe.close(() => resolve(port));
-    });
-  });
 }

@@ -18,7 +18,7 @@ afterEach(() => vi.useRealTimers());
 const withIdentity = () => ({ identity: generateIdentity(8).toString(), rememberIdentity: true });
 
 async function sessionNicknames(gateway: Gateway): Promise<string[]> {
-  const admin = await gateway.adminLogin();
+  const admin = await gateway.adminSession();
   const { sessions } = (await (await admin.get("sessions")).json()) as { sessions: { nickname: string }[] };
   return sessions.map((session) => session.nickname);
 }

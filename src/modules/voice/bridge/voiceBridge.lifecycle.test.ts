@@ -16,7 +16,7 @@ const withIdentity = (identity = generateIdentity(8)) => ({ identity: identity.t
 
 /** The number of live sessions, read the way the admin console reads it. */
 async function activeSessions(gateway: Gateway): Promise<string[]> {
-  const admin = await gateway.adminLogin();
+  const admin = await gateway.adminSession();
   const { sessions } = (await (await admin.get("sessions")).json()) as { sessions: { nickname: string }[] };
   return sessions.map((session) => session.nickname);
 }

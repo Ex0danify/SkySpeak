@@ -131,7 +131,7 @@ describe("a join the gateway refuses before TeamSpeak", () => {
       };
     }
     const activeSessions = async (gateway: Gateway) => {
-      const admin = await gateway.adminLogin();
+      const admin = await gateway.adminSession();
       return (await (await admin.get("overview")).json()).sessions.active as number;
     };
 

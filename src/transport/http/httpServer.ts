@@ -2,6 +2,7 @@ import express from "express";
 import { createServer as createHttpsServer } from "node:https";
 import { createServer as createHttpServer } from "node:http";
 import { readFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { VoiceBridge } from "../../modules/voice/index.js";
 import { createAdminRouter } from "../../modules/admin/index.js";
@@ -18,7 +19,8 @@ import { registerPublicRoutes } from "./routes/registerPublicRoutes.js";
 export type { WebServerOptions } from "./webServerOptions.js";
 
 export interface WebServer {
-  start(): Promise<void>;
+  /** Resolves with the bound port, which is the system's choice when the option is 0. */
+  start(): Promise<number>;
   stop(): Promise<void>;
 }
 
@@ -112,11 +114,12 @@ export function createWebServer(options: WebServerOptions): WebServer {
   voiceBridge.attach(server);
 
   return {
-    start(): Promise<void> {
+    start(): Promise<number> {
       return new Promise((resolve) => {
         server.listen(options.port, options.host, () => {
-          logger.info({ host: options.host ?? "all interfaces", port: options.port }, "Web server started");
-          resolve();
+          const { port } = server.address() as AddressInfo;
+          logger.info({ host: options.host ?? "all interfaces", port }, "Web server started");
+          resolve(port);
         });
       });
     },

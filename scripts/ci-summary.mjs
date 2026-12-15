@@ -1,5 +1,6 @@
-// Lists the failed tests from the JUnit reports in test-results/ on the run's summary page, so a red job can be read
-// without opening its log. Usage: node scripts/ci-summary.mjs [reportDir]. Writes to $GITHUB_STEP_SUMMARY, else stdout.
+// Lists the failed and the flaky tests from the JUnit reports in test-results/ on the run's summary page, so a red job
+// can be read without opening its log, and a green one still shows what needed a retry.
+// Usage: node scripts/ci-summary.mjs [reportDir]. Writes to $GITHUB_STEP_SUMMARY, else stdout.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -25,7 +26,13 @@ const attribute = (attributes, name) => {
   return match ? decode(match[1]) : "";
 };
 
+// Turns the text of a report into what a reader sees, cut to the first lines.
+const excerpt = (text) => stripAnsi(decode(text)).trim().split("\n").slice(0, 6).join("\n").slice(0, MAX_MESSAGE);
+// Playwright writes flakyFailure for a failed try of a test that passed later (`includeRetries` in its config).
+const element = (body, tags) => new RegExp(`<(${tags})\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/\\1>)`).exec(body);
+
 const failures = [];
+const flaky = [];
 let total = 0;
 const reports = existsSync(dir) ? readdirSync(dir).filter((name) => /^junit-.*\.xml$/.test(name)) : [];
 for (const report of reports) {
@@ -34,21 +41,28 @@ for (const report of reports) {
     /<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g,
   )) {
     total++;
-    const failure = /<(failure|error)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/.exec(body);
-    if (!failure) continue;
-    const detail = stripAnsi(decode(failure[3] ?? "") || attribute(failure[2], "message"))
-      .trim()
-      .split("\n")
-      .slice(0, 6)
-      .join("\n")
-      .slice(0, MAX_MESSAGE);
-    failures.push({ suite, name: attribute(attributes, "name"), file: attribute(attributes, "file"), detail });
+    const test = {
+      suite,
+      name: attribute(attributes, "name"),
+      file: attribute(attributes, "file") || attribute(attributes, "classname"),
+    };
+    const failure = element(body, "failure|error");
+    const retried = element(body, "flakyFailure|flakyError");
+    if (failure) {
+      failures.push({ ...test, detail: excerpt(failure[3] || attribute(failure[2], "message")) });
+    } else if (retried) {
+      const trace = /<stackTrace>([\s\S]*?)<\/stackTrace>/.exec(retried[3] ?? "");
+      flaky.push({ ...test, detail: excerpt(trace?.[1] || attribute(retried[2], "message")) });
+    }
   }
 }
 
-if (failures.length) {
-  const lines = [`### ${process.env.GITHUB_JOB ?? "tests"}: ${failures.length} of ${total} tests failed`, ""];
-  for (const { suite, name, file, detail } of failures.slice(0, MAX_LISTED)) {
+const job = process.env.GITHUB_JOB ?? "tests";
+
+function section(tests, what) {
+  if (!tests.length) return [];
+  const lines = [`### ${job}: ${tests.length} of ${total} tests ${what}`, ""];
+  for (const { suite, name, file, detail } of tests.slice(0, MAX_LISTED)) {
     lines.push(
       `<details><summary><b>${suite}</b> · ${escapeHtml(file ? `${file} · ${name}` : name)}</summary>`,
       "",
@@ -60,8 +74,19 @@ if (failures.length) {
       "",
     );
   }
-  if (failures.length > MAX_LISTED) lines.push(`…and ${failures.length - MAX_LISTED} more, see the job log.`, "");
+  if (tests.length > MAX_LISTED) lines.push(`…and ${tests.length - MAX_LISTED} more, see the job log.`, "");
+  return lines;
+}
+
+const lines = [...section(failures, "failed"), ...section(flaky, "passed only on a retry")];
+if (lines.length) {
   const output = lines.join("\n");
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${output}\n`);
   else console.log(output);
+}
+// A passing job is rarely opened, so a flaky test is also flagged on the run itself.
+if (flaky.length && process.env.GITHUB_ACTIONS === "true") {
+  console.log(
+    `::warning title=Flaky tests::${flaky.length} ${job} ${flaky.length === 1 ? "test" : "tests"} passed only on a retry, see the run summary`,
+  );
 }
