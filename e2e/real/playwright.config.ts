@@ -14,8 +14,14 @@ export default defineConfig({
   outputDir: "../../test-results/real/artifacts",
   fullyParallel: false,
   workers: 1,
+  // A leftover `.only` would shrink the run the result file stands for.
+  forbidOnly: true,
   retries: ci ? 1 : 0,
-  reporter: ci ? [["list"], ["junit", { outputFile: "../../test-results/junit-real.xml", includeRetries: true }]] : [["list"]],
+  reporter: [
+    ["list"],
+    [fileURLToPath(new URL("./lastRunReporter.ts", import.meta.url))],
+    ...(ci ? [["junit", { outputFile: "../../test-results/junit-real.xml", includeRetries: true }] as const] : []),
+  ],
   use: {
     trace: "on-first-retry",
     locale: "en-US",
