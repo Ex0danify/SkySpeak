@@ -27,7 +27,6 @@ const TEXT_FILE = /\.(ts|mts|cts|js|mjs|cjs|json|md|html|css|yml|yaml|sh|txt)$/;
 const NOT_ENGLISH = /(?![A-Za-z])\p{L}|[^\p{scx=Common}\p{scx=Inherited}\p{scx=Latin}]|[\uff00-\uffef]/u;
 
 function sourceFiles(dir) {
-  if (!existsSync(dir)) return [];
   const files = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
@@ -47,10 +46,17 @@ const countNonEnglish = (path) =>
 
 const budget = JSON.parse(readFileSync(budgetPath, "utf8"));
 const ignored = new Set((budget.ignore ?? []).map((entry) => entry.file));
-const files = SCOPE.flatMap((dir) => sourceFiles(join(root, dir)))
+const problems = [];
+// A scope folder that is gone would otherwise stop being checked without a word.
+const presentScope = SCOPE.filter((dir) => {
+  const present = existsSync(join(root, dir));
+  if (!present) problems.push(`${dir}/: in the scope of this check but missing, update SCOPE in this script`);
+  return present;
+});
+const files = presentScope
+  .flatMap((dir) => sourceFiles(join(root, dir)))
   .map((path) => relative(root, path).split("\\").join("/"))
   .sort();
-const problems = [];
 const lowered = [];
 const added = [];
 

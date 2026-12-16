@@ -14,15 +14,15 @@ const INPUTS = [
   "package.json",
   "../package-lock.json",
   "tsconfig.json",
-  "tsconfig.build.json",
   "vite.config.ts",
+  // The web compiles the wire protocol through the @protocol alias.
+  "../src/protocol",
 ];
 
-// Never in the bundle, so editing a unit test must not make it stale.
-const TEST_ONLY = /^(testSupport|testSetup\.ts)$|\.test\.ts$/;
+// Never in the bundle, so editing a unit test or the folder's agent notes must not make it stale.
+const TEST_ONLY = /^(testSupport|testSetup\.ts|AGENTS\.md)$|\.test\.ts$/;
 
 function* walk(path) {
-  if (!existsSync(path)) return;
   if (!statSync(path).isDirectory()) {
     yield path;
     return;
@@ -34,6 +34,8 @@ function* walk(path) {
 export function computeWebFingerprint(webDir) {
   const hash = createHash("sha256");
   for (const input of INPUTS) {
+    // A skipped input would shrink what the stamp covers without a word.
+    if (!existsSync(join(webDir, input))) throw new Error(`build input ${input} is missing, update INPUTS in scripts/build-stamp.mjs`);
     for (const file of walk(join(webDir, input))) {
       hash.update(relative(webDir, file).split(sep).join("/"));
       hash.update("\0");

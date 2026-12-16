@@ -110,12 +110,21 @@ const unused = [...defined]
   .sort();
 for (const key of unused) (strict ? fail : warn)(`"${key}" is defined but never referenced`);
 
-const codeSources = ["src/shared/errors.ts", "src/shared/messageCodes.ts"].map((path) => join(root, "..", path)).filter(existsSync);
+// The catalog names its codes as bare object keys. Its quoted codes belong to other lists that other i18n modules translate,
+// so only errors.ts counts its quoted ones. A missing source fails, since the check would otherwise go on with fewer codes.
+const CODE_SOURCES = [
+  { path: "src/shared/errors.ts", quoted: true },
+  { path: "src/protocol/protocolCodes.ts", quoted: false },
+];
 const codes = new Set();
-// The code catalog names its codes as bare object keys; the other sources quote them.
-for (const path of codeSources) {
+for (const { path: relPath, quoted } of CODE_SOURCES) {
+  const path = join(root, "..", relPath);
+  if (!existsSync(path)) {
+    fail(`${relPath} is a source of gateway codes and is missing, update CODE_SOURCES in this script`);
+    continue;
+  }
   const source = readFileSync(path, "utf8");
-  for (const match of source.matchAll(/"([A-Z][A-Z0-9_]+)"/g)) codes.add(match[1]);
+  if (quoted) for (const match of source.matchAll(/"([A-Z][A-Z0-9_]+)"/g)) codes.add(match[1]);
   for (const match of source.matchAll(/^ {2}([A-Z][A-Z0-9_]+): \{\} as /gm)) codes.add(match[1]);
 }
 const errKeys = [...defined].filter((key) => key.startsWith("err_"));
@@ -134,9 +143,13 @@ function collectQuoted(path) {
     for (const match of readFileSync(full, "utf8").matchAll(/"([A-Z][A-Z0-9_]+)"/g)) wideCodes.add(match[1]);
   }
 }
-for (const path of wideSources) if (existsSync(path)) collectQuoted(path);
+for (const path of wideSources) {
+  if (existsSync(path)) collectQuoted(path);
+  else fail(`${relative(join(root, ".."), path).split(sep).join("/")} is scanned for gateway codes and is missing`);
+}
 for (const key of errKeys) {
-  if (!wideCodes.has(key.slice(4))) fail(`"${key}" has no matching code in src/shared/errors.ts or messageCodes.ts`);
+  if (!wideCodes.has(key.slice(4)))
+    fail(`"${key}" has no matching code in ${CODE_SOURCES.map(({ path }) => path).join(", ")} or the other gateway sources`);
 }
 const withoutKey = [...codes].filter((code) => !defined.has(`err_${code}`)).sort();
 if (withoutKey.length > 0) {
