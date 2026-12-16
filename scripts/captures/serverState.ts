@@ -1,12 +1,21 @@
 import { poll } from "../../e2e/support/poll.js";
 import { TeamSpeakConnection } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
 import { generateIdentity } from "../../src/lib/teamspeak/crypto/identity.js";
-import type { CaptureServer, CreateChannel } from "./captureServers.js";
+import type { CaptureServer } from "./captureServers.js";
+import type { Administrator } from "./serverAdmin.js";
 
 /** The capture tests expect this nickname and the channel names below. */
-const WITNESS_NICKNAME = "Capture Witness";
+export const WITNESS_NICKNAME = "Capture Witness";
 
-async function createChannels(witness: TeamSpeakConnection, create: CreateChannel): Promise<void> {
+export interface PreparedServer {
+  /** Stays connected until the recordings are done. */
+  witness: TeamSpeakConnection;
+  admin: Administrator;
+}
+
+async function createChannels(witness: TeamSpeakConnection, admin: Administrator): Promise<void> {
+  const create = (name: string, fields: Record<string, string>) =>
+    admin({ name: "channelcreate", params: { channel_name: name, channel_flag_permanent: 1, ...fields } });
   const defaultId = witness.session.self.channelId;
   await create("Capture first", {});
   const firstId = await poll(
@@ -21,9 +30,9 @@ async function createChannels(witness: TeamSpeakConnection, create: CreateChanne
 
 /**
  * Gives the server something to tell a joining client: a few channels, and a second client in the
- * default channel. The returned witness stays connected until the recordings are done.
+ * default channel, the witness, which also acts while the recordings run.
  */
-export async function prepareServer(server: CaptureServer): Promise<TeamSpeakConnection> {
+export async function prepareServer(server: CaptureServer): Promise<PreparedServer> {
   const witness = new TeamSpeakConnection({
     address: { host: server.host, port: server.port },
     identity: generateIdentity(8),
@@ -31,10 +40,11 @@ export async function prepareServer(server: CaptureServer): Promise<TeamSpeakCon
   });
   await witness.connect();
   try {
-    await createChannels(witness, await server.channelCreator(witness));
+    const admin = await server.administrator(witness);
+    await createChannels(witness, admin);
+    return { witness, admin };
   } catch (error) {
     await witness.disconnect();
     throw error;
   }
-  return witness;
 }
