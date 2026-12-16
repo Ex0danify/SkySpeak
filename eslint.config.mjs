@@ -80,6 +80,20 @@ export default tseslint.config(
     },
   },
   {
+    // An error goes into the log as it is, so the stack and the class stay. Pino's serializer reads the Error itself.
+    files: ["src/**/*.ts"],
+    ignores: testFiles,
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Property[key.name='err'] > ConditionalExpression[test.operator='instanceof']",
+          message: "Log the error itself as { err: error }, not its message.",
+        },
+      ],
+    },
+  },
+  {
     // Barrels and translations only list things. src/index.ts wires the gateway, so it counts.
     ignores: [...testFiles, "src/*/**/index.ts", "web/src/**/index.ts", "web/src/**/i18n/**"],
     plugins: { "import-x": importX },
