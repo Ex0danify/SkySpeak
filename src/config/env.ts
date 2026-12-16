@@ -76,6 +76,23 @@ export function parseStunServers(value: string, name: string): string[] {
   return urls;
 }
 
+/**
+ * ICE servers for screen sharing, as a JSON array or a comma or space separated list of URLs. The entries are
+ * checked where they are used, undefined means the built-in defaults.
+ */
+export function parseScreenShareIceServers(value: string): unknown[] | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : undefined;
+  } catch {
+    return value
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map((urls) => ({ urls }));
+  }
+}
+
 const TS_CLIENT_PROFILES = ["ts3", "ts6"] as const;
 export type TsClientProfile = (typeof TS_CLIENT_PROFILES)[number];
 
@@ -132,8 +149,10 @@ export interface GatewayEnv {
   /** As written; a relative path is relative to the install directory. */
   dataDir: string;
   trustProxy: boolean;
-  /** The raw value, parsed where the ICE servers are normalized. Undefined for none. */
-  screenShareIceServers: string | undefined;
+  /** Not required, only the diagnostic bundle reports it. */
+  nodeEnv: string | undefined;
+  /** Parsed, not yet normalized. Undefined for the defaults. */
+  screenShareIceServers: unknown[] | undefined;
   /** STUN servers the gateway asks for its own public address when WebRTC audio is on. None by default, so it contacts no third party. */
   webrtcStunServers: string[];
   /** The raw bootstrap credentials, checked where the account is created. Only used on a fresh database. */
@@ -159,7 +178,8 @@ export function readGatewayEnv(env: NodeJS.ProcessEnv = process.env): GatewayEnv
     port: parsePort(text(env, "SKYSPEAK_PORT"), "SKYSPEAK_PORT"),
     dataDir: requireText(env, "SKYSPEAK_DATA_DIR"),
     trustProxy: parseSwitch(text(env, "SKYSPEAK_TRUST_PROXY"), "SKYSPEAK_TRUST_PROXY"),
-    screenShareIceServers: text(env, "SKYSPEAK_SCREEN_SHARE_ICE_SERVERS") || undefined,
+    nodeEnv: env.NODE_ENV || undefined,
+    screenShareIceServers: parseScreenShareIceServers(text(env, "SKYSPEAK_SCREEN_SHARE_ICE_SERVERS")),
     webrtcStunServers: parseStunServers(text(env, "SKYSPEAK_WEBRTC_STUN_SERVERS"), "SKYSPEAK_WEBRTC_STUN_SERVERS"),
     adminUsername: text(env, "SKYSPEAK_ADMIN_USERNAME"),
     adminPassword: env.SKYSPEAK_ADMIN_PASSWORD || undefined,

@@ -96,7 +96,7 @@ export function registerIdentityRoutes(
       response.status(503).json({ ok: false, code: "NOT_INITIALIZED" });
       return false;
     }
-    if (!rateLimiter.allow(clientRateLimitKey(request))) {
+    if (!rateLimiter.allow(clientRateLimitKey(request, options.trustProxy))) {
       response.status(429).json({ ok: false, code: "RATE_LIMITED" });
       return false;
     }

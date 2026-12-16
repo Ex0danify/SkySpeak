@@ -40,6 +40,8 @@ function stackOf(staticDir?: string): string[] {
   createWebServer({
     port: 0,
     staticDir,
+    trustProxy: false,
+    configured: { screenShareIceServers: false, webrtcStunServers: false },
     voiceBridgeOptions: { joinTickets: new JoinTicketStore() },
     adminService: {} as AdminService,
     logger: stubLogger(),

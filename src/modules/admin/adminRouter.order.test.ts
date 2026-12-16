@@ -15,6 +15,7 @@ function layers(): string[] {
     logger: stubLogger(),
     getActiveSessions: () => 0,
     getPeakSessions: () => 0,
+    trustProxy: false,
     startedAt: 0,
   });
   return (router as unknown as { stack: RouterLayer[] }).stack.map((layer) =>

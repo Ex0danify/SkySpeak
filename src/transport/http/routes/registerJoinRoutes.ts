@@ -32,7 +32,7 @@ export function registerJoinRoutes(
       refuse(response, 503, "NOT_INITIALIZED");
       return;
     }
-    if (!joinRateLimiter.allow(clientRateLimitKey(request))) {
+    if (!joinRateLimiter.allow(clientRateLimitKey(request, options.trustProxy))) {
       refuse(response, 429, "RATE_LIMITED");
       return;
     }
@@ -68,7 +68,9 @@ export function registerJoinRoutes(
       return;
     }
 
-    const managedInvite = inviteToken ? options.adminService.consumeManagedInvite(inviteToken, resolveClientIp(request)) : null;
+    const managedInvite = inviteToken
+      ? options.adminService.consumeManagedInvite(inviteToken, resolveClientIp(request, options.trustProxy))
+      : null;
     if (inviteToken && !managedInvite) {
       refuse(response, 400, "INVITE_INVALID");
       return;

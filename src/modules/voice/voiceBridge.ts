@@ -27,6 +27,8 @@ const HEARTBEAT_INTERVAL_MS = 30_000;
 
 export interface VoiceBridgeOptions {
   joinTickets: JoinTicketStore;
+  /** A reverse proxy sits in front, so forwarded headers name the peer. */
+  trustProxy: boolean;
   webRtc?: WebRtcAudioOptions | (() => WebRtcAudioOptions);
   screenShareIceServers?: ScreenShareIceServer[] | (() => ScreenShareIceServer[]);
   acceleration?: ConfiguredAccelerationRelay[] | (() => ConfiguredAccelerationRelay[]);
@@ -105,6 +107,7 @@ export class VoiceBridge {
       directoryDeps: this.directoryDeps,
       createClient: this.options.createClient,
       clientVersion: this.options.clientVersion,
+      trustProxy: this.options.trustProxy,
       resolveConnection: (url) => this.resolveConnection(url),
       getAccelerationOptions: (relayId) => this.getAccelerationOptions(relayId),
       teardown: (entryId, reason) => this.teardown(entryId, reason),

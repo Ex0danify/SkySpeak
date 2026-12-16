@@ -28,6 +28,7 @@ import { registerVoiceDirectory, type VoiceDirectoryDeps } from "./directory/voi
 import { connectTeamSpeak, registerVoiceConnection } from "./session/voiceConnection.js";
 import { registerVoiceChat } from "./messages/voiceChat.js";
 import { resolveClientIp } from "../../shared/http/clientIp.js";
+import { announceConnecting } from "./session/announceConnecting.js";
 import { sendProtocolError } from "./session/voiceFailures.js";
 import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceRateLimits.js";
 import { readUserAgent, resolveWebRtcPublicHost } from "./session/voiceRequestInfo.js";
@@ -63,6 +64,7 @@ export interface AdmissionDeps {
   directoryDeps: VoiceDirectoryDeps;
   createClient?: (options: TSClientOptions, logger: LoggerType) => TSClient;
   clientVersion?: TsClientVersion;
+  trustProxy: boolean;
   resolveConnection(url: URL): JoinTicketPayload | null;
   getAccelerationOptions(relayId?: string): ConfiguredAccelerationRelay | undefined;
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
@@ -94,7 +96,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     ws.close(GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE, "ACCELERATION_UNAVAILABLE");
     return;
   }
-  const clientIp = resolveClientIp(req);
+  const clientIp = resolveClientIp(req, deps.trustProxy);
   const webrtcPublicHost = resolveWebRtcPublicHost(req);
   const userAgent = readUserAgent(req);
   let identity;
@@ -130,33 +132,14 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     return;
   }
 
-  deps.logger.info(
-    {
-      entryId,
-      nickname,
-      clientIp,
-      channel: channelName,
-      target: formatTeamSpeakTarget(target),
-      ...(acceleration
-        ? {
-            relayName: acceleration.name,
-            relayTarget: formatTeamSpeakTarget({ host: acceleration.relayHost, port: acceleration.relayPort }),
-          }
-        : {}),
-    },
-    "WebClient connecting",
-  );
-  deps.hooks.sessionRecorder?.started({
-    id: entryId,
+  announceConnecting(deps.logger, deps.hooks.sessionRecorder, {
+    entryId,
     nickname,
     clientIp,
-    target: formatTeamSpeakTarget(target),
-    ...(userAgent ? { userAgent } : {}),
-    ...(acceleration
-      ? {
-          relay: { name: acceleration.name, target: formatTeamSpeakTarget({ host: acceleration.relayHost, port: acceleration.relayPort }) },
-        }
-      : {}),
+    channel: channelName,
+    target,
+    userAgent,
+    acceleration,
   });
   let tsClient: TSClient;
   try {

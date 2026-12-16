@@ -25,7 +25,7 @@ export function registerSessionRoutes(router: Router, options: AdminRouterOption
         id,
         nickname: session?.nickname,
         target: session?.target,
-        ip: resolveClientIp(request),
+        ip: resolveClientIp(request, options.trustProxy),
       });
       response.json({ ok: true });
     },

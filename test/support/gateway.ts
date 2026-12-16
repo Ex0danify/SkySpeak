@@ -43,7 +43,7 @@ export interface GatewayOptions {
   /** Leave the first-run account (the bootstrap account, password change required) as it is. */
   forcePasswordChange?: boolean;
   /** Overrides for the `VoiceBridgeOptions` the harness wires like `src/index.ts` does. */
-  voiceBridgeOptions?: Omit<VoiceBridgeOptions, "joinTickets" | "createClient">;
+  voiceBridgeOptions?: Omit<VoiceBridgeOptions, "joinTickets" | "createClient" | "trustProxy">;
   staticDir?: string;
 }
 
@@ -116,6 +116,8 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     port: 0,
     version: "9.9.9",
     staticDir: options.staticDir,
+    trustProxy: false,
+    configured: { screenShareIceServers: false, webrtcStunServers: false },
     // The same wiring as src/index.ts; `options.voiceBridgeOptions` can override any of it.
     voiceBridgeOptions: {
       webRtc: () => adminService.getWebRtcAudioOptions(),

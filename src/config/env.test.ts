@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   EnvError,
   loadEnvFile,
+  parseScreenShareIceServers,
   parsePort,
   parseSwitch,
   readDataDir,
@@ -59,6 +60,7 @@ describe("readGatewayEnv", () => {
       port: 3040,
       dataDir: "./data",
       trustProxy: false,
+      nodeEnv: undefined,
       screenShareIceServers: undefined,
       webrtcStunServers: [],
       adminUsername: "admin",
@@ -81,7 +83,7 @@ describe("readGatewayEnv", () => {
       host: "127.0.0.1",
       port: 4000,
       trustProxy: true,
-      screenShareIceServers: "stun:stun.example.org:3478",
+      screenShareIceServers: [{ urls: "stun:stun.example.org:3478" }],
       adminPassword: " pass phrase with spaces ",
     });
   });
@@ -115,6 +117,32 @@ describe("readGatewayEnv", () => {
   it("fails on a bad port or switch, naming the variable", () => {
     expect(() => readGatewayEnv({ ...GATEWAY, SKYSPEAK_PORT: "abc" })).toThrow("SKYSPEAK_PORT");
     expect(() => readGatewayEnv({ ...GATEWAY, SKYSPEAK_TRUST_PROXY: "maybe" })).toThrow("SKYSPEAK_TRUST_PROXY");
+  });
+
+  it("reads NODE_ENV for the diagnostic bundle without requiring it", () => {
+    expect(readGatewayEnv({ ...GATEWAY, NODE_ENV: "production" }).nodeEnv).toBe("production");
+    expect(readGatewayEnv({ ...GATEWAY, NODE_ENV: "" }).nodeEnv).toBeUndefined();
+  });
+
+  describe("the screen share ICE servers", () => {
+    it("takes a JSON array as it is", () => {
+      const servers = [{ urls: "turn:turn.example.org", username: "u", credential: "c" }];
+      expect(parseScreenShareIceServers(JSON.stringify(servers))).toEqual(servers);
+    });
+
+    it("takes a comma or space separated list of URLs", () => {
+      expect(parseScreenShareIceServers("stun:a.example.org:3478, stun:b.example.org  turn:c.example.org")).toEqual([
+        { urls: "stun:a.example.org:3478" },
+        { urls: "stun:b.example.org" },
+        { urls: "turn:c.example.org" },
+      ]);
+    });
+
+    it("leaves the defaults to the caller for an empty value or JSON that is no array", () => {
+      expect(parseScreenShareIceServers("")).toBeUndefined();
+      expect(parseScreenShareIceServers('"stun:a.example.org"')).toBeUndefined();
+      expect(parseScreenShareIceServers("42")).toBeUndefined();
+    });
   });
 
   describe("the WebRTC STUN servers", () => {

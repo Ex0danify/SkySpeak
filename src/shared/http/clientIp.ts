@@ -1,16 +1,11 @@
 import type { IncomingMessage } from "node:http";
 import { isIP } from "node:net";
 
-/** Forwarded headers are only believed when the operator says a reverse proxy sits in front. */
-export function isProxyTrusted(env: NodeJS.ProcessEnv = process.env): boolean {
-  return /^(1|true|yes|on)$/i.test(env.SKYSPEAK_TRUST_PROXY?.trim() ?? "");
-}
-
 /**
- * The address of the peer. With a trusted proxy that is the last `X-Forwarded-For` entry (the one the proxy
+ * The address of the peer. Forwarded headers are only believed with `trustProxy`, when the operator says a reverse proxy sits in front. With a trusted proxy that is the last `X-Forwarded-For` entry (the one the proxy
  * appended, earlier entries are client supplied); without one only the socket address counts.
  */
-export function resolveClientIp(request: IncomingMessage, trustProxy = isProxyTrusted()): string {
+export function resolveClientIp(request: IncomingMessage, trustProxy: boolean): string {
   if (trustProxy) {
     const forwarded = lastForwardedFor(request);
     if (forwarded) return forwarded;
@@ -19,13 +14,13 @@ export function resolveClientIp(request: IncomingMessage, trustProxy = isProxyTr
 }
 
 /** Rate limiter key: IPv6 clients get a whole /64 each, so one host cannot rotate through addresses. */
-export function clientRateLimitKey(request: IncomingMessage, trustProxy = isProxyTrusted()): string {
+export function clientRateLimitKey(request: IncomingMessage, trustProxy: boolean): string {
   const ip = resolveClientIp(request, trustProxy);
   return isIP(ip) === 6 ? ipv6Prefix64(ip) : ip;
 }
 
 /** Whether the browser reached us over HTTPS, either directly or through a trusted TLS-terminating proxy. */
-export function isHttpsRequest(request: IncomingMessage, trustProxy = isProxyTrusted()): boolean {
+export function isHttpsRequest(request: IncomingMessage, trustProxy: boolean): boolean {
   if ((request.socket as { encrypted?: boolean }).encrypted === true) return true;
   if (!trustProxy) return false;
   const proto = lastValue(request.headers["x-forwarded-proto"]);

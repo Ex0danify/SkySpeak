@@ -135,7 +135,7 @@ afterEach(async () => {
 async function startBridge(): Promise<BridgeContext> {
   const ts = new FakeTeamSpeakServer();
   const joinTickets = new JoinTicketStore();
-  const bridge = new VoiceBridge({ joinTickets, createClient: ts.createClient }, stubLogger());
+  const bridge = new VoiceBridge({ joinTickets, trustProxy: false, createClient: ts.createClient }, stubLogger());
   const server: Server = createServer();
   bridge.attach(server);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

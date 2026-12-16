@@ -167,7 +167,7 @@ describe("an unavailable Opus encoder", () => {
   it("answers AUDIO_ENCODER_UNAVAILABLE once per 5 s window, counts the frames and sends nothing to TeamSpeak", async () => {
     const ts = new FakeTeamSpeakServer();
     const joinTickets = new JoinTicketStore();
-    const bridge = new VoiceBridge({ joinTickets, createClient: ts.createClient }, stubLogger());
+    const bridge = new VoiceBridge({ joinTickets, trustProxy: false, createClient: ts.createClient }, stubLogger());
     const server = createServer();
     bridge.attach(server);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -228,7 +228,7 @@ describe("the TeamSpeak listener order", () => {
       return client;
     };
     const joinTickets = new JoinTicketStore();
-    const bridge = new VoiceBridge({ joinTickets, createClient }, stubLogger());
+    const bridge = new VoiceBridge({ joinTickets, trustProxy: false, createClient }, stubLogger());
     const server = createServer();
     bridge.attach(server);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

@@ -3,7 +3,6 @@ import os from "node:os";
 import { zipSync, strToU8 } from "fflate";
 import { APP_NAME } from "../../../shared/brand.js";
 import { MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
-import { isProxyTrusted } from "../../../shared/http/clientIp.js";
 import type { AuditEntry } from "../../../infra/persistence/auditRepository.js";
 import type { GatewayDatabase } from "../../../infra/persistence/database.js";
 import type { AdminSessionSummary } from "../../voice/index.js";
@@ -25,11 +24,19 @@ const RECENT_EVENT_PAGES = 2;
 const SUMMARY_PROBLEMS = 10;
 const INVITE_STATUSES = ["active", "expired", "exhausted", "revoked"] as const;
 
+/** Which optional settings the operator has made, the values themselves stay out of the bundle. */
+export interface BundleConfigured {
+  nodeEnv?: string;
+  screenShareIceServers: boolean;
+  webrtcStunServers: boolean;
+}
+
 export interface BundleRuntime {
   host?: string;
   port?: number;
   tls: boolean;
   logDir?: string;
+  configured: BundleConfigured;
 }
 
 export interface BundleInput {
@@ -37,6 +44,7 @@ export interface BundleInput {
   overview: AdminOverview;
   version: string;
   runtime: BundleRuntime;
+  trustProxy: boolean;
   liveSessions: AdminSessionSummary[];
   createdSessions: number;
   /** What the download request itself shows of the browser and of a proxy in front. */
@@ -178,12 +186,12 @@ function environment(input: BundleInput) {
     processMemoryBytes: { rss: memory.rss, heapUsed: memory.heapUsed, heapTotal: memory.heapTotal, external: memory.external },
     processUptimeSeconds: Math.floor(process.uptime()),
     timezoneOffsetMinutes: new Date().getTimezoneOffset(),
-    nodeEnv: process.env.NODE_ENV ?? null,
+    nodeEnv: input.runtime.configured.nodeEnv ?? null,
     listen: { host: input.runtime.host ?? null, port: input.runtime.port ?? null, tls: input.runtime.tls },
     // A proxy in front with trustProxy off shows every guest as the proxy's address.
-    proxy: { trustProxy: isProxyTrusted(), forwardedForOnThisRequest: input.requester?.forwardedFor ?? false },
-    screenShareIceServersSet: Boolean(process.env.SKYSPEAK_SCREEN_SHARE_ICE_SERVERS?.trim()),
-    webrtcStunServersSet: Boolean(process.env.SKYSPEAK_WEBRTC_STUN_SERVERS?.trim()),
+    proxy: { trustProxy: input.trustProxy, forwardedForOnThisRequest: input.requester?.forwardedFor ?? false },
+    screenShareIceServersSet: input.runtime.configured.screenShareIceServers,
+    webrtcStunServersSet: input.runtime.configured.webrtcStunServers,
     adminBrowser: input.requester?.userAgent ?? null,
     database: { schemaVersion: input.database.schemaVersion },
     logDirectoryPresent: Boolean(input.runtime.logDir && existsSync(input.runtime.logDir) && statSync(input.runtime.logDir).isDirectory()),

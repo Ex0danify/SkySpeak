@@ -62,7 +62,8 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
         database: options.service.database,
         overview: overview(),
         version,
-        runtime: options.runtime ?? { tls: false },
+        runtime: options.runtime ?? { tls: false, configured: { screenShareIceServers: false, webrtcStunServers: false } },
+        trustProxy: options.trustProxy,
         liveSessions: options.getSessionSummaries?.() ?? [],
         createdSessions: options.getCreatedSessions?.() ?? 0,
         requester: { userAgent: request.headers["user-agent"], forwardedFor: Boolean(request.headers["x-forwarded-for"]) },
@@ -82,7 +83,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
   router.get("/backup", (request, response) => {
     try {
       const backup = options.service.database.exportBackup();
-      options.service.database.addAudit("ADMIN_BACKUP_EXPORTED", { ip: resolveClientIp(request) });
+      options.service.database.addAudit("ADMIN_BACKUP_EXPORTED", { ip: resolveClientIp(request, options.trustProxy) });
       response.setHeader("Content-Type", "application/octet-stream");
       response.setHeader("Content-Disposition", `attachment; filename="skyspeak-backup-${new Date().toISOString().slice(0, 10)}.db"`);
       response.send(backup);
