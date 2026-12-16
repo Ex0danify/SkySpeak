@@ -21,7 +21,18 @@ describe("resolveWebRtcPublicHost", () => {
     ["ipv6 literal keeps brackets", { host: "[::1]:3040" }, "[::1]"],
     ["nothing usable", {}, undefined],
   ] as const)("%s", (_name, headers, expected) => {
-    expect(resolveWebRtcPublicHost(request({ ...headers }))).toBe(expected);
+    expect(resolveWebRtcPublicHost(request({ ...headers }), true)).toBe(expected);
+  });
+
+  it("ignores the forwarded host without a trusted proxy", () => {
+    const headers = { "x-forwarded-host": "evil.example", host: "c.example:3040" };
+    expect(resolveWebRtcPublicHost(request(headers), false)).toBe("c.example");
+    expect(resolveWebRtcPublicHost(request(headers), true)).toBe("evil.example");
+  });
+
+  it("still uses origin and host without a trusted proxy", () => {
+    expect(resolveWebRtcPublicHost(request({ origin: "https://a.example", host: "c.example" }), false)).toBe("a.example");
+    expect(resolveWebRtcPublicHost(request({ "x-forwarded-host": "b.example" }), false)).toBeUndefined();
   });
 });
 
