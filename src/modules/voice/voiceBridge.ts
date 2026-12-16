@@ -14,7 +14,7 @@ import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { cleanupEntry, getSessionSummaries, terminateSession, type SessionCleanupDeps } from "./session/voiceSessionAdmin.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 import type { LinkPreviewService } from "../linkPreview/index.js";
-import { isSameOrigin } from "../../shared/http/sameOrigin.js";
+import { isSameOrigin } from "../../infra/http/sameOrigin.js";
 import {
   ScreenShareHub,
   discoverExistingTeamSpeakStreams,

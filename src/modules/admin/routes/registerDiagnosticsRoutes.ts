@@ -1,6 +1,6 @@
 import type { Response, Router } from "express";
 import { MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
-import { resolveClientIp } from "../../../shared/http/clientIp.js";
+import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { sendAdminError } from "../adminMiddleware.js";
 import { readAuditQuery } from "../adminAuditQuery.js";
 import { readConnectionQuery } from "../adminConnectionQuery.js";

@@ -27,7 +27,7 @@ import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { registerVoiceDirectory, type VoiceDirectoryDeps } from "./directory/voiceDirectory.js";
 import { connectTeamSpeak, registerVoiceConnection } from "./session/voiceConnection.js";
 import { registerVoiceChat } from "./messages/voiceChat.js";
-import { resolveClientIp } from "../../shared/http/clientIp.js";
+import { resolveClientIp } from "../../infra/http/clientIp.js";
 import { announceConnecting } from "./session/announceConnecting.js";
 import { sendProtocolError } from "./session/voiceFailures.js";
 import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceRateLimits.js";
