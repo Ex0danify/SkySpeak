@@ -1,4 +1,4 @@
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 import type { SendOptions, TeamSpeakBackend } from "./teamSpeakBackend.js";
 
 const ACKNOWLEDGED_STREAM_COMMANDS = new Set(["stopstream", "removeclientfromstream"]);

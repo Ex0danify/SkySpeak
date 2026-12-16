@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Logger } from "../../../shared/logger.js";
+import type { Logger } from "../../../infra/logging/logger.js";
 import { announceConnecting } from "./announceConnecting.js";
 import type { SessionRecorder } from "./voiceSessionRecorder.js";
 

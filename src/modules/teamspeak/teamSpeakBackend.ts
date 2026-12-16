@@ -8,7 +8,7 @@ import type {
   VersionProfile,
   VersionProfileName,
 } from "../../lib/teamspeak/index.js";
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 import type { GatewayError } from "./errors/errors.js";
 import type { TeamSpeakProtocol } from "../../shared/teamSpeakProtocol.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";

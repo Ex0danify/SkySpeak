@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TSClient } from "./teamSpeakClient.js";
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 
 const logger: Logger = {
   debug() {},

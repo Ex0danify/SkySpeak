@@ -1,6 +1,6 @@
 import { type Mock, vi } from "vitest";
 import { AdminService, type AdminSettingsInput, type ServerInput } from "../../src/modules/admin/adminService.js";
-import type { Logger } from "../../src/shared/logger.js";
+import type { Logger } from "../../src/infra/logging/logger.js";
 import { useDatabaseFixture } from "./database.js";
 
 export const MASTER_SECRET = Buffer.alloc(32, 7);

@@ -10,7 +10,7 @@ import {
   type TSVoiceData,
   type TSRawNotification,
 } from "../teamspeak/index.js";
-import type { Logger as LoggerType } from "../../shared/logger.js";
+import type { Logger as LoggerType } from "../../infra/logging/logger.js";
 import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";

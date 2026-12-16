@@ -1,7 +1,7 @@
 import dgram from "node:dgram";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RTCPeerConnection, useOPUS } from "werift";
-import type { Logger } from "../../../shared/logger.js";
+import type { Logger } from "../../../infra/logging/logger.js";
 import { WebRtcAudioSession } from "./webrtcAudioSession.js";
 
 const logger: Logger = {

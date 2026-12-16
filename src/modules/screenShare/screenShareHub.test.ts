@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 import { ScreenShareHub, type ScreenStreamRecord } from "./screenShareHub.js";
 import type { ScreenShareParticipant } from "./screenShareTypes.js";
 

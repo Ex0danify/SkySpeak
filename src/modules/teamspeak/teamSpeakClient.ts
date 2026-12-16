@@ -12,7 +12,7 @@ import {
   type PermissionEntry,
 } from "../../lib/teamspeak/index.js";
 import type { TsClientVersion } from "../../config/env.js";
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 import { describeTeamSpeakError, normalizeTeamSpeakError } from "./errors/errors.js";
 import type { TSChatScope, TSGroup } from "./teamSpeakMessages.js";
 import { InputMuteSync } from "./inputMuteSync.js";

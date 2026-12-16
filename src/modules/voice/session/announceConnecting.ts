@@ -1,4 +1,4 @@
-import type { Logger } from "../../../shared/logger.js";
+import type { Logger } from "../../../infra/logging/logger.js";
 import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../../relay/index.js";

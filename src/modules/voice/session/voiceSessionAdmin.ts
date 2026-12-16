@@ -1,6 +1,6 @@
 import { WebSocket } from "ws";
 import type { IdentityLeaseStore } from "../../teamspeak/index.js";
-import type { Logger as LoggerType } from "../../../shared/logger.js";
+import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
 import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
 import { CLOSE_REASON, GATEWAY_CLOSE } from "../../../protocol/index.js";
 import type { SessionManager, SessionTeardownReason } from "./voiceSessionManager.js";

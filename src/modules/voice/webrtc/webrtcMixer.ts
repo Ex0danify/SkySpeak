@@ -1,4 +1,4 @@
-import type { Logger as LoggerType } from "../../../shared/logger.js";
+import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
 import type { TSVoiceData } from "../../teamspeak/index.js";
 import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
 

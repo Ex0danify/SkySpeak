@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { buildCommand, type CommandRequest, type PermissionEntry } from "../../src/lib/teamspeak/index.js";
-import type { Logger } from "../../src/shared/logger.js";
+import type { Logger } from "../../src/infra/logging/logger.js";
 import type {
   SendOptions,
   TeamSpeakBackend,
