@@ -44,7 +44,7 @@ export function registerInviteRoutes(router: Router, options: AdminRouterOptions
             expiresInHours: readOptionalNumber(body, "expiresInHours", 1),
             maxUses: readOptionalNumber(body, "maxUses", 0),
           },
-          resolveClientIp(request),
+          resolveClientIp(request, options.trustProxy),
         );
         response.status(201).json({ ok: true, ...created });
       } catch (error: unknown) {
@@ -57,7 +57,7 @@ export function registerInviteRoutes(router: Router, options: AdminRouterOptions
     try {
       const id = typeof request.params.id === "string" ? request.params.id : "";
       if (!id) throw new AdminInputError("INVALID_INVITE_ID", "Invite id is invalid");
-      if (!options.service.revokeManagedInvite(id, resolveClientIp(request))) {
+      if (!options.service.revokeManagedInvite(id, resolveClientIp(request, options.trustProxy))) {
         response.status(404).json({ ok: false, code: "INVITE_NOT_FOUND" });
         return;
       }

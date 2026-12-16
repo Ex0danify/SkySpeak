@@ -45,7 +45,7 @@ export function buildContentSecurityPolicy(scriptHashes: readonly string[]): str
   ].join("; ");
 }
 
-export function securityHeaders(staticDir: string | undefined): RequestHandler {
+export function securityHeaders(staticDir: string | undefined, trustProxy: boolean): RequestHandler {
   const csp = buildContentSecurityPolicy(inlineScriptHashes(staticDir));
   return (request, response, next) => {
     response.setHeader("Content-Security-Policy", csp);
@@ -53,7 +53,7 @@ export function securityHeaders(staticDir: string | undefined): RequestHandler {
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Referrer-Policy", "no-referrer");
     // Only over HTTPS: a browser that sees the header on plain HTTP ignores it, but a proxy may cache it.
-    if (isHttpsRequest(request)) response.setHeader("Strict-Transport-Security", "max-age=15552000");
+    if (isHttpsRequest(request, trustProxy)) response.setHeader("Strict-Transport-Security", "max-age=15552000");
     next();
   };
 }

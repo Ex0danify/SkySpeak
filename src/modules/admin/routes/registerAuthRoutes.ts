@@ -36,7 +36,7 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions, 
       response.status(409).json({ ok: false, code: "NOT_INITIALIZED" });
       return;
     }
-    const peer = clientRateLimitKey(request);
+    const peer = clientRateLimitKey(request, options.trustProxy);
     const retryAfterMs = limiter.retryAfterMs(peer);
     if (retryAfterMs > 0) {
       response.setHeader("Retry-After", String(Math.ceil(retryAfterMs / 1000)));
@@ -50,14 +50,14 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions, 
     const delayMs = limiter.recordFailure(peer);
     if (!(await options.service.verifyPassword(username, password))) {
       await waitFor(delayMs);
-      options.service.database.addAudit("ADMIN_LOGIN_FAILED", { username, ip: resolveClientIp(request) });
+      options.service.database.addAudit("ADMIN_LOGIN_FAILED", { username, ip: resolveClientIp(request, options.trustProxy) });
       logger.warn("Administrator login failed");
       response.status(401).json({ ok: false, code: "INVALID_PASSWORD" });
       return;
     }
     limiter.recordSuccess(peer);
-    options.service.database.addAudit("ADMIN_LOGIN_SUCCEEDED", { ip: resolveClientIp(request) });
-    const session = options.sessions.create(response, isHttpsRequest(request));
+    options.service.database.addAudit("ADMIN_LOGIN_SUCCEEDED", { ip: resolveClientIp(request, options.trustProxy) });
+    const session = options.sessions.create(response, isHttpsRequest(request, options.trustProxy));
     response.json({
       ok: true,
       csrfToken: session.csrfToken,
@@ -73,7 +73,7 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions, 
     async (request, response: Response<AdminPasswordChangeResponse>) => {
       try {
         const body = asRecord<AdminPasswordChangeRequest>(request.body);
-        await options.service.changePassword(readString(body, "newPassword", 1024), resolveClientIp(request));
+        await options.service.changePassword(readString(body, "newPassword", 1024), resolveClientIp(request, options.trustProxy));
         options.sessions.retainOnly(request);
         response.json({ ok: true, mustChangePassword: false });
       } catch (error: unknown) {
@@ -83,8 +83,8 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions, 
   );
 
   router.post("/logout", requireSameOrigin, requireCsrf(options.sessions), (request, response: Response<AdminDone>) => {
-    options.sessions.destroy(request, response, isHttpsRequest(request));
-    options.service.database.addAudit("ADMIN_LOGOUT", { ip: resolveClientIp(request) });
+    options.sessions.destroy(request, response, isHttpsRequest(request, options.trustProxy));
+    options.service.database.addAudit("ADMIN_LOGOUT", { ip: resolveClientIp(request, options.trustProxy) });
     response.json({ ok: true });
   });
 }

@@ -1,4 +1,4 @@
-import type { AdminService, GatewayEvents } from "../../modules/admin/index.js";
+import type { AdminService, BundleConfigured, GatewayEvents } from "../../modules/admin/index.js";
 import type { VoiceBridgeOptions } from "../../modules/voice/index.js";
 import type { Logger } from "../../shared/logger.js";
 
@@ -11,7 +11,11 @@ export interface WebServerOptions {
   certDir?: string; // path to cert.pem + key.pem for HTTPS
   /** Where the gateway log is written, the diagnostic bundle reads its tail from there. */
   logDir?: string;
-  voiceBridgeOptions: VoiceBridgeOptions;
+  /** A reverse proxy sits in front, so forwarded headers name the peer. */
+  trustProxy: boolean;
+  /** Which optional settings are made, for the diagnostic bundle. */
+  configured: BundleConfigured;
+  voiceBridgeOptions: Omit<VoiceBridgeOptions, "trustProxy">;
   adminService: AdminService;
   logger: Logger;
   gatewayEvents?: GatewayEvents;

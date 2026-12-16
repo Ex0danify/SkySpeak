@@ -15,5 +15,7 @@ export interface AdminRouterOptions {
   terminateSession?: (id: string) => Promise<boolean>;
   version?: string;
   runtime?: BundleRuntime;
+  /** A reverse proxy sits in front, so forwarded headers name the peer. */
+  trustProxy: boolean;
   startedAt: number;
 }

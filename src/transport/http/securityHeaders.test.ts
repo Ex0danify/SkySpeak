@@ -45,12 +45,12 @@ describe("buildContentSecurityPolicy", () => {
 });
 
 describe("securityHeaders", () => {
-  function run(encrypted: boolean) {
+  function run(encrypted: boolean, { trustProxy = false, forwardedProto }: { trustProxy?: boolean; forwardedProto?: string } = {}) {
     const headers = new Map<string, string>();
-    const request = { headers: {}, socket: { encrypted } } as unknown as IncomingMessage;
+    const request = { headers: { "x-forwarded-proto": forwardedProto }, socket: { encrypted } } as unknown as IncomingMessage;
     const response = { setHeader: (name: string, value: string) => headers.set(name, value) } as unknown as ServerResponse;
     let called = false;
-    securityHeaders(undefined)(request as never, response as never, () => (called = true));
+    securityHeaders(undefined, trustProxy)(request as never, response as never, () => (called = true));
     return { headers, called };
   }
 
@@ -62,5 +62,10 @@ describe("securityHeaders", () => {
     expect(plain.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
     expect(plain.headers.has("Strict-Transport-Security")).toBe(false);
     expect(run(true).headers.has("Strict-Transport-Security")).toBe(true);
+  });
+
+  it("believes the forwarded protocol only behind a trusted proxy", () => {
+    expect(run(false, { trustProxy: true, forwardedProto: "https" }).headers.has("Strict-Transport-Security")).toBe(true);
+    expect(run(false, { trustProxy: false, forwardedProto: "https" }).headers.has("Strict-Transport-Security")).toBe(false);
   });
 });

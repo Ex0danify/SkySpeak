@@ -29,7 +29,7 @@ type ServerRefusal = HttpRefusal<HttpServerErrorCode>;
 export function createWebServer(options: WebServerOptions): WebServer {
   const app = express();
   app.disable("x-powered-by");
-  app.use(securityHeaders(options.staticDir));
+  app.use(securityHeaders(options.staticDir, options.trustProxy));
   const logger = options.logger.child({ component: "web" });
 
   let server: ReturnType<typeof createHttpsServer> | ReturnType<typeof createHttpServer>;
@@ -45,7 +45,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
 
   app.use(express.json({ limit: "100kb" }));
 
-  const voiceBridge = new VoiceBridge(options.voiceBridgeOptions, logger);
+  const voiceBridge = new VoiceBridge({ ...options.voiceBridgeOptions, trustProxy: options.trustProxy }, logger);
   const adminSessions = new AdminSessionStore(() => options.adminService.database.getAdminSessionEpoch());
   const joinRateLimiter = new JoinRateLimiter();
   const passwordBackoff = new ServerPasswordBackoff();
@@ -70,7 +70,14 @@ export function createWebServer(options: WebServerOptions): WebServer {
       getSessionSummaries: () => voiceBridge.getSessionSummaries(),
       terminateSession: (id) => voiceBridge.terminateSession(id),
       version: options.version,
-      runtime: { host: options.host, port: options.port, tls: Boolean(options.certDir), logDir: options.logDir },
+      runtime: {
+        host: options.host,
+        port: options.port,
+        tls: Boolean(options.certDir),
+        logDir: options.logDir,
+        configured: options.configured,
+      },
+      trustProxy: options.trustProxy,
       startedAt,
     }),
   );

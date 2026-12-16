@@ -8,6 +8,8 @@ import { buildBundleFiles, zipBundle, BUNDLE_FORMAT } from "./diagnosticBundle.j
 import { readLogTail } from "./logTail.js";
 import { Pseudonyms } from "./pseudonyms.js";
 
+const NOT_CONFIGURED = { screenShareIceServers: false, webrtcStunServers: false };
+
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -72,7 +74,8 @@ describe("buildBundleFiles", () => {
       database,
       overview,
       version: "1.2.3",
-      runtime: { host: "0.0.0.0", port: 3000, tls: false, logDir },
+      runtime: { host: "0.0.0.0", port: 3000, tls: false, logDir, configured: NOT_CONFIGURED },
+      trustProxy: false,
       liveSessions: [],
       createdSessions: 1,
       now: new Date("2026-10-28T10:00:00Z"),
@@ -114,7 +117,15 @@ describe("buildBundleFiles", () => {
   it("keeps the same guest the same label in every file, so the failure can be followed", () => {
     const dir = tempDir();
     const database = seededDatabase(dir);
-    const files = buildBundleFiles({ database, overview, version: "1.2.3", runtime: { tls: false }, liveSessions: [], createdSessions: 0 });
+    const files = buildBundleFiles({
+      database,
+      overview,
+      version: "1.2.3",
+      runtime: { tls: false, configured: NOT_CONFIGURED },
+      trustProxy: false,
+      liveSessions: [],
+      createdSessions: 0,
+    });
     database.close();
     const history = JSON.parse(files["sessions.json"]!).history as Array<Record<string, string>>;
     expect(history[0]).toMatchObject({
@@ -132,7 +143,15 @@ describe("buildBundleFiles", () => {
   it("names the browser of a session and counts them, but leaves the raw user agent out of the public bundle", () => {
     const dir = tempDir();
     const database = seededDatabase(dir);
-    const files = buildBundleFiles({ database, overview, version: "1.2.3", runtime: { tls: false }, liveSessions: [], createdSessions: 0 });
+    const files = buildBundleFiles({
+      database,
+      overview,
+      version: "1.2.3",
+      runtime: { tls: false, configured: NOT_CONFIGURED },
+      trustProxy: false,
+      liveSessions: [],
+      createdSessions: 0,
+    });
     database.close();
     const [record] = JSON.parse(files["sessions.json"]!).history;
     expect(record.client).toMatchObject({ browser: "Firefox", browserVersion: "140.0", os: "Linux", platform: "desktop" });
@@ -144,7 +163,15 @@ describe("buildBundleFiles", () => {
   it("states the retention in force, the log files included", () => {
     const dir = tempDir();
     const database = seededDatabase(dir);
-    const files = buildBundleFiles({ database, overview, version: "1.2.3", runtime: { tls: false }, liveSessions: [], createdSessions: 0 });
+    const files = buildBundleFiles({
+      database,
+      overview,
+      version: "1.2.3",
+      runtime: { tls: false, configured: NOT_CONFIGURED },
+      trustProxy: false,
+      liveSessions: [],
+      createdSessions: 0,
+    });
     database.close();
     expect(JSON.parse(files["config.json"]!).retention).toMatchObject({ logs: { days: 30 } });
   });
@@ -154,7 +181,15 @@ describe("buildBundleFiles", () => {
     const database = seededDatabase(dir);
     database.addAudit("ADMIN_PASSWORD_RESET", { username: "admin" });
     database.addAudit("ADMIN_LOGIN_FAILED", { username: "admin", ip: "198.51.100.4" });
-    const files = buildBundleFiles({ database, overview, version: "1.2.3", runtime: { tls: false }, liveSessions: [], createdSessions: 0 });
+    const files = buildBundleFiles({
+      database,
+      overview,
+      version: "1.2.3",
+      runtime: { tls: false, configured: NOT_CONFIGURED },
+      trustProxy: false,
+      liveSessions: [],
+      createdSessions: 0,
+    });
     database.close();
     for (const name of ["summary.json", "events.json"]) {
       expect(files[name], name).toContain("ADMIN_LOGIN_FAILED");
@@ -177,14 +212,18 @@ describe("buildBundleFiles", () => {
       database,
       overview,
       version: "1.2.3",
-      runtime: { tls: false },
+      runtime: { tls: false, configured: { nodeEnv: "production", screenShareIceServers: true, webrtcStunServers: false } },
+      trustProxy: true,
       liveSessions: [],
       createdSessions: 0,
       requester: { userAgent: "Firefox/140", forwardedFor: true },
     });
     database.close();
     expect(JSON.parse(files["environment.json"]!)).toMatchObject({
-      proxy: { trustProxy: expect.any(Boolean), forwardedForOnThisRequest: true },
+      proxy: { trustProxy: true, forwardedForOnThisRequest: true },
+      nodeEnv: "production",
+      screenShareIceServersSet: true,
+      webrtcStunServersSet: false,
       adminBrowser: "Firefox/140",
     });
     const settings = JSON.parse(files["events.json"]!).filter((event: { event: string }) => event.event === "SETTINGS_CHANGED");

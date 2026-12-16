@@ -1,23 +1,10 @@
 import type { IncomingMessage } from "node:http";
 import { describe, expect, it } from "vitest";
-import { clientRateLimitKey, isHttpsRequest, isProxyTrusted, resolveClientIp } from "./clientIp.js";
+import { clientRateLimitKey, isHttpsRequest, resolveClientIp } from "./clientIp.js";
 
 function request(headers: IncomingMessage["headers"], remoteAddress?: string, encrypted = false): IncomingMessage {
   return { headers, socket: { remoteAddress, encrypted } } as unknown as IncomingMessage;
 }
-
-describe("isProxyTrusted", () => {
-  it.each([
-    ["1", true],
-    ["true", true],
-    [" YES ", true],
-    ["0", false],
-    ["", false],
-    [undefined, false],
-  ])("%j is %s", (value, expected) => {
-    expect(isProxyTrusted({ SKYSPEAK_TRUST_PROXY: value })).toBe(expected);
-  });
-});
 
 describe("resolveClientIp", () => {
   it("ignores forwarded headers without a trusted proxy", () => {

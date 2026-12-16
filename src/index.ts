@@ -7,7 +7,6 @@ import { ADMIN_RESET_COMMAND, runAdminResetCommand } from "./transport/cli/admin
 import { createAccelerationRelayServer } from "./modules/relay/index.js";
 import { AdminBootstrapError } from "./modules/admin/index.js";
 import { normalizeScreenShareIceServers } from "./modules/screenShare/index.js";
-import type { ScreenShareIceServer } from "./protocol/index.js";
 import { LinkPreviewService } from "./modules/linkPreview/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +35,7 @@ async function main() {
 async function runGateway(env: GatewayEnv): Promise<void> {
   const dataDir = path.resolve(ROOT_DIR, env.dataDir);
   const logDir = path.join(dataDir, "logs");
-  const screenShareIceServers = readScreenShareIceServers(env.screenShareIceServers);
+  const screenShareIceServers = normalizeScreenShareIceServers(env.screenShareIceServers);
   const [
     { createLogger },
     { createWebServer },
@@ -93,6 +92,12 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     staticDir: STATIC_DIR,
     certDir: hasCert ? CERT_DIR : undefined,
     logDir,
+    trustProxy: env.trustProxy,
+    configured: {
+      nodeEnv: env.nodeEnv,
+      screenShareIceServers: env.screenShareIceServers !== undefined,
+      webrtcStunServers: env.webrtcStunServers.length > 0,
+    },
     voiceBridgeOptions: {
       joinTickets,
       webRtc: () => ({ ...adminService.getWebRtcAudioOptions(), stunServers: env.webrtcStunServers }),
@@ -156,23 +161,6 @@ function readPackageVersion(): string {
     return typeof packageJson.version === "string" && packageJson.version ? packageJson.version : "0.1.0";
   } catch {
     return "0.1.0";
-  }
-}
-
-function readScreenShareIceServers(value: string | undefined): ScreenShareIceServer[] {
-  const raw = value?.trim();
-  if (!raw) return normalizeScreenShareIceServers();
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return normalizeScreenShareIceServers(Array.isArray(parsed) ? parsed : undefined);
-  } catch {
-    // A simple comma/space-separated list is convenient for STUN-only setups.
-    return normalizeScreenShareIceServers(
-      raw
-        .split(/[\s,]+/)
-        .filter(Boolean)
-        .map((urls) => ({ urls })),
-    );
   }
 }
 

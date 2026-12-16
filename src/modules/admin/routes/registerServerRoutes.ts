@@ -31,7 +31,10 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
     requireCsrf(options.sessions),
     (request, response: Response<AdminSettingsSaved | AdminRefusal>) => {
       try {
-        options.service.updateSettings(readSettingsInput(asRecord<AdminSettingsRequest>(request.body)), resolveClientIp(request));
+        options.service.updateSettings(
+          readSettingsInput(asRecord<AdminSettingsRequest>(request.body)),
+          resolveClientIp(request, options.trustProxy),
+        );
         response.json({ ok: true, settings: options.service.getAdminSettings() });
       } catch (error: unknown) {
         sendAdminError(response, error);
@@ -57,7 +60,10 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
     requireCsrf(options.sessions),
     (request, response: Response<AdminServerSaved | AdminRefusal>) => {
       try {
-        const server = options.service.createServer(readServerInput(asRecord<AdminServerRequest>(request.body)), resolveClientIp(request));
+        const server = options.service.createServer(
+          readServerInput(asRecord<AdminServerRequest>(request.body)),
+          resolveClientIp(request, options.trustProxy),
+        );
         response.status(201).json({ ok: true, server, servers: options.service.listServers() });
       } catch (error: unknown) {
         sendAdminError(response, error);
@@ -72,7 +78,7 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
     requireCsrf(options.sessions),
     (request, response: Response<AdminServersSaved | AdminRefusal>) => {
       try {
-        options.service.reorderServers(asRecord<AdminServerOrderRequest>(request.body).ids, resolveClientIp(request));
+        options.service.reorderServers(asRecord<AdminServerOrderRequest>(request.body).ids, resolveClientIp(request, options.trustProxy));
         response.json({ ok: true, servers: options.service.listServers() });
       } catch (error: unknown) {
         sendAdminError(response, error);
@@ -89,7 +95,7 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
         const server = options.service.updateServer(
           readServerId(request.params.id),
           readServerInput(asRecord<AdminServerRequest>(request.body)),
-          resolveClientIp(request),
+          resolveClientIp(request, options.trustProxy),
         );
         response.json({ ok: true, server, servers: options.service.listServers() });
       } catch (error: unknown) {
@@ -104,7 +110,7 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
     requireCsrf(options.sessions),
     (request, response: Response<AdminServersSaved | AdminRefusal>) => {
       try {
-        options.service.removeServer(readServerId(request.params.id), resolveClientIp(request));
+        options.service.removeServer(readServerId(request.params.id), resolveClientIp(request, options.trustProxy));
         response.json({ ok: true, servers: options.service.listServers() });
       } catch (error: unknown) {
         sendAdminError(response, error);

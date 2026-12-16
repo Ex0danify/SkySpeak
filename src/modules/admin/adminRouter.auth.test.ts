@@ -266,6 +266,7 @@ describe("every mutating admin route needs the same origin, JSON and the CSRF to
       logger: stubLogger(),
       getActiveSessions: () => 0,
       getPeakSessions: () => 0,
+      trustProxy: false,
       startedAt: Date.now(),
     });
     const layers = (router as unknown as { stack: { route?: { path: string; methods: Record<string, boolean> } }[] }).stack;
