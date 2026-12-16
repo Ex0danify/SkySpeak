@@ -1,49 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type CaptureFile, FIXTURES, hasCaptures, loadCapture } from "../../../../test/support/tsCaptureFixtures.js";
-import { ManualClock } from "../../../../test/support/tsLinkSimulator.js";
-import { DUMMY_PACKET_KEY, type PacketKey, type PacketKeySchedule } from "../crypto/packetKeys.js";
-import { type CommandMessage, PacketHandler } from "./packetHandler.js";
-import { PacketFlag, PacketType } from "./packetTypes.js";
-import type { DatagramChannel, DatagramHandlers } from "./udpChannel.js";
-
-/** The keys the native client used, looked up per packet; the schedule itself is not under test here. */
-class CapturedKeys implements PacketKeySchedule {
-  readonly #keys = new Map<string, PacketKey>();
-
-  constructor(packets: ReturnType<typeof loadCapture>["packets"]) {
-    for (const packet of packets)
-      if (packet.key && packet.nonce)
-        this.#keys.set(`${packet.direction}:${packet.type}:${packet.packetId}`, { key: packet.key, nonce: packet.nonce });
-  }
-
-  keyFor(direction: string, type: number, _generation: number, id: number): PacketKey {
-    return this.#keys.get(`${direction}:${type}:${id}`) ?? DUMMY_PACKET_KEY;
-  }
-}
-
-function replay(file: CaptureFile, lost?: number) {
-  const { packets, messages } = loadCapture(file);
-  let handlers: DatagramHandlers | undefined;
-  const sent: Buffer[] = [];
-  const channel: DatagramChannel = {
-    attach: (next) => void (handlers = next),
-    send: (datagram) => void sent.push(Buffer.from(datagram)),
-    close: () => undefined,
-  };
-  const commands: CommandMessage[] = [];
-  const init1: Buffer[] = [];
-  const handler = new PacketHandler(
-    channel,
-    { command: (message) => commands.push(message), init1: (payload) => init1.push(payload), closed: () => undefined },
-    { clock: new ManualClock() },
-  );
-  const fakeMac = packets.find((packet) => packet.type !== PacketType.init1 && packet.flags & PacketFlag.unencrypted)!.fakeMac!;
-  handler.switchKeys({ keys: new CapturedKeys(packets), fakeMac, receiveFrom: { [PacketType.command]: 0, [PacketType.ack]: 0 } });
-  const dropped = (packet: (typeof packets)[number]) => packet.type === PacketType.command && packet.packetId === lost;
-  for (const packet of packets) if (packet.direction === "s2c" && !dropped(packet)) handlers!.message(packet.raw);
-  const expected = messages.filter((message) => message.direction === "s2c");
-  return { commands, init1, sent, expected, handler };
-}
+import { FIXTURES, hasCaptures, loadCapture } from "../../../../test/support/tsCaptureFixtures.js";
+import { replayServerPackets as replay } from "../../../../test/support/tsCaptureReplay.js";
+import { PacketType } from "./packetTypes.js";
 
 describe.skipIf(!hasCaptures)("PacketHandler replaying the captured server side", () => {
   it("delivers every TS6 server command in order, decompressed and reassembled", () => {
