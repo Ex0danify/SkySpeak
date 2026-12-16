@@ -10,6 +10,7 @@ import {
   TextMessageTarget,
 } from "../../src/lib/teamspeak/command/clientCommands.js";
 import { generateIdentity } from "../../src/lib/teamspeak/crypto/identity.js";
+import { WITNESS_VOICE_FRAMES } from "../../test/support/tsCaptureFixtures.js";
 import type { Administrator } from "./serverAdmin.js";
 import { type PreparedServer, WITNESS_NICKNAME } from "./serverState.js";
 
@@ -20,11 +21,13 @@ const SCRATCH = "Capture scratch";
 const SCRATCH_EDITED = "Capture scratch edited";
 /** The server needs a moment to tell the recorder, and the flood limits want the commands spread out. */
 const PAUSE_MS = 600;
+/** One opus frame of a client lasts 20 ms. */
+const VOICE_FRAME_MS = 20;
 
 type Client = Pick<TeamSpeakConnection, "clientId" | "session">;
 
 export interface ActivityStage {
-  witness: Client & Pick<TeamSpeakConnection, "command">;
+  witness: Client & Pick<TeamSpeakConnection, "command" | "sendVoice">;
   admin: Administrator;
   /** Connects one more client, which the script lets leave or kicks. */
   joinClient(nickname: string): Promise<Pick<TeamSpeakConnection, "clientId" | "disconnect">>;
@@ -84,6 +87,12 @@ export async function playActivity(recorder: Client, stage: ActivityStage): Prom
     const poke = clientPoke(recorder.clientId, "capture poke");
     // A guest may not poke, the server's own administration does it then.
     return witness.command(poke).catch(() => admin(poke));
+  });
+  await step("the witness talks", async () => {
+    for (const frame of WITNESS_VOICE_FRAMES) {
+      witness.sendVoice(frame);
+      await new Promise((resolve) => setTimeout(resolve, stage.pauseMs === 0 ? 0 : VOICE_FRAME_MS));
+    }
   });
   await step("the witness changes its channel and back", () =>
     toChannelAndBack(witness, (request) => witness.command(request), "Capture first"),

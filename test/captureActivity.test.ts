@@ -2,10 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { type ActivityStage, playActivity } from "../scripts/captures/activityScript.js";
 import { queryParams } from "../scripts/captures/serverAdmin.js";
 import type { CommandRequest } from "../src/lib/teamspeak/command/commandTracker.js";
+import { WITNESS_VOICE_FRAMES } from "./support/tsCaptureFixtures.js";
 
 interface World {
   stage: ActivityStage;
   witnessSent: string[];
+  voiceSent: Uint8Array[];
   adminSent: string[];
   guests: { disconnect: ReturnType<typeof vi.fn> }[];
   channelNames(): string[];
@@ -18,11 +20,13 @@ function createWorld(options: { refuse?: (request: CommandRequest) => boolean } 
     { id: 11n, name: "Capture second" },
   ];
   const witnessSent: string[] = [];
+  const voiceSent: Uint8Array[] = [];
   const adminSent: string[] = [];
   const guests: World["guests"] = [];
   const params = (request: CommandRequest) => queryParams(request.params);
   const witness = {
     clientId: 3,
+    sendVoice: (frame: Uint8Array) => void voiceSent.push(frame),
     session: { self: { channelId: 1n }, channels: () => channels },
     command: async (request: CommandRequest) => {
       witnessSent.push(request.name);
@@ -51,6 +55,7 @@ function createWorld(options: { refuse?: (request: CommandRequest) => boolean } 
   return {
     stage: { witness: witness as unknown as ActivityStage["witness"], admin, joinClient, pauseMs: 0 },
     witnessSent,
+    voiceSent,
     adminSent,
     guests,
     channelNames: () => channels.map((channel) => channel.name),
@@ -86,6 +91,7 @@ describe("playActivity", () => {
     expect(await playActivity(recorder, world.stage)).toEqual([]);
 
     expect(world.witnessSent).toEqual(["clientupdate", "sendtextmessage", "clientpoke", "clientmove", "clientmove", "clientupdate"]);
+    expect(world.voiceSent).toEqual(WITNESS_VOICE_FRAMES);
     expect(world.adminSent).toEqual([
       "clientmove",
       "clientmove",
