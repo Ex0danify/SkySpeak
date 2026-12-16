@@ -5,8 +5,8 @@ import { QueueFullError } from "../../../modules/identity/index.js";
 import type { JoinRateLimiter } from "../../../modules/join/index.js";
 import { identityFromString, type Identity } from "../../../modules/teamspeak/index.js";
 import { teamSpeakTargetKey } from "../../../shared/teamSpeakTarget.js";
-import { clientRateLimitKey } from "../../../shared/http/clientIp.js";
-import { isSameOrigin } from "../../../shared/http/sameOrigin.js";
+import { clientRateLimitKey } from "../../../infra/http/clientIp.js";
+import { isSameOrigin } from "../../../infra/http/sameOrigin.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import { MAX_IDENTITY_LENGTH } from "../../../protocol/index.js";
 import type {

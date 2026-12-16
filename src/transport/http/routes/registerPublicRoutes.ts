@@ -1,5 +1,5 @@
 import express from "express";
-import type { Logger } from "../../../shared/logger.js";
+import type { Logger } from "../../../infra/logging/logger.js";
 import type { HealthResponse, PublicConfig } from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { resolveAccelerationOptions } from "./accelerationOptions.js";

@@ -8,8 +8,8 @@ import type {
   AdminSessionState,
   AdminStatus,
 } from "../../../protocol/http/index.js";
-import { clientRateLimitKey, isHttpsRequest, resolveClientIp } from "../../../shared/http/clientIp.js";
-import type { Logger } from "../../../shared/logger.js";
+import { clientRateLimitKey, isHttpsRequest, resolveClientIp } from "../../../infra/http/clientIp.js";
+import type { Logger } from "../../../infra/logging/logger.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
 import { asRecord, readOptionalString, readString } from "../adminRequestParsing.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";

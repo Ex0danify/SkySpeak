@@ -1,4 +1,4 @@
-import { normalizeTeamSpeakError, teamSpeakServerErrorCode } from "../../../shared/errors.js";
+import { normalizeTeamSpeakError, teamSpeakServerErrorCode } from "../../teamspeak/index.js";
 import type { MessageCode, MessageParams, SendFrame } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 

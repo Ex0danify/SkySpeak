@@ -1,7 +1,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import type { IncomingMessage, Server } from "node:http";
 import { TSClient, IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
-import type { Logger as LoggerType } from "../../shared/logger.js";
+import type { Logger as LoggerType } from "../../infra/logging/logger.js";
 import { JoinTicketStore, type JoinTicketPayload } from "../join/index.js";
 import { SessionManager, type SessionTeardownReason } from "./session/voiceSessionManager.js";
 import type { AdminSessionSummary, WebClientEntry } from "./voiceTypes.js";
@@ -14,7 +14,7 @@ import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { cleanupEntry, getSessionSummaries, terminateSession, type SessionCleanupDeps } from "./session/voiceSessionAdmin.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 import type { LinkPreviewService } from "../linkPreview/index.js";
-import { isSameOrigin } from "../../shared/http/sameOrigin.js";
+import { isSameOrigin } from "../../infra/http/sameOrigin.js";
 import {
   ScreenShareHub,
   discoverExistingTeamSpeakStreams,

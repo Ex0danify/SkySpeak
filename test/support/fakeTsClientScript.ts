@@ -1,4 +1,4 @@
-import type { TeamSpeakProtocol } from "../../src/shared/teamSpeakProtocol.js";
+import type { TeamSpeakProtocol } from "../../src/modules/teamspeak/index.js";
 import type {
   TSChatScope,
   TSDirectoryChannel as ChannelInfo,

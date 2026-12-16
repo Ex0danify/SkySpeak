@@ -5,7 +5,7 @@ import {
   TeamSpeakServerError,
   TeamSpeakTransportError,
   type TeamSpeakTransportErrorCode,
-} from "../lib/teamspeak/index.js";
+} from "../../../lib/teamspeak/index.js";
 import { describeTeamSpeakError, normalizeTeamSpeakError, type GatewayErrorCode } from "./errors.js";
 
 describe("normalizeTeamSpeakError with the lib error classes", () => {

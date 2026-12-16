@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RTCPeerConnection } from "werift";
-import type { Logger } from "../../../shared/logger.js";
+import type { Logger } from "../../../infra/logging/logger.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { WebRtcAudioSession } from "./webrtcAudioSession.js";
 import { handleWebRtcOffer, handleWebRtcStop } from "./webrtcOffer.js";

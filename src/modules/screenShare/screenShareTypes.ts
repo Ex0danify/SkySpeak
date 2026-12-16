@@ -1,4 +1,4 @@
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type { ScreenShareIceServer } from "../../protocol/index.js";
 

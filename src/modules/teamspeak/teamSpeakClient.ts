@@ -12,8 +12,8 @@ import {
   type PermissionEntry,
 } from "../../lib/teamspeak/index.js";
 import type { TsClientVersion } from "../../config/env.js";
-import type { Logger } from "../../shared/logger.js";
-import { describeTeamSpeakError, normalizeTeamSpeakError } from "../../shared/errors.js";
+import type { Logger } from "../../infra/logging/logger.js";
+import { describeTeamSpeakError, normalizeTeamSpeakError } from "./errors/errors.js";
 import type { TSChatScope, TSGroup } from "./teamSpeakMessages.js";
 import { InputMuteSync } from "./inputMuteSync.js";
 import { OutputMuteSync } from "./outputMuteSync.js";
@@ -23,7 +23,7 @@ import { TeamSpeakModeration } from "./teamSpeakModeration.js";
 import { TeamSpeakChannels } from "./teamSpeakChannels.js";
 import { resolveClientVersion } from "./clientVersion.js";
 import type { SendOptions, TeamSpeakBackend, TeamSpeakBackendEvents, TeamSpeakBackendFactory, TSClientAvatar } from "./teamSpeakBackend.js";
-import type { TeamSpeakProtocol } from "../../shared/teamSpeakProtocol.js";
+import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import { createAccelerationRelayClient, type AccelerationRelayClient, type AccelerationRelayOptions } from "../relay/index.js";
 

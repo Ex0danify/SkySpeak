@@ -10,7 +10,7 @@ import { JoinTicketStore } from "../../join/joinTicket.js";
 import { VoiceBridge } from "../voiceBridge.js";
 import { ask, joinVoice } from "../../../../test/support/voice.js";
 import { WsClient } from "../../../../test/support/wsClient.js";
-import { normalizeTeamSpeakKickedReason } from "../../../shared/errors.js";
+import { normalizeTeamSpeakKickedReason } from "../../teamspeak/index.js";
 
 const gateways = useGateway();
 afterEach(() => vi.useRealTimers());

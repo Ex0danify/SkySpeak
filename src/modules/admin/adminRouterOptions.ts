@@ -1,4 +1,4 @@
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 import type { AdminService } from "./adminService.js";
 import type { AdminSessionStore } from "./adminSession.js";
 import type { AdminSessionSummary } from "../voice/index.js";

@@ -44,7 +44,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     { AdminService, GatewayEvents, SessionHistoryRecorder, parseAdminBootstrap },
     { JoinTicketStore },
   ] = await Promise.all([
-    import("./shared/logger.js"),
+    import("./infra/logging/logger.js"),
     import("./transport/http/httpServer.js"),
     import("./infra/persistence/database.js"),
     import("./infra/security/masterSecret.js"),

@@ -1,7 +1,8 @@
 import { banSecondsFromNotice } from "./banNotice.js";
 import { requiredLevelFromNotice } from "./identityLevelNotice.js";
 import { collectDiagnostics, diagnosticText, type TeamSpeakErrorDiagnostics } from "./errorDiagnostics.js";
-import type { ClientConnectionFailureCode } from "../protocol/index.js";
+import type { ClientConnectionFailureCode } from "../../../protocol/index.js";
+import { TeamSpeakTransportError, type TeamSpeakTransportErrorCode } from "../../../lib/teamspeak/index.js";
 
 export type GatewayErrorCode =
   | "invalid_target"
@@ -124,9 +125,8 @@ const NON_RETRYABLE_CODES: ReadonlySet<GatewayErrorCode> = new Set<GatewayErrorC
   "unknown",
 ]);
 
-// TeamSpeakTransportError codes of lib/teamspeak, by name because shared/ does not import the lib.
 // socketError is left out, the socket error in its cause tells more.
-const LIB_TRANSPORT_ERROR_CODES: Readonly<Record<string, GatewayErrorCode>> = {
+const LIB_TRANSPORT_ERROR_CODES: Readonly<Partial<Record<TeamSpeakTransportErrorCode, GatewayErrorCode>>> = {
   timeout: "timeout",
   ackTimeout: "timeout",
   malformedData: "protocol_negotiation_failed",
@@ -224,11 +224,9 @@ export function normalizeTeamSpeakError(error: unknown): GatewayError {
 
   // Handshake and crypto errors have no numeric id, so match the class name before the text.
   const errorName = (diagnostics.name ?? "").toLowerCase();
-  const transportCode = errorName === "teamspeaktransporterror" ? LIB_TRANSPORT_ERROR_CODES[diagnostics.code ?? ""] : undefined;
+  const transportCode = error instanceof TeamSpeakTransportError ? LIB_TRANSPORT_ERROR_CODES[error.code] : undefined;
   if (transportCode) return createTeamSpeakError(transportCode, error, diagnostics);
-  if (/invalididentity/.test(errorName)) {
-    return createTeamSpeakError("protocol_negotiation_failed", error, diagnostics);
-  }
+  if (/invalididentity/.test(errorName)) return createTeamSpeakError("protocol_negotiation_failed", error, diagnostics);
   if (/timeout/.test(errorName)) {
     return createTeamSpeakError("timeout", error, diagnostics);
   }

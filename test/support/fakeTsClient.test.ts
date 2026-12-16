@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TeamSpeakServerError } from "../../src/lib/teamspeak/index.js";
-import { clientConnectionFailureCode, normalizeTeamSpeakError } from "../../src/shared/errors.js";
+import { clientConnectionFailureCode, normalizeTeamSpeakError } from "../../src/modules/teamspeak/index.js";
 import type { TSClientOptions } from "../../src/modules/teamspeak/teamSpeakClient.js";
 import { FakeTeamSpeakServer, type FakeServerOptions, type FakeTSClient } from "./fakeTsClient.js";
 

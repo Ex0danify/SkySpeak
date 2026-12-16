@@ -1,4 +1,4 @@
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 import type { GatewayDatabase } from "../../infra/persistence/database.js";
 import type { SessionEnd, SessionRecorder, SessionStart } from "../voice/index.js";
 import type { GatewayEvents } from "./adminGatewayEvents.js";

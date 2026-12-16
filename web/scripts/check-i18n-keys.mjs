@@ -113,7 +113,7 @@ for (const key of unused) (strict ? fail : warn)(`"${key}" is defined but never 
 // The catalog names its codes as bare object keys. Its quoted codes belong to other lists that other i18n modules translate,
 // so only errors.ts counts its quoted ones. A missing source fails, since the check would otherwise go on with fewer codes.
 const CODE_SOURCES = [
-  { path: "src/shared/errors.ts", quoted: true },
+  { path: "src/modules/teamspeak/errors/errors.ts", quoted: true },
   { path: "src/protocol/protocolCodes.ts", quoted: false },
 ];
 const codes = new Set();

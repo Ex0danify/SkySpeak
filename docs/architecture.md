@@ -103,10 +103,12 @@ src/
   lib/
     teamspeak/                # own TeamSpeak client, public API in index.ts
   protocol/                   # the browser protocol: frames, commands, codes, limits; the web compiles it as @protocol
-  shared/                     # logger, errors, constants, teamSpeakTarget, teamSpeakProtocol, typeGuards, tokenBucket, http/
+  shared/                     # constants, brand, teamSpeakTarget, typeGuards, tokenBucket: pure helpers with no imports from the gateway
   config/                     # env (all settings from .env), webrtcConfig
   infra/
     persistence/              # database, migrations, one repository per table group
+    http/                     # client IP and same-origin checks
+    logging/                  # the logger and its rotating file
     security/                 # master secret, secret crypto, admin password, open-target policy
   modules/                    # each imported only through its index.ts
     relay/  teamspeak/  identity/  linkPreview/  join/

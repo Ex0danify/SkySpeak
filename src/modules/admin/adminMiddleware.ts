@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { isSameOrigin } from "../../shared/http/sameOrigin.js";
+import { isSameOrigin } from "../../infra/http/sameOrigin.js";
 import { AdminInputError, type AdminService } from "./adminService.js";
 import type { AdminSessionStore } from "./adminSession.js";
 import type { AdminRefusal } from "../../protocol/http/index.js";

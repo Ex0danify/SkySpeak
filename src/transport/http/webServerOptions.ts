@@ -1,6 +1,6 @@
 import type { AdminService, BundleConfigured, GatewayEvents } from "../../modules/admin/index.js";
 import type { VoiceBridgeOptions } from "../../modules/voice/index.js";
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 
 export interface WebServerOptions {
   /** The address to listen on, undefined for all interfaces. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GatewayError } from "../../shared/errors.js";
+import { GatewayError } from "./errors/errors.js";
 import { RECONNECT_DELAYS_MS, RECONNECT_WINDOW_MS, isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "./reconnectPolicy.js";
 
 const middle = () => 0.5;

@@ -1,6 +1,6 @@
 import type { Response, Router } from "express";
 import type { AdminDone, AdminLiveSessions } from "../../../protocol/http/index.js";
-import { resolveClientIp } from "../../../shared/http/clientIp.js";
+import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin } from "../adminMiddleware.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
 

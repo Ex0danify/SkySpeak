@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { RequestHandler } from "express";
-import { isHttpsRequest } from "../../shared/http/clientIp.js";
+import { isHttpsRequest } from "../../infra/http/clientIp.js";
 
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 

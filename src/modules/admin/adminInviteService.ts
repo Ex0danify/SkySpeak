@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { Logger } from "../../shared/logger.js";
+import type { Logger } from "../../infra/logging/logger.js";
 import { formatTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import { type ManagedInviteRecord, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret } from "../../infra/security/secretCrypto.js";
