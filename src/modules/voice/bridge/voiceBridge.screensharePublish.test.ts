@@ -77,7 +77,7 @@ describe("a browser share published to TeamSpeak", () => {
     owner.socket.send({ type: "screenShareList" });
     expect((await owner.socket.waitForMessage("screenShareList", { after: mark })).streams).toMatchObject([{ source: "browser" }]);
     expect(gateway.logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ err: "no permission" }),
+      expect.objectContaining({ err: expect.objectContaining({ message: "no permission" }) }),
       "Could not publish browser screen share to TeamSpeak",
     );
   });

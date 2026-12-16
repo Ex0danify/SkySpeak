@@ -305,7 +305,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     ctx.session.transition("connecting");
     ctx.session.transition("authenticating");
   } catch (error: unknown) {
-    ctx.logger.error({ err: error instanceof Error ? error.message : String(error), entryId }, "Session state initialization failed");
+    ctx.logger.error({ err: error, entryId }, "Session state initialization failed");
     void deps.teardown(entryId, "protocol-error");
     return;
   }

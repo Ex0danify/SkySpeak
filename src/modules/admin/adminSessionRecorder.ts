@@ -62,7 +62,7 @@ export class SessionHistoryRecorder implements SessionRecorder {
     try {
       action();
     } catch (error: unknown) {
-      this.logger.error({ err: error instanceof Error ? error.message : String(error), step }, "Could not record the session");
+      this.logger.error({ err: error, step }, "Could not record the session");
     }
   }
 }

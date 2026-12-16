@@ -181,10 +181,7 @@ export class AdminService {
         const token = decryptSecret(node.tokenEncrypted, this.masterSecret);
         relays.push({ id: node.id, name: node.name, relayHost: node.host, relayPort: node.port, token });
       } catch (error: unknown) {
-        this.logger.error(
-          { err: error instanceof Error ? error.message : String(error), relayId: node.id },
-          "Stored acceleration relay token could not be decrypted",
-        );
+        this.logger.error({ err: error, relayId: node.id }, "Stored acceleration relay token could not be decrypted");
       }
     }
     return relays;

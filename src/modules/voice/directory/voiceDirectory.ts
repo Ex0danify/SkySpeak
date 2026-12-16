@@ -251,7 +251,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
             entryId: ctx.entry.id,
             clientId: member.id,
             uid: member.uid,
-            err: error instanceof Error ? error.message : String(error),
+            err: error,
           },
           "TeamSpeak client avatar unavailable",
         );

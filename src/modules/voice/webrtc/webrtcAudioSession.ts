@@ -129,10 +129,7 @@ export class WebRtcAudioSession {
     try {
       encoder = options.createEncoder?.() ?? createOpusCodec(AUDIO_SAMPLE_RATE, AUDIO_CHANNELS);
     } catch (error: unknown) {
-      options.logger.error(
-        { connectionId: options.connectionId, err: error instanceof Error ? error.message : String(error) },
-        "Could not create WebRTC mixer encoder",
-      );
+      options.logger.error({ connectionId: options.connectionId, err: error }, "Could not create WebRTC mixer encoder");
       throw new Error("WebRTC Opus codec is unavailable", { cause: error });
     }
     const session = new WebRtcAudioSession(options, encoder);
@@ -201,11 +198,11 @@ export class WebRtcAudioSession {
         this.uplinkCodec = codec;
       });
       void this.transceiver.sender.replaceTrack(this.outgoingTrack).catch((error: unknown) => {
-        this.logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Could not attach WebRTC output track");
+        this.logger.warn({ err: error }, "Could not attach WebRTC output track");
       });
     });
     await this.transceiver.sender.replaceTrack(this.outgoingTrack).catch((error: unknown) => {
-      this.logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Could not prepare WebRTC output track");
+      this.logger.warn({ err: error }, "Could not prepare WebRTC output track");
     });
   }
 

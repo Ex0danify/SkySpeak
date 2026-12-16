@@ -75,7 +75,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
       );
       response.send(Buffer.from(zipBundle(files)));
     } catch (error: unknown) {
-      options.logger.error({ err: error instanceof Error ? error.message : String(error) }, "Could not build the diagnostic bundle");
+      options.logger.error({ err: error }, "Could not build the diagnostic bundle");
       response.status(500).json({ ok: false, code: "DIAGNOSTICS_FAILED" });
     }
   });

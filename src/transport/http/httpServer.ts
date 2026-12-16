@@ -112,7 +112,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
       response.status(400).json({ ok: false, code: "INVALID_JSON" });
     } else {
       const message = error instanceof Error ? error.message : String(error);
-      logger.error({ err: message }, "Unhandled request error");
+      logger.error({ err: error }, "Unhandled request error");
       options.gatewayEvents?.error("request", message);
       response.status(500).json({ ok: false, code: "INTERNAL_ERROR" });
     }

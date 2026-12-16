@@ -136,7 +136,7 @@ export class TSClient extends EventEmitter {
       // vanish from the list as soon as they leave our channel.
       await backend.command(channelSubscribeAll(), 5000, "background");
     } catch (error: unknown) {
-      this.logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Could not subscribe to all TeamSpeak channels");
+      this.logger.warn({ err: error }, "Could not subscribe to all TeamSpeak channels");
     }
     try {
       await backend.syncDirectory();
@@ -144,7 +144,7 @@ export class TSClient extends EventEmitter {
       this.logger.warn(
         {
           failureCode: "DIRECTORY_SNAPSHOT_UNAVAILABLE",
-          failureDetail: error instanceof Error ? error.message : String(error),
+          err: error,
           failedPermissionId: error instanceof TeamSpeakServerError ? error.failedPermissionId : undefined,
         },
         "TeamSpeak directory snapshot unavailable",
@@ -162,7 +162,7 @@ export class TSClient extends EventEmitter {
         this.logger.info(
           {
             channelId: this.preferredChannelId.toString(),
-            err: error instanceof Error ? error.message : String(error),
+            err: error,
           },
           "Previous TeamSpeak channel could not be restored",
         );

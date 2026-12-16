@@ -251,10 +251,7 @@ export class ScreenShareHub {
   private askForStream(entry: ScreenShareParticipant, clientId: number): void {
     if (!entry.members.get(clientId)?.streaming) return;
     entry.tsClient.sendProtocolCommand(`requeststreaminfo clid=${clientId}`).catch((error: unknown) => {
-      this.host.logger.debug(
-        { clientId, err: error instanceof Error ? error.message : String(error) },
-        "Could not query TeamSpeak screen stream",
-      );
+      this.host.logger.debug({ clientId, err: error }, "Could not query TeamSpeak screen stream");
     });
   }
 

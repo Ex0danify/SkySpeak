@@ -315,7 +315,7 @@ async function publishBrowserScreenStream(hub: ScreenShareHub, entry: ScreenShar
       {
         target: formatTeamSpeakTarget(entry.target),
         streamId: stream.streamId,
-        err: error instanceof Error ? error.message : String(error),
+        err: error,
       },
       "Could not publish browser screen share to TeamSpeak",
     );

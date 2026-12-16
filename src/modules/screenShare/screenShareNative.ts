@@ -92,7 +92,7 @@ async function queryStreamInfo(hub: ScreenShareHub, entry: ScreenShareParticipan
         {
           target: formatTeamSpeakTarget(entry.target),
           clientId,
-          err: error instanceof Error ? error.message : String(error),
+          err: error,
         },
         "Could not query existing TeamSpeak screen stream",
       );
