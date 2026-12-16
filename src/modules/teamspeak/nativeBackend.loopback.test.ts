@@ -6,7 +6,7 @@ import { cmd } from "../../../test/support/tsSessionScript.js";
 import { silentLogger } from "../../../test/support/fakeTsBackend.js";
 import { generateIdentity, TeamSpeakConnection, TeamSpeakServerError } from "../../lib/teamspeak/index.js";
 import { PacketFlag, PacketType } from "../../lib/teamspeak/transport/packetTypes.js";
-import { GatewayError } from "../../shared/errors.js";
+import { GatewayError } from "./errors/errors.js";
 import { NativeBackend } from "./nativeBackend.js";
 import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
 

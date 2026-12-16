@@ -15,3 +15,13 @@ export { TeamSpeakProbeError, probeTeamSpeak } from "./teamSpeakProbe.js";
 export { buildTeamSpeakCommand } from "./teamSpeakCommand.js";
 export { identityFromString, type Identity } from "../../lib/teamspeak/index.js";
 export { generateIdentityAsync, type IdentitySearchOptions } from "../../lib/teamspeak/index.js";
+export {
+  GATEWAY_ERROR_MESSAGES,
+  GatewayError,
+  clientConnectionFailureCode,
+  describeTeamSpeakError,
+  normalizeTeamSpeakError,
+  normalizeTeamSpeakKickedReason,
+  teamSpeakServerErrorCode,
+  type GatewayErrorCode,
+} from "./errors/errors.js";

@@ -10,7 +10,7 @@ import type { CommandRequest } from "../../src/lib/teamspeak/command/commandTrac
 import { buildCommand } from "../../src/lib/teamspeak/wire/commandText.js";
 import type { TSClient } from "../../src/modules/teamspeak/teamSpeakClient";
 import { MAX_MODERATION_REASON_LENGTH } from "../../src/protocol";
-import { normalizeTeamSpeakError } from "../../src/shared/errors";
+import { normalizeTeamSpeakError } from "../../src/modules/teamspeak/index.js";
 import { poll } from "../support/poll";
 import { expect, test } from "./fixtures";
 import { GUEST_IDENTITY, identities } from "./identities";

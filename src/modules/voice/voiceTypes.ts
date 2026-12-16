@@ -1,7 +1,6 @@
 import type { WebSocket } from "ws";
-import type { DirectorySynchronizer, TSClient } from "../teamspeak/index.js";
+import type { DirectorySynchronizer, GatewayError, TSClient } from "../teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
-import type { GatewayError } from "../../shared/errors.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";

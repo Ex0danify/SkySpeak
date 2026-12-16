@@ -9,7 +9,7 @@ import type {
   VersionProfileName,
 } from "../../lib/teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
-import type { GatewayError } from "../../shared/errors.js";
+import type { GatewayError } from "./errors/errors.js";
 import type { TeamSpeakProtocol } from "../../shared/teamSpeakProtocol.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type {

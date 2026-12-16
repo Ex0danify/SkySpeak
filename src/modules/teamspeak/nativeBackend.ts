@@ -14,7 +14,7 @@ import {
   type UdpAddress,
 } from "../../lib/teamspeak/index.js";
 import type { Logger } from "../../shared/logger.js";
-import { normalizeTeamSpeakError } from "../../shared/errors.js";
+import { normalizeTeamSpeakError } from "./errors/errors.js";
 import type { TeamSpeakProtocol } from "../../shared/teamSpeakProtocol.js";
 import { detectTeamSpeakProtocol } from "./teamSpeakAdapter.js";
 import { forwardConnectionEvents } from "./nativeEvents.js";

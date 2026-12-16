@@ -6,7 +6,7 @@ import {
   normalizeTeamSpeakError,
   GATEWAY_ERROR_MESSAGES,
   GatewayError,
-} from "../../../shared/errors.js";
+} from "../../teamspeak/index.js";
 import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
 import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../../protocol/index.js";
 import { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "../../teamspeak/index.js";

@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
 import { generateIdentity, TeamSpeakServerError, type Identity, type PermissionEntry } from "../../src/lib/teamspeak/index.js";
-import { normalizeTeamSpeakKickedReason } from "../../src/shared/errors.js";
+import { normalizeTeamSpeakKickedReason } from "../../src/modules/teamspeak/index.js";
 import type { TeamSpeakProtocol } from "../../src/shared/teamSpeakProtocol.js";
 import type {
   TSChatScope,

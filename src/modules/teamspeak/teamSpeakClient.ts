@@ -13,7 +13,7 @@ import {
 } from "../../lib/teamspeak/index.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { Logger } from "../../shared/logger.js";
-import { describeTeamSpeakError, normalizeTeamSpeakError } from "../../shared/errors.js";
+import { describeTeamSpeakError, normalizeTeamSpeakError } from "./errors/errors.js";
 import type { TSChatScope, TSGroup } from "./teamSpeakMessages.js";
 import { InputMuteSync } from "./inputMuteSync.js";
 import { OutputMuteSync } from "./outputMuteSync.js";

@@ -176,12 +176,12 @@
       "count": 1
     }
   },
-  "src/shared/errorDiagnostics.ts": {
+  "src/modules/teamspeak/errors/errorDiagnostics.ts": {
     "complexity": {
       "count": 1
     }
   },
-  "src/shared/errors.ts": {
+  "src/modules/teamspeak/errors/errors.ts": {
     "complexity": {
       "count": 1
     },

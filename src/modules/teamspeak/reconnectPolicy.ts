@@ -1,4 +1,4 @@
-import type { GatewayError } from "../../shared/errors.js";
+import type { GatewayError } from "./errors/errors.js";
 
 export const RECONNECT_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000, 30_000] as const;
 export const RECONNECT_WINDOW_MS = 5 * 60_000;

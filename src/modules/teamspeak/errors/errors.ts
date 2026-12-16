@@ -1,7 +1,7 @@
 import { banSecondsFromNotice } from "./banNotice.js";
 import { requiredLevelFromNotice } from "./identityLevelNotice.js";
 import { collectDiagnostics, diagnosticText, type TeamSpeakErrorDiagnostics } from "./errorDiagnostics.js";
-import type { ClientConnectionFailureCode } from "../protocol/index.js";
+import type { ClientConnectionFailureCode } from "../../../protocol/index.js";
 
 export type GatewayErrorCode =
   | "invalid_target"

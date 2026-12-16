@@ -1,6 +1,6 @@
 import type { EventEmitter } from "node:events";
 import { directoryClient, ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../lib/teamspeak/index.js";
-import { normalizeTeamSpeakKickedReason } from "../../shared/errors.js";
+import { normalizeTeamSpeakKickedReason } from "./errors/errors.js";
 import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
 
 export interface EventSource {
