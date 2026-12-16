@@ -23,7 +23,7 @@ import { TeamSpeakModeration } from "./teamSpeakModeration.js";
 import { TeamSpeakChannels } from "./teamSpeakChannels.js";
 import { resolveClientVersion } from "./clientVersion.js";
 import type { SendOptions, TeamSpeakBackend, TeamSpeakBackendEvents, TeamSpeakBackendFactory, TSClientAvatar } from "./teamSpeakBackend.js";
-import type { TeamSpeakProtocol } from "../../shared/teamSpeakProtocol.js";
+import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import { createAccelerationRelayClient, type AccelerationRelayClient, type AccelerationRelayOptions } from "../relay/index.js";
 

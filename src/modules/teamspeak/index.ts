@@ -25,3 +25,4 @@ export {
   teamSpeakServerErrorCode,
   type GatewayErrorCode,
 } from "./errors/errors.js";
+export type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";

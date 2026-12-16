@@ -1,4 +1,4 @@
-import type { TeamSpeakProtocol } from "../../shared/teamSpeakProtocol.js";
+import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
 
 export function detectTeamSpeakProtocol(versionText: string): TeamSpeakProtocol | null {
   const text = versionText.trim().toLowerCase();

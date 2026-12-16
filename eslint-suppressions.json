@@ -114,6 +114,19 @@
       "count": 1
     }
   },
+  "src/modules/teamspeak/errors/errorDiagnostics.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/teamspeak/errors/errors.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
   "src/modules/teamspeak/nativeEvents.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -173,19 +186,6 @@
   },
   "src/modules/voice/webrtc/webrtcIceInfo.ts": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/modules/teamspeak/errors/errorDiagnostics.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/modules/teamspeak/errors/errors.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },
