@@ -97,7 +97,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     return;
   }
   const clientIp = resolveClientIp(req, deps.trustProxy);
-  const webrtcPublicHost = resolveWebRtcPublicHost(req);
+  const webrtcPublicHost = resolveWebRtcPublicHost(req, deps.trustProxy);
   const userAgent = readUserAgent(req);
   let identity;
   try {

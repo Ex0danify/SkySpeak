@@ -1,8 +1,9 @@
 import type { IncomingMessage } from "node:http";
 
-export function resolveWebRtcPublicHost(request: IncomingMessage): string | undefined {
+/** The name the browser used to reach us. `X-Forwarded-Host` is only believed behind a trusted proxy, otherwise any client could set it. */
+export function resolveWebRtcPublicHost(request: IncomingMessage, trustProxy: boolean): string | undefined {
   const origin = firstHeader(request.headers.origin);
-  const forwardedHost = firstHeader(request.headers["x-forwarded-host"]);
+  const forwardedHost = trustProxy ? firstHeader(request.headers["x-forwarded-host"]) : undefined;
   const directHost = firstHeader(request.headers.host);
   for (const candidate of [origin, forwardedHost, directHost]) {
     const host = normalizeWebRtcHost(candidate);
