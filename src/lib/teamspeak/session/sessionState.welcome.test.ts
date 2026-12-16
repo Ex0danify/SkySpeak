@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { hasSessions, loadServerCommands, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
+import { hasSessions, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
+import { startReplay } from "../../../../test/support/tsCaptureReplay.js";
 import { cmd, enter, startSession, WELCOME_CHANNELS } from "../../../../test/support/tsSessionScript.js";
-import { CommandTracker } from "../command/commandTracker.js";
-import { PacketType } from "../transport/packetTypes.js";
 import { parseCommand } from "../wire/commandText.js";
 import type { SessionEvent } from "./sessionEvents.js";
 import { SessionState } from "./sessionState.js";
@@ -129,20 +128,9 @@ describe("welcome", () => {
 // The recorder connects a second client and creates three channels before it records, see its server state.
 describe.skipIf(!hasSessions)("captured welcomes", () => {
   it.each(SESSION_FILES)("replays %s through the tracker", (file) => {
-    const commands = loadServerCommands(file).filter((text) => !text.startsWith("initiv"));
-    // Up to our own leave, which would empty the session again.
-    const leave = commands.findIndex((text) => text.startsWith("notifyclientleftview "));
-    const [initServer, ...rest] = leave < 0 ? commands : commands.slice(0, leave);
-    const start = parseCommand(initServer).rows[0];
-    const session = new SessionState();
-    session.start(start, Number(start.aclid));
-    const events: SessionEvent[] = [];
-    // The real path: the tracker drops answers to commands we did not send and hands on the rest.
-    const tracker = new CommandTracker(
-      { sendCommand: () => undefined },
-      { notification: (command) => events.push(...session.apply(command)) },
-    );
-    for (const text of rest) tracker.receive({ type: PacketType.command, flags: 0, payload: Buffer.from(text) });
+    // Only the welcome, what the witness does afterwards has its own test.
+    const { session, events, feed, welcome } = startReplay(file);
+    feed(welcome);
 
     expect(session.welcomeComplete).toBe(true);
     expect(events.findIndex((event) => event.type === "welcomeComplete")).toBeGreaterThan(0);

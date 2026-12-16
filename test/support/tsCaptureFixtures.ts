@@ -22,6 +22,11 @@ export const FIXTURES = {
   ts6Session: "ts6ServerSession.json",
 } as const;
 
+/** What the witness says while the recorder listens, so the tests know what a server has to forward. The empty frame ends the talk. */
+export const WITNESS_VOICE_FRAMES: readonly Buffer[] = [1, 2, 3, 4, 5]
+  .map((n) => Buffer.from([0xf8, 0xff, 0xfe, n]))
+  .concat(Buffer.alloc(0));
+
 export const CAPTURE_FILES = [FIXTURES.ts3Packets, FIXTURES.ts6Packets, FIXTURES.ts6LegacyPackets] as const;
 export type CaptureFile = (typeof CAPTURE_FILES)[number];
 

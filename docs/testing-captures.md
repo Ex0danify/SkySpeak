@@ -8,7 +8,7 @@ Some TeamSpeak library tests compare the code against traffic recorded from real
 npm run capture
 ```
 
-The command downloads the newest TS6 server and the pinned TS3 server, saves their licenses to `captures/licenses/` and starts nothing until you have typed `accept` for each. Then, for one server after the other, it connects a second client, creates a few channels, records and removes the server again. The files go to `captures/`, which git ignores, and `npm test` picks them up from there.
+The command downloads the newest TS6 server and the pinned TS3 server, saves their licenses to `captures/licenses/` and starts nothing until you have typed `accept` for each. The files go to `captures/`, which git ignores, and `npm test` picks them up from there.
 
 | File                                                                     | Holds                                                                                                                                                                            |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -7,6 +7,7 @@ import type { TeamSpeakConnection } from "../../src/lib/teamspeak/client/teamSpe
 import { probeTeamSpeak } from "../../src/modules/teamspeak/index.js";
 import { fixtureFolder } from "../../test/support/tsCaptureFixtures.js";
 import { requireConsent, terminal } from "./licenseConsent.js";
+import { type Administrator, queryParams } from "./serverAdmin.js";
 import type { ServerKind } from "./writeRecording.js";
 
 interface ServerImage {
@@ -37,13 +38,11 @@ const ts3ComposeFile = fileURLToPath(new URL("./compose.ts3.yml", import.meta.ur
 // Away from the slot of `npm run test:real`, whose server a start would otherwise remove.
 const TS6_SLOT = 50;
 
-export type CreateChannel = (name: string, fields: Record<string, string>) => Promise<unknown>;
-
 export interface CaptureServer {
   host: string;
   port: number;
-  /** How to create permanent channels on this server, which takes more rights than a guest has. */
-  channelCreator(witness: TeamSpeakConnection): Promise<CreateChannel>;
+  /** How to run commands that take more rights than a guest has, like creating permanent channels or kicking. */
+  administrator(witness: TeamSpeakConnection): Promise<Administrator>;
   stop(): Promise<void>;
 }
 
@@ -78,7 +77,7 @@ async function waitForVoice(host: string, port: number): Promise<void> {
 
 async function startTs6(): Promise<CaptureServer> {
   const server = await startServer(Number(process.env.SKYSPEAK_TEST_TS_SLOT ?? TS6_SLOT));
-  const channelCreator = async (): Promise<CreateChannel> => {
+  const administrator = async (): Promise<Administrator> => {
     const query = WebQuery.for(server);
     // Several joins and commands in a row would otherwise reach the flood limits.
     await query.call("serveredit", {
@@ -86,20 +85,21 @@ async function startTs6(): Promise<CaptureServer> {
       virtualserver_antiflood_points_needed_command_block: 1_000_000,
       virtualserver_antiflood_points_needed_ip_block: 1_000_000,
     });
-    return (name, fields) => query.createChannel(name, fields);
+    // The witness has no rights on this server, so what it cannot do itself goes over WebQuery.
+    return (request) => query.call(request.name, queryParams(request.params));
   };
-  return { host: server.host, port: server.voicePort, channelCreator, stop: () => stopServer(server) };
+  return { host: server.host, port: server.voicePort, administrator, stop: () => stopServer(server) };
 }
 
 /** A TS3 server prints a server admin key on its first start, which the witness redeems. */
-async function ts3ChannelCreator(witness: TeamSpeakConnection): Promise<CreateChannel> {
+async function ts3Administrator(witness: TeamSpeakConnection): Promise<Administrator> {
   const token = await poll(
     async () => /token=(\S+)/.exec(ts3Compose("logs", "tsserver"))?.[1],
     (found) => found !== undefined,
     { timeoutMs: 30_000, intervalMs: 500, message: "the TS3 server to print its privilege key" },
   );
   await witness.command({ name: "tokenuse", params: { token: token! } });
-  return (name, fields) => witness.command({ name: "channelcreate", params: { channel_name: name, channel_flag_permanent: 1, ...fields } });
+  return (request) => witness.command(request);
 }
 
 async function startTs3(): Promise<CaptureServer> {
@@ -108,7 +108,7 @@ async function startTs3(): Promise<CaptureServer> {
   };
   await stop();
   ts3Compose("up", "--detach");
-  return { host: "127.0.0.1", port: TS3_PORT, channelCreator: ts3ChannelCreator, stop };
+  return { host: "127.0.0.1", port: TS3_PORT, administrator: ts3Administrator, stop };
 }
 
 /** Asks the person to accept the license of one server, which has to happen before it starts. */
