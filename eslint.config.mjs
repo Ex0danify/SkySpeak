@@ -25,7 +25,19 @@ const area = (files, project, extra = {}) => ({
 });
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "coverage/**", "test-results/**", "data/**", "web/public/**", ".snapshots/**", ".local/**", "src/lib/opus/opusGlue.mjs"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      "coverage/**",
+      "test-results/**",
+      "data/**",
+      "web/public/**",
+      ".snapshots/**",
+      ".local/**",
+      "src/lib/opus/opusGlue.mjs",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs["flat/recommended"],
@@ -54,6 +66,17 @@ export default tseslint.config(
       complexity: ["error", 15],
       "max-params": ["error", 5],
       "max-depth": ["error", 4],
+    },
+  },
+  {
+    // The environment is read in config/ and handed down as values, so a variable has one parser and one place in .env.example.
+    files: ["src/**/*.ts"],
+    ignores: [...testFiles, "src/config/**", "src/index.ts", "src/relay.ts", "src/transport/cli/**"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { object: "process", property: "env", message: "Read the variable in src/config/env.ts and pass the value in." },
+      ],
     },
   },
   {
