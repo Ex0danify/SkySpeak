@@ -18,6 +18,7 @@ interface ProbeWindow {
   __notes: number[][];
   __gains: GainNode[];
   __goneGains: WeakSet<GainNode>;
+  __outputGains: WeakSet<GainNode>;
   __peers: RTCPeerConnection[];
   __sinks: string[];
 }
@@ -27,6 +28,7 @@ function probeScript(options: ProbeOptions & { speakerId: string }): void {
   w.__notes = [];
   w.__gains = [];
   w.__goneGains = new WeakSet();
+  w.__outputGains = new WeakSet();
   w.__peers = [];
   w.__sinks = [];
 
@@ -68,6 +70,11 @@ function probeScript(options: ProbeOptions & { speakerId: string }): void {
       w.__goneGains.add(gain);
       return disconnect(...args);
     }) as GainNode["disconnect"];
+    const connect = gain.connect.bind(gain) as (destination: unknown, ...rest: unknown[]) => unknown;
+    gain.connect = ((destination: unknown, ...rest: unknown[]) => {
+      if (destination instanceof AudioDestinationNode) w.__outputGains.add(gain);
+      return connect(destination, ...rest);
+    }) as GainNode["connect"];
     return gain;
   };
 
@@ -117,12 +124,13 @@ export const notifications = (page: Page): Promise<number[][]> => page.evaluate(
 
 /**
  * How many gain nodes the page made and still uses are at zero right now. Compare two readings, the page has silent nodes
- * of its own (mic monitor).
+ * of its own (mic monitor). Only gains wired straight to the output count: the notes of a cue fade to zero and stay behind,
+ * so counting them would make the number move whenever a cue happens to end.
  */
 export const silentGains = (page: Page): Promise<number> =>
   page.evaluate(() => {
     const probe = window as unknown as ProbeWindow;
-    return probe.__gains.filter((gain) => !probe.__goneGains.has(gain) && gain.gain.value === 0).length;
+    return probe.__gains.filter((gain) => probe.__outputGains.has(gain) && !probe.__goneGains.has(gain) && gain.gain.value === 0).length;
   });
 
 /** Every device id the page passed to `setSinkId`. */
