@@ -64,10 +64,7 @@ async function syncInitialMute(ctx: VoiceConnection, muted: boolean): Promise<vo
   try {
     await ctx.entry.tsClient.setInputMuted(muted);
   } catch (error: unknown) {
-    ctx.logger.warn(
-      { entryId: ctx.entry.id, muted, err: error instanceof Error ? error.message : String(error) },
-      "Could not synchronize initial microphone mute state",
-    );
+    ctx.logger.warn({ entryId: ctx.entry.id, muted, err: error }, "Could not synchronize initial microphone mute state");
   }
 }
 
@@ -85,7 +82,7 @@ async function answerOffer(ctx: VoiceConnection, peer: WebRtcAudioSession, offer
     } catch {
       /* best effort */
     }
-    ctx.logger.warn({ entryId: entry.id, err: error instanceof Error ? error.message : String(error) }, "WebRTC audio negotiation failed");
+    ctx.logger.warn({ entryId: entry.id, err: error }, "WebRTC audio negotiation failed");
     send({ type: "webrtcError", code: "WEBRTC_NEGOTIATION_FAILED" });
   }
 }

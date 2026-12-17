@@ -26,7 +26,7 @@ export function registerPublicRoutes(app: express.Express, options: WebServerOpt
           `${VISITOR_NUMBER_COOKIE}=${visitorNumber}; Max-Age=31536000; Path=/; SameSite=Lax${options.certDir ? "; Secure" : ""}`,
         );
       } catch (error: unknown) {
-        logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Visitor number could not be assigned");
+        logger.warn({ err: error }, "Visitor number could not be assigned");
       }
     }
     let visitorTotal: number | null = null;
@@ -35,7 +35,7 @@ export function registerPublicRoutes(app: express.Express, options: WebServerOpt
         const count = options.visitorCount();
         if (Number.isSafeInteger(count) && count >= 0) visitorTotal = count;
       } catch (error: unknown) {
-        logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Visitor total could not be read");
+        logger.warn({ err: error }, "Visitor total could not be read");
       }
     } else if (visitorNumber !== null) {
       visitorTotal = visitorNumber;

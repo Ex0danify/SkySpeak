@@ -109,10 +109,7 @@ export class AdminServerService {
     try {
       serverPassword = decryptSecret(server.passwordEncrypted, this.masterSecret);
     } catch (error: unknown) {
-      this.logger.error(
-        { err: error instanceof Error ? error.message : String(error), serverId: id },
-        "Stored TeamSpeak password could not be decrypted",
-      );
+      this.logger.error({ err: error, serverId: id }, "Stored TeamSpeak password could not be decrypted");
     }
     return { id: server.id, name: server.name, target: { host: server.host, port: server.port }, serverPassword };
   }

@@ -130,7 +130,7 @@ export class WebRtcMixer {
       this.decoderByClient.set(data.clientId, decoder);
       return decoder;
     } catch (error: unknown) {
-      this.logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Could not create WebRTC mixer decoder");
+      this.logger.warn({ err: error }, "Could not create WebRTC mixer decoder");
       return null;
     }
   }

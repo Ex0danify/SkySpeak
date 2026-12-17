@@ -79,7 +79,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
   // One stray rejection must not take every live session down. A thrown exception still crashes on purpose.
   process.on("unhandledRejection", (reason) => {
     const message = reason instanceof Error ? reason.message : String(reason);
-    logger.error({ err: message }, "Unhandled promise rejection");
+    logger.error({ err: reason }, "Unhandled promise rejection");
     gatewayEvents.error("process", message);
   });
 
@@ -130,7 +130,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     try {
       await Promise.race([webServer.stop(), deadline]);
     } catch (error) {
-      logger.error({ err: error instanceof Error ? error.message : String(error) }, "Shutdown failed");
+      logger.error({ err: error }, "Shutdown failed");
       exitCode = 1;
     } finally {
       clearTimeout(timer);

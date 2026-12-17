@@ -22,10 +22,7 @@ export async function sendStreamCommand(
   try {
     await backend.command(command, 5000, "background");
   } catch (error: unknown) {
-    logger.warn(
-      { command: command.split(" ", 1)[0], err: error instanceof Error ? error.message : String(error) },
-      "TeamSpeak stream cleanup command failed",
-    );
+    logger.warn({ command: command.split(" ", 1)[0], err: error }, "TeamSpeak stream cleanup command failed");
     throw error;
   }
 }

@@ -56,10 +56,7 @@ async function loadGroupIcons(ctx: VoiceConnection, iconIds: number[]): Promise<
       } catch (error: unknown) {
         // Icons are optional, a permission or file-transfer failure must never affect joining or voice.
         cache.set(iconId, null);
-        ctx.logger.debug(
-          { entryId: ctx.entry.id, iconId, err: error instanceof Error ? error.message : "unknown error" },
-          "TeamSpeak server group icon unavailable",
-        );
+        ctx.logger.debug({ entryId: ctx.entry.id, iconId, err: error }, "TeamSpeak server group icon unavailable");
       }
     }
   } finally {

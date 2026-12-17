@@ -56,6 +56,21 @@ describe("createLogger with a log directory", () => {
     expect(lines[3]).toMatchObject({ session: "abc", code: 7 });
   });
 
+  it("writes an error under err with its class and stack, and a plain value as it is", async () => {
+    const dir = logDir();
+    const logger = createLogger(dir);
+    logger.error({ err: new RangeError("out of range") }, "from an error");
+    logger.error({ err: "plain text" }, "from a string");
+    const path = join(dir, "gateway.log");
+    await vi.waitFor(() => expect(readFileSync(path, "utf8").split("\n").filter(Boolean)).toHaveLength(2));
+    const [fromError, fromString] = readFileSync(path, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((text) => JSON.parse(text) as { err: unknown });
+    expect(fromError?.err).toMatchObject({ type: "RangeError", message: "out of range", stack: expect.stringContaining("RangeError") });
+    expect(fromString?.err).toBe("plain text");
+  });
+
   it("redacts passwords, tokens and identities", async () => {
     const dir = logDir();
     createLogger(dir).info({ password: "hunter2", user: { token: "t0k3n", identity: "secret" } }, "login");

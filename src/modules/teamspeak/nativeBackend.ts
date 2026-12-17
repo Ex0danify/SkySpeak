@@ -109,8 +109,7 @@ export class NativeBackend extends EventEmitter<TeamSpeakBackendEvents> implemen
     // channel made later drops out of view.
     connection.on("channelCreated", ({ channel }) => {
       connection.command(channelSubscribe(channel.id), { priority: "background" }).catch((error: unknown) => {
-        const err = error instanceof Error ? error.message : String(error);
-        this.logger.warn({ err, channelId: String(channel.id) }, "Could not subscribe to a new TeamSpeak channel");
+        this.logger.warn({ err: error, channelId: String(channel.id) }, "Could not subscribe to a new TeamSpeak channel");
       });
     });
     this.logger.info({ target: `${address.host}:${address.port}` }, "Connecting with the own TeamSpeak client");
