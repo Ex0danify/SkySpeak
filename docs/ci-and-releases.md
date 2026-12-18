@@ -48,4 +48,6 @@ The gateway and the web app are two npm workspaces with one `package-lock.json` 
 
 Versions are caret ranges, and the lockfile is what pins them, so a version only moves in a pull request. Dependabot sends one grouped pull request a week for minor and patch updates and one pull request for each major update. The shipped packages and the Docker image carry only the production dependencies of the gateway, since the web app is bundled.
 
+Dependabot does not propose a new Node major, neither for the Docker base image nor for `@types/node`. The major is the one in `.node-version`, and moving it is a decision that changes `.node-version`, `engines`, the Docker base and `@types/node` together, with the two `ignore` entries in `.github/dependabot.yml` removed. Other major updates are not held back. A major pull request that fails because a tool does not support it yet, such as TypeScript 7 before typescript-eslint does, stays open on purpose. Dependabot rebases it, and it turns green once the tool catches up. Do not close it with "ignore this major version".
+
 The libopus build in `src/lib/opus/` is not an npm package, so no bot watches it. `provenance.md` there tells how its releases are tracked.

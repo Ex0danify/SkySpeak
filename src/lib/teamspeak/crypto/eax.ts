@@ -1,4 +1,4 @@
-import { type Cipher, createCipheriv, timingSafeEqual } from "node:crypto";
+import { type Cipheriv, createCipheriv, timingSafeEqual } from "node:crypto";
 
 // EAX (Bellare, Rogaway, Wagner) over AES-128 or AES-256, the key length picks the variant.
 // TeamSpeak truncates the tag to 8 bytes.
@@ -48,7 +48,7 @@ interface MacChain {
 
 class Omac {
   readonly #key: Uint8Array;
-  readonly #ecb: Cipher;
+  readonly #ecb: Cipheriv;
   readonly #k1: Buffer;
   readonly #k2: Buffer;
   /** E([t]_n) for t = 0, 1, 2. */

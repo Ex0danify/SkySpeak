@@ -19,6 +19,11 @@ updates:
     # A fix title makes the merge a patch release, so the published image picks up the base's security fixes.
     commit-message:
       prefix: "fix(docker)"
+    # The Node major follows .node-version. Digest refreshes inside it still arrive. Node 24 ends in April 2028,
+    # so the major moves before then, together with .node-version, engines and @types/node, and this entry goes.
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   # One entry covers the gateway and the web workspace, since they share the root lockfile. Minor and patch
   # updates arrive as one pull request a week, a major update gets its own.
@@ -29,3 +34,7 @@ updates:
     groups:
       npm-minor-patch:
         update-types: ["minor", "patch"]
+    # The typings follow the Node major in .node-version, see the docker entry above.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
