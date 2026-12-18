@@ -5,6 +5,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import { afterEach, describe, expect, it } from "vitest";
 import { GatewayDatabase } from "../../../infra/persistence/database.js";
 import { buildBundleFiles, zipBundle, BUNDLE_FORMAT } from "./diagnosticBundle.js";
+import { collectDiagnosticsSnapshot } from "./diagnosticsSnapshot.js";
 import { readLogTail } from "./logTail.js";
 import { Pseudonyms } from "./pseudonyms.js";
 
@@ -71,7 +72,7 @@ describe("buildBundleFiles", () => {
     );
     const database = seededDatabase(dir);
     const files = buildBundleFiles({
-      database,
+      snapshot: collectDiagnosticsSnapshot(database),
       overview,
       version: "1.2.3",
       runtime: { host: "0.0.0.0", port: 3000, tls: false, logDir, configured: NOT_CONFIGURED },
@@ -118,7 +119,7 @@ describe("buildBundleFiles", () => {
     const dir = tempDir();
     const database = seededDatabase(dir);
     const files = buildBundleFiles({
-      database,
+      snapshot: collectDiagnosticsSnapshot(database),
       overview,
       version: "1.2.3",
       runtime: { tls: false, configured: NOT_CONFIGURED },
@@ -144,7 +145,7 @@ describe("buildBundleFiles", () => {
     const dir = tempDir();
     const database = seededDatabase(dir);
     const files = buildBundleFiles({
-      database,
+      snapshot: collectDiagnosticsSnapshot(database),
       overview,
       version: "1.2.3",
       runtime: { tls: false, configured: NOT_CONFIGURED },
@@ -164,7 +165,7 @@ describe("buildBundleFiles", () => {
     const dir = tempDir();
     const database = seededDatabase(dir);
     const files = buildBundleFiles({
-      database,
+      snapshot: collectDiagnosticsSnapshot(database),
       overview,
       version: "1.2.3",
       runtime: { tls: false, configured: NOT_CONFIGURED },
@@ -182,7 +183,7 @@ describe("buildBundleFiles", () => {
     database.addAudit("ADMIN_PASSWORD_RESET", { username: "admin" });
     database.addAudit("ADMIN_LOGIN_FAILED", { username: "admin", ip: "198.51.100.4" });
     const files = buildBundleFiles({
-      database,
+      snapshot: collectDiagnosticsSnapshot(database),
       overview,
       version: "1.2.3",
       runtime: { tls: false, configured: NOT_CONFIGURED },
@@ -209,7 +210,7 @@ describe("buildBundleFiles", () => {
       { changes: [{ field: "a", from: 2, to: 3 }], ip: "198.51.100.4" },
     );
     const files = buildBundleFiles({
-      database,
+      snapshot: collectDiagnosticsSnapshot(database),
       overview,
       version: "1.2.3",
       runtime: { tls: false, configured: { nodeEnv: "production", screenShareIceServers: true, webrtcStunServers: false } },

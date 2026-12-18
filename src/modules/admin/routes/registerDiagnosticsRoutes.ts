@@ -7,6 +7,7 @@ import { readConnectionQuery } from "../adminConnectionQuery.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
 import { withClient } from "../clientInfo.js";
 import { buildBundleFiles, zipBundle } from "../diagnostics/diagnosticBundle.js";
+import { collectDiagnosticsSnapshot } from "../diagnostics/diagnosticsSnapshot.js";
 import type { AdminConnections, AdminDiagnostics, AdminEvents, AdminOverview, AdminRefusal } from "../../../protocol/http/index.js";
 
 /** Overview, event log, connection history, diagnostics, the diagnostic bundle and the database backup. */
@@ -59,7 +60,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
     try {
       const version = options.version ?? "0.1.0";
       const files = buildBundleFiles({
-        database: options.service.database,
+        snapshot: collectDiagnosticsSnapshot(options.service.database),
         overview: overview(),
         version,
         runtime: options.runtime ?? { tls: false, configured: { screenShareIceServers: false, webrtcStunServers: false } },
