@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, type Mock, vi } from "vitest";
+import { AdminRecordsService } from "../../src/modules/admin/adminRecordsService.js";
 import { AdminService } from "../../src/modules/admin/adminService.js";
 import { GatewayEvents } from "../../src/modules/admin/adminGatewayEvents.js";
 import { SessionHistoryRecorder } from "../../src/modules/admin/adminSessionRecorder.js";
@@ -65,6 +66,7 @@ export interface Gateway {
   readonly wsUrl: string;
   readonly ts: FakeTeamSpeakServer;
   readonly adminService: AdminService;
+  readonly adminRecords: AdminRecordsService;
   readonly database: GatewayDatabase;
   readonly joinTickets: JoinTicketStore;
   readonly logger: StubLogger;
@@ -110,6 +112,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     await adminService.initialize(BOOTSTRAP);
     if (!options.forcePasswordChange) await adminService.changePassword(TEST_ADMIN_PASSWORD);
   }
+  const adminRecords = new AdminRecordsService(database);
   const joinTickets = new JoinTicketStore();
   const gatewayEvents = new GatewayEvents(database);
   const webServer: WebServer = createWebServer({
@@ -131,6 +134,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     },
     policy: adminService,
     adminService,
+    adminRecords,
     gatewayEvents,
     logger,
     nextVisitorNumber: () => database.nextVisitorNumber(),
@@ -148,6 +152,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     wsUrl: `ws://127.0.0.1:${port}/ws/voice`,
     ts,
     adminService,
+    adminRecords,
     database,
     joinTickets,
     logger,

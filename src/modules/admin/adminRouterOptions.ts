@@ -1,4 +1,5 @@
 import type { Logger } from "../../infra/logging/logger.js";
+import type { AdminRecordsService } from "./adminRecordsService.js";
 import type { AdminService } from "./adminService.js";
 import type { AdminSessionStore } from "./adminSession.js";
 import type { AdminSessionSummary } from "../voice/index.js";
@@ -6,6 +7,7 @@ import type { BundleRuntime } from "./diagnostics/diagnosticBundle.js";
 
 export interface AdminRouterOptions {
   service: AdminService;
+  records: AdminRecordsService;
   sessions: AdminSessionStore;
   logger: Logger;
   getActiveSessions(): number;

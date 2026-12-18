@@ -1,6 +1,7 @@
 import { type NextFunction, type Request, type Response, Router } from "express";
 import { requireAdmin, sendAdminError } from "./adminMiddleware.js";
 import type { AdminRouterOptions } from "./adminRouterOptions.js";
+import { AdminLogin } from "./adminLogin.js";
 import { AdminLoginRateLimiter } from "./loginRateLimit.js";
 import { registerAuthRoutes } from "./routes/registerAuthRoutes.js";
 import { registerDiagnosticsRoutes } from "./routes/registerDiagnosticsRoutes.js";
@@ -20,7 +21,7 @@ export function createAdminRouter(options: AdminRouterOptions): Router {
     next();
   });
 
-  registerAuthRoutes(router, options, limiter, logger);
+  registerAuthRoutes(router, options, new AdminLogin(options.service, options.records, limiter, logger));
 
   // Everything below needs a session, keep this guard between the public and the admin routes.
   router.use(requireAdmin(options.sessions, options.service));

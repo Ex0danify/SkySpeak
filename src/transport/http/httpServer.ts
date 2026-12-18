@@ -46,7 +46,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
   app.use(express.json({ limit: "100kb" }));
 
   const voiceBridge = new VoiceBridge({ ...options.voiceBridgeOptions, trustProxy: options.trustProxy }, logger);
-  const adminSessions = new AdminSessionStore(() => options.adminService.database.getAdminSessionEpoch());
+  const adminSessions = new AdminSessionStore(() => options.adminRecords.sessionEpoch());
   const joinRateLimiter = new JoinRateLimiter();
   const passwordBackoff = new ServerPasswordBackoff();
   // A separate limiter keeps mint floods from draining the join budget and vice versa.
@@ -62,6 +62,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
     "/api/admin",
     createAdminRouter({
       service: options.adminService,
+      records: options.adminRecords,
       sessions: adminSessions,
       logger,
       getActiveSessions: () => voiceBridge.getActiveCount(),

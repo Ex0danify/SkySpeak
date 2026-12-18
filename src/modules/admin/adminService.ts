@@ -51,7 +51,7 @@ export class AdminService implements GatewayPolicy {
   private readonly servers: AdminServerService;
 
   constructor(
-    readonly database: GatewayDatabase,
+    private readonly database: GatewayDatabase,
     private readonly masterSecret: Buffer,
     private readonly logger: Logger,
     private readonly probe: ProbeFunction = probeTeamSpeak,
