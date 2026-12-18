@@ -28,7 +28,7 @@ export function registerJoinRoutes(
       refuse(response, 403, "ORIGIN_REJECTED");
       return;
     }
-    if (!options.adminService.isInitialized()) {
+    if (!options.policy.isInitialized()) {
       refuse(response, 503, "NOT_INITIALIZED");
       return;
     }
@@ -69,7 +69,7 @@ export function registerJoinRoutes(
     }
 
     const managedInvite = inviteToken
-      ? options.adminService.consumeManagedInvite(inviteToken, resolveClientIp(request, options.trustProxy))
+      ? options.policy.consumeManagedInvite(inviteToken, resolveClientIp(request, options.trustProxy))
       : null;
     if (inviteToken && !managedInvite) {
       refuse(response, 400, "INVITE_INVALID");
@@ -81,7 +81,7 @@ export function registerJoinRoutes(
     const channel = requestedChannel || managedInvite?.channel || "";
     if (!managedInvite) {
       try {
-        const visitor = await resolveVisitorTarget(options.adminService, body);
+        const visitor = await resolveVisitorTarget(options.policy, body);
         const typed = typeof body.serverPassword === "string" ? body.serverPassword.slice(0, 512) : "";
         target = visitor.target;
         // A configured server keeps its saved password unless the visitor retries with another one.

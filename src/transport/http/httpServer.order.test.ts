@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubLogger } from "../../../test/support/adminService.js";
 import { JoinTicketStore } from "../../modules/join/index.js";
 import type { AdminService } from "../../modules/admin/index.js";
+import type { GatewayPolicy } from "../../modules/join/index.js";
 
 const captured = vi.hoisted(() => ({ app: undefined as unknown }));
 
@@ -43,6 +44,7 @@ function stackOf(staticDir?: string): string[] {
     trustProxy: false,
     configured: { screenShareIceServers: false, webrtcStunServers: false },
     voiceBridgeOptions: { joinTickets: new JoinTicketStore() },
+    policy: {} as GatewayPolicy,
     adminService: {} as AdminService,
     logger: stubLogger(),
   });

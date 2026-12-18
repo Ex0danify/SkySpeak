@@ -129,6 +129,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
       joinTickets,
       createClient: options.realTeamSpeak ? undefined : ts.createClient,
     },
+    policy: adminService,
     adminService,
     gatewayEvents,
     logger,

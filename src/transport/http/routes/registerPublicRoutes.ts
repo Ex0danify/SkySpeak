@@ -41,7 +41,7 @@ export function registerPublicRoutes(app: express.Express, options: WebServerOpt
       visitorTotal = visitorNumber;
     }
     response.json({
-      ...options.adminService.getPublicConfig(),
+      ...options.policy.getPublicConfig(),
       ...(visitorNumber === null ? {} : { visitorNumber }),
       ...(visitorTotal === null ? {} : { visitorTotal }),
       accelerationAvailable: acceleration.length > 0,

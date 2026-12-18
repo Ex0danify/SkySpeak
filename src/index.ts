@@ -6,6 +6,7 @@ import { EnvError, type GatewayEnv, loadEnvFile, readDataDir, readGatewayEnv, re
 import { ADMIN_RESET_COMMAND, runAdminResetCommand } from "./transport/cli/adminResetCommand.js";
 import { createAccelerationRelayServer } from "./modules/relay/index.js";
 import { AdminBootstrapError } from "./modules/admin/index.js";
+import type { GatewayPolicy } from "./modules/join/index.js";
 import { normalizeScreenShareIceServers } from "./modules/screenShare/index.js";
 import { LinkPreviewService } from "./modules/linkPreview/index.js";
 
@@ -69,6 +70,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
   await adminService.initialize(
     adminService.isInitialized() ? undefined : parseAdminBootstrap({ username: env.adminUsername, password: env.adminPassword }),
   );
+  const policy: GatewayPolicy = adminService;
   const joinTickets = new JoinTicketStore();
 
   logger.info({ dataDir }, `Starting ${APP_NAME} server`);
@@ -100,16 +102,17 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     },
     voiceBridgeOptions: {
       joinTickets,
-      webRtc: () => ({ ...adminService.getWebRtcAudioOptions(), stunServers: env.webrtcStunServers }),
+      webRtc: () => ({ ...policy.getWebRtcAudioOptions(), stunServers: env.webrtcStunServers }),
       screenShareIceServers: () => screenShareIceServers,
       // The public gateway only uses the relay config saved in the admin console. Env vars are for the
       // standalone relay process and must not bring the relay option back after an admin disabled it.
-      acceleration: () => adminService.getAccelerationRelayOptions(),
-      accelerationName: () => adminService.getAccelerationRelayName(),
+      acceleration: () => policy.getAccelerationRelayOptions(),
+      accelerationName: () => policy.getAccelerationRelayName(),
       clientVersion: env.tsClientVersion,
-      linkPreviews: new LinkPreviewService({ getLimits: () => adminService.getLinkPreviewLimits() }),
+      linkPreviews: new LinkPreviewService({ getLimits: () => policy.getLinkPreviewLimits() }),
       sessionRecorder: new SessionHistoryRecorder(database, gatewayEvents, logger),
     },
+    policy,
     adminService,
     gatewayEvents,
     logger,
