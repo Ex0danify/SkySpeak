@@ -2,7 +2,6 @@ import express from "express";
 import type { Logger } from "../../../infra/logging/logger.js";
 import type { HealthResponse, PublicConfig } from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
-import { resolveAccelerationOptions } from "./accelerationOptions.js";
 
 const VISITOR_NUMBER_COOKIE = "skyspeak_visitor_number";
 
@@ -16,7 +15,7 @@ export function registerPublicRoutes(app: express.Express, options: WebServerOpt
 
   app.get("/api/public-config", (request, response: express.Response<PublicConfig>) => {
     response.setHeader("Cache-Control", "no-store");
-    const acceleration = resolveAccelerationOptions(options.voiceBridgeOptions.acceleration);
+    const acceleration = options.policy.getAccelerationRelayOptions();
     let visitorNumber = readVisitorNumberCookie(request.header("cookie"));
     if (visitorNumber === null && options.nextVisitorNumber) {
       try {

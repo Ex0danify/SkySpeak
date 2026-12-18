@@ -101,7 +101,9 @@ describe("nickname, channel and identity", () => {
   it("keeps a valid identity and marks it remembered; a corrupt or oversize one is ignored, not an error", async () => {
     const gateway = await gateways.start();
     const identity = generateIdentity(8).toString();
-    expect(await issued(gateway, { nickname: "a", identity })).toMatchObject({ identity, rememberIdentity: true });
+    const kept = await issued(gateway, { nickname: "a", identity });
+    expect(kept.identity?.toString()).toBe(identity);
+    expect(kept.rememberIdentity).toBe(true);
     for (const bad of ["garbage", "x".repeat(8193)]) {
       const payload = await issued(gateway, { nickname: "a", identity: bad });
       expect(payload, bad.slice(0, 10)).not.toHaveProperty("identity");

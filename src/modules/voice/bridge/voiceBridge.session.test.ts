@@ -70,7 +70,7 @@ describe("the initial state", () => {
   it("joins with the identity the ticket carries, so the UID is the same on every visit", async () => {
     const gateway = await gateways.start();
     const identity = generateIdentity(8);
-    const first = await joinVoice(gateway, { nickname: "returning", identity: identity.toString(), rememberIdentity: true });
+    const first = await joinVoice(gateway, { nickname: "returning", identity, rememberIdentity: true });
     expect(first.socket.messagesOfType("connected")[0]!.identity).toBe(identity.toString());
     expect(first.client.identity.toString()).toBe(identity.toString());
   });

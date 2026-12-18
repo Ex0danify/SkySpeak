@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { GatewayPolicy } from "../../../modules/join/index.js";
+import type { GatewayPolicy } from "./gatewayPolicy.js";
 import { resolveVisitorTarget, TargetNotAllowedError } from "./visitorTarget.js";
 
-vi.mock("../../../infra/security/openTargetPolicy.js", () => ({
+vi.mock("../../infra/security/openTargetPolicy.js", () => ({
   resolveSafeOpenTarget: async (target: unknown) => target,
 }));
 

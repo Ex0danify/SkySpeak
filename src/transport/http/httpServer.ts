@@ -7,7 +7,7 @@ import path from "node:path";
 import { VoiceBridge } from "../../modules/voice/index.js";
 import { createAdminRouter } from "../../modules/admin/index.js";
 import { AdminSessionStore } from "../../modules/admin/index.js";
-import { JoinRateLimiter, ServerPasswordBackoff } from "../../modules/join/index.js";
+import { JoinRateLimiter, JoinService, ServerPasswordBackoff } from "../../modules/join/index.js";
 import type { WebServerOptions } from "./webServerOptions.js";
 import type { HttpRefusal, HttpServerErrorCode } from "../../protocol/http/index.js";
 import { registerJoinRoutes } from "./routes/registerJoinRoutes.js";
@@ -55,7 +55,8 @@ export function createWebServer(options: WebServerOptions): WebServer {
   const startedAt = Date.now();
 
   registerPublicRoutes(app, options, logger);
-  registerJoinRoutes(app, options, joinRateLimiter, passwordBackoff);
+  const joinService = new JoinService(options.policy, options.voiceBridgeOptions.joinTickets, passwordBackoff);
+  registerJoinRoutes(app, options, joinRateLimiter, joinService);
   registerIdentityRoutes(app, options, identityRateLimiter, identityMintQueue, (key) => voiceBridge.isIdentityLeased(key));
 
   app.use(
