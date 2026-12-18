@@ -32,16 +32,16 @@ describe("testConnection with an injected probe and host ping", () => {
     expect(await service.testConnection("ts.example.org:9988", DEFAULT_SERVER_ID)).toEqual({ ok: true, latencyMs: 31, hostPing });
     expect(ctx.probe).toHaveBeenCalledWith({ host: "ts.example.org", port: 9988 });
     expect(ctx.ping).toHaveBeenCalledWith("ts.example.org");
-    expect(service.database.getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestLatencyMs: 31, lastTestError: null });
-    expect(service.database.listAudit({ limit: 8, offset: 0 }).events).toEqual([]);
+    expect(ctx.databaseOf(service).getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestLatencyMs: 31, lastTestError: null });
+    expect(ctx.databaseOf(service).listAudit({ limit: 8, offset: 0 }).events).toEqual([]);
   });
 
   it("records nothing when the test belongs to no saved server", async () => {
     ctx.probe.mockResolvedValue({ ok: true, latencyMs: 31 });
     const service = ctx.create();
     await service.testConnection("ts.example.org");
-    expect(service.database.getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestAt: null, lastTestLatencyMs: null });
-    expect(service.database.listAudit({ limit: 8, offset: 0 }).events).toEqual([]);
+    expect(ctx.databaseOf(service).getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestAt: null, lastTestLatencyMs: null });
+    expect(ctx.databaseOf(service).listAudit({ limit: 8, offset: 0 }).events).toEqual([]);
   });
 
   it("reports a failed handshake as ok false with its code, next to the host ping, and logs the server as unavailable once", async () => {
@@ -53,15 +53,15 @@ describe("testConnection with an injected probe and host ping", () => {
       errorCode: "NO_ANSWER",
       hostPing,
     });
-    expect(service.database.getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestLatencyMs: null, lastTestError: "NO_ANSWER" });
-    expect(service.database.listAudit({ limit: 8, offset: 0 }).events[0]).toMatchObject({
+    expect(ctx.databaseOf(service).getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestLatencyMs: null, lastTestError: "NO_ANSWER" });
+    expect(ctx.databaseOf(service).listAudit({ limit: 8, offset: 0 }).events[0]).toMatchObject({
       event: "SERVER_UNAVAILABLE",
       category: "availability",
       severity: "error",
       details: { id: DEFAULT_SERVER_ID, code: "NO_ANSWER" },
     });
     await service.testConnection("ts.example.org", DEFAULT_SERVER_ID);
-    expect(service.database.listAudit({ limit: 8, offset: 0 }).total).toBe(1);
+    expect(ctx.databaseOf(service).listAudit({ limit: 8, offset: 0 }).total).toBe(1);
   });
 
   it("logs when a server answers again, with the round trip", async () => {
@@ -71,7 +71,7 @@ describe("testConnection with an injected probe and host ping", () => {
     ctx.probe.mockResolvedValue({ ok: true, latencyMs: 31 });
     await service.testConnection("ts.example.org", DEFAULT_SERVER_ID);
     await service.testConnection("ts.example.org", DEFAULT_SERVER_ID);
-    const { events } = service.database.listAudit({ limit: 8, offset: 0 });
+    const { events } = ctx.databaseOf(service).listAudit({ limit: 8, offset: 0 });
     expect(events.map((entry) => entry.event)).toEqual(["SERVER_AVAILABLE", "SERVER_UNAVAILABLE"]);
     expect(events[0]).toMatchObject({ severity: "info", details: { latencyMs: 31 } });
   });
@@ -119,7 +119,7 @@ describe("testConnection with an injected probe and host ping", () => {
       .catch((thrown: unknown) => thrown as TeamSpeakProbeError);
     expect(error).toBeInstanceOf(TeamSpeakProbeError);
     expect(error).toMatchObject({ code: "INTERNAL_ERROR", message: "Connection test failed", cause });
-    expect(service.database.getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestError: "INTERNAL_ERROR" });
+    expect(ctx.databaseOf(service).getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestError: "INTERNAL_ERROR" });
   });
 
   it("tests a saved server by id, at its saved address", async () => {
@@ -128,7 +128,7 @@ describe("testConnection with an injected probe and host ping", () => {
     service.updateServer(DEFAULT_SERVER_ID, serverInput());
     await service.testServer(DEFAULT_SERVER_ID);
     expect(ctx.probe).toHaveBeenCalledWith({ host: "ts.example.org", port: 9988 });
-    expect(service.database.getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestLatencyMs: 8 });
+    expect(ctx.databaseOf(service).getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestLatencyMs: 8 });
   });
 
   it("rejects testing a server that does not exist", () => {
@@ -154,7 +154,7 @@ describe("overview", () => {
     expect(overview.servers).toMatchObject([
       { id: DEFAULT_SERVER_ID, name: "Test server", target: "ts.example.org:9988", status: "unknown", lastTestAt: null },
     ]);
-    expect(service.database.listAudit({ limit: 1, offset: 0 }).events[0]).toMatchObject({ event: "SERVER_UPDATED" });
+    expect(ctx.databaseOf(service).listAudit({ limit: 1, offset: 0 }).events[0]).toMatchObject({ event: "SERVER_UPDATED" });
   });
 
   it("never reports a negative uptime", () => {
@@ -165,9 +165,9 @@ describe("overview", () => {
     const service = ctx.create();
     const status = () => (service.getOverview(0, 0, 0).servers as Array<{ status: string }>)[0]!.status;
     expect(status()).toBe("unknown");
-    service.database.recordConnectionTest(DEFAULT_SERVER_ID, { latencyMs: 20, error: null });
+    ctx.databaseOf(service).recordConnectionTest(DEFAULT_SERVER_ID, { latencyMs: 20, error: null });
     expect(status()).toBe("reachable");
-    service.database.recordConnectionTest(DEFAULT_SERVER_ID, { latencyMs: null, error: "TIMEOUT" });
+    ctx.databaseOf(service).recordConnectionTest(DEFAULT_SERVER_ID, { latencyMs: null, error: "TIMEOUT" });
     expect(status()).toBe("unreachable");
   });
 });
@@ -202,12 +202,12 @@ describe("managed invites", () => {
       const row = raw.prepare("SELECT * FROM managed_invites").get() as Record<string, string>;
       expect(row.token_hash).toBe(sha256(token));
       expect(JSON.stringify(row)).not.toContain(token);
-      expect(row.server_password_encrypted).toBe(service.database.getServer(DEFAULT_SERVER_ID)!.passwordEncrypted);
+      expect(row.server_password_encrypted).toBe(ctx.databaseOf(service).getServer(DEFAULT_SERVER_ID)!.passwordEncrypted);
       expect(row.server_id).toBe(DEFAULT_SERVER_ID);
     } finally {
       raw.close();
     }
-    expect(service.database.listAudit({ limit: 8, offset: 0 }).events[0]?.event).toBe("INVITE_CREATED");
+    expect(ctx.databaseOf(service).listAudit({ limit: 8, offset: 0 }).events[0]?.event).toBe("INVITE_CREATED");
     expect(ctx.create().createManagedInvite({ serverId: DEFAULT_SERVER_ID, channel: "", expiresInHours: 1, maxUses: 0 }).token).not.toBe(
       token,
     );
@@ -244,7 +244,7 @@ describe("managed invites", () => {
       channel: "Lobby",
     });
     expect(listInvites(service)[0]).toMatchObject({ useCount: 1, status: "exhausted" });
-    expect(service.database.listAudit({ limit: 8, offset: 0 }).events[0]?.event).toBe("INVITE_CONSUMED");
+    expect(ctx.databaseOf(service).listAudit({ limit: 8, offset: 0 }).events[0]?.event).toBe("INVITE_CONSUMED");
     expect(service.consumeManagedInvite(token)).toBeNull();
   });
 
@@ -310,7 +310,7 @@ describe("managed invites", () => {
     expect(service.revokeManagedInvite(invite.id)).toBe(true);
     expect(service.revokeManagedInvite(invite.id)).toBe(false);
     expect(service.revokeManagedInvite("invite-unknown")).toBe(false);
-    expect(service.database.listAudit({ limit: 50, offset: 0 }).events.filter((entry) => entry.event === "INVITE_REVOKED")).toHaveLength(1);
+    expect(ctx.databaseOf(service).listAudit({ limit: 50, offset: 0, search: "INVITE_REVOKED" }).total).toBe(1);
     expect(service.consumeManagedInvite(token)).toBeNull();
     for (const bad of ["", "invite-", "x", "relay-abc", `invite-${"a".repeat(100)}`, "invite-a b", "invite-a'; DROP TABLE"]) {
       expect(rejection(() => service.revokeManagedInvite(bad)).code, JSON.stringify(bad)).toBe("INVALID_INVITE_ID");

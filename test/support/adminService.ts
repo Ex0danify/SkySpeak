@@ -1,6 +1,7 @@
 import { type Mock, vi } from "vitest";
 import { AdminService, type AdminSettingsInput, type ServerInput } from "../../src/modules/admin/adminService.js";
 import type { Logger } from "../../src/infra/logging/logger.js";
+import type { GatewayDatabase } from "../../src/infra/persistence/database.js";
 import { useDatabaseFixture } from "./database.js";
 
 export const MASTER_SECRET = Buffer.alloc(32, 7);
@@ -37,6 +38,7 @@ export function serverInput(overrides: Partial<ServerInput> = {}): ServerInput {
 /** An `AdminService` on a temporary database with a fixed master secret, a stub probe and a stub host ping. */
 export function useAdminService() {
   const database = useDatabaseFixture();
+  const databases = new WeakMap<AdminService, GatewayDatabase>();
   const context = {
     database,
     logger: stubLogger(),
@@ -45,7 +47,23 @@ export function useAdminService() {
     /** Opens the database and builds a service on it. `secret` defaults to the fixed test secret. */
     create(secret: Buffer = MASTER_SECRET, onRetentionApplied?: ConstructorParameters<typeof AdminService>[6]): AdminService {
       const db = database.open();
-      return new AdminService(db, secret, context.logger, context.probe as never, "9.9.9", context.ping as never, onRetentionApplied);
+      const service = new AdminService(
+        db,
+        secret,
+        context.logger,
+        context.probe as never,
+        "9.9.9",
+        context.ping as never,
+        onRetentionApplied,
+      );
+      databases.set(service, db);
+      return service;
+    },
+    /** The database a service from `create` runs on, for what a test seeds or reads behind the service's back. */
+    databaseOf(service: AdminService): GatewayDatabase {
+      const db = databases.get(service);
+      if (!db) throw new Error("The service was not made by create()");
+      return db;
     },
   };
   return context;

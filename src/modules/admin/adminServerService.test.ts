@@ -22,7 +22,7 @@ describe("creating a server", () => {
     expect(created).toMatchObject({ name: "Friends", target: "ts.example.org:9987", hasPassword: true, lastTestAt: null });
     expect(created.id).toMatch(/^server-[0-9a-f]{16}$/);
     expect(service.listServers().map((server) => server.id)).toEqual([DEFAULT_SERVER_ID, created.id]);
-    const stored = service.database.getServer(created.id)!.passwordEncrypted;
+    const stored = ctx.databaseOf(service).getServer(created.id)!.passwordEncrypted;
     expect(stored).toMatch(/^v1:/);
     expect(stored).not.toContain("pw-1");
   });
@@ -52,9 +52,9 @@ describe("creating a server", () => {
 describe("updating a server", () => {
   it("changes name and address, and clears the stored test result with the address", () => {
     const service = ctx.create();
-    service.database.recordConnectionTest(DEFAULT_SERVER_ID, { latencyMs: 9, error: null });
+    ctx.databaseOf(service).recordConnectionTest(DEFAULT_SERVER_ID, { latencyMs: 9, error: null });
     service.updateServer(DEFAULT_SERVER_ID, serverInput({ name: "Renamed", target: "127.0.0.1:9987" }));
-    expect(service.database.getServer(DEFAULT_SERVER_ID)).toMatchObject({ name: "Renamed", lastTestLatencyMs: 9 });
+    expect(ctx.databaseOf(service).getServer(DEFAULT_SERVER_ID)).toMatchObject({ name: "Renamed", lastTestLatencyMs: 9 });
     expect(service.updateServer(DEFAULT_SERVER_ID, serverInput())).toMatchObject({ target: "ts.example.org:9988", lastTestAt: null });
   });
 
@@ -119,7 +119,12 @@ describe("reordering the servers", () => {
       a.id,
     ]);
     expect(service.createServer(serverInput({ name: "C", target: "c.example.org" })).id).toBe(service.listServers().at(-1)!.id);
-    expect(service.database.listAudit({ limit: 10, offset: 0 }).events.map((entry) => entry.event)).toContain("SERVERS_REORDERED");
+    expect(
+      ctx
+        .databaseOf(service)
+        .listAudit({ limit: 10, offset: 0 })
+        .events.map((entry) => entry.event),
+    ).toContain("SERVERS_REORDERED");
   });
 
   it.each([
