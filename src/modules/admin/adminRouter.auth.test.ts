@@ -262,6 +262,7 @@ describe("every mutating admin route needs the same origin, JSON and the CSRF to
     const gateway = await gateways.start();
     const router = createAdminRouter({
       service: gateway.adminService,
+      records: gateway.adminRecords,
       sessions: new AdminSessionStore(),
       logger: stubLogger(),
       getActiveSessions: () => 0,

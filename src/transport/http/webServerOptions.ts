@@ -1,4 +1,4 @@
-import type { AdminService, BundleConfigured, GatewayEvents } from "../../modules/admin/index.js";
+import type { AdminRecordsService, AdminService, BundleConfigured, GatewayEvents } from "../../modules/admin/index.js";
 import type { GatewayPolicy } from "../../modules/join/index.js";
 import type { VoiceBridgeOptions } from "../../modules/voice/index.js";
 import type { Logger } from "../../infra/logging/logger.js";
@@ -21,6 +21,8 @@ export interface WebServerOptions {
   policy: GatewayPolicy;
   /** Only the admin router needs the concrete service, the other routes go through the policy. */
   adminService: AdminService;
+  /** The history the admin console shows and the audit entries of its sign-in and session actions. */
+  adminRecords: AdminRecordsService;
   logger: Logger;
   gatewayEvents?: GatewayEvents;
   nextVisitorNumber?: () => number;

@@ -21,7 +21,7 @@ export function registerSessionRoutes(router: Router, options: AdminRouterOption
         response.status(404).json({ ok: false, code: "SESSION_NOT_FOUND" });
         return;
       }
-      options.service.database.addAudit("ADMIN_SESSION_TERMINATED", {
+      options.records.recordSessionTerminated({
         id,
         nickname: session?.nickname,
         target: session?.target,

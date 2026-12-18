@@ -5,7 +5,7 @@ import { APP_NAME } from "./shared/brand.js";
 import { EnvError, type GatewayEnv, loadEnvFile, readDataDir, readGatewayEnv, readMode, readRelayEnv } from "./config/env.js";
 import { ADMIN_RESET_COMMAND, runAdminResetCommand } from "./transport/cli/adminResetCommand.js";
 import { createAccelerationRelayServer } from "./modules/relay/index.js";
-import { AdminBootstrapError } from "./modules/admin/index.js";
+import { AdminBootstrapError, AdminRecordsService } from "./modules/admin/index.js";
 import type { GatewayPolicy } from "./modules/join/index.js";
 import { normalizeScreenShareIceServers } from "./modules/screenShare/index.js";
 import { LinkPreviewService } from "./modules/linkPreview/index.js";
@@ -114,6 +114,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     },
     policy,
     adminService,
+    adminRecords: new AdminRecordsService(database),
     gatewayEvents,
     logger,
     nextVisitorNumber: () => database.nextVisitorNumber(),
