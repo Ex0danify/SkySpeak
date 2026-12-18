@@ -51,7 +51,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
   const passwordBackoff = new ServerPasswordBackoff();
   // A separate limiter keeps mint floods from draining the join budget and vice versa.
   const identityRateLimiter = new JoinRateLimiter();
-  const identityMintQueue = new IdentityMintQueue(() => options.adminService.getIdentityMintPolicy());
+  const identityMintQueue = new IdentityMintQueue(() => options.policy.getIdentityMintPolicy());
   const startedAt = Date.now();
 
   registerPublicRoutes(app, options, logger);

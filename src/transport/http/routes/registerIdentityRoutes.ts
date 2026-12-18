@@ -92,7 +92,7 @@ export function registerIdentityRoutes(
       response.status(403).json({ ok: false, code: "ORIGIN_REJECTED" });
       return false;
     }
-    if (!options.adminService.isInitialized()) {
+    if (!options.policy.isInitialized()) {
       response.status(503).json({ ok: false, code: "NOT_INITIALIZED" });
       return false;
     }
@@ -106,7 +106,7 @@ export function registerIdentityRoutes(
   app.post("/api/identity", (request, response: express.Response<IdentityMintRefusal>) => {
     if (!admit(request, response)) return;
 
-    const policy = options.adminService.getIdentityMintPolicy();
+    const policy = options.policy.getIdentityMintPolicy();
     const body: UntrustedBody<IdentityMintRequest> = isRecord(request.body) ? request.body : {};
     const explicit = typeof body.level === "number" && Number.isInteger(body.level);
     const level = explicit ? (body.level as number) : Math.min(DEFAULT_MINT_LEVEL, policy.maxLevel);
@@ -141,7 +141,7 @@ export function registerIdentityRoutes(
     }
     let target;
     try {
-      target = (await resolveVisitorTarget(options.adminService, body)).target;
+      target = (await resolveVisitorTarget(options.policy, body)).target;
     } catch {
       // An unresolvable or disallowed target cannot hold a lease we would recognise.
       response.status(200).json({ ok: true, inUse: false });

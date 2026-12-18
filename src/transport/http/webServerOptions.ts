@@ -1,4 +1,5 @@
 import type { AdminService, BundleConfigured, GatewayEvents } from "../../modules/admin/index.js";
+import type { GatewayPolicy } from "../../modules/join/index.js";
 import type { VoiceBridgeOptions } from "../../modules/voice/index.js";
 import type { Logger } from "../../infra/logging/logger.js";
 
@@ -16,6 +17,9 @@ export interface WebServerOptions {
   /** Which optional settings are made, for the diagnostic bundle. */
   configured: BundleConfigured;
   voiceBridgeOptions: Omit<VoiceBridgeOptions, "trustProxy">;
+  /** What the join, identity and public routes read. The admin console is one implementation of it. */
+  policy: GatewayPolicy;
+  /** Only the admin router needs the concrete service, the other routes go through the policy. */
   adminService: AdminService;
   logger: Logger;
   gatewayEvents?: GatewayEvents;
