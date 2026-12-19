@@ -91,6 +91,8 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
 
   const { target, serverPassword, nickname } = connection;
   const channelName = connection.channel;
+  // The join already checked that a relay exists. This looks it up again for its host and token, and because the
+  // admin may have removed or disabled it since the ticket was issued.
   const acceleration = connection.accelerated ? deps.getAccelerationOptions(connection.accelerationRelayId) : undefined;
   if (connection.accelerated && !acceleration) {
     ws.close(GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE, "ACCELERATION_UNAVAILABLE");

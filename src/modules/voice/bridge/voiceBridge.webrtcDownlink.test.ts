@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RTCPeerConnection, useOPUS } from "werift";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
-import { ask, joinVoice } from "../../../../test/support/voice.js";
+import { ask, enableWebRtc, joinVoice } from "../../../../test/support/voice.js";
 import { WebRtcMixer } from "../webrtc/webrtcMixer.js";
 
 const gateways = useGateway();
@@ -10,7 +10,7 @@ afterEach(async () => {
   await Promise.all(browsers.splice(0).map((browser) => browser.close()));
 });
 
-const WEBRTC_ON = { webRtc: () => ({ enabled: true, udpPortRange: [41_200, 41_240] as [number, number] }) };
+const PORT_RANGE: [number, number] = [41_200, 41_240];
 
 /** The ICE state of the session of `nickname` as the gateway sees it, read the way the admin console reads it. */
 async function gatewayIceState(gateway: Gateway, nickname: string): Promise<string | undefined> {
@@ -23,7 +23,8 @@ async function gatewayIceState(gateway: Gateway, nickname: string): Promise<stri
 
 describe("TeamSpeak to browser while WebRTC sets up", () => {
   it("keeps relaying over the WebSocket until the peer connects, then leaves the room to WebRTC", async () => {
-    const gateway = await gateways.start({ voiceBridgeOptions: WEBRTC_ON });
+    const gateway = await gateways.start();
+    enableWebRtc(gateway, PORT_RANGE);
     const bob = gateway.ts.addMember("bob");
     const alice = await joinVoice(gateway, { nickname: "alice" });
     const browser = new RTCPeerConnection({ iceServers: [], iceUseDefaultStunServer: false, codecs: { audio: [useOPUS()] } });
@@ -51,7 +52,8 @@ describe("TeamSpeak to browser while WebRTC sets up", () => {
 
   it("frees the mixer state of a member who leaves", async () => {
     const removed = vi.spyOn(WebRtcMixer.prototype, "removeSpeaker");
-    const gateway = await gateways.start({ voiceBridgeOptions: WEBRTC_ON });
+    const gateway = await gateways.start();
+    enableWebRtc(gateway, PORT_RANGE);
     const bob = gateway.ts.addMember("bob");
     const alice = await joinVoice(gateway, { nickname: "alice" });
     const browser = new RTCPeerConnection({ iceServers: [], iceUseDefaultStunServer: false, codecs: { audio: [useOPUS()] } });

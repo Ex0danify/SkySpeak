@@ -136,14 +136,35 @@ describe("relay nodes", () => {
     expect(service.getAccelerationRelayOptions()).toEqual([
       { id: "relay-a", name: "A", relayHost: "relay.example.org", relayPort: 39087, token: TOKEN },
     ]);
-    expect(service.getAccelerationRelayName()).toBe("A");
+  });
+
+  it("finds the relay a join names, or the first usable one when it names none", () => {
+    const service = ctx.create();
+    withNodes(service, [
+      node({ id: "relay-a", name: "A", enabled: false }),
+      node({ id: "relay-b", name: "B" }),
+      node({ id: "relay-c", name: "C" }),
+    ]);
+    expect(service.findAccelerationRelay()).toMatchObject({ id: "relay-b", token: TOKEN });
+    expect(service.findAccelerationRelay("relay-c")).toMatchObject({ id: "relay-c", name: "C", token: TOKEN });
+    expect(service.findAccelerationRelay("relay-a")).toBeUndefined();
+    expect(service.findAccelerationRelay("relay-x")).toBeUndefined();
+  });
+
+  it("decrypts only the token of the relay it finds", () => {
+    const service = ctx.create();
+    withNodes(service, [node({ id: "relay-a", name: "A" }), node({ id: "relay-b", name: "B" })]);
+    const other = ctx.create(Buffer.alloc(32, 9));
+    expect(other.findAccelerationRelay("relay-b")).toBeUndefined();
+    expect(ctx.logger.error).toHaveBeenCalledTimes(1);
+    expect(ctx.logger.error).toHaveBeenCalledWith(expect.objectContaining({ relayId: "relay-b" }), expect.any(String));
   });
 
   it("skips and logs a node whose token cannot be decrypted, without leaking the token", () => {
     withNodes(ctx.create(), [node({ id: "relay-a" })]);
     const other = ctx.create(Buffer.alloc(32, 9));
     expect(other.getAccelerationRelayOptions()).toEqual([]);
-    expect(other.getAccelerationRelayName()).toBeUndefined();
+    expect(other.findAccelerationRelay()).toBeUndefined();
     expect(ctx.logger.error).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(ctx.logger.error.mock.calls)).not.toContain(TOKEN);
   });

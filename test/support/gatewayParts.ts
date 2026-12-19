@@ -33,7 +33,7 @@ export interface GatewayParts {
   staticDir?: string;
   createClient?: VoiceBridgeOptions["createClient"];
   /** Overrides for what the bridge gets, on top of the defaults that match `src/index.ts`. */
-  voiceBridgeOptions?: Omit<VoiceBridgeOptions, "joinTickets" | "identityLeases" | "createClient" | "trustProxy">;
+  voiceBridgeOptions?: Omit<VoiceBridgeOptions, "joinTickets" | "identityLeases" | "createClient" | "trustProxy" | "policy">;
   /** Replaces the per-peer limit of the join routes, which a test of many joins from one address has to lift. */
   joinRateLimit?: JoinRateLimit;
   /** Replaces the wait after a wrong server password. */
@@ -47,10 +47,7 @@ export function webServerOptionsFor(parts: GatewayParts): { options: WebServerOp
   const identityLeases = new IdentityLeaseStore();
   const voiceBridge = new VoiceBridge(
     {
-      webRtc: () => adminService.getWebRtcAudioOptions(),
-      screenShareIceServers: () => [],
-      acceleration: () => adminService.getAccelerationRelayOptions(),
-      accelerationName: () => adminService.getAccelerationRelayName(),
+      policy: adminService,
       sessionRecorder: new SessionHistoryRecorder(database, gatewayEvents, logger),
       ...parts.voiceBridgeOptions,
       joinTickets,

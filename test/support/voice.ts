@@ -1,5 +1,7 @@
 import type { JoinTicketPayload } from "../../src/modules/join/joinTicket.js";
 import type { FakeTSClient } from "./fakeTsClient.js";
+import type { VoiceBridgeOptions } from "../../src/modules/voice/voiceBridge.js";
+import { settingsInput } from "./adminService.js";
 import type { Gateway } from "./gateway.js";
 import type { JsonMessage, WsClient } from "./wsClient.js";
 
@@ -9,6 +11,19 @@ export interface VoiceSession {
   client: FakeTSClient;
   /** The `tsClientId` of the `connected` message. */
   id: number;
+}
+
+/** The policy of a bridge built without a gateway: WebRTC is off and there is no relay. */
+export const quietPolicy: VoiceBridgeOptions["policy"] = {
+  getWebRtcAudioOptions: () => ({ enabled: false }),
+  findAccelerationRelay: () => undefined,
+};
+
+/** Turns WebRTC audio on through the admin settings, as the console does, with the default port range unless one is given. */
+export function enableWebRtc(gateway: Gateway, udpPortRange?: [number, number]): void {
+  gateway.adminService.updateSettings(
+    settingsInput({ webRtcEnabled: true, ...(udpPortRange ? { webRtcUdpStart: udpPortRange[0], webRtcUdpEnd: udpPortRange[1] } : {}) }),
+  );
 }
 
 /**

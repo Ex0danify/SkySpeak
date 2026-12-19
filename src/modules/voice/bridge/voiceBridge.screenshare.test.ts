@@ -57,19 +57,16 @@ describe("the ICE servers in `connected`", () => {
     ]);
   });
 
-  it("are the configured ones, cleaned up, read again for every join", async () => {
-    let configured: unknown[] = [
+  it("are the configured ones, cleaned up", async () => {
+    const configured: unknown[] = [
       { urls: ["turn:t.test", "http://bad.test"], username: "user", credential: "secret" },
       { urls: "http://only-bad.test" },
     ];
-    const gateway = await gateways.start({ voiceBridgeOptions: { screenShareIceServers: () => configured as never } });
-    const first = await gateway.openVoice(gateway.ticket({ nickname: "first" }));
-    expect((await first.waitForMessage("connected")).screenShareIceServers).toEqual([
+    const gateway = await gateways.start({ voiceBridgeOptions: { screenShareIceServers: configured } });
+    const socket = await gateway.openVoice(gateway.ticket({ nickname: "first" }));
+    expect((await socket.waitForMessage("connected")).screenShareIceServers).toEqual([
       { urls: "turn:t.test", username: "user", credential: "secret" },
     ]);
-    configured = [{ urls: "stun:other.test" }];
-    const second = await gateway.openVoice(gateway.ticket({ nickname: "second" }));
-    expect((await second.waitForMessage("connected")).screenShareIceServers).toEqual([{ urls: "stun:other.test" }]);
   });
 });
 

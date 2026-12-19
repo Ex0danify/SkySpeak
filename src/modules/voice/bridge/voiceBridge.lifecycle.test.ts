@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubLogger } from "../../../../test/support/adminService.js";
 import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway, voiceQuery } from "../../../../test/support/gateway.js";
-import { joinVoice } from "../../../../test/support/voice.js";
+import { joinVoice, quietPolicy } from "../../../../test/support/voice.js";
 import { WsClient } from "../../../../test/support/wsClient.js";
 import { JoinTicketStore, type JoinTicketPayload } from "../../join/joinTicket.js";
 import { IdentityLeaseStore } from "../../teamspeak/index.js";
@@ -137,7 +137,7 @@ async function startBridge(): Promise<BridgeContext> {
   const ts = new FakeTeamSpeakServer();
   const joinTickets = new JoinTicketStore();
   const bridge = new VoiceBridge(
-    { joinTickets, identityLeases: new IdentityLeaseStore(), trustProxy: false, createClient: ts.createClient },
+    { joinTickets, identityLeases: new IdentityLeaseStore(), policy: quietPolicy, trustProxy: false, createClient: ts.createClient },
     stubLogger(),
   );
   const server: Server = createServer();
