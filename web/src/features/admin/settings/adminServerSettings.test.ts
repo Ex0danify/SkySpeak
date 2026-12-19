@@ -127,7 +127,7 @@ describe("autosave", () => {
     s.st.serverForm.siteName = "";
     await s.st.scheduleSave("access");
     expect(s.sendJson).not.toHaveBeenCalled();
-    expect(s.st.issueText("siteName")).toBe(t("issueSiteName"));
+    expect(s.st.issueText("siteName")).toBe(t("issueSiteName", { max: 80 }));
     expect(s.st.serverForm.siteName).toBe("");
   });
 

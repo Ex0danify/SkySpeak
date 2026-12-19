@@ -1,7 +1,7 @@
 import type { MessageKey } from "@/shared/i18n/messageKeys";
 import { intlLocale, type Language } from "@/shared/i18n/languages";
 import { createFormat } from "@/shared/i18n/useFormat";
-import { ADMIN_ERROR_KEYS } from "@/features/admin/core/adminErrorKeys";
+import { ADMIN_ERROR_KEYS, errorParams } from "@/features/admin/core/adminErrorKeys";
 import type {
   AdminConnectionAudio,
   AdminConnectionAudioPath,
@@ -163,7 +163,7 @@ export function createAdminFormat(language: { value: Language }, t: Translate) {
     return t(names[status]);
   }
   function errorText(code?: string) {
-    return ADMIN_ERROR_KEYS[code || ""] ? t(ADMIN_ERROR_KEYS[code || ""]) : t("requestFailed");
+    return ADMIN_ERROR_KEYS[code || ""] ? t(ADMIN_ERROR_KEYS[code || ""], errorParams(code || "", language.value)) : t("requestFailed");
   }
 
   function connectionFailureText(code?: string) {

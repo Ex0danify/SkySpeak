@@ -24,7 +24,7 @@ import type { ApiError } from "@/features/admin/core/adminApi.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
-import type { AdminRefusalCode, AdminSettings, AdminSettingsRequest, AdminSettingsSaved } from "@protocol/http";
+import { TEXT_LIMITS, type AdminRefusalCode, type AdminSettings, type AdminSettingsRequest, type AdminSettingsSaved } from "@protocol/http";
 
 const SECTIONS: SettingsSection[] = ["access", "web", "webrtc", "mint", "previews", "retention", "relay"];
 
@@ -201,7 +201,7 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
     if (!issue) return "";
     switch (issue.code) {
       case "siteName":
-        return t("issueSiteName");
+        return t("issueSiteName", { max: TEXT_LIMITS.siteName });
       case "privacyUrl":
         return t("issuePrivacyUrl");
       case "port":

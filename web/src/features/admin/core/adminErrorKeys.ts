@@ -1,5 +1,15 @@
+import { intlLocale, type Language } from "@/shared/i18n/languages";
 import type { MessageKey } from "@/shared/i18n/messageKeys";
-import type { AdminRefusalCode, HttpServerErrorCode } from "@protocol/http";
+import {
+  INVITE_LIMITS,
+  SETTING_LIMITS,
+  TEXT_LIMITS,
+  type AdminRefusalCode,
+  type HttpServerErrorCode,
+  type NumberLimit,
+} from "@protocol/http";
+
+type Params = Record<string, string | number>;
 
 /** A text for every code an admin request can be refused with, by the admin API or by the HTTP server around it. */
 const REFUSAL_KEYS: Record<AdminRefusalCode | HttpServerErrorCode, MessageKey> = {
@@ -75,3 +85,35 @@ const OTHER_ERROR_KEYS: Record<string, MessageKey> = {
 };
 
 export const ADMIN_ERROR_KEYS: Record<string, MessageKey> = { ...REFUSAL_KEYS, ...OTHER_ERROR_KEYS };
+
+/** The limits a refusal text names. Entries and uses are grouped as the language writes them, ports and sizes are not. */
+export function errorParams(code: string, language: Language): Params {
+  const range = ({ min, max }: NumberLimit): Params => ({ min, max });
+  const count = ({ min, max }: NumberLimit): Params => {
+    const locale = intlLocale(language);
+    return { min: min.toLocaleString(locale), max: max.toLocaleString(locale) };
+  };
+  const params: Partial<Record<AdminRefusalCode, Params>> = {
+    INVALID_SITE_NAME: { max: TEXT_LIMITS.siteName },
+    INVALID_WELCOME_TEXT: { max: TEXT_LIMITS.welcomeText },
+    INVALID_PRIVACY_NOTICE_URL: { max: TEXT_LIMITS.privacyNoticeUrl },
+    INVALID_SERVER_NAME: { max: TEXT_LIMITS.serverName },
+    INVALID_INVITE_CHANNEL: { max: TEXT_LIMITS.inviteChannel },
+    INVALID_WEBRTC_PORT_RANGE: { min: SETTING_LIMITS.webRtcUdpStart.min, max: SETTING_LIMITS.webRtcUdpEnd.max },
+    INVALID_IDENTITY_MINT_LEVEL: range(SETTING_LIMITS.identityMintMaxLevel),
+    INVALID_IDENTITY_MINT_CONCURRENCY: range(SETTING_LIMITS.identityMintConcurrency),
+    INVALID_IDENTITY_MINT_QUEUE_DEPTH: range(SETTING_LIMITS.identityMintQueueDepth),
+    INVALID_EVENT_LOG_RETENTION: range(SETTING_LIMITS.eventLogRetentionDays),
+    INVALID_EVENT_LOG_ROWS: count(SETTING_LIMITS.eventLogMaxRows),
+    INVALID_CONNECTION_RETENTION: range(SETTING_LIMITS.connectionRetentionDays),
+    INVALID_CONNECTION_ROWS: count(SETTING_LIMITS.connectionMaxRows),
+    INVALID_LOG_RETENTION: range(SETTING_LIMITS.logRetentionDays),
+    INVALID_LINK_PREVIEW_IMAGE_SIZE: range(SETTING_LIMITS.linkPreviewImageKib),
+    INVALID_LINK_PREVIEW_CLICK_IMAGE_SIZE: range(SETTING_LIMITS.linkPreviewClickImageKib),
+    INVALID_LINK_PREVIEW_SVG_SIZE: range(SETTING_LIMITS.linkPreviewSvgKib),
+    INVALID_LINK_PREVIEW_CACHE_SIZE: range(SETTING_LIMITS.linkPreviewCacheKib),
+    INVALID_INVITE_EXPIRY: range(INVITE_LIMITS.expiresInHours),
+    INVALID_INVITE_USES: count(INVITE_LIMITS.maxUses),
+  };
+  return params[code as AdminRefusalCode] ?? {};
+}

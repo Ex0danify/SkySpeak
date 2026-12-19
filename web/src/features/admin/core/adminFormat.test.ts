@@ -31,6 +31,17 @@ describe("createAdminFormat", () => {
     expect(format.formatAge(45)).toBe("45 Sek.");
   });
 
+  it.each([
+    ["en", "100\u201350,000", "0\u201310,000"],
+    ["de", "100\u201350.000", "0\u201310.000"],
+  ] as const)("names the shared limits in the refusal texts in %s", (language, rows, uses) => {
+    const { format } = setupReal(language);
+    expect(format.errorText("INVALID_EVENT_LOG_ROWS")).toContain(rows);
+    expect(format.errorText("INVALID_INVITE_USES")).toContain(uses);
+    expect(format.errorText("INVALID_WEBRTC_PORT_RANGE")).toContain("1024\u201365535");
+    expect(format.errorText("INVALID_SITE_NAME")).not.toContain("{{");
+  });
+
   it("formats a missing date as a dash", () => {
     expect(setup().format.formatDate(null)).toBe("—");
   });
