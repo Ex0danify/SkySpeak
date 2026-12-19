@@ -2,7 +2,7 @@ import express from "express";
 import { DEFAULT_IDENTITY_MINT_LEVEL, IDENTITY_MINT_LEVEL_MIN } from "../../../config/identityMintConfig.js";
 import type { IdentityMintQueue } from "../../../modules/identity/index.js";
 import { QueueFullError } from "../../../modules/identity/index.js";
-import { readIdentity, resolveVisitorTarget, type JoinRateLimiter } from "../../../modules/join/index.js";
+import { readIdentity, resolveVisitorTarget, type JoinRateLimit } from "../../../modules/join/index.js";
 import { leaseKey } from "../../../modules/teamspeak/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import type {
@@ -65,7 +65,7 @@ async function streamMint(response: express.Response<IdentityMintRefusal>, queue
 export function registerIdentityRoutes(
   app: express.Express,
   options: WebServerOptions,
-  rateLimiter: JoinRateLimiter,
+  rateLimiter: JoinRateLimit,
   queue: IdentityMintQueue,
   isIdentityLeased: (key: string) => boolean,
 ): void {

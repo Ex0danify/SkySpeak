@@ -6,8 +6,13 @@ interface PeerWindow {
   requests: number;
 }
 
+/** What the join and identity routes ask of a per-peer limit, so a test can swap it. */
+export interface JoinRateLimit {
+  allow(peer: string): boolean;
+}
+
 /** Bounds opaque join-ticket creation so one peer cannot fill the in-memory store. */
-export class JoinRateLimiter {
+export class JoinRateLimiter implements JoinRateLimit {
   private readonly peers = new Map<string, PeerWindow>();
 
   constructor(private readonly maxTrackedPeers = 2048) {}

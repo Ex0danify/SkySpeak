@@ -1,6 +1,14 @@
 const BASE_DELAY_MS = 5_000;
 const MAX_DELAY_MS = 5 * 60_000;
 
+/** What the join service asks of the wait after a wrong password, so a test can swap it. */
+export interface PasswordBackoff {
+  /** Milliseconds until another password may be tried on `targetKey`, 0 when it may be tried now. */
+  retryAfterMs(targetKey: string): number;
+  recordFailure(targetKey: string): void;
+  recordSuccess(targetKey: string): void;
+}
+
 interface Failures {
   count: number;
   retryAt: number;
@@ -11,7 +19,7 @@ interface Failures {
  * supplied doubles the wait before the next one is accepted for that server, and an accepted one clears it.
  * Only passwords typed by the visitor count, the admin's own password is never guessed.
  */
-export class ServerPasswordBackoff {
+export class ServerPasswordBackoff implements PasswordBackoff {
   private readonly failures = new Map<string, Failures>();
 
   constructor(private readonly maxTracked = 1024) {}

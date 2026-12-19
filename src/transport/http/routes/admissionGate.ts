@@ -1,5 +1,5 @@
 import type express from "express";
-import type { GatewayPolicy, JoinRateLimiter } from "../../../modules/join/index.js";
+import type { GatewayPolicy, JoinRateLimit } from "../../../modules/join/index.js";
 import { clientRateLimitKey } from "../../../infra/http/clientIp.js";
 import { isSameOrigin } from "../../../infra/http/sameOrigin.js";
 import type { IdentityAdmissionCode } from "../../../protocol/http/index.js";
@@ -7,7 +7,7 @@ import type { IdentityAdmissionCode } from "../../../protocol/http/index.js";
 export interface AdmissionGate {
   policy: GatewayPolicy;
   /** Each route family brings its own, so a flood on one does not drain the budget of the other. */
-  limiter: JoinRateLimiter;
+  limiter: JoinRateLimit;
   trustProxy: boolean;
 }
 
