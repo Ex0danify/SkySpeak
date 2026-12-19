@@ -5,7 +5,7 @@ import { type ManagedInviteRecord, GatewayDatabase } from "../../infra/persisten
 import { decryptSecret } from "../../infra/security/secretCrypto.js";
 import type { ManagedInviteStatus } from "../../infra/persistence/managedInviteRepository.js";
 import { AdminInputError } from "./adminErrors.js";
-import type { AdminInvite } from "../../protocol/http/index.js";
+import { type AdminInvite, INVITE_LIMITS, TEXT_LIMITS } from "../../protocol/http/index.js";
 
 export const INVITE_STATUSES: readonly ManagedInviteStatus[] = ["active", "expired", "exhausted", "revoked"];
 /** Invites that stopped working are kept this long for the audit of who was let in, then deleted. */
@@ -27,6 +27,20 @@ export interface ManagedInviteInput {
 
 export type ManagedInviteView = AdminInvite;
 
+function checkInvite(channel: string, { expiresInHours, maxUses }: ManagedInviteInput): void {
+  if (channel.length > TEXT_LIMITS.inviteChannel) {
+    throw new AdminInputError("INVALID_INVITE_CHANNEL", `Invite channel cannot exceed ${TEXT_LIMITS.inviteChannel} characters`);
+  }
+  const hours = INVITE_LIMITS.expiresInHours;
+  if (!Number.isFinite(expiresInHours) || expiresInHours < hours.min || expiresInHours > hours.max) {
+    throw new AdminInputError("INVALID_INVITE_EXPIRY", `Invite expiry must be between ${hours.min} and ${hours.max} hours`);
+  }
+  const uses = INVITE_LIMITS.maxUses;
+  if (!Number.isInteger(maxUses) || maxUses < uses.min || maxUses > uses.max) {
+    throw new AdminInputError("INVALID_INVITE_USES", `Invite max uses must be between ${uses.min} and ${uses.max}`);
+  }
+}
+
 export class AdminInviteService {
   constructor(
     private readonly database: GatewayDatabase,
@@ -36,13 +50,7 @@ export class AdminInviteService {
 
   create(input: ManagedInviteInput, ip?: string): { invite: ManagedInviteView; token: string } {
     const channel = input.channel.trim();
-    if (channel.length > 100) throw new AdminInputError("INVALID_INVITE_CHANNEL", "Invite channel cannot exceed 100 characters");
-    if (!Number.isFinite(input.expiresInHours) || input.expiresInHours < 1 || input.expiresInHours > 720) {
-      throw new AdminInputError("INVALID_INVITE_EXPIRY", "Invite expiry must be between 1 and 720 hours");
-    }
-    if (!Number.isInteger(input.maxUses) || input.maxUses < 0 || input.maxUses > 10000) {
-      throw new AdminInputError("INVALID_INVITE_USES", "Invite max uses must be between 0 and 10000");
-    }
+    checkInvite(channel, input);
     const server = typeof input.serverId === "string" ? this.database.getServer(input.serverId) : null;
     if (!server) throw new AdminInputError("SERVER_NOT_FOUND", "Server not found");
     const token = randomBytes(32).toString("base64url");

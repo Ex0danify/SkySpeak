@@ -4,6 +4,7 @@ import { formatTeamSpeakTarget, parseTeamSpeakTarget, type TeamSpeakTarget } fro
 import type { PersistedServer, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
 import type { ResolvedServer } from "../join/index.js";
+import { TEXT_LIMITS } from "../../protocol/http/index.js";
 import { AdminInputError } from "./adminErrors.js";
 import { type AuditChange, diffFields } from "./auditChanges.js";
 
@@ -121,7 +122,9 @@ export class AdminServerService {
 
   private readInput(input: ServerInput, existing: PersistedServer[], ownId?: string): { name: string; target: TeamSpeakTarget } {
     const name = typeof input.name === "string" ? input.name.trim() : "";
-    if (!name || name.length > 80) throw new AdminInputError("INVALID_SERVER_NAME", "Server name must contain 1 to 80 characters");
+    if (!name || name.length > TEXT_LIMITS.serverName) {
+      throw new AdminInputError("INVALID_SERVER_NAME", `Server name must contain 1 to ${TEXT_LIMITS.serverName} characters`);
+    }
     if (existing.some((server) => server.id !== ownId && server.name.toLowerCase() === name.toLowerCase())) {
       throw new AdminInputError("SERVER_NAME_TAKEN", "Another server already uses this name");
     }

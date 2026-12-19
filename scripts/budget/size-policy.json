@@ -27,7 +27,7 @@
     "src/modules/admin/adminRouter.records.test.ts": 371,
     "src/modules/admin/adminService.invites.test.ts": 349,
     "src/modules/admin/adminService.ts": 295,
-    "src/modules/admin/adminSettingsNormalizer.ts": 292,
+    "src/modules/admin/adminSettingsNormalizer.ts": 268,
     "src/modules/screenShare/screenShareNative.ts": 263,
     "src/modules/screenShare/screenSharePublish.ts": 366,
     "src/modules/teamspeak/errors/errors.ts": 280,

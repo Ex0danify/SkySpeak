@@ -3,28 +3,20 @@ import { parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpe
 import type { AccessMode, PersistedRelayNode, SettingsUpdate, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
 import { DEFAULT_ACCELERATION_RELAY_PORT } from "../relay/index.js";
-import { DEFAULT_WEBRTC_UDP_PORT_RANGE, WEBRTC_UDP_PORT_MAX, WEBRTC_UDP_PORT_MIN } from "../../config/webrtcConfig.js";
+import { DEFAULT_WEBRTC_UDP_PORT_RANGE } from "../../config/webrtcConfig.js";
+import { DEFAULT_IDENTITY_MINT_POLICY } from "../../config/identityMintConfig.js";
+import { DEFAULT_LINK_PREVIEW_KIB, type LinkPreviewKib } from "../../config/linkPreviewConfig.js";
 import {
-  DEFAULT_IDENTITY_MINT_POLICY,
-  IDENTITY_MINT_CONCURRENCY_MAX,
-  IDENTITY_MINT_CONCURRENCY_MIN,
-  IDENTITY_MINT_LEVEL_MAX,
-  IDENTITY_MINT_LEVEL_MIN,
-  IDENTITY_MINT_QUEUE_DEPTH_MAX,
-  IDENTITY_MINT_QUEUE_DEPTH_MIN,
-} from "../../config/identityMintConfig.js";
-import { DEFAULT_LINK_PREVIEW_KIB, LINK_PREVIEW_KIB_BOUNDS, type LinkPreviewKib } from "../../config/linkPreviewConfig.js";
-import type { AdminRefusalCode } from "../../protocol/http/index.js";
-import {
-  CONNECTION_ROWS_MAX,
-  CONNECTION_ROWS_MIN,
-  DEFAULT_RETENTION_POLICY,
-  EVENT_LOG_ROWS_MAX,
-  EVENT_LOG_ROWS_MIN,
-  RETENTION_DAYS_MAX,
-  RETENTION_DAYS_MIN,
-} from "../../config/retentionConfig.js";
+  type AdminRefusalCode,
+  MAX_RELAY_NODES,
+  MIN_RELAY_TOKEN_LENGTH,
+  type NumberLimit,
+  SETTING_LIMITS,
+  TEXT_LIMITS,
+} from "../../protocol/http/index.js";
+import { DEFAULT_RETENTION_POLICY } from "../../config/retentionConfig.js";
 import { AdminInputError } from "./adminErrors.js";
+import { mergeWelcomeTexts, normalizePrivacyNoticeUrl } from "./siteCopy.js";
 
 type StoredSettings = ReturnType<GatewayDatabase["getSettings"]>;
 
@@ -62,51 +54,30 @@ export interface RelayNodeInput {
   tokenAction?: "keep" | "replace" | "remove";
 }
 
-/** Cap on distinct welcome-text languages, per request and in the stored map. */
-export const WELCOME_LANGUAGE_MAX = 16;
-
-function boundedInteger(value: number, min: number, max: number, code: AdminRefusalCode, message: string): number {
+function boundedInteger(value: number, { min, max }: NumberLimit, code: AdminRefusalCode, message: string): number {
   if (!Number.isInteger(value) || value < min || value > max) throw new AdminInputError(code, message);
   return value;
 }
 
-function mergeWelcomeTexts(current: Record<string, string>, input: Record<string, string> | undefined): Record<string, string> {
-  const merged = { ...current };
-  for (const [language, text] of Object.entries(input ?? {})) {
-    const trimmed = text.trim();
-    if (trimmed) merged[language] = trimmed;
-    else delete merged[language];
-  }
-  if (Object.keys(merged).length > WELCOME_LANGUAGE_MAX) {
-    throw new AdminInputError("INVALID_WELCOME_TEXT", `Welcome texts cannot cover more than ${WELCOME_LANGUAGE_MAX} languages`);
-  }
-  return merged;
+function wholeSetting(value: number, name: keyof typeof SETTING_LIMITS, code: AdminRefusalCode, label: string): number {
+  const limit = SETTING_LIMITS[name];
+  return boundedInteger(value, limit, code, `${label} must be between ${limit.min} and ${limit.max}`);
 }
 
-export const PRIVACY_NOTICE_URL_MAX = 300;
-
-function normalizePrivacyNoticeUrl(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-  const invalid = () => new AdminInputError("INVALID_PRIVACY_NOTICE_URL", "The privacy notice must be an http or https address");
-  if (trimmed.length > PRIVACY_NOTICE_URL_MAX) throw invalid();
-  try {
-    const url = new URL(trimmed);
-    // A link in front of every guest, so no scheme that runs script and no login in the address.
-    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password) throw invalid();
-  } catch (error: unknown) {
-    throw error instanceof AdminInputError ? error : invalid();
-  }
-  return trimmed;
+function checkUdpPort(port: number, limit: NumberLimit, end: "start" | "end"): void {
+  const message = `WebRTC UDP ${end} port must be between ${limit.min} and ${limit.max}`;
+  boundedInteger(port, limit, "INVALID_WEBRTC_PORT_RANGE", message);
 }
 
 export function normalizeSettings(input: AdminSettingsInput, current: StoredSettings): SettingsUpdate {
   const siteName = input.siteName.trim();
   const welcomeTexts = mergeWelcomeTexts(current.welcomeTexts, input.welcomeTexts);
   const privacyNoticeUrl = normalizePrivacyNoticeUrl(input.privacyNoticeUrl ?? current.privacyNoticeUrl);
-  if (!siteName || siteName.length > 80) throw new AdminInputError("INVALID_SITE_NAME", "Site name must contain 1 to 80 characters");
-  if (Object.values(welcomeTexts).some((text) => text.length > 500)) {
-    throw new AdminInputError("INVALID_WELCOME_TEXT", "Welcome text cannot exceed 500 characters");
+  if (!siteName || siteName.length > TEXT_LIMITS.siteName) {
+    throw new AdminInputError("INVALID_SITE_NAME", `Site name must contain 1 to ${TEXT_LIMITS.siteName} characters`);
+  }
+  if (Object.values(welcomeTexts).some((text) => text.length > TEXT_LIMITS.welcomeText)) {
+    throw new AdminInputError("INVALID_WELCOME_TEXT", `Welcome text cannot exceed ${TEXT_LIMITS.welcomeText} characters`);
   }
   if (input.accessMode !== "fixed" && input.accessMode !== "open") {
     throw new AdminInputError("INVALID_ACCESS_MODE", "Access mode is invalid");
@@ -116,12 +87,8 @@ export function normalizeSettings(input: AdminSettingsInput, current: StoredSett
   }
   const webRtcUdpStart = input.webRtcUdpStart ?? current.webRtcUdpStart ?? DEFAULT_WEBRTC_UDP_PORT_RANGE[0];
   const webRtcUdpEnd = input.webRtcUdpEnd ?? current.webRtcUdpEnd ?? DEFAULT_WEBRTC_UDP_PORT_RANGE[1];
-  if (!Number.isInteger(webRtcUdpStart) || webRtcUdpStart < WEBRTC_UDP_PORT_MIN || webRtcUdpStart > WEBRTC_UDP_PORT_MAX) {
-    throw new AdminInputError("INVALID_WEBRTC_PORT_RANGE", "WebRTC UDP start port must be between 1024 and 65535");
-  }
-  if (!Number.isInteger(webRtcUdpEnd) || webRtcUdpEnd < WEBRTC_UDP_PORT_MIN || webRtcUdpEnd > WEBRTC_UDP_PORT_MAX) {
-    throw new AdminInputError("INVALID_WEBRTC_PORT_RANGE", "WebRTC UDP end port must be between 1024 and 65535");
-  }
+  checkUdpPort(webRtcUdpStart, SETTING_LIMITS.webRtcUdpStart, "start");
+  checkUdpPort(webRtcUdpEnd, SETTING_LIMITS.webRtcUdpEnd, "end");
   if (webRtcUdpStart > webRtcUdpEnd) {
     throw new AdminInputError("INVALID_WEBRTC_PORT_RANGE", "WebRTC UDP start port must not exceed the end port");
   }
@@ -129,67 +96,59 @@ export function normalizeSettings(input: AdminSettingsInput, current: StoredSett
     throw new AdminInputError("WEBRTC_PORT_LOCKED", "Disable WebRTC and save before changing its UDP port range");
   }
 
-  const identityMintMaxLevel = boundedInteger(
+  const identityMintMaxLevel = wholeSetting(
     input.identityMintMaxLevel ?? current.identityMintMaxLevel ?? DEFAULT_IDENTITY_MINT_POLICY.maxLevel,
-    IDENTITY_MINT_LEVEL_MIN,
-    IDENTITY_MINT_LEVEL_MAX,
+    "identityMintMaxLevel",
     "INVALID_IDENTITY_MINT_LEVEL",
-    `Identity mint max level must be between ${IDENTITY_MINT_LEVEL_MIN} and ${IDENTITY_MINT_LEVEL_MAX}`,
+    "Identity mint max level",
   );
-  const identityMintConcurrency = boundedInteger(
+  const identityMintConcurrency = wholeSetting(
     input.identityMintConcurrency ?? current.identityMintConcurrency ?? DEFAULT_IDENTITY_MINT_POLICY.concurrency,
-    IDENTITY_MINT_CONCURRENCY_MIN,
-    IDENTITY_MINT_CONCURRENCY_MAX,
+    "identityMintConcurrency",
     "INVALID_IDENTITY_MINT_CONCURRENCY",
-    `Identity mint concurrency must be between ${IDENTITY_MINT_CONCURRENCY_MIN} and ${IDENTITY_MINT_CONCURRENCY_MAX}`,
+    "Identity mint concurrency",
   );
-  const identityMintQueueDepth = boundedInteger(
+  const identityMintQueueDepth = wholeSetting(
     input.identityMintQueueDepth ?? current.identityMintQueueDepth ?? DEFAULT_IDENTITY_MINT_POLICY.queueDepth,
-    IDENTITY_MINT_QUEUE_DEPTH_MIN,
-    IDENTITY_MINT_QUEUE_DEPTH_MAX,
+    "identityMintQueueDepth",
     "INVALID_IDENTITY_MINT_QUEUE_DEPTH",
-    `Identity mint queue depth must be between ${IDENTITY_MINT_QUEUE_DEPTH_MIN} and ${IDENTITY_MINT_QUEUE_DEPTH_MAX}`,
+    "Identity mint queue depth",
   );
   const retention = {
     eventLog: {
-      days: boundedInteger(
+      days: wholeSetting(
         input.eventLogRetentionDays ?? current.retention.eventLog.days ?? DEFAULT_RETENTION_POLICY.eventLog.days,
-        RETENTION_DAYS_MIN,
-        RETENTION_DAYS_MAX,
+        "eventLogRetentionDays",
         "INVALID_EVENT_LOG_RETENTION",
-        `Event log retention must be between ${RETENTION_DAYS_MIN} and ${RETENTION_DAYS_MAX} days`,
+        "Event log retention in days",
       ),
-      maxRows: boundedInteger(
+      maxRows: wholeSetting(
         input.eventLogMaxRows ?? current.retention.eventLog.maxRows ?? DEFAULT_RETENTION_POLICY.eventLog.maxRows,
-        EVENT_LOG_ROWS_MIN,
-        EVENT_LOG_ROWS_MAX,
+        "eventLogMaxRows",
         "INVALID_EVENT_LOG_ROWS",
-        `Event log size must be between ${EVENT_LOG_ROWS_MIN} and ${EVENT_LOG_ROWS_MAX} entries`,
+        "Event log size in entries",
       ),
     },
     connections: {
-      days: boundedInteger(
+      days: wholeSetting(
         input.connectionRetentionDays ?? current.retention.connections.days ?? DEFAULT_RETENTION_POLICY.connections.days,
-        RETENTION_DAYS_MIN,
-        RETENTION_DAYS_MAX,
+        "connectionRetentionDays",
         "INVALID_CONNECTION_RETENTION",
-        `Connection history retention must be between ${RETENTION_DAYS_MIN} and ${RETENTION_DAYS_MAX} days`,
+        "Connection history retention in days",
       ),
-      maxRows: boundedInteger(
+      maxRows: wholeSetting(
         input.connectionMaxRows ?? current.retention.connections.maxRows ?? DEFAULT_RETENTION_POLICY.connections.maxRows,
-        CONNECTION_ROWS_MIN,
-        CONNECTION_ROWS_MAX,
+        "connectionMaxRows",
         "INVALID_CONNECTION_ROWS",
-        `Connection history size must be between ${CONNECTION_ROWS_MIN} and ${CONNECTION_ROWS_MAX} entries`,
+        "Connection history size in entries",
       ),
     },
     logs: {
-      days: boundedInteger(
+      days: wholeSetting(
         input.logRetentionDays ?? current.retention.logs.days ?? DEFAULT_RETENTION_POLICY.logs.days,
-        RETENTION_DAYS_MIN,
-        RETENTION_DAYS_MAX,
+        "logRetentionDays",
         "INVALID_LOG_RETENTION",
-        `Log retention must be between ${RETENTION_DAYS_MIN} and ${RETENTION_DAYS_MAX} days`,
+        "Log retention in days",
       ),
     },
   };
@@ -213,24 +172,30 @@ export function normalizeSettings(input: AdminSettingsInput, current: StoredSett
 }
 
 function normalizeLinkPreview(input: AdminSettingsInput, current: StoredSettings): LinkPreviewKib {
-  const field = (value: number | undefined, kept: number, key: keyof LinkPreviewKib, code: AdminRefusalCode, label: string) => {
-    const [min, max] = LINK_PREVIEW_KIB_BOUNDS[key];
-    return boundedInteger(value ?? kept ?? DEFAULT_LINK_PREVIEW_KIB[key], min, max, code, `${label} must be between ${min} and ${max} KiB`);
+  const field = (value: number | undefined, key: keyof LinkPreviewKib, limit: NumberLimit, code: AdminRefusalCode, label: string) => {
+    const chosen = value ?? current.linkPreview[key] ?? DEFAULT_LINK_PREVIEW_KIB[key];
+    return boundedInteger(chosen, limit, code, `${label} must be between ${limit.min} and ${limit.max} KiB`);
   };
   const linkPreview = {
-    imageKib: field(input.linkPreviewImageKib, current.linkPreview.imageKib, "imageKib", "INVALID_LINK_PREVIEW_IMAGE_SIZE", "Image size"),
+    imageKib: field(
+      input.linkPreviewImageKib,
+      "imageKib",
+      SETTING_LIMITS.linkPreviewImageKib,
+      "INVALID_LINK_PREVIEW_IMAGE_SIZE",
+      "Image size",
+    ),
     clickImageKib: field(
       input.linkPreviewClickImageKib,
-      current.linkPreview.clickImageKib,
       "clickImageKib",
+      SETTING_LIMITS.linkPreviewClickImageKib,
       "INVALID_LINK_PREVIEW_CLICK_IMAGE_SIZE",
       "Image size on request",
     ),
-    svgKib: field(input.linkPreviewSvgKib, current.linkPreview.svgKib, "svgKib", "INVALID_LINK_PREVIEW_SVG_SIZE", "SVG size"),
+    svgKib: field(input.linkPreviewSvgKib, "svgKib", SETTING_LIMITS.linkPreviewSvgKib, "INVALID_LINK_PREVIEW_SVG_SIZE", "SVG size"),
     cacheKib: field(
       input.linkPreviewCacheKib,
-      current.linkPreview.cacheKib,
       "cacheKib",
+      SETTING_LIMITS.linkPreviewCacheKib,
       "INVALID_LINK_PREVIEW_CACHE_SIZE",
       "Preview cache",
     ),
@@ -243,16 +208,20 @@ function normalizeLinkPreview(input: AdminSettingsInput, current: StoredSettings
 }
 
 export function normalizeRelayNodes(inputs: RelayNodeInput[], existing: PersistedRelayNode[], masterSecret: Buffer): PersistedRelayNode[] {
-  if (!Array.isArray(inputs) || inputs.length > 16)
-    throw new AdminInputError("INVALID_RELAY_NODES", "At most 16 relay nodes may be configured");
+  if (!Array.isArray(inputs) || inputs.length > MAX_RELAY_NODES) {
+    throw new AdminInputError("INVALID_RELAY_NODES", `At most ${MAX_RELAY_NODES} relay nodes may be configured`);
+  }
   const current = new Map(existing.map((node) => [node.id, node]));
   const seen = new Set<string>();
   const now = new Date().toISOString();
   return inputs.map((input) => {
     const name = typeof input.name === "string" ? input.name.trim() : "";
     const targetText = typeof input.target === "string" ? input.target.trim() : "";
-    if (!name || name.length > 80) throw new AdminInputError("INVALID_RELAY_NAME", "Relay name must contain 1 to 80 characters");
-    if (!targetText || targetText.length > 300) throw new AdminInputError("INVALID_RELAY_TARGET", "Relay target is invalid");
+    if (!name || name.length > TEXT_LIMITS.relayName) {
+      throw new AdminInputError("INVALID_RELAY_NAME", `Relay name must contain 1 to ${TEXT_LIMITS.relayName} characters`);
+    }
+    if (!targetText || targetText.length > TEXT_LIMITS.relayTarget)
+      throw new AdminInputError("INVALID_RELAY_TARGET", "Relay target is invalid");
     let target: TeamSpeakTarget;
     try {
       target = parseTeamSpeakTarget(targetText, DEFAULT_ACCELERATION_RELAY_PORT);
@@ -272,7 +241,10 @@ export function normalizeRelayNodes(inputs: RelayNodeInput[], existing: Persiste
       tokenEncrypted = token ? encryptSecret(token, masterSecret) : null;
     }
     if (input.enabled === true && (!tokenEncrypted || !canDecryptToken(tokenEncrypted, masterSecret))) {
-      throw new AdminInputError("INVALID_RELAY_TOKEN", "A relay token of at least 16 characters is required when the relay is enabled");
+      throw new AdminInputError(
+        "INVALID_RELAY_TOKEN",
+        `A relay token of at least ${MIN_RELAY_TOKEN_LENGTH} characters is required when the relay is enabled`,
+      );
     }
     return {
       id,
@@ -289,7 +261,7 @@ export function normalizeRelayNodes(inputs: RelayNodeInput[], existing: Persiste
 
 function canDecryptToken(encrypted: string, masterSecret: Buffer): boolean {
   try {
-    return decryptSecret(encrypted, masterSecret).length >= 16;
+    return decryptSecret(encrypted, masterSecret).length >= MIN_RELAY_TOKEN_LENGTH;
   } catch {
     return false;
   }
