@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { APP_NAME } from "./shared/brand.js";
 import { EnvError, type GatewayEnv, loadEnvFile, readDataDir, readGatewayEnv, readMode, readRelayEnv } from "./config/env.js";
+import { databasePath } from "./config/databasePath.js";
 import { ADMIN_RESET_COMMAND, runAdminResetCommand } from "./transport/cli/adminResetCommand.js";
 import { createAccelerationRelayServer } from "./modules/relay/index.js";
 import { AdminBootstrapError, AdminRecordsService } from "./modules/admin/index.js";
@@ -53,7 +54,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     import("./modules/join/index.js"),
   ]);
   const logger = createLogger(logDir);
-  const database = new GatewayDatabase(path.join(dataDir, "gateway.db"));
+  const database = new GatewayDatabase(databasePath(dataDir));
   // Sessions still open belong to a gateway that is gone, and the logs are trimmed to the retention of the settings.
   database.closeOpenConnections();
   const pruned = database.pruneByRetention();

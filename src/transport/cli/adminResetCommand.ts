@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { APP_NAME } from "../../shared/brand.js";
+import { databasePath } from "../../config/databasePath.js";
 import { GatewayDatabase } from "../../infra/persistence/database.js";
 import { AdminBootstrapError, resetAdminAccount } from "../../modules/admin/index.js";
 
@@ -35,15 +36,15 @@ export async function runAdminResetCommand(
     streams.stderr.write(`${USAGE}\n`);
     return 2;
   }
-  const databasePath = `${dataDir}/gateway.db`;
-  if (!existsSync(databasePath)) {
-    streams.stderr.write(`No ${APP_NAME} database at ${databasePath}. Check SKYSPEAK_DATA_DIR, or start ${APP_NAME} once first.\n`);
+  const databaseFile = databasePath(dataDir);
+  if (!existsSync(databaseFile)) {
+    streams.stderr.write(`No ${APP_NAME} database at ${databaseFile}. Check SKYSPEAK_DATA_DIR, or start ${APP_NAME} once first.\n`);
     return 1;
   }
   let database: GatewayDatabase | undefined;
   try {
     const password = streams.stdin.isTTY ? await promptTwice(streams) : await readFirstLine(streams.stdin);
-    database = new GatewayDatabase(databasePath);
+    database = new GatewayDatabase(databaseFile);
     const { username } = await resetAdminAccount(database, { password, username: options.username });
     streams.stdout.write(
       `Administrator "${username}" reset. Sign in with the new password, you will be asked to change it. All admin sessions have ended.\n`,

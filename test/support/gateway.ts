@@ -7,6 +7,7 @@ import { AdminService } from "../../src/modules/admin/adminService.js";
 import { GatewayEvents } from "../../src/modules/admin/adminGatewayEvents.js";
 import { SessionHistoryRecorder } from "../../src/modules/admin/adminSessionRecorder.js";
 import { GatewayDatabase } from "../../src/infra/persistence/database.js";
+import { databasePath } from "../../src/config/databasePath.js";
 import { JoinTicketStore, type JoinTicketPayload } from "../../src/modules/join/joinTicket.js";
 import { createWebServer, type WebServer } from "../../src/transport/http/httpServer.js";
 import { probeTeamSpeak, type TeamSpeakProbeResult } from "../../src/modules/teamspeak/teamSpeakProbe.js";
@@ -99,7 +100,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
   const dataDir = mkdtempSync(join(tmpdir(), "skyspeak-gateway-"));
   const logger = stubLogger();
   const ts = options.ts ?? new FakeTeamSpeakServer();
-  const database = new GatewayDatabase(join(dataDir, "gateway.db"), { synchronous: "off" });
+  const database = new GatewayDatabase(databasePath(dataDir), { synchronous: "off" });
   const probe = vi.fn(options.probe ?? (async () => ({ ok: true as const, latencyMs: 12 })));
   const ping = vi.fn(
     options.ping ??
