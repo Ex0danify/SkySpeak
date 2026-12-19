@@ -5,5 +5,7 @@ export { SessionHistoryRecorder } from "./adminSessionRecorder.js";
 export { AdminService, AdminInputError } from "./adminService.js";
 export { AdminRecordsService } from "./adminRecordsService.js";
 export { AdminSessionStore } from "./adminSession.js";
+export { AdminLogin } from "./adminLogin.js";
+export { AdminLoginRateLimiter } from "./loginRateLimit.js";
 export { AdminBootstrapError, parseAdminBootstrap, type AdminBootstrap } from "./adminBootstrap.js";
 export { resetAdminAccount } from "./adminReset.js";

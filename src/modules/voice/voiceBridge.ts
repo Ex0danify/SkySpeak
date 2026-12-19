@@ -1,6 +1,6 @@
 import { WebSocketServer, WebSocket } from "ws";
 import type { IncomingMessage, Server } from "node:http";
-import { TSClient, IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
+import { TSClient, type IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../infra/logging/logger.js";
 import { JoinTicketStore, type JoinTicketPayload } from "../join/index.js";
 import { SessionManager, type SessionTeardownReason } from "./session/voiceSessionManager.js";
@@ -27,6 +27,8 @@ const HEARTBEAT_INTERVAL_MS = 30_000;
 
 export interface VoiceBridgeOptions {
   joinTickets: JoinTicketStore;
+  /** Shared with the identity routes, which answer whether an identity is already in use. */
+  identityLeases: IdentityLeaseStore;
   /** A reverse proxy sits in front, so forwarded headers name the peer. */
   trustProxy: boolean;
   webRtc?: WebRtcAudioOptions | (() => WebRtcAudioOptions);
@@ -47,7 +49,7 @@ export class VoiceBridge {
   private readonly sessionManager = new SessionManager();
   private readonly entries = new Map<string, WebClientEntry>();
   private readonly screenHub: ScreenShareHub;
-  private readonly identityLeases = new IdentityLeaseStore();
+  private readonly identityLeases: IdentityLeaseStore;
   private wss: WebSocketServer | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private logger: LoggerType;
@@ -61,6 +63,7 @@ export class VoiceBridge {
     logger: LoggerType,
   ) {
     this.logger = logger.child({ component: "voice-bridge" });
+    this.identityLeases = options.identityLeases;
     this.screenHub = new ScreenShareHub({
       getParticipant: (entryId) => this.entries.get(entryId),
       participants: () => this.entries.values(),
@@ -167,11 +170,6 @@ export class VoiceBridge {
 
   getSessionSummaries(): AdminSessionSummary[] {
     return getSessionSummaries(this.entries);
-  }
-
-  /** Whether a target-scoped identity lease is currently held, for the join screen's pre-connect hint. */
-  isIdentityLeased(key: string): boolean {
-    return this.identityLeases.isLeased(key);
   }
 
   async terminateSession(entryId: string): Promise<boolean> {

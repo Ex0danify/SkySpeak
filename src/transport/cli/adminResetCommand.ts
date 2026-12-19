@@ -3,7 +3,7 @@ import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { APP_NAME } from "../../shared/brand.js";
 import { databasePath } from "../../config/databasePath.js";
-import { GatewayDatabase } from "../../infra/persistence/database.js";
+import type { GatewayDatabase } from "../../infra/persistence/database.js";
 import { AdminBootstrapError, resetAdminAccount } from "../../modules/admin/index.js";
 
 export const ADMIN_RESET_COMMAND = "reset-admin-password";
@@ -25,6 +25,7 @@ interface ResetStreams {
 export async function runAdminResetCommand(
   args: string[],
   dataDir: string,
+  openDatabase: (file: string) => GatewayDatabase,
   streams: ResetStreams = { stdin: process.stdin, stdout: process.stdout, stderr: process.stderr },
 ): Promise<number> {
   if (args.includes("--help") || args.includes("-h")) {
@@ -44,7 +45,7 @@ export async function runAdminResetCommand(
   let database: GatewayDatabase | undefined;
   try {
     const password = streams.stdin.isTTY ? await promptTwice(streams) : await readFirstLine(streams.stdin);
-    database = new GatewayDatabase(databaseFile);
+    database = openDatabase(databaseFile);
     const { username } = await resetAdminAccount(database, { password, username: options.username });
     streams.stdout.write(
       `Administrator "${username}" reset. Sign in with the new password, you will be asked to change it. All admin sessions have ended.\n`,

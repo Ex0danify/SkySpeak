@@ -4,15 +4,10 @@ import { createServer as createHttpServer } from "node:http";
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { VoiceBridge } from "../../modules/voice/index.js";
-import { createAdminRouter } from "../../modules/admin/index.js";
-import { AdminSessionStore } from "../../modules/admin/index.js";
-import { JoinRateLimiter, JoinService, ServerPasswordBackoff } from "../../modules/join/index.js";
 import type { WebServerOptions } from "./webServerOptions.js";
 import type { HttpRefusal, HttpServerErrorCode } from "../../protocol/http/index.js";
 import { registerJoinRoutes } from "./routes/registerJoinRoutes.js";
 import { registerIdentityRoutes } from "./routes/registerIdentityRoutes.js";
-import { IdentityMintQueue } from "../../modules/identity/index.js";
 import { securityHeaders } from "./securityHeaders.js";
 import { registerPublicRoutes } from "./routes/registerPublicRoutes.js";
 
@@ -45,44 +40,10 @@ export function createWebServer(options: WebServerOptions): WebServer {
 
   app.use(express.json({ limit: "100kb" }));
 
-  const voiceBridge = new VoiceBridge({ ...options.voiceBridgeOptions, trustProxy: options.trustProxy }, logger);
-  const adminSessions = new AdminSessionStore(() => options.adminRecords.sessionEpoch());
-  const joinRateLimiter = new JoinRateLimiter();
-  const passwordBackoff = new ServerPasswordBackoff();
-  // A separate limiter keeps mint floods from draining the join budget and vice versa.
-  const identityRateLimiter = new JoinRateLimiter();
-  const identityMintQueue = new IdentityMintQueue(() => options.policy.getIdentityMintPolicy());
-  const startedAt = Date.now();
-
   registerPublicRoutes(app, options, logger);
-  const joinService = new JoinService(options.policy, options.voiceBridgeOptions.joinTickets, passwordBackoff);
-  registerJoinRoutes(app, options, joinRateLimiter, joinService);
-  registerIdentityRoutes(app, options, identityRateLimiter, identityMintQueue, (key) => voiceBridge.isIdentityLeased(key));
-
-  app.use(
-    "/api/admin",
-    createAdminRouter({
-      service: options.adminService,
-      records: options.adminRecords,
-      sessions: adminSessions,
-      logger,
-      getActiveSessions: () => voiceBridge.getActiveCount(),
-      getPeakSessions: () => voiceBridge.getPeakCount(),
-      getCreatedSessions: () => voiceBridge.getCreatedCount(),
-      getSessionSummaries: () => voiceBridge.getSessionSummaries(),
-      terminateSession: (id) => voiceBridge.terminateSession(id),
-      version: options.version,
-      runtime: {
-        host: options.host,
-        port: options.port,
-        tls: Boolean(options.certDir),
-        logDir: options.logDir,
-        configured: options.configured,
-      },
-      trustProxy: options.trustProxy,
-      startedAt,
-    }),
-  );
+  registerJoinRoutes(app, options);
+  registerIdentityRoutes(app, options);
+  app.use("/api/admin", options.adminRouter);
 
   // Every other answer of the API is JSON, so an unknown path is too.
   app.use("/api", (_request, response: express.Response<ServerRefusal>) => {
@@ -120,7 +81,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
     }
   }) as express.ErrorRequestHandler);
 
-  voiceBridge.attach(server);
+  options.voiceBridge.attach(server);
 
   return {
     start(): Promise<number> {
@@ -133,8 +94,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
       });
     },
     async stop(): Promise<void> {
-      await voiceBridge.shutdown();
-      adminSessions.clear();
+      await options.voiceBridge.shutdown();
       return new Promise((resolve) => {
         server.close(() => resolve());
         server.closeAllConnections();
