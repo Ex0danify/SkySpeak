@@ -4,7 +4,7 @@ import type { JoinTicketRequest, UntrustedBody } from "../../protocol/http/index
 import type { GatewayPolicy } from "./gatewayPolicy.js";
 import { parseJoinRequest, type JoinRequest } from "./joinRequest.js";
 import type { JoinTicketPayload, JoinTicketStore } from "./joinTicket.js";
-import type { ServerPasswordBackoff } from "./serverPasswordBackoff.js";
+import type { PasswordBackoff } from "./serverPasswordBackoff.js";
 import { resolveVisitorTarget } from "./visitorTarget.js";
 
 export type JoinRefusalCode = Exclude<JoinTicketErrorCode, "ORIGIN_REJECTED" | "NOT_INITIALIZED">;
@@ -41,7 +41,7 @@ export class JoinService {
   constructor(
     private readonly policy: GatewayPolicy,
     private readonly tickets: JoinTicketStore,
-    private readonly passwordBackoff: ServerPasswordBackoff,
+    private readonly passwordBackoff: PasswordBackoff,
   ) {}
 
   async requestTicket(body: UntrustedBody<JoinTicketRequest>, context: JoinContext): Promise<JoinResult> {

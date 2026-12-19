@@ -2,7 +2,7 @@ import express from "express";
 import { DEFAULT_IDENTITY_MINT_LEVEL, IDENTITY_MINT_LEVEL_MIN } from "../../../config/identityMintConfig.js";
 import type { IdentityMintQueue } from "../../../modules/identity/index.js";
 import { QueueFullError } from "../../../modules/identity/index.js";
-import { readIdentity, resolveVisitorTarget, type JoinRateLimiter } from "../../../modules/join/index.js";
+import { readIdentity, resolveVisitorTarget } from "../../../modules/join/index.js";
 import { leaseKey } from "../../../modules/teamspeak/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import type {
@@ -62,14 +62,8 @@ async function streamMint(response: express.Response<IdentityMintRefusal>, queue
 }
 
 /** Mint (`POST /api/identity`) and validate (`POST /api/identity/validate`) a device identity. The browser raises levels itself. */
-export function registerIdentityRoutes(
-  app: express.Express,
-  options: WebServerOptions,
-  rateLimiter: JoinRateLimiter,
-  queue: IdentityMintQueue,
-  isIdentityLeased: (key: string) => boolean,
-): void {
-  const gate = { policy: options.policy, limiter: rateLimiter, trustProxy: options.trustProxy };
+export function registerIdentityRoutes(app: express.Express, options: WebServerOptions): void {
+  const gate = { policy: options.policy, limiter: options.identityRateLimit, trustProxy: options.trustProxy };
   const admit = (request: express.Request, response: express.Response<HttpRefusal<IdentityAdmissionCode>>): boolean => {
     response.setHeader("Cache-Control", "no-store");
     const refused = checkAdmission(request, gate);
@@ -92,7 +86,7 @@ export function registerIdentityRoutes(
       response.status(400).json({ ok: false, code: "LEVEL_TOO_HIGH" });
       return;
     }
-    void streamMint(response, queue, level);
+    void streamMint(response, options.identityMintQueue, level);
   });
 
   app.post("/api/identity/validate", (request, response: express.Response<IdentityValidateResponse>) => {
@@ -122,6 +116,6 @@ export function registerIdentityRoutes(
       response.status(200).json({ ok: true, inUse: false });
       return;
     }
-    response.status(200).json({ ok: true, inUse: isIdentityLeased(leaseKey(target, identity)) });
+    response.status(200).json({ ok: true, inUse: options.identityLeases.isLeased(leaseKey(target, identity)) });
   });
 }

@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "src/index.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/infra/persistence/connectionRepository.ts": {
     "complexity": {
       "count": 1
@@ -186,11 +181,6 @@
   },
   "src/modules/voice/webrtc/webrtcIceInfo.ts": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/transport/http/httpServer.ts": {
-    "max-lines-per-function": {
       "count": 1
     }
   },

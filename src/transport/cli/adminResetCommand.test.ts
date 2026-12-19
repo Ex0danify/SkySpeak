@@ -9,6 +9,8 @@ import { runAdminResetCommand } from "./adminResetCommand.js";
 
 let dir = "";
 
+const openDatabase = (file: string) => new GatewayDatabase(file);
+
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "skyspeak-reset-"));
   const database = new GatewayDatabase(join(dir, "gateway.db"), { synchronous: "off" });
@@ -38,7 +40,7 @@ function run(args: string[], stdinText: string) {
     stdout: { write: (text: string) => out.push(text) },
     stderr: { write: (text: string) => err.push(text) },
   } as never;
-  return runAdminResetCommand(args, dir, streams).then((code) => ({ code, out: out.join(""), err: err.join("") }));
+  return runAdminResetCommand(args, dir, openDatabase, streams).then((code) => ({ code, out: out.join(""), err: err.join("") }));
 }
 
 /** A terminal session: each prompt is answered as soon as it is written, the way someone typing would. */
@@ -57,7 +59,7 @@ function runInTerminal(answers: string[]) {
     },
     stderr: { write: (text: string) => err.push(text) },
   } as never;
-  return runAdminResetCommand([], dir, streams).then((code) => ({ code, out: out.join(""), err: err.join("") }));
+  return runAdminResetCommand([], dir, openDatabase, streams).then((code) => ({ code, out: out.join(""), err: err.join("") }));
 }
 
 async function credential() {

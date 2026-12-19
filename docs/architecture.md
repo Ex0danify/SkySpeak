@@ -4,7 +4,7 @@ Where code lives, which way imports point, how files are named, and which gates 
 
 ## Overview
 
-The browser talks to the gateway over one WebSocket (`modules/voice`) and a few HTTP routes (`transport/http`). What goes over the WebSocket is declared once in `src/protocol`, which both sides compile (see [Browser protocol](#browser-protocol-srcprotocol)). The gateway joins TeamSpeak 3 and TeamSpeak 6 servers through its own in-repo TeamSpeak client (`lib/teamspeak`, driven by `modules/teamspeak`) and carries voice and screen share between them and the browsers (`modules/voice`, `modules/screenShare`, optionally over WebRTC). `modules/admin` serves the administration console; its settings, invites and sessions live in SQLite (`node:sqlite`, `infra/persistence`). With `SKYSPEAK_MODE=relay`, `index.ts` starts only the acceleration relay (`modules/relay`) instead of the gateway; `relay.ts` is a standalone entry point for the same relay.
+The browser talks to the gateway over one WebSocket (`modules/voice`) and a few HTTP routes (`transport/http`). What goes over the WebSocket is declared once in `src/protocol`, which both sides compile (see [Browser protocol](#browser-protocol-srcprotocol)). The gateway joins TeamSpeak 3 and TeamSpeak 6 servers through its own in-repo TeamSpeak client (`lib/teamspeak`, driven by `modules/teamspeak`) and carries voice and screen share between them and the browsers (`modules/voice`, `modules/screenShare`, optionally over WebRTC). `modules/admin` serves the administration console; its settings, invites and sessions live in SQLite (`node:sqlite`, `infra/persistence`). With `SKYSPEAK_MODE=relay`, `index.ts` loads `relay.ts`, which starts only the acceleration relay (`modules/relay`) instead of the gateway; `relay.ts` is also a standalone entry point.
 
 ## Principles
 
@@ -140,7 +140,7 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  
 - `voice/directory/` is a leaf: it imports no other voice subfolder. No voice subfolder imports `voiceBridge.ts`; the bridge assembles them, not the reverse.
 - `infra/`, `config/` and `shared/` import no module; type imports count too.
 - Only `index.ts` and `relay.ts` import `transport/`, and `transport/` never imports them.
-- `index.ts` and `relay.ts` are the only places that construct concrete objects.
+- `index.ts` builds what the web server runs on (the voice bridge, the join service, the limiters, the admin router) and passes it in, so `transport/` wires routes and constructs no domain object. A module still builds its own internals, as the voice bridge does with its screen-share hub. A test builds the same parts in `test/support/gatewayParts.ts`, which is where it swaps a limiter.
 - `voiceBridge.ts` holds the `WebSocketServer`, the heartbeat, shutdown and hooks. `voiceAdmission.ts` admits a connection: it builds the per-connection `VoiceConnection` context and registers the listeners in a fixed order before `connect()`, because `clientEnter` and `clientLeave` fire during the handshake. Gateway state is plain TypeScript; there is no Pinia on the gateway.
 - `lib/opus` is the Opus codec, built from upstream libopus to WebAssembly (`node:*` and itself only). Only `modules/voice/voiceOpus.ts` imports it, through its `index.ts`, and re-exports it.
 

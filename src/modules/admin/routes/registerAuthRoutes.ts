@@ -12,10 +12,10 @@ import { clientRateLimitKey, isHttpsRequest, resolveClientIp } from "../../../in
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
 import { asRecord, readOptionalString, readString } from "../adminRequestParsing.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
-import type { AdminLogin } from "../adminLogin.js";
 
 /** The routes reachable without a session: status, session, login, change-password, logout. */
-export function registerAuthRoutes(router: Router, options: AdminRouterOptions, login: AdminLogin): void {
+export function registerAuthRoutes(router: Router, options: AdminRouterOptions): void {
+  const { login } = options;
   router.get("/status", (_request, response: Response<AdminStatus>) => {
     response.json({ initialized: options.service.isInitialized() });
   });

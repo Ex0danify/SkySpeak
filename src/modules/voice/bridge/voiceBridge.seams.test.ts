@@ -10,7 +10,7 @@ import { JoinTicketStore } from "../../join/joinTicket.js";
 import { VoiceBridge } from "../voiceBridge.js";
 import { ask, joinVoice } from "../../../../test/support/voice.js";
 import { WsClient } from "../../../../test/support/wsClient.js";
-import { normalizeTeamSpeakKickedReason } from "../../teamspeak/index.js";
+import { IdentityLeaseStore, normalizeTeamSpeakKickedReason } from "../../teamspeak/index.js";
 
 const gateways = useGateway();
 afterEach(() => vi.useRealTimers());
@@ -167,7 +167,10 @@ describe("an unavailable Opus encoder", () => {
   it("answers AUDIO_ENCODER_UNAVAILABLE once per 5 s window, counts the frames and sends nothing to TeamSpeak", async () => {
     const ts = new FakeTeamSpeakServer();
     const joinTickets = new JoinTicketStore();
-    const bridge = new VoiceBridge({ joinTickets, trustProxy: false, createClient: ts.createClient }, stubLogger());
+    const bridge = new VoiceBridge(
+      { joinTickets, identityLeases: new IdentityLeaseStore(), trustProxy: false, createClient: ts.createClient },
+      stubLogger(),
+    );
     const server = createServer();
     bridge.attach(server);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -228,7 +231,10 @@ describe("the TeamSpeak listener order", () => {
       return client;
     };
     const joinTickets = new JoinTicketStore();
-    const bridge = new VoiceBridge({ joinTickets, trustProxy: false, createClient }, stubLogger());
+    const bridge = new VoiceBridge(
+      { joinTickets, identityLeases: new IdentityLeaseStore(), trustProxy: false, createClient },
+      stubLogger(),
+    );
     const server = createServer();
     bridge.attach(server);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

@@ -3,8 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubLogger } from "../../../test/support/adminService.js";
-import type { AdminRecordsService, AdminService } from "../../modules/admin/index.js";
-import { JoinTicketStore, type GatewayPolicy } from "../../modules/join/index.js";
+import { stubWebServerOptions } from "../../../test/support/webServerOptions.js";
 
 const captured = vi.hoisted(() => ({ tls: undefined as { cert: Buffer; key: Buffer } | undefined }));
 
@@ -35,17 +34,7 @@ describe("createWebServer with a certificate directory", () => {
     writeFileSync(join(dir, "key.pem"), "key text");
     const logger = stubLogger();
 
-    createWebServer({
-      port: 0,
-      certDir: dir,
-      trustProxy: false,
-      configured: { screenShareIceServers: false, webrtcStunServers: false },
-      voiceBridgeOptions: { joinTickets: new JoinTicketStore() },
-      policy: {} as GatewayPolicy,
-      adminService: {} as AdminService,
-      adminRecords: {} as AdminRecordsService,
-      logger,
-    });
+    createWebServer(stubWebServerOptions({ certDir: dir, logger }));
 
     expect(captured.tls?.cert.toString()).toBe("certificate text");
     expect(captured.tls?.key.toString()).toBe("key text");
