@@ -9,12 +9,12 @@ The browser talks to the gateway over one WebSocket (`modules/voice`) and a few 
 ## Principles
 
 1. **Group by feature, not by file kind.** Everything one feature owns lives in one folder. Kind folders (`components/`, `composables/`) exist only inside a feature or in `shared/`. A feature is deleted by removing its folder.
-2. **One-way dependencies.** Imports point down the layer list, never up and never sideways. `dependency-cruiser` enforces this; review does not have to.
+2. **One-way dependencies.** Imports point down the layer list, never up and never sideways. `dependency-cruiser` enforces this; review does not have to. The gateway modules are one ordered, acyclic graph: a module imports only those before it (see [the ADR](adr/0001-gateway-modules-form-an-ordered-graph.md)). When a lower module needs something a higher one knows, the lower one owns an interface and the higher one implements it: `join` owns `GatewayPolicy` and `admin` implements it, `voice` owns `SessionRecorder`. The roots pass the implementation in. Where an interface would be too much, they pass a callback.
 3. **The public surface is `index.ts`.** Other folders import a feature or module through its barrel only.
 4. **Names say the role, folders carry the context.** No `utils`, `helpers`, `common` or `misc` basenames (the one exception is `shared/i18n/common/`). Role files imported from many places keep the feature as a prefix (`chatStore.ts`, `chatTypes.ts`).
 5. **camelCase files and folders.** PascalCase only for Vue components and, by convention, for types. Only `scripts/*.mjs` use kebab-case.
 6. **Tests sit next to the code**, named `name.aspect.test.ts`.
-7. **Hot paths keep closure state.** Audio nodes, decoders, timers, PCM buffers, peers and sockets are never in Pinia or a `ref`. Modules do not import each other; they are wired through late-bound callbacks. No per-frame persistent logging.
+7. **Hot paths keep closure state.** Audio nodes, decoders, timers, PCM buffers, peers and sockets are never in Pinia or a `ref`. No per-frame persistent logging.
 8. **Files have a size budget.** Sizes are counted in code lines, so blank and comment lines are free. No file goes over 400, or 600 for translation files and fixtures. Files over 250 (tests: 300) are listed in `scripts/budget/size-policy.json` with their current size and may only shrink. CI rejects a pull request that loosens this or any other budget without the `budget-change` label. The project this one was forked from had files of more than 10,000 lines. The limits keep that from growing back, since splitting such a file later is far harder than keeping it small.
 9. **Functions have a size budget too.** ESLint limits their length, complexity, parameters and nesting, and how many modules a file imports. What was already over is counted in `eslint-suppressions.json` and may only shrink. The numbers are in [code-quality.md](code-quality.md#function-limits).
 
