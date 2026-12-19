@@ -2,9 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { stubLogger } from "../../../test/support/adminService.js";
-import { JoinTicketStore } from "../../modules/join/index.js";
-import type { AdminService } from "../../modules/admin/index.js";
+import { stubWebServerOptions } from "../../../test/support/webServerOptions.js";
 
 const captured = vi.hoisted(() => ({ app: undefined as unknown }));
 
@@ -37,15 +35,7 @@ afterEach(() => {
 
 function stackOf(staticDir?: string): string[] {
   captured.app = undefined;
-  createWebServer({
-    port: 0,
-    staticDir,
-    trustProxy: false,
-    configured: { screenShareIceServers: false, webrtcStunServers: false },
-    voiceBridgeOptions: { joinTickets: new JoinTicketStore() },
-    adminService: {} as AdminService,
-    logger: stubLogger(),
-  });
+  createWebServer(stubWebServerOptions({ staticDir }));
   const app = captured.app as { router: { stack: AppLayer[] } };
   return app.router.stack.map((layer) => {
     if (layer.route) return `${Object.keys(layer.route.methods).join(",").toUpperCase()} ${String(layer.route.path)}`;

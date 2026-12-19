@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { stubLogger } from "../../../test/support/adminService.js";
 import { createAdminRouter } from "./adminRouter.js";
+import type { AdminLogin } from "./adminLogin.js";
+import type { AdminRecordsService } from "./adminRecordsService.js";
 import type { AdminService } from "./adminService.js";
 import type { AdminSessionStore } from "./adminSession.js";
 
@@ -11,7 +13,9 @@ interface RouterLayer {
 function layers(): string[] {
   const router = createAdminRouter({
     service: {} as AdminService,
+    records: {} as AdminRecordsService,
     sessions: {} as AdminSessionStore,
+    login: {} as AdminLogin,
     logger: stubLogger(),
     getActiveSessions: () => 0,
     getPeakSessions: () => 0,

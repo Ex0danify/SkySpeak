@@ -4,6 +4,8 @@ import { type Gateway, TEST_ADMIN_PASSWORD, useGateway } from "../../../test/sup
 import { createAdminRouter } from "./adminRouter.js";
 import { resetAdminAccount } from "./adminReset.js";
 import { AdminSessionStore } from "./adminSession.js";
+import { AdminLogin } from "./adminLogin.js";
+import { AdminLoginRateLimiter } from "./loginRateLimit.js";
 
 // The real limiter runs, only its wait (250 ms up to 2 s after each failure) is skipped and recorded.
 const waits = vi.hoisted(() => [] as number[]);
@@ -260,10 +262,13 @@ describe("every mutating admin route needs the same origin, JSON and the CSRF to
 
   it("has a row in this table for every POST and PUT route of the router, and for none that does not exist", async () => {
     const gateway = await gateways.start();
+    const logger = stubLogger();
     const router = createAdminRouter({
       service: gateway.adminService,
+      records: gateway.adminRecords,
       sessions: new AdminSessionStore(),
-      logger: stubLogger(),
+      login: new AdminLogin(gateway.adminService, gateway.adminRecords, new AdminLoginRateLimiter(), logger),
+      logger,
       getActiveSessions: () => 0,
       getPeakSessions: () => 0,
       trustProxy: false,

@@ -43,7 +43,7 @@ describe("relay nodes", () => {
   it.each(cases)("rejects %s and stores nothing", (_name, nodes, code) => {
     const service = ctx.create();
     expect(rejection(() => withNodes(service, nodes)).code).toBe(code);
-    expect(service.database.listRelayNodes()).toEqual([]);
+    expect(ctx.databaseOf(service).listRelayNodes()).toEqual([]);
   });
 
   it("rejects a relayNodes value that is not an array", () => {
@@ -58,7 +58,7 @@ describe("relay nodes", () => {
         node({ name: `n${index}`, enabled: index === 0, token: index === 0 ? "x".repeat(16) : undefined }),
       ),
     );
-    expect(service.database.listRelayNodes()).toHaveLength(16);
+    expect(ctx.databaseOf(service).listRelayNodes()).toHaveLength(16);
   });
 
   it("uses a given relay-* id, generates one otherwise, and defaults the port to 39087", () => {
@@ -68,7 +68,7 @@ describe("relay nodes", () => {
       node({ id: "not valid!", name: "B" }),
       node({ name: "C", target: "host.example.org:1234" }),
     ]);
-    const nodes = service.database.listRelayNodes();
+    const nodes = ctx.databaseOf(service).listRelayNodes();
     const byName = Object.fromEntries(nodes.map((entry) => [entry.name, entry]));
     expect(byName.Relay).toMatchObject({ id: "relay-mine", host: "relay.example.org", port: 39087 });
     expect(byName.B!.id).toMatch(/^relay-[0-9a-f]{16}$/);
@@ -78,7 +78,7 @@ describe("relay nodes", () => {
   it("stores the token encrypted and trimmed", () => {
     const service = ctx.create();
     withNodes(service, [node({ id: "relay-a", token: `  ${TOKEN}  ` })]);
-    const stored = service.database.listRelayNodes()[0]!.tokenEncrypted!;
+    const stored = ctx.databaseOf(service).listRelayNodes()[0]!.tokenEncrypted!;
     expect(stored).toMatch(/^v1:/);
     expect(service.getAccelerationRelayOptions()[0]?.token).toBe(TOKEN);
   });
@@ -88,10 +88,10 @@ describe("relay nodes", () => {
     const service = ctx.create();
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
     withNodes(service, [node({ id: "relay-a" })]);
-    const first = service.database.listRelayNodes()[0]!;
+    const first = ctx.databaseOf(service).listRelayNodes()[0]!;
     vi.setSystemTime(new Date("2026-01-02T00:00:00Z"));
     withNodes(service, [{ id: "relay-a", name: "Renamed", target: "relay.example.org", enabled: true }]);
-    const kept = service.database.listRelayNodes()[0]!;
+    const kept = ctx.databaseOf(service).listRelayNodes()[0]!;
     expect(kept).toMatchObject({
       name: "Renamed",
       tokenEncrypted: first.tokenEncrypted,
@@ -103,7 +103,7 @@ describe("relay nodes", () => {
     ]);
     expect(service.getAccelerationRelayOptions()[0]?.token).toBe("another-token-123456");
     withNodes(service, [{ id: "relay-a", name: "Renamed", target: "relay.example.org", enabled: false, tokenAction: "remove" }]);
-    expect(service.database.listRelayNodes()[0]?.tokenEncrypted).toBeNull();
+    expect(ctx.databaseOf(service).listRelayNodes()[0]?.tokenEncrypted).toBeNull();
   });
 
   it("does not carry a token over to a node with a new id", () => {
@@ -118,7 +118,12 @@ describe("relay nodes", () => {
     const service = ctx.create();
     withNodes(service, [node({ id: "relay-a" })]);
     service.updateSettings(settingsInput({ siteName: "Other" }));
-    expect(service.database.listRelayNodes().map((entry) => entry.id)).toEqual(["relay-a"]);
+    expect(
+      ctx
+        .databaseOf(service)
+        .listRelayNodes()
+        .map((entry) => entry.id),
+    ).toEqual(["relay-a"]);
   });
 
   it("offers only enabled nodes that have a token, with the token decrypted", () => {

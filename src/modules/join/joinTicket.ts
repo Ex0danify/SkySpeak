@@ -1,12 +1,14 @@
 import { randomBytes } from "node:crypto";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { Identity } from "../teamspeak/index.js";
 
 export interface JoinTicketPayload {
   target: TeamSpeakTarget;
   serverPassword: string;
   nickname: string;
   channel?: string;
-  identity?: string;
+  /** Already read and checked when the ticket was issued. */
+  identity?: Identity;
   rememberIdentity?: boolean;
   accelerated?: boolean;
   accelerationRelayId?: string;

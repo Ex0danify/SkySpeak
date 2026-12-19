@@ -2,15 +2,18 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, type Mock, vi } from "vitest";
+import { AdminRecordsService } from "../../src/modules/admin/adminRecordsService.js";
 import { AdminService } from "../../src/modules/admin/adminService.js";
 import { GatewayEvents } from "../../src/modules/admin/adminGatewayEvents.js";
-import { SessionHistoryRecorder } from "../../src/modules/admin/adminSessionRecorder.js";
 import { GatewayDatabase } from "../../src/infra/persistence/database.js";
+import { databasePath } from "../../src/config/databasePath.js";
 import { JoinTicketStore, type JoinTicketPayload } from "../../src/modules/join/joinTicket.js";
+import type { JoinRateLimit } from "../../src/modules/join/joinRateLimit.js";
+import type { PasswordBackoff } from "../../src/modules/join/serverPasswordBackoff.js";
+import { type GatewayParts, webServerOptionsFor } from "./gatewayParts.js";
 import { createWebServer, type WebServer } from "../../src/transport/http/httpServer.js";
 import { probeTeamSpeak, type TeamSpeakProbeResult } from "../../src/modules/teamspeak/teamSpeakProbe.js";
 import type { TeamSpeakPingResult } from "../../src/modules/relay/networkProbe.js";
-import type { VoiceBridgeOptions } from "../../src/modules/voice/voiceBridge.js";
 import { BOOTSTRAP, MASTER_SECRET, stubLogger, type StubLogger } from "./adminService.js";
 import { FakeTeamSpeakServer } from "./fakeTsClient.js";
 import { WsClient } from "./wsClient.js";
@@ -43,7 +46,11 @@ export interface GatewayOptions {
   /** Leave the first-run account (the bootstrap account, password change required) as it is. */
   forcePasswordChange?: boolean;
   /** Overrides for the `VoiceBridgeOptions` the harness wires like `src/index.ts` does. */
-  voiceBridgeOptions?: Omit<VoiceBridgeOptions, "joinTickets" | "createClient" | "trustProxy">;
+  voiceBridgeOptions?: GatewayParts["voiceBridgeOptions"];
+  /** Replaces the per-peer limit of the join and identity routes. A spec that joins many times from one address lifts it. */
+  joinRateLimit?: JoinRateLimit;
+  /** Replaces the wait after a wrong server password. */
+  passwordBackoff?: PasswordBackoff;
   staticDir?: string;
 }
 
@@ -65,6 +72,7 @@ export interface Gateway {
   readonly wsUrl: string;
   readonly ts: FakeTeamSpeakServer;
   readonly adminService: AdminService;
+  readonly adminRecords: AdminRecordsService;
   readonly database: GatewayDatabase;
   readonly joinTickets: JoinTicketStore;
   readonly logger: StubLogger;
@@ -97,7 +105,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
   const dataDir = mkdtempSync(join(tmpdir(), "skyspeak-gateway-"));
   const logger = stubLogger();
   const ts = options.ts ?? new FakeTeamSpeakServer();
-  const database = new GatewayDatabase(join(dataDir, "gateway.db"), { synchronous: "off" });
+  const database = new GatewayDatabase(databasePath(dataDir), { synchronous: "off" });
   const probe = vi.fn(options.probe ?? (async () => ({ ok: true as const, latencyMs: 12 })));
   const ping = vi.fn(
     options.ping ??
@@ -110,31 +118,23 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     await adminService.initialize(BOOTSTRAP);
     if (!options.forcePasswordChange) await adminService.changePassword(TEST_ADMIN_PASSWORD);
   }
+  const adminRecords = new AdminRecordsService(database);
   const joinTickets = new JoinTicketStore();
   const gatewayEvents = new GatewayEvents(database);
-  const webServer: WebServer = createWebServer({
-    port: 0,
-    version: "9.9.9",
-    staticDir: options.staticDir,
-    trustProxy: false,
-    configured: { screenShareIceServers: false, webrtcStunServers: false },
-    // The same wiring as src/index.ts; `options.voiceBridgeOptions` can override any of it.
-    voiceBridgeOptions: {
-      webRtc: () => adminService.getWebRtcAudioOptions(),
-      screenShareIceServers: () => [],
-      acceleration: () => adminService.getAccelerationRelayOptions(),
-      accelerationName: () => adminService.getAccelerationRelayName(),
-      sessionRecorder: new SessionHistoryRecorder(database, gatewayEvents, logger),
-      ...options.voiceBridgeOptions,
-      joinTickets,
-      createClient: options.realTeamSpeak ? undefined : ts.createClient,
-    },
+  const { options: serverOptions, adminSessions } = webServerOptionsFor({
     adminService,
+    adminRecords,
+    database,
     gatewayEvents,
     logger,
-    nextVisitorNumber: () => database.nextVisitorNumber(),
-    visitorCount: () => database.getVisitorCount(),
+    joinTickets,
+    staticDir: options.staticDir,
+    createClient: options.realTeamSpeak ? undefined : ts.createClient,
+    voiceBridgeOptions: options.voiceBridgeOptions,
+    joinRateLimit: options.joinRateLimit,
+    passwordBackoff: options.passwordBackoff,
   });
+  const webServer: WebServer = createWebServer(serverOptions);
   const port = await webServer.start();
 
   const url = `http://127.0.0.1:${port}`;
@@ -147,6 +147,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     wsUrl: `ws://127.0.0.1:${port}/ws/voice`,
     ts,
     adminService,
+    adminRecords,
     database,
     joinTickets,
     logger,
@@ -187,12 +188,15 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
       };
     },
     adminSession: () => (session ??= gateway.adminLogin()),
-    stop: () => webServer.stop(),
+    stop: async () => {
+      await webServer.stop();
+      adminSessions.clear();
+    },
     close() {
       closing ??= (async () => {
         for (const socket of sockets) socket.close();
         await Promise.all([...sockets].map((socket) => socket.waitForClose().catch(() => undefined)));
-        await webServer.stop();
+        await gateway.stop();
         database.close();
         rmSync(dataDir, { recursive: true, force: true });
       })();

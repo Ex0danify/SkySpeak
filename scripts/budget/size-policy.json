@@ -36,7 +36,7 @@
     "src/modules/voice/bridge/voiceBridge.screensharePublish.test.ts": 318,
     "src/modules/voice/directory/voiceDirectory.ts": 252,
     "src/modules/voice/session/voiceConnection.ts": 303,
-    "src/modules/voice/voiceAdmission.ts": 290,
+    "src/modules/voice/voiceAdmission.ts": 283,
     "src/modules/voice/webrtc/webrtcAudioSession.ts": 292,
     "test/support/fakeTsClient.ts": 333,
     "web/src/features/admin/core/adminFormat.ts": 260,

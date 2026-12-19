@@ -1,3 +1,4 @@
+import { EnvError } from "../../config/env.js";
 import { validateAdminPassword } from "../../infra/security/adminPassword.js";
 
 const USERNAME_PATTERN = /^[A-Za-z0-9._@-]{1,64}$/;
@@ -8,7 +9,8 @@ export interface AdminBootstrap {
   password: string;
 }
 
-export class AdminBootstrapError extends Error {
+/** A bad administrator credential is the operator's to fix, so it ends the start like a bad variable does. */
+export class AdminBootstrapError extends EnvError {
   constructor(message: string) {
     super(message);
     this.name = "AdminBootstrapError";

@@ -8,11 +8,12 @@ import { type Gateway, useGateway, voiceQuery } from "../../../../test/support/g
 import { joinVoice } from "../../../../test/support/voice.js";
 import { WsClient } from "../../../../test/support/wsClient.js";
 import { JoinTicketStore, type JoinTicketPayload } from "../../join/joinTicket.js";
+import { IdentityLeaseStore } from "../../teamspeak/index.js";
 import { VoiceBridge } from "../voiceBridge.js";
 
 const gateways = useGateway();
 
-const withIdentity = (identity = generateIdentity(8)) => ({ identity: identity.toString(), rememberIdentity: true });
+const withIdentity = (identity = generateIdentity(8)) => ({ identity, rememberIdentity: true });
 
 /** The number of live sessions, read the way the admin console reads it. */
 async function activeSessions(gateway: Gateway): Promise<string[]> {
@@ -135,7 +136,10 @@ afterEach(async () => {
 async function startBridge(): Promise<BridgeContext> {
   const ts = new FakeTeamSpeakServer();
   const joinTickets = new JoinTicketStore();
-  const bridge = new VoiceBridge({ joinTickets, trustProxy: false, createClient: ts.createClient }, stubLogger());
+  const bridge = new VoiceBridge(
+    { joinTickets, identityLeases: new IdentityLeaseStore(), trustProxy: false, createClient: ts.createClient },
+    stubLogger(),
+  );
   const server: Server = createServer();
   bridge.attach(server);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

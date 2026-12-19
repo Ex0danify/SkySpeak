@@ -1,7 +1,7 @@
 {
-  "fingerprint": "718e655d5bf0cff8d799a17569f782eb9fdf5173ab34ab916998f34b050a9d57",
+  "fingerprint": "54d3fbddd035e9e373fb2a42d86cd08f15912b25f85b57eafd451d2ba69290c7",
   "image": "teamspeaksystems/teamspeak6-server@sha256:5f421094fe083cd468d498dacb6ecbedf252dd1cc0cbacc524124ef0bed74cf9",
   "passed": 65,
   "skipped": 2,
-  "finishedAt": "2026-12-18T14:35:15.498Z"
+  "finishedAt": "2026-12-19T00:36:00.921Z"
 }

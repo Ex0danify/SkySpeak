@@ -3,6 +3,7 @@ import type { Logger } from "../../infra/logging/logger.js";
 import { formatTeamSpeakTarget, parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type { PersistedServer, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
+import type { ResolvedServer } from "../join/index.js";
 import { AdminInputError } from "./adminErrors.js";
 import { type AuditChange, diffFields } from "./auditChanges.js";
 
@@ -24,13 +25,6 @@ export interface ServerView {
   lastTestAt: string | null;
   lastTestLatencyMs: number | null;
   lastTestError: string | null;
-}
-
-export interface ResolvedServer {
-  id: string;
-  name: string;
-  target: TeamSpeakTarget;
-  serverPassword: string;
 }
 
 export class AdminServerService {

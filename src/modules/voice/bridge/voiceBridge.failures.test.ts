@@ -45,7 +45,7 @@ describe("a join that TeamSpeak refuses", () => {
     const gateway = await gateways.start();
     const identity = generateIdentity(8);
     gateway.ts.bannedUids.add(createHash("sha1").update(identity.publicKeyBase64).digest("base64"));
-    const { messages, closed } = await failedJoin(gateway, { identity: identity.toString() });
+    const { messages, closed } = await failedJoin(gateway, { identity });
     expect(messages[0]).toMatchObject({ type: "connectionFailed", code: "BANNED" });
     expect(closed).toEqual({ code: 4003, reason: "BANNED" });
   });
@@ -103,15 +103,6 @@ describe("a join the gateway refuses before TeamSpeak", () => {
     expect(gateway.ts.created).toEqual([]);
   });
 
-  it("closes with 4003 and IDENTITY_INVALID, after a `connectionFailed`, for an identity that cannot be read", async () => {
-    const gateway = await gateways.start();
-    // A ticket the store would never issue (the join-ticket route drops a corrupt identity), planted directly.
-    const { messages, closed } = await failedJoin(gateway, { identity: "not an identity" });
-    expect(messages).toEqual([{ type: "connectionFailed", code: "IDENTITY_INVALID", detail: "Invalid identity" }]);
-    expect(closed).toEqual({ code: 4003, reason: "IDENTITY_INVALID" });
-    expect(gateway.ts.created).toEqual([]);
-  });
-
   it("closes with 4003 and TEAM_SPEAK_CLIENT_UNAVAILABLE when the client cannot even be created", async () => {
     class BrokenServer extends FakeTeamSpeakServer {
       override readonly createClient = () => {
@@ -151,7 +142,7 @@ describe("a join the gateway refuses before TeamSpeak", () => {
 
   it("closes the second session that uses the same identity on the same server with 4005 and no message, and leaves the first alone", async () => {
     const gateway = await gateways.start();
-    const identity = generateIdentity(8).toString();
+    const identity = generateIdentity(8);
     const first = await joinVoice(gateway, { nickname: "first", identity });
     const { messages, closed } = await failedJoin(gateway, { nickname: "second", identity });
     expect(messages).toEqual([]);
@@ -163,11 +154,11 @@ describe("a join the gateway refuses before TeamSpeak", () => {
 
   it("allows the same identity on another server, and a different identity on the same one", async () => {
     const gateway = await gateways.start();
-    const identity = generateIdentity(8).toString();
+    const identity = generateIdentity(8);
     const sessions = [
       await joinVoice(gateway, { nickname: "one", identity }),
       await joinVoice(gateway, { nickname: "elsewhere", identity, target: { host: "other.test", port: 9987 } }),
-      await joinVoice(gateway, { nickname: "other", identity: generateIdentity(8).toString() }),
+      await joinVoice(gateway, { nickname: "other", identity: generateIdentity(8) }),
     ];
     expect(gateway.ts.created.map((client) => client.options.nickname)).toEqual(["one", "elsewhere", "other"]);
     expect(sessions.map((session) => session.socket.closeInfo)).toEqual([null, null, null]);

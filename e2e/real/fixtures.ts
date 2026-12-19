@@ -1,15 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { test as base, expect, type Page } from "@playwright/test";
 import { type Gateway, startGateway } from "../../test/support/gateway";
-import { JoinRateLimiter } from "../../src/modules/join/joinRateLimit";
+import { noJoinRateLimit } from "../support/gatewayLimits";
 import { Session, expectInRoom, poll, submitJoin } from "../support";
 import { assertFreshBuild } from "../support/buildStamp";
 import { type SeededIdentity, identities, storageStateFor } from "./identities";
 import { type RealServer, WebQuery, realServerFromEnv } from "./server";
-
-// Joins are paced below, so the gateway's own limit (30 a minute per peer, and all browsers come from 127.0.0.1)
-// has nothing to add.
-JoinRateLimiter.prototype.allow = () => true;
 
 const staticDir = fileURLToPath(new URL("../../web/dist", import.meta.url));
 
@@ -66,7 +62,8 @@ let counter = 0;
 /** A real gateway aimed at the disposable server, with the real TeamSpeak client. */
 async function startRealGateway(server: RealServer, options: { webRtc?: boolean; target?: string } = {}): Promise<Gateway> {
   assertFreshBuild();
-  const gateway = await startGateway({ staticDir, realTeamSpeak: true });
+  // Joins are paced below, so the gateway's own limit has nothing to add.
+  const gateway = await startGateway({ staticDir, realTeamSpeak: true, joinRateLimit: noJoinRateLimit });
   gateway.adminService.updateSettings({
     accessMode: "fixed",
     siteName: "SkySpeak real-server test",

@@ -52,8 +52,13 @@ describe("initialize", () => {
   it("leaves the default settings in place", async () => {
     const service = ctx.create();
     await service.initialize(BOOTSTRAP);
-    expect(service.database.listServers()).toMatchObject([{ id: DEFAULT_SERVER_ID, host: "127.0.0.1", port: 9987 }]);
-    expect(service.database.listAudit({ limit: 50, offset: 0 }).events.map((entry) => entry.event)).toContain("ADMIN_INITIALIZED");
+    expect(ctx.databaseOf(service).listServers()).toMatchObject([{ id: DEFAULT_SERVER_ID, host: "127.0.0.1", port: 9987 }]);
+    expect(
+      ctx
+        .databaseOf(service)
+        .listAudit({ limit: 50, offset: 0 })
+        .events.map((entry) => entry.event),
+    ).toContain("ADMIN_INITIALIZED");
   });
 });
 
@@ -73,7 +78,7 @@ describe("admin password", () => {
     expect(await service.verifyPassword("admin", BOOTSTRAP.password)).toBe(false);
     expect(await service.verifyPassword("admin", "a-new-strong-password")).toBe(true);
     expect(service.isPasswordChangeRequired()).toBe(false);
-    expect(service.database.listAudit({ limit: 8, offset: 0 }).events[0]?.event).toBe("ADMIN_PASSWORD_CHANGED");
+    expect(ctx.databaseOf(service).listAudit({ limit: 8, offset: 0 }).events[0]?.event).toBe("ADMIN_PASSWORD_CHANGED");
   });
 
   it("refuses a short password and keeps the current one", async () => {
@@ -211,7 +216,7 @@ describe("link preview limits", () => {
   it("records a change of the limits in the audit trail by field name", () => {
     const service = ctx.create();
     service.updateSettings(settingsInput({ linkPreviewSvgKib: 64 }));
-    const [latest] = service.database.listAudit({ limit: 1, offset: 0 }).events;
+    const [latest] = ctx.databaseOf(service).listAudit({ limit: 1, offset: 0 }).events;
     expect(latest?.event).toBe("SETTINGS_CHANGED");
     expect(JSON.stringify(latest?.details)).toContain("linkPreviewSvgKib");
   });
@@ -233,9 +238,9 @@ describe("updateSettings validation", () => {
 
   it.each(cases)("rejects %s and changes nothing", (_name, overrides, code) => {
     const service = ctx.create();
-    const before = service.database.getSettings();
+    const before = ctx.databaseOf(service).getSettings();
     expect(rejection(() => service.updateSettings(settingsInput(overrides))).code).toBe(code);
-    expect(service.database.getSettings()).toEqual(before);
+    expect(ctx.databaseOf(service).getSettings()).toEqual(before);
   });
 
   it("accepts the limits: 80 character name, 500 character texts, ports 1024 and 65535", () => {
@@ -248,22 +253,22 @@ describe("updateSettings validation", () => {
         webRtcUdpEnd: 65535,
       }),
     );
-    expect(service.database.getSettings()).toMatchObject({ webRtcUdpStart: 1024, webRtcUdpEnd: 65535 });
+    expect(ctx.databaseOf(service).getSettings()).toMatchObject({ webRtcUdpStart: 1024, webRtcUdpEnd: 65535 });
   });
 
   it("trims the site name and welcome texts", () => {
     const service = ctx.create();
     service.updateSettings(settingsInput({ siteName: "  Name  ", welcomeTexts: { en: " en ", de: "  de  " } }));
-    expect(service.database.getSettings()).toMatchObject({ siteName: "Name", welcomeTexts: { en: "en", de: "de" } });
+    expect(ctx.databaseOf(service).getSettings()).toMatchObject({ siteName: "Name", welcomeTexts: { en: "en", de: "de" } });
   });
 
   it("keeps a language's welcome text when the form omits it, and clears it when the form sends an empty string", () => {
     const service = ctx.create();
     service.updateSettings(settingsInput({ welcomeTexts: { de: "hallo", en: "hello" } }));
     service.updateSettings(settingsInput({ welcomeTexts: { en: "" } }));
-    expect(service.database.getSettings().welcomeTexts).toEqual({ de: "hallo" });
+    expect(ctx.databaseOf(service).getSettings().welcomeTexts).toEqual({ de: "hallo" });
     service.updateSettings(settingsInput());
-    expect(service.database.getSettings().welcomeTexts).toEqual({ de: "hallo" });
+    expect(ctx.databaseOf(service).getSettings().welcomeTexts).toEqual({ de: "hallo" });
   });
 
   it("keeps the current WebRTC range when the form omits it", () => {

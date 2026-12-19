@@ -34,8 +34,6 @@ export const en = {
     "This TeamSpeak identity is already used by another browser page. Close that connection or clear ‘Remember identity’ and try again",
   err_CONNECTION_FAILED: "TeamSpeak connection failed. Check the address, network, or server status",
   err_JOIN_TICKET_REQUIRED: "The voice session token is missing or expired. Return to the list and enter the voice space again",
-  err_IDENTITY_INVALID:
-    "The voice gateway rejected the connection because the identity is invalid. Clear ‘Remember identity’ and try again",
   err_GATEWAY_FULL: "The voice gateway is full. Try again shortly",
   err_PROTOCOL_MISMATCH: "This page is from another version of the voice gateway. Reload the page and enter again",
   err_ACCELERATION_UNAVAILABLE: "The selected relay is unavailable. Turn off relay mode and try again, or contact the administrator",

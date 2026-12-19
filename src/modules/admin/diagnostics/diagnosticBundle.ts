@@ -4,11 +4,10 @@ import { zipSync, strToU8 } from "fflate";
 import { APP_NAME } from "../../../shared/brand.js";
 import { MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
 import type { AuditEntry } from "../../../infra/persistence/auditRepository.js";
-import type { GatewayDatabase } from "../../../infra/persistence/database.js";
 import type { AdminSessionSummary } from "../../voice/index.js";
 import type { AdminOverview } from "../../../protocol/http/index.js";
-import { withClient, type ConnectionView } from "../clientInfo.js";
-import { coalesceSettingsChanges } from "./coalesceEvents.js";
+import type { ConnectionView } from "../clientInfo.js";
+import type { DiagnosticsSnapshot } from "./diagnosticsSnapshot.js";
 import { readLogTail } from "./logTail.js";
 import { Pseudonyms } from "./pseudonyms.js";
 import { redact } from "./redactor.js";
@@ -16,13 +15,7 @@ import { redact } from "./redactor.js";
 /** Bumped whenever a file of the bundle changes its shape, so a report says which shape it has. */
 export const BUNDLE_FORMAT = 1;
 
-const PAGE = 100;
-const FAILED_CONNECTION_PAGES = 3;
-const RECENT_CONNECTION_PAGES = 2;
-const PROBLEM_EVENT_PAGES = 3;
-const RECENT_EVENT_PAGES = 2;
 const SUMMARY_PROBLEMS = 10;
-const INVITE_STATUSES = ["active", "expired", "exhausted", "revoked"] as const;
 
 /** Which optional settings the operator has made, the values themselves stay out of the bundle. */
 export interface BundleConfigured {
@@ -40,7 +33,7 @@ export interface BundleRuntime {
 }
 
 export interface BundleInput {
-  database: GatewayDatabase;
+  snapshot: DiagnosticsSnapshot;
   overview: AdminOverview;
   version: string;
   runtime: BundleRuntime;
@@ -55,11 +48,10 @@ export interface BundleInput {
 /** The files of the diagnostic bundle, redacted. Names in one file are the same labels in every other. */
 export function buildBundleFiles(input: BundleInput): Record<string, string> {
   const pseudonyms = new Pseudonyms();
-  const { database } = input;
+  const { snapshot } = input;
+  const { connections, events } = snapshot;
   const generatedAt = (input.now ?? new Date()).toISOString();
 
-  const connections = collectConnections(database);
-  const events = collectEvents(database);
   // Registered before anything is written, so a message mentioning a guest is scrubbed wherever it comes first.
   for (const event of events) if (typeof event.details.username === "string") pseudonyms.user(event.details.username);
   for (const record of connections) {
@@ -67,26 +59,18 @@ export function buildBundleFiles(input: BundleInput): Record<string, string> {
     pseudonyms.ip(record.clientIp);
     pseudonyms.target(record.target);
   }
-  for (const server of database.listServers()) pseudonyms.host(server.host);
-  for (const node of database.listRelayNodes()) pseudonyms.host(node.host);
+  for (const server of snapshot.servers) pseudonyms.host(server.host);
+  for (const node of snapshot.relayNodes) pseudonyms.host(node.host);
 
   const clean = (value: unknown) => redact(pseudonyms, value);
   const json = (value: unknown) => `${JSON.stringify(clean(value), null, 2)}\n`;
 
-  const servers = database.listServers().map((server) => ({
-    serverName: server.name,
-    host: server.host,
-    port: server.port,
-    hasPassword: Boolean(server.passwordEncrypted),
-    lastTestAt: server.lastTestAt,
-    lastTestLatencyMs: server.lastTestLatencyMs,
-    lastTestError: server.lastTestError,
-  }));
+  const servers = snapshot.servers.map(({ name, ...server }) => ({ serverName: name, ...server }));
 
   const files: Record<string, string> = {
     "summary.json": json(summary(input, generatedAt, connections, events)),
     "environment.json": json(environment(input)),
-    "config.json": json(config(database, servers.length)),
+    "config.json": json(config(snapshot)),
     "servers.json": json(servers),
     "sessions.json": json({ live: input.liveSessions, history: connections.map(withoutUserAgent) }),
     "events.json": json(events),
@@ -103,38 +87,6 @@ export function zipBundle(files: Record<string, string>): Uint8Array {
 // The raw string can be rare enough to point at one device, and the bundle ends up in a public issue. The browser it names stays.
 function withoutUserAgent({ userAgent: _userAgent, ...record }: ConnectionView) {
   return record;
-}
-
-/** Every failed session in the retention window up to a cap, plus the newest of the rest. */
-function collectConnections(database: GatewayDatabase): ConnectionView[] {
-  const byId = new Map<string, ConnectionView>();
-  for (const [statuses, pages] of [
-    [["failed"], FAILED_CONNECTION_PAGES],
-    [undefined, RECENT_CONNECTION_PAGES],
-  ] as const) {
-    for (let page = 0; page < pages; page += 1) {
-      const { records, total } = database.listConnections({ limit: PAGE, offset: page * PAGE, statuses });
-      for (const record of records) byId.set(record.id, withClient(record));
-      if ((page + 1) * PAGE >= total) break;
-    }
-  }
-  return [...byId.values()].sort((left, right) => right.startedAt.localeCompare(left.startedAt));
-}
-
-/** Every warning and error up to a cap, plus the newest events of any kind for the lead-up. */
-function collectEvents(database: GatewayDatabase): AuditEntry[] {
-  const byId = new Map<number, AuditEntry>();
-  for (const [severities, pages] of [
-    [["warning", "error"] as const, PROBLEM_EVENT_PAGES],
-    [undefined, RECENT_EVENT_PAGES],
-  ] as const) {
-    for (let page = 0; page < pages; page += 1) {
-      const { events, total } = database.listAudit({ limit: PAGE, offset: page * PAGE, severities: severities && [...severities] });
-      for (const event of events) byId.set(event.id, event);
-      if ((page + 1) * PAGE >= total) break;
-    }
-  }
-  return coalesceSettingsChanges([...byId.values()].sort((left, right) => right.id - left.id));
 }
 
 function summary(input: BundleInput, generatedAt: string, connections: ConnectionView[], events: AuditEntry[]) {
@@ -193,13 +145,12 @@ function environment(input: BundleInput) {
     screenShareIceServersSet: input.runtime.configured.screenShareIceServers,
     webrtcStunServersSet: input.runtime.configured.webrtcStunServers,
     adminBrowser: input.requester?.userAgent ?? null,
-    database: { schemaVersion: input.database.schemaVersion },
+    database: { schemaVersion: input.snapshot.schemaVersion },
     logDirectoryPresent: Boolean(input.runtime.logDir && existsSync(input.runtime.logDir) && statSync(input.runtime.logDir).isDirectory()),
   };
 }
 
-function config(database: GatewayDatabase, serverCount: number) {
-  const settings = database.getSettings();
+function config({ settings, servers, relayNodes, invites }: DiagnosticsSnapshot) {
   return {
     siteName: settings.siteName,
     accessMode: settings.accessMode,
@@ -213,15 +164,9 @@ function config(database: GatewayDatabase, serverCount: number) {
     retention: settings.retention,
     linkPreview: settings.linkPreview,
     updatedAt: settings.updatedAt,
-    serverCount,
-    relayNodes: database.listRelayNodes().map((node) => ({
-      relayName: node.name,
-      enabled: node.enabled,
-      host: node.host,
-      port: node.port,
-      hasToken: Boolean(node.tokenEncrypted),
-    })),
-    invites: Object.fromEntries(INVITE_STATUSES.map((status) => [status, database.countManagedInvites(status)])),
+    serverCount: servers.length,
+    relayNodes: relayNodes.map(({ name, ...node }) => ({ relayName: name, ...node })),
+    invites,
   };
 }
 

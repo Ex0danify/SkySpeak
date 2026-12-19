@@ -5,8 +5,7 @@ import { type AccessMode, GatewayDatabase } from "../../infra/persistence/databa
 import { hashAdminPassword, validateAdminPassword, verifyAdminPassword } from "../../infra/security/adminPassword.js";
 import { decryptSecret } from "../../infra/security/secretCrypto.js";
 import { probeTeamSpeak, TeamSpeakProbeError } from "../teamspeak/index.js";
-import { pingTeamSpeakHost, type TeamSpeakPingResult } from "../relay/index.js";
-import { type ConfiguredAccelerationRelay } from "../relay/index.js";
+import { pingTeamSpeakHost, type ConfiguredAccelerationRelay, type TeamSpeakPingResult } from "../relay/index.js";
 import { type WebRtcAudioOptions } from "../../config/webrtcConfig.js";
 import { type IdentityMintPolicy } from "../../config/identityMintConfig.js";
 import { type RetentionPolicy } from "../../config/retentionConfig.js";
@@ -14,7 +13,8 @@ import { toLinkPreviewLimits, type LinkPreviewLimits } from "../../config/linkPr
 import { DEFAULT_WELCOME_TEXTS, resolveWelcomeTexts } from "./siteCopy.js";
 import { AdminInputError } from "./adminErrors.js";
 import { diffFields, relayNodesChanged, settingsFields, sortedEntries } from "./auditChanges.js";
-import { AdminServerService, type ResolvedServer, type ServerInput, type ServerView } from "./adminServerService.js";
+import type { ConsumedInvite, GatewayPolicy, ResolvedServer } from "../join/index.js";
+import { AdminServerService, type ServerInput, type ServerView } from "./adminServerService.js";
 import { AdminInviteService, type ManagedInviteInput, type ManagedInviteQuery, type ManagedInviteView } from "./adminInviteService.js";
 import { AdminBootstrapError, type AdminBootstrap } from "./adminBootstrap.js";
 import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate, type AdminSettingsInput } from "./adminSettingsNormalizer.js";
@@ -22,7 +22,7 @@ import type { AdminOverview, AdminSettings, PublicConfig } from "../../protocol/
 
 export { AdminInputError };
 export type { ManagedInviteInput, ManagedInviteQuery, ManagedInviteView } from "./adminInviteService.js";
-export type { ResolvedServer, ServerInput, ServerView } from "./adminServerService.js";
+export type { ServerInput, ServerView } from "./adminServerService.js";
 export type { AdminSettingsInput, RelayNodeInput } from "./adminSettingsNormalizer.js";
 
 type ProbeFunction = typeof probeTeamSpeak;
@@ -46,12 +46,12 @@ export interface ConnectionTestResult {
 }
 
 /** The dashboard snapshot: gateway status, the servers with their last test, session counts and the active invites. */
-export class AdminService {
+export class AdminService implements GatewayPolicy {
   private readonly invites: AdminInviteService;
   private readonly servers: AdminServerService;
 
   constructor(
-    readonly database: GatewayDatabase,
+    private readonly database: GatewayDatabase,
     private readonly masterSecret: Buffer,
     private readonly logger: Logger,
     private readonly probe: ProbeFunction = probeTeamSpeak,
@@ -338,7 +338,7 @@ export class AdminService {
     return this.invites.revoke(id, ip);
   }
 
-  consumeManagedInvite(token: string, ip?: string): { target: TeamSpeakTarget; serverPassword: string; channel: string } | null {
+  consumeManagedInvite(token: string, ip?: string): ConsumedInvite | null {
     return this.invites.consume(token, ip);
   }
 
