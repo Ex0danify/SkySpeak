@@ -18,7 +18,7 @@ Every layer that serves the web app needs a fresh build first: `npm run build:we
 - Shared steps go in `e2e/support/`, shared setup in `e2e/fixtures/`.
 - Locate by role, label and visible text. Add a `data-testid` only when nothing accessible exists.
 - Wait for a condition (`expect.poll`, auto-waiting). No sleeps.
-- Do not patch prototypes of gateway classes. The patches in `e2e/fixtures/` are not a pattern to copy.
+- Do not patch prototypes of gateway classes. To lift a limit, pass a stand-in to `startGateway` (`joinRateLimit`, `passwordBackoff`, see `e2e/support/gatewayLimits.ts`).
 
 ## Limits
 
