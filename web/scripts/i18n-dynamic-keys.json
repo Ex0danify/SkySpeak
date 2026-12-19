@@ -3,6 +3,7 @@
   "sites": [
     {
       "file": "features/admin/core/adminFormat.ts",
+      "sources": ["features/admin/core/adminFormat.ts", "features/admin/core/adminErrorKeys.ts"],
       "keys": [
         "connectionActive",
         "connectionConnecting",

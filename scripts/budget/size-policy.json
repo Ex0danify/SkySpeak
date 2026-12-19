@@ -39,7 +39,6 @@
     "src/modules/voice/voiceAdmission.ts": 283,
     "src/modules/voice/webrtc/webrtcAudioSession.ts": 292,
     "test/support/fakeTsClient.ts": 333,
-    "web/src/features/admin/core/adminFormat.ts": 260,
     "web/src/features/identity/useIdentityManager.test.ts": 304,
     "web/src/features/join/useJoinForm.ts": 276,
     "web/src/features/room/audioSettings/useAudioSettingsPanel.test.ts": 332,
