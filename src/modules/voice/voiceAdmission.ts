@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import {
   DirectorySynchronizer,
-  identityFromString,
+  leaseKey,
   TSClient,
   type IdentityLeaseStore,
   type TSClientOptions,
@@ -11,7 +11,7 @@ import {
   type TSRawNotification,
 } from "../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../infra/logging/logger.js";
-import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
+import { formatTeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 import { handleRawScreenNotification, type ScreenShareHub } from "../screenShare/index.js";
@@ -99,15 +99,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   const clientIp = resolveClientIp(req, deps.trustProxy);
   const webrtcPublicHost = resolveWebRtcPublicHost(req, deps.trustProxy);
   const userAgent = readUserAgent(req);
-  let identity;
-  try {
-    identity = connection.identity ? identityFromString(connection.identity) : undefined;
-  } catch {
-    // Structured failure before the close so the browser can tell a bad remembered identity from a real failure.
-    sendFrame(ws, { type: "connectionFailed", code: "IDENTITY_INVALID", detail: "Invalid identity" });
-    ws.close(GATEWAY_CLOSE.CONNECT_FAILED, "IDENTITY_INVALID");
-    return;
-  }
+  const { identity } = connection;
   const entryId = `w-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
   let admitted: VoiceConnection | null = null;
   const session = deps.sessionManager.admit(entryId, async (reason) => {
@@ -124,7 +116,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     return;
   }
 
-  const identityLeaseKey = identity ? `${teamSpeakTargetKey(target)}:${identity.toString()}` : "";
+  const identityLeaseKey = identity ? leaseKey(target, identity) : "";
   if (identityLeaseKey && !deps.identityLeases.acquire(identityLeaseKey, entryId)) {
     deps.logger.warn({ entryId, nickname, target: formatTeamSpeakTarget(target) }, "TeamSpeak identity already in use");
     void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");

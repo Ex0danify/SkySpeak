@@ -1,14 +1,10 @@
 import express from "express";
-import { IDENTITY_MINT_LEVEL_MIN } from "../../../config/identityMintConfig.js";
+import { DEFAULT_IDENTITY_MINT_LEVEL, IDENTITY_MINT_LEVEL_MIN } from "../../../config/identityMintConfig.js";
 import type { IdentityMintQueue } from "../../../modules/identity/index.js";
 import { QueueFullError } from "../../../modules/identity/index.js";
-import type { JoinRateLimiter } from "../../../modules/join/index.js";
-import { identityFromString, type Identity } from "../../../modules/teamspeak/index.js";
-import { teamSpeakTargetKey } from "../../../shared/teamSpeakTarget.js";
-import { clientRateLimitKey } from "../../../infra/http/clientIp.js";
-import { isSameOrigin } from "../../../infra/http/sameOrigin.js";
+import { readIdentity, resolveVisitorTarget, type JoinRateLimiter } from "../../../modules/join/index.js";
+import { leaseKey } from "../../../modules/teamspeak/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
-import { MAX_IDENTITY_LENGTH } from "../../../protocol/index.js";
 import type {
   HttpRefusal,
   IdentityAdmissionCode,
@@ -22,10 +18,8 @@ import type {
   UntrustedBody,
 } from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
-import { resolveVisitorTarget } from "./visitorTarget.js";
+import { checkAdmission } from "./admissionGate.js";
 
-// Matches the web client baseline so a freshly minted identity needs no later upgrade to connect.
-const DEFAULT_MINT_LEVEL = 8;
 const MINT_BUSY_RETRY_SECONDS = 5;
 
 /**
@@ -67,16 +61,6 @@ async function streamMint(response: express.Response<IdentityMintRefusal>, queue
   response.end();
 }
 
-/** The identity in a request body, undefined when it is missing, too long or not one. */
-function identityFromBody(body: UntrustedBody<IdentityValidateRequest>): Identity | undefined {
-  if (typeof body.identity !== "string" || body.identity.length > MAX_IDENTITY_LENGTH) return undefined;
-  try {
-    return identityFromString(body.identity);
-  } catch {
-    return undefined;
-  }
-}
-
 /** Mint (`POST /api/identity`) and validate (`POST /api/identity/validate`) a device identity. The browser raises levels itself. */
 export function registerIdentityRoutes(
   app: express.Express,
@@ -85,22 +69,12 @@ export function registerIdentityRoutes(
   queue: IdentityMintQueue,
   isIdentityLeased: (key: string) => boolean,
 ): void {
-  /** Shared gate: same-origin JSON, gateway set up, peer under its rate limit. */
+  const gate = { policy: options.policy, limiter: rateLimiter, trustProxy: options.trustProxy };
   const admit = (request: express.Request, response: express.Response<HttpRefusal<IdentityAdmissionCode>>): boolean => {
     response.setHeader("Cache-Control", "no-store");
-    if (!request.is("application/json") || !isSameOrigin(request)) {
-      response.status(403).json({ ok: false, code: "ORIGIN_REJECTED" });
-      return false;
-    }
-    if (!options.policy.isInitialized()) {
-      response.status(503).json({ ok: false, code: "NOT_INITIALIZED" });
-      return false;
-    }
-    if (!rateLimiter.allow(clientRateLimitKey(request, options.trustProxy))) {
-      response.status(429).json({ ok: false, code: "RATE_LIMITED" });
-      return false;
-    }
-    return true;
+    const refused = checkAdmission(request, gate);
+    if (refused) response.status(refused.status).json({ ok: false, code: refused.code });
+    return !refused;
   };
 
   app.post("/api/identity", (request, response: express.Response<IdentityMintRefusal>) => {
@@ -109,7 +83,7 @@ export function registerIdentityRoutes(
     const policy = options.policy.getIdentityMintPolicy();
     const body: UntrustedBody<IdentityMintRequest> = isRecord(request.body) ? request.body : {};
     const explicit = typeof body.level === "number" && Number.isInteger(body.level);
-    const level = explicit ? (body.level as number) : Math.min(DEFAULT_MINT_LEVEL, policy.maxLevel);
+    const level = explicit ? (body.level as number) : Math.min(DEFAULT_IDENTITY_MINT_LEVEL, policy.maxLevel);
     if (explicit && (body.level as number) < IDENTITY_MINT_LEVEL_MIN) {
       response.status(400).json({ ok: false, code: "INVALID_LEVEL" });
       return;
@@ -123,7 +97,8 @@ export function registerIdentityRoutes(
 
   app.post("/api/identity/validate", (request, response: express.Response<IdentityValidateResponse>) => {
     if (!admit(request, response)) return;
-    const identity = identityFromBody(isRecord(request.body) ? request.body : {});
+    const body: UntrustedBody<IdentityValidateRequest> = isRecord(request.body) ? request.body : {};
+    const identity = readIdentity(body.identity);
     // The public key is what the browser hashes when it raises the level itself.
     if (identity) response.status(200).json({ ok: true, level: identity.securityLevel(), publicKey: identity.publicKeyBase64 });
     else response.status(400).json({ ok: false, code: "INVALID_IDENTITY" });
@@ -134,7 +109,7 @@ export function registerIdentityRoutes(
   app.post("/api/identity/status", async (request, response: express.Response<IdentityStatusResponse>) => {
     if (!admit(request, response)) return;
     const body: UntrustedBody<IdentityStatusRequest> = isRecord(request.body) ? request.body : {};
-    const identity = identityFromBody(body);
+    const identity = readIdentity(body.identity);
     if (!identity) {
       response.status(400).json({ ok: false, code: "INVALID_IDENTITY" });
       return;
@@ -147,7 +122,6 @@ export function registerIdentityRoutes(
       response.status(200).json({ ok: true, inUse: false });
       return;
     }
-    const key = `${teamSpeakTargetKey(target)}:${identity.toString()}`;
-    response.status(200).json({ ok: true, inUse: isIdentityLeased(key) });
+    response.status(200).json({ ok: true, inUse: isIdentityLeased(leaseKey(target, identity)) });
   });
 }

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -41,6 +41,25 @@ function run(args: string[], stdinText: string) {
   return runAdminResetCommand(args, dir, streams).then((code) => ({ code, out: out.join(""), err: err.join("") }));
 }
 
+/** A terminal session: each prompt is answered as soon as it is written, the way someone typing would. */
+function runInTerminal(answers: string[]) {
+  const out: string[] = [];
+  const err: string[] = [];
+  const stdin = Object.assign(new PassThrough(), { isTTY: true });
+  const remaining = [...answers];
+  const streams = {
+    stdin,
+    stdout: {
+      write: (text: string) => {
+        out.push(text);
+        if (text.endsWith(": ")) stdin.write(`${remaining.shift() ?? ""}\n`);
+      },
+    },
+    stderr: { write: (text: string) => err.push(text) },
+  } as never;
+  return runAdminResetCommand([], dir, streams).then((code) => ({ code, out: out.join(""), err: err.join("") }));
+}
+
 async function credential() {
   const database = new GatewayDatabase(join(dir, "gateway.db"));
   try {
@@ -81,6 +100,31 @@ describe("runAdminResetCommand", () => {
   it("explains itself on unknown arguments and on --help", async () => {
     expect(await run(["--password", "x"], "")).toMatchObject({ code: 2, err: expect.stringContaining("Usage:") });
     expect(await run(["--help"], "")).toMatchObject({ code: 0, out: expect.stringContaining("Usage:") });
+  });
+
+  it("asks for the password twice on a terminal and never echoes it", async () => {
+    const result = await runInTerminal(["a fresh recovery password", "a fresh recovery password"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("New administrator password: ");
+    expect(result.out).toContain("Repeat the password: ");
+    expect(result.out).not.toContain("a fresh recovery password");
+    expect(await verifyAdminPassword("a fresh recovery password", await credential())).toBe(true);
+  });
+
+  it("stops when the two answers on a terminal differ and leaves the account alone", async () => {
+    const result = await runInTerminal(["a fresh recovery password", "another fresh password"]);
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("The passwords do not match.");
+    expect(await verifyAdminPassword("the password nobody remembers", await credential())).toBe(true);
+  });
+
+  it("says only that the reset failed when something unexpected breaks, and logs the cause", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    writeFileSync(join(dir, "gateway.db"), "this is not a database");
+    const result = await run([], "a fresh recovery password\n");
+    expect(result.code).toBe(1);
+    expect(result.err).toBe("Reset failed.\n");
+    expect(log).toHaveBeenCalledOnce();
   });
 
   it("names the data directory when there is no database", async () => {

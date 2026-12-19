@@ -8,8 +8,14 @@ export interface IdentityMintPolicy {
   queueDepth: number;
 }
 
-// The default level matches the web client default so a saved identity needs no upgrade to connect.
-export const DEFAULT_IDENTITY_MINT_POLICY: IdentityMintPolicy = { maxLevel: 8, concurrency: 2, queueDepth: 20 };
+// Matches the web client baseline so a freshly minted identity needs no later upgrade to connect.
+export const DEFAULT_IDENTITY_MINT_LEVEL = 8;
+
+export const DEFAULT_IDENTITY_MINT_POLICY: IdentityMintPolicy = {
+  maxLevel: DEFAULT_IDENTITY_MINT_LEVEL,
+  concurrency: 2,
+  queueDepth: 20,
+};
 
 export const IDENTITY_MINT_LEVEL_MIN = 1;
 export const IDENTITY_MINT_LEVEL_MAX = 24;

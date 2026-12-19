@@ -159,7 +159,7 @@ export const CLIENT_CONNECTION_FAILURE_CODES = [
 export type ClientConnectionFailureCode = (typeof CLIENT_CONNECTION_FAILURE_CODES)[number];
 
 /** `connectionFailed` codes the gateway sends before a TeamSpeak session exists. */
-export const BRIDGE_CONNECTION_FAILURE_CODES = ["IDENTITY_INVALID", "TEAM_SPEAK_CLIENT_UNAVAILABLE"] as const;
+export const BRIDGE_CONNECTION_FAILURE_CODES = ["TEAM_SPEAK_CLIENT_UNAVAILABLE"] as const;
 
 export type BridgeConnectionFailureCode = (typeof BRIDGE_CONNECTION_FAILURE_CODES)[number];
 

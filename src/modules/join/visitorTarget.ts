@@ -1,7 +1,7 @@
-import { resolveSafeOpenTarget } from "../../../infra/security/openTargetPolicy.js";
-import type { GatewayPolicy } from "../../../modules/join/index.js";
-import { parseTeamSpeakTarget, type TeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
-import type { ServerChoice, UntrustedBody } from "../../../protocol/http/index.js";
+import { resolveSafeOpenTarget } from "../../infra/security/openTargetPolicy.js";
+import { parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { ServerChoice, UntrustedBody } from "../../protocol/http/index.js";
+import type { GatewayPolicy } from "./gatewayPolicy.js";
 
 export class TargetNotAllowedError extends Error {}
 

@@ -194,14 +194,6 @@
       "count": 1
     }
   },
-  "src/transport/http/routes/registerJoinRoutes.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "web/scripts/check-i18n-literals.mjs": {
     "complexity": {
       "count": 1

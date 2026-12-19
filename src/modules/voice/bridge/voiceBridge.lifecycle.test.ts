@@ -12,7 +12,7 @@ import { VoiceBridge } from "../voiceBridge.js";
 
 const gateways = useGateway();
 
-const withIdentity = (identity = generateIdentity(8)) => ({ identity: identity.toString(), rememberIdentity: true });
+const withIdentity = (identity = generateIdentity(8)) => ({ identity, rememberIdentity: true });
 
 /** The number of live sessions, read the way the admin console reads it. */
 async function activeSessions(gateway: Gateway): Promise<string[]> {

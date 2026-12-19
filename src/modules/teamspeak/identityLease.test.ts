@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { IdentityLeaseStore } from "./identityLease.js";
+import { generateIdentity } from "../../lib/teamspeak/index.js";
+import { IdentityLeaseStore, leaseKey } from "./identityLease.js";
+
+describe("leaseKey", () => {
+  it("names the server and the identity, so the same identity on another server is another lease", () => {
+    const identity = generateIdentity(8);
+    const key = leaseKey({ host: "ts.example", port: 9987 }, identity);
+    expect(key).toBe(`ts.example:9987:${identity.toString()}`);
+    expect(leaseKey({ host: "ts.example", port: 9988 }, identity)).not.toBe(key);
+  });
+});
 
 describe("IdentityLeaseStore", () => {
   it("grants a free key to the first owner", () => {

@@ -35,8 +35,6 @@ export const de: Record<string, string> = {
   err_CONNECTION_FAILED: "Die TeamSpeak-Verbindung ist fehlgeschlagen. Prüfe Adresse, Netzwerk und Serverstatus",
   err_JOIN_TICKET_REQUIRED:
     "Der Sprachsitzungs-Token fehlt oder ist abgelaufen. Kehre zur Liste zurück und tritt dem Sprachraum erneut bei",
-  err_IDENTITY_INVALID:
-    "Das Sprach-Gateway hat die Verbindung abgelehnt: Die Identität ist ungültig. Deaktiviere „Identität merken“ und tritt erneut bei",
   err_GATEWAY_FULL: "Das Sprach-Gateway ist derzeit voll. Versuche es später erneut",
   err_PROTOCOL_MISMATCH: "Diese Seite gehört zu einer anderen Version des Sprach-Gateways. Lade die Seite neu und tritt erneut bei",
   err_ACCELERATION_UNAVAILABLE:

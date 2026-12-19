@@ -15,7 +15,7 @@ import { normalizeTeamSpeakKickedReason } from "../../teamspeak/index.js";
 const gateways = useGateway();
 afterEach(() => vi.useRealTimers());
 
-const withIdentity = () => ({ identity: generateIdentity(8).toString(), rememberIdentity: true });
+const withIdentity = () => ({ identity: generateIdentity(8), rememberIdentity: true });
 
 async function sessionNicknames(gateway: Gateway): Promise<string[]> {
   const admin = await gateway.adminSession();
