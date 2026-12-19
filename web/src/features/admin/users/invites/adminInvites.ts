@@ -5,7 +5,7 @@ import type { ManagedInvite } from "@/features/admin/core/adminTypes.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 import { useDialog } from "@/shared/composables/useDialog.js";
-import type { AdminInviteCreated, AdminInviteRequest, AdminInvites } from "@protocol/http";
+import { INVITE_LIMITS, type AdminInviteCreated, type AdminInviteRequest, type AdminInvites } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 
 /** How many invites the card on the users page shows, and how many a page of the full list holds. */
@@ -15,7 +15,12 @@ export const INVITE_PAGE_SIZE = 25;
 export type InviteStatusFilter = "" | ManagedInvite["status"];
 
 function initialInviteForm() {
-  return { serverId: "", channel: "", expiresInHours: 24, maxUses: 0 };
+  return {
+    serverId: "",
+    channel: "",
+    expiresInHours: INVITE_LIMITS.expiresInHours.default,
+    maxUses: INVITE_LIMITS.maxUses.default,
+  };
 }
 
 function initialList() {

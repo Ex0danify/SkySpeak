@@ -1,7 +1,7 @@
 import { LANGUAGES, type Language } from "@/shared/i18n/languages.js";
 import { APP_NAME } from "@/shared/lib/brand";
 import { randomHex } from "@/shared/lib/randomId";
-import type { AdminHostPing, AdminRelayNode, AdminSettings } from "@protocol/http";
+import { SETTING_LIMITS, type AdminHostPing, type AdminRelayNode, type AdminSettings } from "@protocol/http";
 
 export type AccessMode = "fixed" | "open";
 export type HostPing = AdminHostPing;
@@ -76,20 +76,20 @@ export function initialServerForm() {
     privacyNoticeUrl: "",
     welcomeDefaults: { ...DEFAULT_WELCOME_TEXTS },
     webRtcEnabled: false,
-    webRtcUdpStart: 40000,
-    webRtcUdpEnd: 40099,
-    identityMintMaxLevel: 8,
-    identityMintConcurrency: 2,
-    identityMintQueueDepth: 20,
-    eventLogRetentionDays: 90,
-    eventLogMaxRows: 5000,
-    connectionRetentionDays: 30,
-    connectionMaxRows: 10000,
-    logRetentionDays: 30,
-    linkPreviewImageKib: 1024,
-    linkPreviewClickImageKib: 8192,
-    linkPreviewSvgKib: 128,
-    linkPreviewCacheKib: 32768,
+    webRtcUdpStart: SETTING_LIMITS.webRtcUdpStart.default,
+    webRtcUdpEnd: SETTING_LIMITS.webRtcUdpEnd.default,
+    identityMintMaxLevel: SETTING_LIMITS.identityMintMaxLevel.default,
+    identityMintConcurrency: SETTING_LIMITS.identityMintConcurrency.default,
+    identityMintQueueDepth: SETTING_LIMITS.identityMintQueueDepth.default,
+    eventLogRetentionDays: SETTING_LIMITS.eventLogRetentionDays.default,
+    eventLogMaxRows: SETTING_LIMITS.eventLogMaxRows.default,
+    connectionRetentionDays: SETTING_LIMITS.connectionRetentionDays.default,
+    connectionMaxRows: SETTING_LIMITS.connectionMaxRows.default,
+    logRetentionDays: SETTING_LIMITS.logRetentionDays.default,
+    linkPreviewImageKib: SETTING_LIMITS.linkPreviewImageKib.default,
+    linkPreviewClickImageKib: SETTING_LIMITS.linkPreviewClickImageKib.default,
+    linkPreviewSvgKib: SETTING_LIMITS.linkPreviewSvgKib.default,
+    linkPreviewCacheKib: SETTING_LIMITS.linkPreviewCacheKib.default,
     relayNodes: [] as RelayNodeForm[],
   };
 }

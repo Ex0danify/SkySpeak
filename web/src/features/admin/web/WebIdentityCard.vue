@@ -1,14 +1,14 @@
 <template>
   <AdminSection :title="t('siteIdentity')" :lead="t('siteIdentityLead')" :status="statuses.web" status-quiet>
     <SettingField :label="t('siteName')" field="siteName"
-      ><Input v-model.trim="serverForm.siteName" maxlength="80" @change="scheduleSave('web')"
+      ><Input v-model.trim="serverForm.siteName" :maxlength="TEXT_LIMITS.siteName" @change="scheduleSave('web')"
     /></SettingField>
     <SettingField :label="t('privacyNoticeUrl')" field="privacyNoticeUrl" :hint="t('privacyNoticeUrlHint')"
       ><Input
         v-model.trim="serverForm.privacyNoticeUrl"
         type="url"
         inputmode="url"
-        maxlength="300"
+        :maxlength="TEXT_LIMITS.privacyNoticeUrl"
         :placeholder="PRIVACY_URL_EXAMPLE"
         @change="scheduleSave('web')"
     /></SettingField>
@@ -27,7 +27,7 @@
       >
         <Textarea
           v-model="selectedWelcomeText"
-          maxlength="500"
+          :maxlength="TEXT_LIMITS.welcomeText"
           :rows="4"
           :placeholder="selectedWelcomeDefault"
           @change="scheduleSave('web')"
@@ -47,6 +47,7 @@ import SettingField from "@/features/admin/settings/SettingField.vue";
 import AdminSection from "@/features/admin/ui/AdminSection.vue";
 import { welcomeLanguageOptions } from "@/features/admin/settings/adminServerForm";
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
+import { TEXT_LIMITS } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n";
 
 const settings = useAdminServerSettingsStore();

@@ -21,7 +21,7 @@ import { Input } from "@/shared/ui/input";
 import { useI18n } from "@/shared/i18n/useI18n";
 import SettingField from "@/features/admin/settings/SettingField.vue";
 import AdminSection from "@/features/admin/ui/AdminSection.vue";
-import { SETTING_LIMITS } from "@/features/admin/settings/adminServerDocument";
+import { SETTING_LIMITS } from "@protocol/http";
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
 
 const settings = useAdminServerSettingsStore();

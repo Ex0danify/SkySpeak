@@ -1,26 +1,5 @@
 import type { AccessMode, RelayNodeForm, ServerForm } from "@/features/admin/settings/adminServerForm.js";
-
-/** The limits the gateway enforces on the settings document, so a value outside them is held back instead of refused. */
-export const SETTING_LIMITS = {
-  siteNameMax: 80,
-  privacyNoticeUrlMax: 300,
-  port: { min: 1024, max: 65535 },
-  identityMintMaxLevel: { min: 1, max: 24 },
-  identityMintConcurrency: { min: 1, max: 8 },
-  identityMintQueueDepth: { min: 0, max: 100 },
-  eventLogRetentionDays: { min: 1, max: 365 },
-  eventLogMaxRows: { min: 100, max: 50000 },
-  connectionRetentionDays: { min: 1, max: 365 },
-  connectionMaxRows: { min: 100, max: 100000 },
-  logRetentionDays: { min: 1, max: 365 },
-  linkPreviewImageKib: { min: 64, max: 4096 },
-  linkPreviewClickImageKib: { min: 1024, max: 32768 },
-  linkPreviewSvgKib: { min: 16, max: 1024 },
-  linkPreviewCacheKib: { min: 4096, max: 262144 },
-  relayNameMax: 80,
-  relayTargetMax: 300,
-  relayTokenMin: 16,
-} as const;
+import { MIN_RELAY_TOKEN_LENGTH, type NumberLimit, SETTING_LIMITS, TEXT_LIMITS } from "@protocol/http";
 
 export type SettingsSection = "access" | "web" | "webrtc" | "mint" | "previews" | "retention" | "relay";
 
@@ -71,7 +50,6 @@ export interface SettingsDocument {
   relayNodes: RelayNodeDocument[];
 }
 
-type Limit = { min: number; max: number };
 /** The settings that are one whole number within limits. */
 const NUMBER_FIELDS = [
   "identityMintMaxLevel",
@@ -92,7 +70,7 @@ type NumberField = (typeof NUMBER_FIELDS)[number];
 /** What the gateway takes as the privacy notice: nothing, or an http(s) address without a login in it. */
 function isPrivacyUrl(text: string): boolean {
   if (!text) return true;
-  if (text.length > SETTING_LIMITS.privacyNoticeUrlMax) return false;
+  if (text.length > TEXT_LIMITS.privacyNoticeUrl) return false;
   try {
     const url = new URL(text);
     return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password;
@@ -101,13 +79,13 @@ function isPrivacyUrl(text: string): boolean {
   }
 }
 
-const integerIn = (value: unknown, limit: Limit): value is number =>
+const integerIn = (value: unknown, limit: NumberLimit): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= limit.min && value <= limit.max;
 
 /** Host or [ipv6], then an optional port: the shapes the gateway's target parser takes. */
 export function isPlausibleTarget(value: string): boolean {
   const text = value.trim();
-  if (!text || text.length > SETTING_LIMITS.relayTargetMax) return false;
+  if (!text || text.length > TEXT_LIMITS.relayTarget) return false;
   const match = text.startsWith("[") ? /^\[([0-9a-f:]+)\](?::(\d+))?$/i.exec(text) : /^([a-z0-9._-]+)(?::(\d+))?$/i.exec(text);
   if (!match) return false;
   return match[2] === undefined || (Number(match[2]) >= 1 && Number(match[2]) <= 65535);
@@ -131,10 +109,10 @@ function nodeDocument(node: RelayNodeForm): RelayNodeDocument {
 function nodeIssues(node: RelayNodeForm): Record<string, SettingsIssue> {
   const found: Record<string, SettingsIssue> = {};
   const doc = nodeDocument(node);
-  if (!doc.name || doc.name.length > SETTING_LIMITS.relayNameMax) found.name = { code: "relayName" };
+  if (!doc.name || doc.name.length > TEXT_LIMITS.relayName) found.name = { code: "relayName" };
   if (!isPlausibleTarget(doc.target)) found.target = { code: "relayTarget" };
-  if (doc.tokenAction === "replace" && (doc.token?.length ?? 0) < SETTING_LIMITS.relayTokenMin) {
-    found.token = { code: "relayTokenShort", min: SETTING_LIMITS.relayTokenMin };
+  if (doc.tokenAction === "replace" && (doc.token?.length ?? 0) < MIN_RELAY_TOKEN_LENGTH) {
+    found.token = { code: "relayTokenShort", min: MIN_RELAY_TOKEN_LENGTH };
   } else if (doc.enabled && doc.tokenAction !== "replace" && !(doc.tokenAction === "keep" && node.hasToken)) {
     found.token = { code: "relayTokenRequired" };
   }
@@ -146,13 +124,17 @@ function isUntouched(node: RelayNodeForm): boolean {
   return !node.name.trim() && !node.target.trim() && !node.token && !node.enabled;
 }
 
+function checkPort(form: ServerForm, field: "webRtcUdpStart" | "webRtcUdpEnd", issues: SettingsIssues): boolean {
+  const { min, max } = SETTING_LIMITS[field];
+  const ok = integerIn(form[field], SETTING_LIMITS[field]);
+  if (!ok) issues[field] = { code: "port", min, max };
+  return ok;
+}
+
 /** Whether the port range can be used as it is, flagging each end and their order otherwise. */
 function checkPortRange(form: ServerForm, issues: SettingsIssues): boolean {
-  const port = SETTING_LIMITS.port;
-  const startOk = integerIn(form.webRtcUdpStart, port);
-  const endOk = integerIn(form.webRtcUdpEnd, port);
-  if (!startOk) issues.webRtcUdpStart = { code: "port", ...port };
-  if (!endOk) issues.webRtcUdpEnd = { code: "port", ...port };
+  const startOk = checkPort(form, "webRtcUdpStart", issues);
+  const endOk = checkPort(form, "webRtcUdpEnd", issues);
   const orderOk = !startOk || !endOk || form.webRtcUdpStart <= form.webRtcUdpEnd;
   if (!orderOk) issues.webRtcUdpEnd = { code: "portOrder" };
   return startOk && endOk && orderOk;
@@ -163,7 +145,7 @@ function resolveNumbers(form: ServerForm, confirmed: ServerForm, issues: Setting
   for (const field of NUMBER_FIELDS) {
     const limit = SETTING_LIMITS[field];
     const ok = integerIn(form[field], limit);
-    if (!ok) issues[field] = { code: "number", ...limit };
+    if (!ok) issues[field] = { code: "number", min: limit.min, max: limit.max };
     numbers[field] = ok ? form[field] : confirmed[field];
   }
   holdBackImageOrder(numbers, confirmed, issues);
@@ -204,7 +186,7 @@ export function buildSettingsDocument(form: ServerForm, confirmed: ServerForm): 
   const issues: SettingsIssues = {};
 
   const siteName = form.siteName.trim();
-  const siteNameOk = siteName.length >= 1 && siteName.length <= SETTING_LIMITS.siteNameMax;
+  const siteNameOk = siteName.length >= 1 && siteName.length <= TEXT_LIMITS.siteName;
   if (!siteNameOk) issues.siteName = { code: "siteName" };
 
   const privacyNoticeUrl = form.privacyNoticeUrl.trim();
