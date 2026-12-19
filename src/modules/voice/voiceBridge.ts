@@ -2,7 +2,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import type { IncomingMessage, Server } from "node:http";
 import { TSClient, type IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../infra/logging/logger.js";
-import { JoinTicketStore, type JoinTicketPayload } from "../join/index.js";
+import { JoinTicketStore, type GatewayPolicy, type JoinTicketPayload } from "../join/index.js";
 import { SessionManager, type SessionTeardownReason } from "./session/voiceSessionManager.js";
 import type { AdminSessionSummary, WebClientEntry } from "./voiceTypes.js";
 import { type VoiceDirectoryDeps } from "./directory/voiceDirectory.js";
@@ -12,7 +12,6 @@ import type { WebRtcAudioOptions } from "../../config/webrtcConfig.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { cleanupEntry, getSessionSummaries, terminateSession, type SessionCleanupDeps } from "./session/voiceSessionAdmin.js";
-import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 import type { LinkPreviewService } from "../linkPreview/index.js";
 import { isSameOrigin } from "../../infra/http/sameOrigin.js";
 import {
@@ -31,10 +30,12 @@ export interface VoiceBridgeOptions {
   identityLeases: IdentityLeaseStore;
   /** A reverse proxy sits in front, so forwarded headers name the peer. */
   trustProxy: boolean;
-  webRtc?: WebRtcAudioOptions | (() => WebRtcAudioOptions);
-  screenShareIceServers?: ScreenShareIceServer[] | (() => ScreenShareIceServer[]);
-  acceleration?: ConfiguredAccelerationRelay[] | (() => ConfiguredAccelerationRelay[]);
-  accelerationName?: string | (() => string | undefined);
+  /** What the admin console can change, read when a session needs it so a saved change applies at once. */
+  policy: Pick<GatewayPolicy, "getWebRtcAudioOptions" | "findAccelerationRelay">;
+  /** `stun:` URLs from the environment, added to the WebRTC options. */
+  webRtcStunServers?: string[];
+  /** As written in the environment, cleaned up once. Without any the bridge offers TeamSpeak's public STUN servers. */
+  screenShareIceServers?: readonly unknown[];
   sessionRecorder?: SessionRecorder;
   createClient?: (options: TSClientOptions, logger: LoggerType) => TSClient;
   clientVersion?: TsClientVersion;
@@ -50,6 +51,7 @@ export class VoiceBridge {
   private readonly entries = new Map<string, WebClientEntry>();
   private readonly screenHub: ScreenShareHub;
   private readonly identityLeases: IdentityLeaseStore;
+  private readonly screenShareIceServers: ScreenShareIceServer[];
   private wss: WebSocketServer | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private logger: LoggerType;
@@ -64,17 +66,18 @@ export class VoiceBridge {
   ) {
     this.logger = logger.child({ component: "voice-bridge" });
     this.identityLeases = options.identityLeases;
+    this.screenShareIceServers = normalizeScreenShareIceServers(options.screenShareIceServers);
     this.screenHub = new ScreenShareHub({
       getParticipant: (entryId) => this.entries.get(entryId),
       participants: () => this.entries.values(),
-      getIceServers: () => this.getScreenShareIceServers(),
+      getIceServers: () => this.screenShareIceServers,
       logger: this.logger,
     });
     this.hooks = {
       teardown: (entryId, reason) => this.teardown(entryId, reason),
       getWebRtcOptions: () => this.getWebRtcOptions(),
       handleScreenShareMessage: (entry, message, send) => handleScreenShareMessage(this.screenHub, entry, message, send),
-      getScreenShareIceServers: () => this.getScreenShareIceServers(),
+      getScreenShareIceServers: () => this.screenShareIceServers,
       directorySyncTimeoutMs: () => this.options.directorySyncTimeoutMs ?? DIRECTORY_SYNC_TIMEOUT_MS,
       discoverExistingTeamSpeakStreams: (entry) => discoverExistingTeamSpeakStreams(this.screenHub, entry),
       sessionRecorder: this.options.sessionRecorder,
@@ -112,7 +115,7 @@ export class VoiceBridge {
       clientVersion: this.options.clientVersion,
       trustProxy: this.options.trustProxy,
       resolveConnection: (url) => this.resolveConnection(url),
-      getAccelerationOptions: (relayId) => this.getAccelerationOptions(relayId),
+      getAccelerationOptions: (relayId) => this.options.policy.findAccelerationRelay(relayId),
       teardown: (entryId, reason) => this.teardown(entryId, reason),
       cleanupEntry: (entry, reason) => this.cleanupEntry(entry, reason),
     };
@@ -213,23 +216,8 @@ export class VoiceBridge {
     return token ? this.options.joinTickets.consume(token) : null;
   }
 
-  private getWebRtcOptions(): WebRtcAudioOptions | undefined {
-    const configured = this.options.webRtc;
-    return typeof configured === "function" ? configured() : configured;
-  }
-
-  private getScreenShareIceServers(): ScreenShareIceServer[] {
-    const configured = this.options.screenShareIceServers;
-    const servers = typeof configured === "function" ? configured() : configured;
-    return normalizeScreenShareIceServers(servers);
-  }
-
-  private getAccelerationOptions(relayId = ""): ConfiguredAccelerationRelay | undefined {
-    const configured = this.options.acceleration;
-    const relays = typeof configured === "function" ? configured() : configured;
-    if (!relays?.length) return undefined;
-    const selected = relayId ? relays.find((relay) => relay.id === relayId) : relays[0];
-    if (!selected) return undefined;
-    return selected;
+  private getWebRtcOptions(): WebRtcAudioOptions {
+    const { policy, webRtcStunServers } = this.options;
+    return { ...policy.getWebRtcAudioOptions(), ...(webRtcStunServers ? { stunServers: webRtcStunServers } : {}) };
   }
 }

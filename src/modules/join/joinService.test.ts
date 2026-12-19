@@ -22,7 +22,7 @@ function setup({ accessMode = "fixed", relays = [], invite = null }: Setup = {})
   const consumeManagedInvite = vi.fn(() => invite);
   const policy = {
     getAccessMode: () => accessMode,
-    getAccelerationRelayOptions: () => relays,
+    findAccelerationRelay: (relayId = "") => relays.find((relay) => !relayId || relay.id === relayId),
     consumeManagedInvite,
     resolveServer: (id: string) =>
       id === "main" ? { id, name: "Main", target: { host: "ts.example.org", port: 9987 }, serverPassword: "saved" } : null,

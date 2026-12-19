@@ -8,7 +8,7 @@ import { type Gateway, useGateway, voiceQuery } from "../../../../test/support/g
 import { pcmWireFrame, silentFrame } from "../../../../test/support/audio.js";
 import { JoinTicketStore } from "../../join/joinTicket.js";
 import { VoiceBridge } from "../voiceBridge.js";
-import { ask, joinVoice } from "../../../../test/support/voice.js";
+import { ask, joinVoice, quietPolicy } from "../../../../test/support/voice.js";
 import { WsClient } from "../../../../test/support/wsClient.js";
 import { IdentityLeaseStore, normalizeTeamSpeakKickedReason } from "../../teamspeak/index.js";
 
@@ -168,7 +168,7 @@ describe("an unavailable Opus encoder", () => {
     const ts = new FakeTeamSpeakServer();
     const joinTickets = new JoinTicketStore();
     const bridge = new VoiceBridge(
-      { joinTickets, identityLeases: new IdentityLeaseStore(), trustProxy: false, createClient: ts.createClient },
+      { joinTickets, identityLeases: new IdentityLeaseStore(), policy: quietPolicy, trustProxy: false, createClient: ts.createClient },
       stubLogger(),
     );
     const server = createServer();
@@ -232,7 +232,7 @@ describe("the TeamSpeak listener order", () => {
     };
     const joinTickets = new JoinTicketStore();
     const bridge = new VoiceBridge(
-      { joinTickets, identityLeases: new IdentityLeaseStore(), trustProxy: false, createClient },
+      { joinTickets, identityLeases: new IdentityLeaseStore(), policy: quietPolicy, trustProxy: false, createClient },
       stubLogger(),
     );
     const server = createServer();

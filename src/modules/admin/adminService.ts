@@ -3,7 +3,6 @@ import type { Logger } from "../../infra/logging/logger.js";
 import { formatTeamSpeakTarget, parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import { type AccessMode, GatewayDatabase } from "../../infra/persistence/database.js";
 import { hashAdminPassword, validateAdminPassword, verifyAdminPassword } from "../../infra/security/adminPassword.js";
-import { decryptSecret } from "../../infra/security/secretCrypto.js";
 import { probeTeamSpeak, TeamSpeakProbeError } from "../teamspeak/index.js";
 import { pingTeamSpeakHost, type ConfiguredAccelerationRelay, type TeamSpeakPingResult } from "../relay/index.js";
 import { type WebRtcAudioOptions } from "../../config/webrtcConfig.js";
@@ -12,6 +11,7 @@ import { type RetentionPolicy } from "../../config/retentionConfig.js";
 import { toLinkPreviewLimits, type LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
 import { DEFAULT_WELCOME_TEXTS, resolveWelcomeTexts } from "./siteCopy.js";
 import { AdminInputError } from "./adminErrors.js";
+import { configuredRelay } from "./configuredRelay.js";
 import { diffFields, relayNodesChanged, settingsFields, sortedEntries } from "./auditChanges.js";
 import type { ConsumedInvite, GatewayPolicy, ResolvedServer } from "../join/index.js";
 import { AdminServerService, type ServerInput, type ServerView } from "./adminServerService.js";
@@ -174,21 +174,17 @@ export class AdminService implements GatewayPolicy {
   }
 
   getAccelerationRelayOptions(): ConfiguredAccelerationRelay[] {
-    const relays: ConfiguredAccelerationRelay[] = [];
-    for (const node of this.database.listRelayNodes()) {
-      if (!node.enabled || !node.host || !node.tokenEncrypted) continue;
-      try {
-        const token = decryptSecret(node.tokenEncrypted, this.masterSecret);
-        relays.push({ id: node.id, name: node.name, relayHost: node.host, relayPort: node.port, token });
-      } catch (error: unknown) {
-        this.logger.error({ err: error, relayId: node.id }, "Stored acceleration relay token could not be decrypted");
-      }
-    }
-    return relays;
+    return this.database.listRelayNodes().flatMap((node) => configuredRelay(node, this.masterSecret, this.logger) ?? []);
   }
 
-  getAccelerationRelayName(): string | undefined {
-    return this.getAccelerationRelayOptions()[0]?.name;
+  /** The relay named by `relayId`, or the first usable one without an id. Only the token of the node it returns is decrypted. */
+  findAccelerationRelay(relayId = ""): ConfiguredAccelerationRelay | undefined {
+    for (const node of this.database.listRelayNodes()) {
+      if (relayId && node.id !== relayId) continue;
+      const relay = configuredRelay(node, this.masterSecret, this.logger);
+      if (relay) return relay;
+    }
+    return undefined;
   }
 
   updateSettings(input: AdminSettingsInput, ip?: string): void {

@@ -173,24 +173,21 @@ async function buildVoiceBridge(
   identityLeases: IdentityLeaseStore,
 ): Promise<VoiceBridge> {
   const { adminService: policy, database, gatewayEvents, logger } = state;
-  const [{ VoiceBridge }, { SessionHistoryRecorder }, { LinkPreviewService }, { normalizeScreenShareIceServers }] = await Promise.all([
+  const [{ VoiceBridge }, { SessionHistoryRecorder }, { LinkPreviewService }] = await Promise.all([
     import("./modules/voice/index.js"),
     import("./modules/admin/index.js"),
     import("./modules/linkPreview/index.js"),
-    import("./modules/screenShare/index.js"),
   ]);
-  const screenShareIceServers = normalizeScreenShareIceServers(env.screenShareIceServers);
   return new VoiceBridge(
     {
       joinTickets,
       identityLeases,
       trustProxy: env.trustProxy,
-      webRtc: () => ({ ...policy.getWebRtcAudioOptions(), stunServers: env.webrtcStunServers }),
-      screenShareIceServers: () => screenShareIceServers,
       // The public gateway only uses the relay config saved in the admin console. Env vars are for the
       // standalone relay process and must not bring the relay option back after an admin disabled it.
-      acceleration: () => policy.getAccelerationRelayOptions(),
-      accelerationName: () => policy.getAccelerationRelayName(),
+      policy,
+      webRtcStunServers: env.webrtcStunServers,
+      screenShareIceServers: env.screenShareIceServers,
       clientVersion: env.tsClientVersion,
       linkPreviews: new LinkPreviewService({ getLimits: () => policy.getLinkPreviewLimits() }),
       sessionRecorder: new SessionHistoryRecorder(database, gatewayEvents, logger),

@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
 import { useGateway } from "../../../../test/support/gateway.js";
-import { ask, errorOf, joinVoice } from "../../../../test/support/voice.js";
+import { ask, enableWebRtc, errorOf, joinVoice } from "../../../../test/support/voice.js";
 import type { WsClient } from "../../../../test/support/wsClient.js";
 
 const gateways = useGateway();
 afterEach(() => vi.restoreAllMocks());
 
 const OFFER = { type: "webrtcOffer", payload: { sdp: { type: "offer", sdp: "v=0" } } };
-const WEBRTC_ON = { webRtc: { enabled: true } };
 
 /** Sends a raw text frame and waits for the `error` message it provokes. */
 async function errorFor(socket: WsClient, frame: unknown): Promise<{ code: string }> {
@@ -30,7 +29,8 @@ describe("a text frame goes to the first handler that claims it", () => {
   });
 
   it("SESSION_NOT_READY answers an offer while TeamSpeak has not connected, when the option is on", async () => {
-    const gateway = await gateways.start({ voiceBridgeOptions: WEBRTC_ON });
+    const gateway = await gateways.start();
+    enableWebRtc(gateway);
     const release = gateway.ts.holdConnects();
     const early = await gateway.openVoice(gateway.ticket({ nickname: "early" }));
     expect(await errorFor(early, OFFER)).toMatchObject({ code: "SESSION_NOT_READY" });
@@ -38,7 +38,8 @@ describe("a text frame goes to the first handler that claims it", () => {
   });
 
   it("a malformed offer is not an offer: it falls through to the command parser", async () => {
-    const gateway = await gateways.start({ voiceBridgeOptions: WEBRTC_ON });
+    const gateway = await gateways.start();
+    enableWebRtc(gateway);
     const alice = await joinVoice(gateway, { nickname: "alice" });
     expect(await errorFor(alice.socket, { type: "webrtcOffer", payload: { sdp: { type: "answer", sdp: "v=0" } } })).toMatchObject({
       code: "UNKNOWN_MESSAGE_TYPE",

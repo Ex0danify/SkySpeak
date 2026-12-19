@@ -38,5 +38,6 @@ export interface GatewayPolicy {
   getWebRtcAudioOptions(): WebRtcAudioOptions;
   getLinkPreviewLimits(): LinkPreviewLimits;
   getAccelerationRelayOptions(): ConfiguredAccelerationRelay[];
-  getAccelerationRelayName(): string | undefined;
+  /** The relay named by `relayId`, or the first usable one without an id. Undefined when there is none. */
+  findAccelerationRelay(relayId?: string): ConfiguredAccelerationRelay | undefined;
 }

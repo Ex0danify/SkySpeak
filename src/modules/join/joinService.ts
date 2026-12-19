@@ -47,7 +47,7 @@ export class JoinService {
   async requestTicket(body: UntrustedBody<JoinTicketRequest>, context: JoinContext): Promise<JoinResult> {
     const request = parseJoinRequest(body);
     if (!request.nickname) return refuse("INVALID_NICKNAME");
-    if (request.accelerated && !this.relayAvailable(request.accelerationRelayId)) return refuse("ACCELERATION_UNAVAILABLE");
+    if (request.accelerated && !this.policy.findAccelerationRelay(request.accelerationRelayId)) return refuse("ACCELERATION_UNAVAILABLE");
 
     const destination = await this.resolveDestination(request, body, context);
     if (!destination) return refuse(request.invite ? "INVITE_INVALID" : "TARGET_NOT_ALLOWED");
@@ -58,11 +58,6 @@ export class JoinService {
       if (waitMs > 0) return refuse("RATE_LIMITED", Math.ceil(waitMs / 1000));
     }
     return { ok: true, ticket: this.tickets.create(this.buildPayload(request, destination, targetKey)) };
-  }
-
-  private relayAvailable(relayId: string): boolean {
-    const relays = this.policy.getAccelerationRelayOptions();
-    return relayId ? relays.some((relay) => relay.id === relayId) : relays.length > 0;
   }
 
   /** A managed invite fixes the target, otherwise the visitor's own choice is checked. Null when neither works. */
