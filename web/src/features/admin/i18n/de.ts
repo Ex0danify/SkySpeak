@@ -148,7 +148,7 @@ export const de: Record<string, string> = {
   privacyNoticeUrlHint:
     "Wird Gästen als Link in der Fußzeile der Startseite angezeigt. Leer lassen für keinen. Erkläre dort, was du speicherst, wozu und wie lange.",
   issuePrivacyUrl: "Gib eine Webadresse an, die mit http:// oder https:// beginnt.",
-  issueSiteName: "Nicht gespeichert: 1 bis 80 Zeichen eingeben.",
+  issueSiteName: "Nicht gespeichert: 1 bis {{max}} Zeichen eingeben.",
   issuePort: "Nicht gespeichert: Port von {{min}} bis {{max}} eingeben.",
   issuePortOrder: "Nicht gespeichert: Der Endport darf nicht unter dem Startport liegen.",
   issueNumber: "Nicht gespeichert: ganze Zahl von {{min}} bis {{max}} eingeben.",

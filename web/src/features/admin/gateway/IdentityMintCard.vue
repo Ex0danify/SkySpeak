@@ -6,8 +6,8 @@
           v-model.number="serverForm.identityMintMaxLevel"
           type="number"
           inputmode="numeric"
-          min="1"
-          max="24"
+          :min="SETTING_LIMITS.identityMintMaxLevel.min"
+          :max="SETTING_LIMITS.identityMintMaxLevel.max"
           @change="scheduleSave('mint')"
       /></SettingField>
       <SettingField :label="t('identityMintConcurrency')" field="identityMintConcurrency"
@@ -15,8 +15,8 @@
           v-model.number="serverForm.identityMintConcurrency"
           type="number"
           inputmode="numeric"
-          min="1"
-          max="8"
+          :min="SETTING_LIMITS.identityMintConcurrency.min"
+          :max="SETTING_LIMITS.identityMintConcurrency.max"
           @change="scheduleSave('mint')"
       /></SettingField>
       <SettingField :label="t('identityMintQueueDepth')" field="identityMintQueueDepth"
@@ -24,8 +24,8 @@
           v-model.number="serverForm.identityMintQueueDepth"
           type="number"
           inputmode="numeric"
-          min="0"
-          max="100"
+          :min="SETTING_LIMITS.identityMintQueueDepth.min"
+          :max="SETTING_LIMITS.identityMintQueueDepth.max"
           @change="scheduleSave('mint')"
       /></SettingField>
     </div>
@@ -38,6 +38,7 @@ import { storeToRefs } from "pinia";
 import SettingField from "@/features/admin/settings/SettingField.vue";
 import AdminSection from "@/features/admin/ui/AdminSection.vue";
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
+import { SETTING_LIMITS } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n";
 
 const settings = useAdminServerSettingsStore();

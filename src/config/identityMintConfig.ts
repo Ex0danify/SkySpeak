@@ -1,3 +1,5 @@
+import { SETTING_LIMITS } from "../protocol/http/index.js";
+
 /** Back-pressure limits for the gateway identity mint endpoint, admin-configurable and persisted. */
 export interface IdentityMintPolicy {
   /** Highest security level a mint request may ask for. */
@@ -9,17 +11,10 @@ export interface IdentityMintPolicy {
 }
 
 // Matches the web client baseline so a freshly minted identity needs no later upgrade to connect.
-export const DEFAULT_IDENTITY_MINT_LEVEL = 8;
+export const DEFAULT_IDENTITY_MINT_LEVEL: number = SETTING_LIMITS.identityMintMaxLevel.default;
 
 export const DEFAULT_IDENTITY_MINT_POLICY: IdentityMintPolicy = {
   maxLevel: DEFAULT_IDENTITY_MINT_LEVEL,
-  concurrency: 2,
-  queueDepth: 20,
+  concurrency: SETTING_LIMITS.identityMintConcurrency.default,
+  queueDepth: SETTING_LIMITS.identityMintQueueDepth.default,
 };
-
-export const IDENTITY_MINT_LEVEL_MIN = 1;
-export const IDENTITY_MINT_LEVEL_MAX = 24;
-export const IDENTITY_MINT_CONCURRENCY_MIN = 1;
-export const IDENTITY_MINT_CONCURRENCY_MAX = 8;
-export const IDENTITY_MINT_QUEUE_DEPTH_MIN = 0;
-export const IDENTITY_MINT_QUEUE_DEPTH_MAX = 100;

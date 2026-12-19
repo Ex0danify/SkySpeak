@@ -23,10 +23,18 @@
         </div>
         <div class="grid min-w-0 grid-cols-1 gap-3 desktop:grid-cols-2">
           <SettingField :label="t('relayName')" :field="`relay:${relay.id}:name`"
-            ><Input v-model.trim="relay.name" maxlength="80" :placeholder="t('relayNamePlaceholder')" @change="scheduleSave('relay')"
+            ><Input
+              v-model.trim="relay.name"
+              :maxlength="TEXT_LIMITS.relayName"
+              :placeholder="t('relayNamePlaceholder')"
+              @change="scheduleSave('relay')"
           /></SettingField>
           <SettingField :label="t('relayTarget')" :field="`relay:${relay.id}:target`"
-            ><Input v-model.trim="relay.target" maxlength="300" :placeholder="t('relayTargetPlaceholder')" @change="scheduleSave('relay')"
+            ><Input
+              v-model.trim="relay.target"
+              :maxlength="TEXT_LIMITS.relayTarget"
+              :placeholder="t('relayTargetPlaceholder')"
+              @change="scheduleSave('relay')"
           /></SettingField>
           <div class="col-span-full grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2.25 max-narrow:grid-cols-1">
             <SettingField :label="t('relayToken')" :field="`relay:${relay.id}:token`"
@@ -65,6 +73,7 @@ import SettingChoice from "@/features/admin/settings/SettingChoice.vue";
 import SettingField from "@/features/admin/settings/SettingField.vue";
 import AdminSection from "@/features/admin/ui/AdminSection.vue";
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
+import { TEXT_LIMITS } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n";
 
 const settings = useAdminServerSettingsStore();

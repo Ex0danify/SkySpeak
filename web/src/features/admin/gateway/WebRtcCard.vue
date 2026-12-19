@@ -36,8 +36,8 @@
             v-model.number="serverForm.webRtcUdpStart"
             type="number"
             inputmode="numeric"
-            min="1024"
-            max="65535"
+            :min="SETTING_LIMITS.webRtcUdpStart.min"
+            :max="SETTING_LIMITS.webRtcUdpStart.max"
             :disabled="serverForm.webRtcEnabled"
             @change="scheduleSave('webrtc')"
         /></SettingField>
@@ -46,8 +46,8 @@
             v-model.number="serverForm.webRtcUdpEnd"
             type="number"
             inputmode="numeric"
-            min="1024"
-            max="65535"
+            :min="SETTING_LIMITS.webRtcUdpEnd.min"
+            :max="SETTING_LIMITS.webRtcUdpEnd.max"
             :disabled="serverForm.webRtcEnabled"
             @change="scheduleSave('webrtc')"
         /></SettingField>
@@ -82,6 +82,7 @@ import { SavedHint } from "@/shared/ui/savedHint";
 import SettingField from "@/features/admin/settings/SettingField.vue";
 import AdminSection from "@/features/admin/ui/AdminSection.vue";
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
+import { SETTING_LIMITS } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n";
 
 const settings = useAdminServerSettingsStore();

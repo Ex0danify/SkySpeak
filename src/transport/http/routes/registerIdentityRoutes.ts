@@ -1,5 +1,6 @@
 import express from "express";
-import { DEFAULT_IDENTITY_MINT_LEVEL, IDENTITY_MINT_LEVEL_MIN } from "../../../config/identityMintConfig.js";
+import { DEFAULT_IDENTITY_MINT_LEVEL } from "../../../config/identityMintConfig.js";
+import { SETTING_LIMITS } from "../../../protocol/http/index.js";
 import type { IdentityMintQueue } from "../../../modules/identity/index.js";
 import { QueueFullError } from "../../../modules/identity/index.js";
 import { readIdentity, resolveVisitorTarget } from "../../../modules/join/index.js";
@@ -78,7 +79,7 @@ export function registerIdentityRoutes(app: express.Express, options: WebServerO
     const body: UntrustedBody<IdentityMintRequest> = isRecord(request.body) ? request.body : {};
     const explicit = typeof body.level === "number" && Number.isInteger(body.level);
     const level = explicit ? (body.level as number) : Math.min(DEFAULT_IDENTITY_MINT_LEVEL, policy.maxLevel);
-    if (explicit && (body.level as number) < IDENTITY_MINT_LEVEL_MIN) {
+    if (explicit && (body.level as number) < SETTING_LIMITS.identityMintMaxLevel.min) {
       response.status(400).json({ ok: false, code: "INVALID_LEVEL" });
       return;
     }

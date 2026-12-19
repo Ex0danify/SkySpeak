@@ -1,3 +1,5 @@
+import { SETTING_LIMITS } from "../protocol/http/index.js";
+
 const KIB = 1024;
 
 /** Size limits of the link preview fetcher in bytes, what the fetcher works with. */
@@ -20,17 +22,10 @@ export interface LinkPreviewKib {
 }
 
 export const DEFAULT_LINK_PREVIEW_KIB: LinkPreviewKib = {
-  imageKib: 1024,
-  clickImageKib: 8 * 1024,
-  svgKib: 128,
-  cacheKib: 32 * 1024,
-};
-
-export const LINK_PREVIEW_KIB_BOUNDS: Record<keyof LinkPreviewKib, readonly [min: number, max: number]> = {
-  imageKib: [64, 4096],
-  clickImageKib: [1024, 32 * 1024],
-  svgKib: [16, 1024],
-  cacheKib: [4096, 256 * 1024],
+  imageKib: SETTING_LIMITS.linkPreviewImageKib.default,
+  clickImageKib: SETTING_LIMITS.linkPreviewClickImageKib.default,
+  svgKib: SETTING_LIMITS.linkPreviewSvgKib.default,
+  cacheKib: SETTING_LIMITS.linkPreviewCacheKib.default,
 };
 
 export const toLinkPreviewLimits = (kib: LinkPreviewKib): LinkPreviewLimits => ({

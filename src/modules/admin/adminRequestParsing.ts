@@ -1,7 +1,13 @@
 import { AdminInputError, type AdminSettingsInput, type RelayNodeInput } from "./adminService.js";
 import type { ServerInput } from "./adminServerService.js";
-import { PRIVACY_NOTICE_URL_MAX, WELCOME_LANGUAGE_MAX } from "./adminSettingsNormalizer.js";
-import type { AdminRelayNodeRequest, AdminServerRequest, AdminSettingsRequest, UntrustedBody } from "../../protocol/http/index.js";
+import {
+  type AdminRelayNodeRequest,
+  type AdminServerRequest,
+  type AdminSettingsRequest,
+  MAX_WELCOME_LANGUAGES,
+  TEXT_LIMITS,
+  type UntrustedBody,
+} from "../../protocol/http/index.js";
 
 export function readSettingsInput(body: UntrustedBody<AdminSettingsRequest>): AdminSettingsInput {
   const relayNodes = Array.isArray(body.relayNodes)
@@ -21,7 +27,8 @@ export function readSettingsInput(body: UntrustedBody<AdminSettingsRequest>): Ad
     accessMode: body.accessMode === "open" ? "open" : body.accessMode === "fixed" ? "fixed" : (body.accessMode as never),
     siteName: readString(body, "siteName", 80),
     welcomeTexts: readWelcomeTexts(body.welcomeTexts),
-    privacyNoticeUrl: typeof body.privacyNoticeUrl === "string" ? body.privacyNoticeUrl.slice(0, PRIVACY_NOTICE_URL_MAX + 1) : undefined,
+    privacyNoticeUrl:
+      typeof body.privacyNoticeUrl === "string" ? body.privacyNoticeUrl.slice(0, TEXT_LIMITS.privacyNoticeUrl + 1) : undefined,
     webRtcEnabled: body.webRtcEnabled === true,
     webRtcUdpStart: readOptionalInteger(body, "webRtcUdpStart"),
     webRtcUdpEnd: readOptionalInteger(body, "webRtcUdpEnd"),
@@ -60,7 +67,7 @@ const WELCOME_LANGUAGE_PATTERN = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 function readWelcomeTexts(value: unknown): Record<string, string> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const texts: Record<string, string> = {};
-  for (const [language, text] of Object.entries(value).slice(0, WELCOME_LANGUAGE_MAX)) {
+  for (const [language, text] of Object.entries(value).slice(0, MAX_WELCOME_LANGUAGES)) {
     if (WELCOME_LANGUAGE_PATTERN.test(language) && typeof text === "string") texts[language] = text.slice(0, 500);
   }
   return texts;

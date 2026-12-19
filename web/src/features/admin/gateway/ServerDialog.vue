@@ -3,7 +3,7 @@
     <form id="server-form" class="grid gap-3" @submit.prevent="saveDialog()">
       <Banner v-if="dialog.error" variant="danger">{{ dialog.error }}</Banner>
       <Field :label="t('serverName')" :hint="t('serverNameHint')">
-        <Input v-model.trim="dialog.name" maxlength="80" :placeholder="t('serverNamePlaceholder')" />
+        <Input v-model.trim="dialog.name" :maxlength="TEXT_LIMITS.serverName" :placeholder="t('serverNamePlaceholder')" />
       </Field>
       <div class="grid grid-cols-[minmax(0,1fr)_132px] gap-3 max-narrow:grid-cols-1">
         <Field :label="t('serverAddress')"><Input v-model.trim="dialog.address" :placeholder="t('serverPlaceholder')" /></Field>
@@ -59,6 +59,7 @@ import { Icon } from "@/shared/ui/icon";
 import { Input } from "@/shared/ui/input";
 import { Segment, Segmented } from "@/shared/ui/tabs";
 import { useAdminServerDialogStore } from "@/features/admin/gateway/adminServerDialog";
+import { TEXT_LIMITS } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n";
 
 const store = useAdminServerDialogStore();

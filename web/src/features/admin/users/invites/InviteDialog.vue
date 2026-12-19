@@ -21,14 +21,19 @@
         <ListSelect v-model="inviteForm.serverId" :items="serverItems" />
       </Field>
       <Field :label="t('inviteChannel')">
-        <Input v-model.trim="inviteForm.channel" maxlength="100" :placeholder="t('inviteChannelPlaceholder')" />
+        <Input v-model.trim="inviteForm.channel" :maxlength="TEXT_LIMITS.inviteChannel" :placeholder="t('inviteChannelPlaceholder')" />
       </Field>
       <div class="grid grid-cols-2 gap-2.5 max-narrow:grid-cols-1">
         <Field :label="t('expiresIn')">
-          <Input v-model.number="inviteForm.expiresInHours" type="number" min="1" max="720" />
+          <Input
+            v-model.number="inviteForm.expiresInHours"
+            type="number"
+            :min="INVITE_LIMITS.expiresInHours.min"
+            :max="INVITE_LIMITS.expiresInHours.max"
+          />
         </Field>
         <Field :label="t('maxUses')" :hint="t('unlimitedUses')">
-          <Input v-model.number="inviteForm.maxUses" type="number" min="0" max="10000" />
+          <Input v-model.number="inviteForm.maxUses" type="number" :min="INVITE_LIMITS.maxUses.min" :max="INVITE_LIMITS.maxUses.max" />
         </Field>
       </div>
     </form>
@@ -49,6 +54,7 @@ import { Field } from "@/shared/ui/field";
 import { Icon } from "@/shared/ui/icon";
 import { Input } from "@/shared/ui/input";
 import { ListSelect, type ListSelectItem } from "@/shared/ui/select";
+import { INVITE_LIMITS, TEXT_LIMITS } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n";
 import { adminSiblings } from "@/features/admin/core/adminSiblings";
 import { useAdminInvitesStore } from "@/features/admin/users/invites/adminInvites";
