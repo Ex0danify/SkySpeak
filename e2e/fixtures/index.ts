@@ -4,18 +4,11 @@ import { Session } from "../support/session";
 import { type Gateway, type GatewayOptions, startGateway } from "../../test/support/gateway";
 import type { FakeRemoteMember } from "../../test/support/fakeTsClient";
 import { allowChannelEditing } from "../../test/support/fakeTsFiles";
-import { JoinRateLimiter } from "../../src/modules/join/joinRateLimit";
-import { ServerPasswordBackoff } from "../../src/modules/join/serverPasswordBackoff";
+import { noJoinRateLimit, noPasswordWait } from "../support/gatewayLimits";
 import { startGalleryServer } from "./gallery";
 
-// Every browser of a worker joins from 127.0.0.1, so join-heavy specs would hit the 30 a minute ticket limit and time
-// out on a different test each run. createWebServer gives no way to swap the limiter, so this process switches it off.
-JoinRateLimiter.prototype.allow = () => true;
-// A wrong server password makes the gateway refuse the next typed one for 5 seconds, which would fail every test that
-// retries with the right password at once. The wait itself is covered by serverPasswordBackoff.test.ts.
-ServerPasswordBackoff.prototype.retryAfterMs = () => 0;
-
 const staticDir = fileURLToPath(new URL("../../web/dist", import.meta.url));
+const gatewayDefaults: GatewayOptions = { staticDir, joinRateLimit: noJoinRateLimit, passwordBackoff: noPasswordWait };
 
 interface WorkerFixtures {
   /**
@@ -94,8 +87,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
   gateway: [
     async ({}, use) => {
-      const options: GatewayOptions = { staticDir };
-      const gateway = await startGateway(options);
+      const gateway = await startGateway(gatewayDefaults);
       await use(gateway);
       await gateway.close();
     },
@@ -142,7 +134,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   ownGateway: async ({}, use) => {
     const started: Gateway[] = [];
     await use(async (options = {}) => {
-      const gateway = await startGateway({ staticDir, ...options });
+      const gateway = await startGateway({ ...gatewayDefaults, ...options });
       started.push(gateway);
       return gateway;
     });
