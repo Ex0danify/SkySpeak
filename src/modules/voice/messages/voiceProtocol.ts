@@ -6,6 +6,7 @@ import {
   MAX_NICKNAME_LENGTH,
   MAX_POKE_MESSAGE_LENGTH,
   MAX_TEXT_MESSAGE_LENGTH,
+  MAX_U32,
   MIN_NICKNAME_LENGTH,
   type ClientCommand,
   type ClientCommandType,
@@ -13,8 +14,6 @@ import {
 } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import { CHANNEL_COMMAND_CHECKS } from "./voiceChannelProtocol.js";
-
-const MAX_U32 = 2 ** 32 - 1;
 
 type Payload = Record<string, unknown>;
 type ProtocolError = { code: ProtocolCode; message: string };

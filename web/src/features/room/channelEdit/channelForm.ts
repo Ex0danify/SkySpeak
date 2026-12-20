@@ -1,5 +1,5 @@
 import type { SpacerAlign } from "@/shared/lib/parseSpacer";
-import type { ChannelDetails, ChannelSettings, ChannelType } from "@/features/session";
+import { MAX_I32, type ChannelDetails, type ChannelSettings, type ChannelType } from "@/features/session";
 import type { ChannelRights } from "@/features/room/channelEdit/channelRights";
 import { freeSpacerName, splitSpacerName } from "@/features/room/channelEdit/spacerName";
 
@@ -50,7 +50,6 @@ export type FormErrors = Partial<
 
 const DEFAULT_QUALITY = 5;
 const DEFAULT_LIMIT = 10;
-const MAX_I32 = 2 ** 31 - 1;
 
 const isCount = (value: number | string): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_I32;
