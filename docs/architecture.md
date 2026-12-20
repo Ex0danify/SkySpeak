@@ -159,6 +159,7 @@ Gateway and web ship in the same image, so the declared type is the contract bet
 | `protocolCodes.ts`                                                                                  | the message code catalog and the code lists the browser translates                                  |
 | `closeCodes.ts`, `protocolLimits.ts`                                                                | WebSocket close codes and reasons, text and name limits                                             |
 | `audioFrames.ts`                                                                                    | the binary audio frames, both directions, and which codec is stereo                                 |
+| `iceServers.ts`                                                                                     | the ICE servers of a screen share: the default list and the limits a configured list is cut to      |
 | `http/`                                                                                             | request and response bodies of the HTTP routes and where they are (`paths.ts`), a barrel of its own |
 | `protocolVersion.ts`                                                                                | `PROTOCOL_VERSION`, a fingerprint of everything above                                               |
 
