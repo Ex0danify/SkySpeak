@@ -10,11 +10,15 @@
  * Not run by `npm test`, not part of CI. With --runs > 1 it also prints the median.
  */
 import { performance } from "node:perf_hooks";
-import { FRAME_BYTES, sineFrames } from "../test/support/audio.js";
+import { VoiceRateLimits } from "../src/modules/voice/session/voiceRateLimits.js";
+import { sinePcmWireFrames } from "../test/support/audio.js";
 import { startGateway } from "../test/support/gateway.js";
 import { joinVoice } from "../test/support/voice.js";
 
 const BATCH = 50;
+
+// The gateway takes 50 uplink frames a second from a browser, which would be all this could measure.
+VoiceRateLimits.prototype.audioFrame = () => "accept";
 
 function arg(name: string, fallback: number): number {
   const index = process.argv.indexOf(`--${name}`);
@@ -35,10 +39,7 @@ async function runOnce(frames: number): Promise<Result> {
   try {
     const bob = gateway.ts.addMember("bob");
     const alice = await joinVoice(gateway, { nickname: "alice" });
-    const pcm = sineFrames(440, 50).map((frame) => {
-      if (frame.length !== FRAME_BYTES) throw new Error("bad frame");
-      return frame;
-    });
+    const pcm = sinePcmWireFrames(440, 50);
 
     // Uplink: wait for the fake client to have received every encoded frame.
     const sent = alice.client.sentVoice;
