@@ -4,3 +4,4 @@ export * from "./adminCodes.js";
 export * from "./adminRoutes.js";
 export * from "./adminDiagnosticsRoutes.js";
 export * from "./settingsLimits.js";
+export * from "./paths.js";
