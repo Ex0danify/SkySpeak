@@ -95,7 +95,7 @@
   },
   "src/modules/screenShare/screenShareProtocol.ts": {
     "complexity": {
-      "count": 3
+      "count": 2
     }
   },
   "src/modules/screenShare/screenSharePublish.ts": {
