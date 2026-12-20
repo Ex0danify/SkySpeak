@@ -1,4 +1,5 @@
 import type { LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
+import { MAX_LINK_PREVIEW_URL_LENGTH } from "../../protocol/index.js";
 import { readPageMeta, type PageMeta } from "./htmlMeta.js";
 import { toDataUri } from "../../shared/rasterImage.js";
 import { sniffImage, type ImageMime } from "./imageSniff.js";
@@ -42,7 +43,6 @@ interface PageHead {
   meta: PageMeta;
 }
 
-const MAX_URL_LENGTH = 2048;
 const PAGE_HEAD_BYTES = 256 * 1024;
 const PREVIEW_TTL_MS = 60 * 60 * 1000;
 const FAILURE_TTL_MS = 60 * 1000;
@@ -53,7 +53,7 @@ const HTML_TYPES = new Set(["text/html", "application/xhtml+xml"]);
 
 /** The address a message points at, or null when it is not one the gateway fetches. */
 export function parsePreviewUrl(value: string): URL | null {
-  if (value.length > MAX_URL_LENGTH) return null;
+  if (value.length > MAX_LINK_PREVIEW_URL_LENGTH) return null;
   try {
     const url = new URL(value);
     return url.protocol === "http:" || url.protocol === "https:" ? url : null;
