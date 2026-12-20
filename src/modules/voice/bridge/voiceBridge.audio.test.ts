@@ -240,6 +240,16 @@ describe("browser to TeamSpeak: Opus in, forwarded unchanged", () => {
     ]);
   });
 
+  it("accepts an Opus frame of 1024 bytes and rejects an empty or a longer one", async () => {
+    const gateway = await gateways.start();
+    const alice = await joinVoice(gateway, { nickname: "alice" });
+    const largest = Buffer.alloc(1_024, 1);
+    sendFrames(alice, [opusWireFrame(Buffer.alloc(0)), opusWireFrame(Buffer.alloc(1_025)), opusWireFrame(largest)]);
+    await settle(alice);
+    expect(alice.client.sentVoice.map((sent) => sent.data)).toEqual([largest]);
+    expect(await counters(gateway, "alice")).toMatchObject({ ingressFrames: 1, ingressDroppedFrames: 2 });
+  });
+
   it("rejects an Opus frame larger than a single voice frame could be", async () => {
     const gateway = await gateways.start();
     const alice = await joinVoice(gateway, { nickname: "alice" });

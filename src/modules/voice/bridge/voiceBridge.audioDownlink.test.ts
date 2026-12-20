@@ -42,6 +42,20 @@ describe("TeamSpeak to browser: Opus relay", () => {
     expect(second).toHaveLength(4);
   });
 
+  it("keeps Opus Music marked as codec 5, so the browser decodes it as stereo", async () => {
+    const gateway = await gateways.start();
+    const bob = gateway.ts.addMember("bob");
+    const alice = await joinVoice(gateway, { nickname: "alice" });
+    const payload = Buffer.from([1, 2, 3, 4, 5]);
+    bob.speak(payload, 5);
+    bob.speak(payload, 4);
+    const frames = await alice.socket.waitForBinaryCount(2);
+    expect(frames.map((frame) => [...frame])).toEqual([
+      [5, 0, bob.id, ...payload],
+      [4, 0, bob.id, ...payload],
+    ]);
+  });
+
   it("writes the client id as two big-endian bytes", async () => {
     const gateway = await gateways.start();
     const alice = await joinVoice(gateway, { nickname: "alice" });
