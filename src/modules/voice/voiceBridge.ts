@@ -14,13 +14,8 @@ import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { cleanupEntry, getSessionSummaries, terminateSession, type SessionCleanupDeps } from "./session/voiceSessionAdmin.js";
 import type { LinkPreviewService } from "../linkPreview/index.js";
 import { isSameOrigin } from "../../infra/http/sameOrigin.js";
-import {
-  ScreenShareHub,
-  discoverExistingTeamSpeakStreams,
-  handleScreenShareMessage,
-  normalizeScreenShareIceServers,
-} from "../screenShare/index.js";
-import type { ScreenShareIceServer } from "../../protocol/index.js";
+import { ScreenShareHub, discoverExistingTeamSpeakStreams, handleScreenShareMessage } from "../screenShare/index.js";
+import { normalizeScreenShareIceServers, type ScreenShareIceServer } from "../../protocol/index.js";
 import { VOICE_SOCKET_PATH } from "../../protocol/http/index.js";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;

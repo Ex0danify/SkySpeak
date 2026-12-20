@@ -95,7 +95,7 @@
   },
   "src/modules/screenShare/screenShareProtocol.ts": {
     "complexity": {
-      "count": 3
+      "count": 2
     }
   },
   "src/modules/screenShare/screenSharePublish.ts": {
@@ -348,11 +348,6 @@
     },
     "max-lines-per-function": {
       "count": 2
-    }
-  },
-  "web/src/features/session/iceServers.ts": {
-    "complexity": {
-      "count": 1
     }
   },
   "web/src/features/session/messageRouter.ts": {
