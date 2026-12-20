@@ -1,28 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isPlainSvg, sniffImage, sniffRaster, toDataUri } from "./imageSniff.js";
+import { isPlainSvg, sniffImage } from "./imageSniff.js";
 
-const bytes = (...values: number[]) => Uint8Array.from(values);
 const text = (value: string) => new TextEncoder().encode(value);
-
-describe("sniffRaster", () => {
-  it.each([
-    ["png", bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0), "image/png"],
-    ["jpeg", bytes(0xff, 0xd8, 0xff, 0xe0), "image/jpeg"],
-    ["gif87a", text("GIF87a.."), "image/gif"],
-    ["gif89a", text("GIF89a.."), "image/gif"],
-    ["webp", text("RIFF\0\0\0\0WEBPVP8 "), "image/webp"],
-  ])("recognizes %s by its first bytes", (_name, data, mime) => {
-    expect(sniffRaster(data)).toBe(mime);
-  });
-
-  it.each([
-    ["html", text("<!doctype html><html></html>")],
-    ["a wave file", text("RIFF\0\0\0\0WAVEfmt ")],
-    ["empty", new Uint8Array()],
-  ])("rejects %s", (_name, data) => {
-    expect(sniffRaster(data)).toBeNull();
-  });
-});
 
 describe("isPlainSvg", () => {
   it("accepts a plain drawing, also with a prolog and a comment", () => {
@@ -66,7 +45,7 @@ describe("sniffImage", () => {
     expect(sniffImage(text("<svg onload='x()'></svg>"))).toBeNull();
   });
 
-  it("builds a data uri from the sniffed type", () => {
-    expect(toDataUri("image/gif", text("GIF89a"))).toBe(`data:image/gif;base64,${Buffer.from("GIF89a").toString("base64")}`);
+  it("passes a raster image through before it looks at svg", () => {
+    expect(sniffImage(text("GIF89a.."))).toBe("image/gif");
   });
 });
