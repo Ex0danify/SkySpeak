@@ -1,14 +1,14 @@
 import type { Ref } from "vue";
 import { createArrivalJitter } from "@/features/voice/engine/arrivalJitter";
 import { useVoiceAudioStore } from "@/features/voice/stores/voiceAudioStore";
-import { useSessionStore } from "@/features/session";
+import { AUDIO_SAMPLE_RATE, opusChannelsForCodec, parseDownlinkFrame, useSessionStore } from "@/features/session";
 import {
   MAX_REMOTE_DECODE_QUEUE_FRAMES,
   MAX_REMOTE_PLAY_AHEAD_SECONDS,
   REMOTE_PLAYOUT_DELAY_SECONDS,
   SPEAKING_HOLD_MS,
 } from "@/features/voice/audioConstants";
-import { opusChannelsForCodec, opusPacketDurationUs } from "@/features/voice/engine/opusPacket";
+import { opusPacketDurationUs } from "@/features/voice/engine/opusPacket";
 import type { SinkAudioContext } from "@/features/voice/voiceTypes";
 import type { MessageHandlers } from "@/features/session";
 
@@ -152,7 +152,7 @@ export function usePlayback(deps: PlaybackDeps) {
           }
         },
       });
-      nextDecoder.configure({ codec: "opus", sampleRate: 48000, numberOfChannels: channels });
+      nextDecoder.configure({ codec: "opus", sampleRate: AUDIO_SAMPLE_RATE, numberOfChannels: channels });
       decoder = nextDecoder;
       remoteDecoderChannels.set(clientId, channels);
       remoteDecoderGenerations.set(clientId, generation);
@@ -205,12 +205,11 @@ export function usePlayback(deps: PlaybackDeps) {
     // The gateway relays over the WebSocket until its peer connects. Once ours is connected, in-flight WebSocket packets are
     // dropped so the switch cannot produce duplicate or delayed playback.
     if (webrtcMediaConnected.value) return;
-    if (data.length < 4) return;
-    const clientId = (data[1] << 8) | data[2];
-    if (clientId === state.tsClientId) return;
-    markSpeaking(clientId);
-    arrivals.frame(clientId, performance.now());
-    playAudioFrame(clientId, data.slice(3), opusChannelsForCodec(data[0]));
+    const frame = parseDownlinkFrame(data);
+    if (!frame || frame.clientId === state.tsClientId) return;
+    markSpeaking(frame.clientId);
+    arrivals.frame(frame.clientId, performance.now());
+    playAudioFrame(frame.clientId, frame.payload, opusChannelsForCodec(frame.codec));
   }
 
   /** The downlink half of `disconnect`, dropping every decoder, source, gain and speaking timer. */

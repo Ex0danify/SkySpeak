@@ -1,7 +1,7 @@
 import { storeToRefs } from "pinia";
 import { writeStorage } from "@/shared/services/safeStorage";
 import { useVoiceAudioStore } from "@/features/voice/stores/voiceAudioStore";
-import { useSessionStore } from "@/features/session";
+import { AUDIO_SAMPLE_RATE, useSessionStore } from "@/features/session";
 import { safeClientErrorCode, safeClientErrorDetail } from "@/features/session";
 import { LocalizedError, text, type TextParams } from "@/shared/i18n/localizedText";
 import { audioNoticeText } from "@/features/voice/voiceErrors";
@@ -47,7 +47,7 @@ export function useAudioOutput(deps: AudioOutputDeps) {
 
   function getAudioCtx(): SinkAudioContext {
     if (!audioCtx) {
-      audioCtx = new AudioContext({ sampleRate: 48000 }) as SinkAudioContext;
+      audioCtx = new AudioContext({ sampleRate: AUDIO_SAMPLE_RATE }) as SinkAudioContext;
       audioContextState.value = audioCtx.state;
       audioCtx.addEventListener("statechange", () => {
         if (audioCtx) audioContextState.value = audioCtx.state;

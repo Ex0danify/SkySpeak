@@ -2,8 +2,8 @@ import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
 import type { RnnoiseWorkletNode } from "@sapphi-red/web-noise-suppressor";
 import { useVoiceAudioStore } from "@/features/voice/stores/voiceAudioStore";
-import { useSessionStore, type RequestCommand } from "@/features/session";
-import { AUDIO_FRAME_SAMPLES, MAX_AUDIO_BUFFERED_BYTES, MIC_LEVEL_GAIN, micCaptureWorkletUrl } from "@/features/voice/audioConstants";
+import { AUDIO_FRAME_SAMPLES, AUDIO_SAMPLE_RATE, useSessionStore, type RequestCommand } from "@/features/session";
+import { MAX_AUDIO_BUFFERED_BYTES, MIC_LEVEL_GAIN, micCaptureWorkletUrl } from "@/features/voice/audioConstants";
 import { text, type LocalizedText, type TextParams } from "@/shared/i18n/localizedText";
 import { normalizeMicrophoneFailure } from "@/features/voice/voiceErrors";
 import type { SinkAudioContext } from "@/features/voice/voiceTypes";
@@ -79,7 +79,7 @@ export function useMicrophone(deps: MicrophoneDeps) {
 
   function microphoneConstraints(): MediaTrackConstraints {
     const constraints: MediaTrackConstraints = {
-      sampleRate: { ideal: 48000 },
+      sampleRate: { ideal: AUDIO_SAMPLE_RATE },
       channelCount: { ideal: 1 },
       echoCancellation: true,
       noiseSuppression: noiseSuppressionEnabled.value,
