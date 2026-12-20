@@ -1,13 +1,10 @@
-// First byte of every uplink binary frame, so the gateway knows whether PCM or an encoded Opus frame follows.
-const UPLINK_TAG_PCM = 0;
-const UPLINK_TAG_OPUS_VOICE = 4;
+import { AUDIO_SAMPLE_RATE, UPLINK_TAG_OPUS_VOICE, UPLINK_TAG_PCM } from "@/features/session";
 
-const SAMPLE_RATE = 48_000;
 const FRAME_DURATION_US = 20_000;
 // Matches the gateway's WASM encoder settings: 48 kHz mono, 20 ms frames.
 const OPUS_CONFIG: AudioEncoderConfig = {
   codec: "opus",
-  sampleRate: SAMPLE_RATE,
+  sampleRate: AUDIO_SAMPLE_RATE,
   numberOfChannels: 1,
   bitrate: 64_000,
   opus: { frameDuration: FRAME_DURATION_US },
@@ -77,13 +74,13 @@ function createOpusEncoder(options: UplinkEncoderOptions): UplinkEncoder {
       if (broken || encoder.state !== "configured") return;
       const audioData = new AudioData({
         format: "f32-planar",
-        sampleRate: SAMPLE_RATE,
+        sampleRate: AUDIO_SAMPLE_RATE,
         numberOfFrames: frame.length,
         numberOfChannels: 1,
         timestamp: timestampUs,
         data: frame,
       });
-      timestampUs += (frame.length / SAMPLE_RATE) * 1_000_000;
+      timestampUs += (frame.length / AUDIO_SAMPLE_RATE) * 1_000_000;
       try {
         encoder.encode(audioData);
       } finally {

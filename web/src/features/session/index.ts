@@ -42,4 +42,13 @@ export {
   MAX_TEXT_MESSAGE_LENGTH,
   MIN_NICKNAME_LENGTH,
 } from "@protocol";
+export {
+  AUDIO_FRAME_SAMPLES,
+  AUDIO_SAMPLE_RATE,
+  opusChannelsForCodec,
+  parseDownlinkFrame,
+  UPLINK_PCM_BYTES,
+  UPLINK_TAG_OPUS_VOICE,
+  UPLINK_TAG_PCM,
+} from "@protocol";
 export { summarizeLatency, type LatencySummary } from "@/features/session/latencySummary";

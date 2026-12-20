@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSessionStore } from "@/features/session";
 import { SPEAKING_HOLD_MS } from "@/features/voice/audioConstants";
 import { FakeAudioContext, FakeAudioDecoder, installBrowserStubs, type BrowserStubs } from "@/testSupport/browserStubs";
+import { FakeAudioData } from "@/testSupport/fakeAudio";
 import type { SinkAudioContext } from "@/features/voice/voiceTypes";
 import { usePlayback } from "@/features/voice/engine/usePlayback";
 
@@ -24,6 +25,17 @@ function setup() {
 /** A gateway frame: `[codec][clientId BE]` then opus bytes. */
 function frame(clientId: number, payloadLength = 4): Uint8Array {
   return Uint8Array.from([4, clientId >> 8, clientId & 0xff, ...new Array(payloadLength).fill(7)]);
+}
+
+/** A decoded stereo frame whose two planes hold different values. */
+class StereoAudioData extends FakeAudioData {
+  constructor() {
+    super(960, 48000, 2);
+  }
+
+  override copyTo(target: Float32Array, options?: { planeIndex: number }): void {
+    target.fill(options?.planeIndex === 0 ? 0.25 : -0.5);
+  }
 }
 
 beforeEach(() => {
@@ -100,6 +112,33 @@ describe("handleAudioFrame", () => {
       1, 2,
     ]);
     expect(FakeAudioDecoder.instances[0].state).toBe("closed");
+  });
+
+  it("plays the two channels of a decoded stereo frame apart", () => {
+    const { playback } = setup();
+    const planes: [number | undefined, number | undefined][] = [];
+    const createBuffer = vi.spyOn(ctx, "createBuffer").mockImplementation((channels, length, sampleRate) => ({
+      copyToChannel: (data: Float32Array, channel?: number) => void planes.push([channel, data[0]]),
+      length,
+      sampleRate,
+      duration: length / sampleRate,
+      numberOfChannels: channels,
+    }));
+    const music = frame(9);
+    music[0] = 5;
+    playback.handleAudioFrame(music);
+    FakeAudioDecoder.instances[0].init.output(new StereoAudioData());
+    expect(createBuffer).toHaveBeenCalledWith(2, 960, 48000);
+    expect(planes).toEqual([
+      [0, 0.25],
+      [1, -0.5],
+    ]);
+  });
+
+  it("reads the sender id as two big-endian bytes", () => {
+    const { session, playback } = setup();
+    playback.handleAudioFrame(frame(0x1234));
+    expect([...session.speakingIds]).toEqual([0x1234]);
   });
 
   it("advances the decode timestamp by the real packet duration", () => {

@@ -158,6 +158,7 @@ Gateway and web ship in the same image, so the declared type is the contract bet
 | `screenShareMessages.ts`                                                                            | browser to gateway screen share messages                                                       |
 | `protocolCodes.ts`                                                                                  | the message code catalog and the code lists the browser translates                             |
 | `closeCodes.ts`, `protocolLimits.ts`                                                                | WebSocket close codes and reasons, text and name limits                                        |
+| `audioFrames.ts`                                                                                    | the binary audio frames, both directions, and which codec is stereo                            |
 | `http/`                                                                                             | request and response bodies of the HTTP routes, a barrel of its own                            |
 | `protocolVersion.ts`                                                                                | `PROTOCOL_VERSION`, a fingerprint of everything above                                          |
 

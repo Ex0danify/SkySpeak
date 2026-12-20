@@ -1,4 +1,5 @@
 import { WebSocket } from "ws";
+import { DOWNLINK_HEADER_BYTES, writeDownlinkHeader } from "../../../protocol/index.js";
 import type { TSVoiceData } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 
@@ -32,10 +33,9 @@ export function handleVoiceData(ctx: VoiceConnection, data: TSVoiceData): void {
     ctx.entry.audio.egressFrames++;
     return;
   }
-  const packet = Buffer.allocUnsafe(3 + data.data.length);
-  packet[0] = data.codec;
-  packet.writeUInt16BE(data.clientId, 1);
-  data.data.copy(packet, 3);
+  const packet = Buffer.allocUnsafe(DOWNLINK_HEADER_BYTES + data.data.length);
+  writeDownlinkHeader(packet, data.codec, data.clientId);
+  data.data.copy(packet, DOWNLINK_HEADER_BYTES);
   const bufferedBytes = ctx.ws.bufferedAmount;
   ctx.entry.audio.egressPeakBufferedBytes = Math.max(ctx.entry.audio.egressPeakBufferedBytes, bufferedBytes);
   if (bufferedBytes > MAX_SERVER_AUDIO_BUFFERED_BYTES) {
