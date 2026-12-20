@@ -3,21 +3,14 @@ import { MediaStreamTrack, RtpHeader, RtpPacket, RTCPeerConnection, type RTCRtpT
 import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
 import type { TSVoiceData } from "../../teamspeak/index.js";
 import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
-import {
-  AUDIO_CHANNELS,
-  AUDIO_CLOCK_INTERVAL_MS,
-  AUDIO_FRAME_SAMPLES,
-  AUDIO_SAMPLE_RATE,
-  MAX_MIXER_PACER_LAG_MS,
-  WebRtcMixer,
-} from "./webrtcMixer.js";
+import { AUDIO_CHANNELS, AUDIO_CLOCK_INTERVAL_MS, MAX_MIXER_PACER_LAG_MS, WebRtcMixer } from "./webrtcMixer.js";
 import { setOpusFmtpParameters } from "./opusFmtp.js";
 import { WEBRTC_UDP_PORT_RANGE } from "../../../config/webrtcConfig.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
 import { readIceInfo } from "./webrtcIceInfo.js";
 import { webRtcPeerConfig } from "./webrtcPeerConfig.js";
 import { UplinkVoiceGate } from "./uplinkVoiceGate.js";
-import type { WebRtcDescription } from "../../../protocol/index.js";
+import { AUDIO_FRAME_SAMPLES, AUDIO_SAMPLE_RATE, type WebRtcDescription } from "../../../protocol/index.js";
 
 const DEFAULT_WEBRTC_OPUS_PAYLOAD_TYPE = 111;
 const UINT32_RANGE = 4_294_967_296;

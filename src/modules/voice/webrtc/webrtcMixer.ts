@@ -1,15 +1,13 @@
 import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
+import { AUDIO_FRAME_SAMPLES, AUDIO_SAMPLE_RATE, opusChannelsForCodec } from "../../../protocol/index.js";
 import type { TSVoiceData } from "../../teamspeak/index.js";
 import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
 
-export const AUDIO_SAMPLE_RATE = 48_000;
-export const AUDIO_FRAME_SAMPLES = 960;
 /** The mix is stereo so Opus Music keeps its channels. Mono voice is copied to both. */
 export const AUDIO_CHANNELS = 2;
 export const AUDIO_CLOCK_INTERVAL_MS = 20;
 const MIX_SAMPLES = AUDIO_FRAME_SAMPLES * AUDIO_CHANNELS;
 const AUDIO_FRAME_BYTES = MIX_SAMPLES * 2;
-const CODEC_OPUS_MUSIC = 5;
 const MAX_MIXER_QUEUE_FRAMES = 4;
 export const MAX_MIXER_PACER_LAG_MS = AUDIO_CLOCK_INTERVAL_MS * 2;
 const MAX_MIXER_FRAME_AGE_MS = MAX_MIXER_QUEUE_FRAMES * AUDIO_CLOCK_INTERVAL_MS;
@@ -123,7 +121,7 @@ export class WebRtcMixer {
     }
     this.dropDecoder(data.clientId);
     this.dropIdleDecoders();
-    const channels: 1 | 2 = data.codec === CODEC_OPUS_MUSIC ? 2 : 1;
+    const channels = opusChannelsForCodec(data.codec);
     try {
       const opus = createOpusCodec(AUDIO_SAMPLE_RATE, channels);
       const decoder: SpeakerDecoder = { codec: data.codec, channels, opus, lastFrameAt: performance.now() };

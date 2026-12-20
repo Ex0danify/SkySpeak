@@ -1,15 +1,9 @@
+import { MAX_UPLINK_OPUS_BYTES, UPLINK_PCM_BYTES, UPLINK_TAG_OPUS_VOICE, UPLINK_TAG_PCM } from "../../../protocol/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { reportSelfActivity } from "../selfActivity.js";
 import { sendProtocolError } from "../session/voiceFailures.js";
 
-const AUDIO_FRAME_BYTES = 1_920;
 const INVALID_FRAME_WARN_INTERVAL_MS = 5_000;
-
-// First byte of every uplink binary frame tells the gateway how to read the rest.
-const UPLINK_TAG_PCM = 0;
-const UPLINK_TAG_OPUS_VOICE = 4;
-// A 20 ms Opus voice frame is a few hundred bytes; reject anything that could not be a single frame.
-const MAX_OPUS_FRAME_BYTES = 1_024;
 
 /** Hot path: runs once per 20 ms browser frame per session. No allocation beyond what the encoder needs, no await. */
 export function handleUplinkFrame(ctx: VoiceConnection, data: Buffer | string): void {
@@ -26,7 +20,7 @@ export function handleUplinkFrame(ctx: VoiceConnection, data: Buffer | string): 
   const tag = frame[0];
   const payload = frame.subarray(1);
   if (tag === UPLINK_TAG_PCM) {
-    if (payload.length !== AUDIO_FRAME_BYTES) {
+    if (payload.length !== UPLINK_PCM_BYTES) {
       reportInvalidFrame(ctx);
       return;
     }
@@ -35,7 +29,7 @@ export function handleUplinkFrame(ctx: VoiceConnection, data: Buffer | string): 
     return;
   }
   if (tag === UPLINK_TAG_OPUS_VOICE) {
-    if (payload.length === 0 || payload.length > MAX_OPUS_FRAME_BYTES) {
+    if (payload.length === 0 || payload.length > MAX_UPLINK_OPUS_BYTES) {
       reportInvalidFrame(ctx);
       return;
     }
