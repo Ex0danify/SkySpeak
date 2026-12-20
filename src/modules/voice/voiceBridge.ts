@@ -21,6 +21,7 @@ import {
   normalizeScreenShareIceServers,
 } from "../screenShare/index.js";
 import type { ScreenShareIceServer } from "../../protocol/index.js";
+import { VOICE_SOCKET_PATH } from "../../protocol/http/index.js";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 
@@ -125,7 +126,7 @@ export class VoiceBridge {
     // Avatars travel as a data URL in memberAvatar, keep the frame limit above the encoded ceiling plus JSON.
     this.wss = new WebSocketServer({
       server,
-      path: "/ws/voice",
+      path: VOICE_SOCKET_PATH,
       maxPayload: 512 * 1024,
       verifyClient: ({ req }, done) => done(this.allowsOrigin(req), 403),
     });
@@ -138,7 +139,7 @@ export class VoiceBridge {
     this.wss.on("error", (error) => {
       this.logger.error({ err: error }, "Voice WebSocket server error");
     });
-    this.logger.info("Voice WebSocket endpoint ready at /ws/voice");
+    this.logger.info(`Voice WebSocket endpoint ready at ${VOICE_SOCKET_PATH}`);
   }
 
   async shutdown(): Promise<void> {

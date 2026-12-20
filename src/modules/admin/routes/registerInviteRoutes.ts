@@ -5,7 +5,14 @@ import { asRecord, readOptionalNumber, readOptionalString } from "../adminReques
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
 import { INVITE_PAGE_MAX, INVITE_STATUSES } from "../adminInviteService.js";
 import { AdminInputError, type ManagedInviteQuery } from "../adminService.js";
-import type { AdminDone, AdminInviteCreated, AdminInviteRequest, AdminInvites, AdminRefusal } from "../../../protocol/http/index.js";
+import {
+  ADMIN_PATHS,
+  type AdminDone,
+  type AdminInviteCreated,
+  type AdminInviteRequest,
+  type AdminInvites,
+  type AdminRefusal,
+} from "../../../protocol/http/index.js";
 
 const INVITE_PAGE_DEFAULT = 25;
 
@@ -22,7 +29,7 @@ function readInviteQuery(query: Record<string, unknown>): ManagedInviteQuery {
 }
 
 export function registerInviteRoutes(router: Router, options: AdminRouterOptions): void {
-  router.get("/invites", (request, response: Response<AdminInvites | AdminRefusal>) => {
+  router.get(ADMIN_PATHS.invites, (request, response: Response<AdminInvites | AdminRefusal>) => {
     try {
       response.json(options.service.listManagedInvites(readInviteQuery(request.query)));
     } catch (error: unknown) {
@@ -31,7 +38,7 @@ export function registerInviteRoutes(router: Router, options: AdminRouterOptions
   });
 
   router.post(
-    "/invites",
+    ADMIN_PATHS.invites,
     requireSameOrigin,
     requireCsrf(options.sessions),
     (request, response: Response<AdminInviteCreated | AdminRefusal>) => {
@@ -53,7 +60,7 @@ export function registerInviteRoutes(router: Router, options: AdminRouterOptions
     },
   );
 
-  router.post("/invites/:id/revoke", requireSameOrigin, requireCsrf(options.sessions), (request, response: Response<AdminDone>) => {
+  router.post(ADMIN_PATHS.inviteRevoke, requireSameOrigin, requireCsrf(options.sessions), (request, response: Response<AdminDone>) => {
     try {
       const id = typeof request.params.id === "string" ? request.params.id : "";
       if (!id) throw new AdminInputError("INVALID_INVITE_ID", "Invite id is invalid");

@@ -3,30 +3,31 @@ import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
 import { asRecord, readServerInput, readSettingsInput, readString } from "../adminRequestParsing.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
-import type {
-  AdminConnectionTest,
-  AdminConnectionTestRequest,
-  AdminRefusal,
-  AdminServerOrderRequest,
-  AdminServerRequest,
-  AdminServerSaved,
-  AdminServers,
-  AdminServersSaved,
-  AdminSettings,
-  AdminSettingsRequest,
-  AdminSettingsSaved,
+import {
+  ADMIN_PATHS,
+  type AdminConnectionTest,
+  type AdminConnectionTestRequest,
+  type AdminRefusal,
+  type AdminServerOrderRequest,
+  type AdminServerRequest,
+  type AdminServerSaved,
+  type AdminServers,
+  type AdminServersSaved,
+  type AdminSettings,
+  type AdminSettingsRequest,
+  type AdminSettingsSaved,
 } from "../../../protocol/http/index.js";
 import { AdminInputError } from "../adminService.js";
 import { TeamSpeakProbeError } from "../../teamspeak/index.js";
 
 /** Gateway settings, the TeamSpeak server list and its connection tests. */
 export function registerServerRoutes(router: Router, options: AdminRouterOptions): void {
-  router.get("/server", (_request, response: Response<AdminSettings>) => {
+  router.get(ADMIN_PATHS.settings, (_request, response: Response<AdminSettings>) => {
     response.json(options.service.getAdminSettings());
   });
 
   router.put(
-    "/server",
+    ADMIN_PATHS.settings,
     requireSameOrigin,
     requireCsrf(options.sessions),
     (request, response: Response<AdminSettingsSaved | AdminRefusal>) => {
@@ -44,18 +45,18 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
 
   // The test only sends the first handshake packets and logs no client in, so the request carries
   // just the target and no server password. Nothing is kept, the dialog tests values that are not saved yet.
-  router.post("/server/test", requireSameOrigin, requireCsrf(options.sessions), async (request, response) => {
+  router.post(ADMIN_PATHS.addressTest, requireSameOrigin, requireCsrf(options.sessions), async (request, response) => {
     await runProbe(response, () =>
       options.service.testConnection(readString(asRecord<AdminConnectionTestRequest>(request.body), "target", 300)),
     );
   });
 
-  router.get("/servers", (_request, response: Response<AdminServers>) => {
+  router.get(ADMIN_PATHS.servers, (_request, response: Response<AdminServers>) => {
     response.json({ servers: options.service.listServers() });
   });
 
   router.post(
-    "/servers",
+    ADMIN_PATHS.servers,
     requireSameOrigin,
     requireCsrf(options.sessions),
     (request, response: Response<AdminServerSaved | AdminRefusal>) => {
@@ -73,7 +74,7 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
 
   // Before `/servers/:id`, which would take "order" for an id.
   router.put(
-    "/servers/order",
+    ADMIN_PATHS.serverOrder,
     requireSameOrigin,
     requireCsrf(options.sessions),
     (request, response: Response<AdminServersSaved | AdminRefusal>) => {
@@ -87,7 +88,7 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
   );
 
   router.put(
-    "/servers/:id",
+    ADMIN_PATHS.server,
     requireSameOrigin,
     requireCsrf(options.sessions),
     (request, response: Response<AdminServerSaved | AdminRefusal>) => {
@@ -105,7 +106,7 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
   );
 
   router.delete(
-    "/servers/:id",
+    ADMIN_PATHS.server,
     requireSameOrigin,
     requireCsrf(options.sessions),
     (request, response: Response<AdminServersSaved | AdminRefusal>) => {
@@ -118,7 +119,7 @@ export function registerServerRoutes(router: Router, options: AdminRouterOptions
     },
   );
 
-  router.post("/servers/:id/test", requireSameOrigin, requireCsrf(options.sessions), async (request, response) => {
+  router.post(ADMIN_PATHS.serverTest, requireSameOrigin, requireCsrf(options.sessions), async (request, response) => {
     await runProbe(response, () => options.service.testServer(readServerId(request.params.id)));
   });
 }

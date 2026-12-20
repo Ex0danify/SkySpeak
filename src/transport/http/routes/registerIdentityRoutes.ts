@@ -1,6 +1,6 @@
 import express from "express";
 import { DEFAULT_IDENTITY_MINT_LEVEL } from "../../../config/identityMintConfig.js";
-import { SETTING_LIMITS } from "../../../protocol/http/index.js";
+import { API_PATHS, SETTING_LIMITS } from "../../../protocol/http/index.js";
 import type { IdentityMintQueue } from "../../../modules/identity/index.js";
 import { QueueFullError } from "../../../modules/identity/index.js";
 import { readIdentity, resolveVisitorTarget } from "../../../modules/join/index.js";
@@ -72,7 +72,7 @@ export function registerIdentityRoutes(app: express.Express, options: WebServerO
     return !refused;
   };
 
-  app.post("/api/identity", (request, response: express.Response<IdentityMintRefusal>) => {
+  app.post(API_PATHS.identityMint, (request, response: express.Response<IdentityMintRefusal>) => {
     if (!admit(request, response)) return;
 
     const policy = options.policy.getIdentityMintPolicy();
@@ -90,7 +90,7 @@ export function registerIdentityRoutes(app: express.Express, options: WebServerO
     void streamMint(response, options.identityMintQueue, level);
   });
 
-  app.post("/api/identity/validate", (request, response: express.Response<IdentityValidateResponse>) => {
+  app.post(API_PATHS.identityValidate, (request, response: express.Response<IdentityValidateResponse>) => {
     if (!admit(request, response)) return;
     const body: UntrustedBody<IdentityValidateRequest> = isRecord(request.body) ? request.body : {};
     const identity = readIdentity(body.identity);
@@ -101,7 +101,7 @@ export function registerIdentityRoutes(app: express.Express, options: WebServerO
 
   // Best-effort pre-connect hint: is this identity already live on the target in another page? The
   // real guard stays the connect-time lease (4005 IDENTITY_IN_USE); a miss here only skips the warning.
-  app.post("/api/identity/status", async (request, response: express.Response<IdentityStatusResponse>) => {
+  app.post(API_PATHS.identityStatus, async (request, response: express.Response<IdentityStatusResponse>) => {
     if (!admit(request, response)) return;
     const body: UntrustedBody<IdentityStatusRequest> = isRecord(request.body) ? request.body : {};
     const identity = readIdentity(body.identity);

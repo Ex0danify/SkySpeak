@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import type { WebServerOptions } from "./webServerOptions.js";
-import type { HttpRefusal, HttpServerErrorCode } from "../../protocol/http/index.js";
+import { ADMIN_API, type HttpRefusal, type HttpServerErrorCode } from "../../protocol/http/index.js";
 import { registerJoinRoutes } from "./routes/registerJoinRoutes.js";
 import { registerIdentityRoutes } from "./routes/registerIdentityRoutes.js";
 import { securityHeaders } from "./securityHeaders.js";
@@ -43,7 +43,7 @@ export function createWebServer(options: WebServerOptions): WebServer {
   registerPublicRoutes(app, options, logger);
   registerJoinRoutes(app, options);
   registerIdentityRoutes(app, options);
-  app.use("/api/admin", options.adminRouter);
+  app.use(ADMIN_API, options.adminRouter);
 
   // Every other answer of the API is JSON, so an unknown path is too.
   app.use("/api", (_request, response: express.Response<ServerRefusal>) => {

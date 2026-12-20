@@ -1,12 +1,13 @@
 import type { Response, Router } from "express";
-import type {
-  AdminDone,
-  AdminLoginRequest,
-  AdminLoginResponse,
-  AdminPasswordChangeRequest,
-  AdminPasswordChangeResponse,
-  AdminSessionState,
-  AdminStatus,
+import {
+  ADMIN_PATHS,
+  type AdminDone,
+  type AdminLoginRequest,
+  type AdminLoginResponse,
+  type AdminPasswordChangeRequest,
+  type AdminPasswordChangeResponse,
+  type AdminSessionState,
+  type AdminStatus,
 } from "../../../protocol/http/index.js";
 import { clientRateLimitKey, isHttpsRequest, resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
@@ -16,11 +17,11 @@ import type { AdminRouterOptions } from "../adminRouterOptions.js";
 /** The routes reachable without a session: status, session, login, change-password, logout. */
 export function registerAuthRoutes(router: Router, options: AdminRouterOptions): void {
   const { login } = options;
-  router.get("/status", (_request, response: Response<AdminStatus>) => {
+  router.get(ADMIN_PATHS.status, (_request, response: Response<AdminStatus>) => {
     response.json({ initialized: options.service.isInitialized() });
   });
 
-  router.get("/session", (request, response: Response<AdminSessionState>) => {
+  router.get(ADMIN_PATHS.session, (request, response: Response<AdminSessionState>) => {
     const session = options.sessions.get(request);
     response.json({
       initialized: options.service.isInitialized(),
@@ -30,7 +31,7 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions):
     });
   });
 
-  router.post("/login", requireSameOrigin, async (request, response: Response<AdminLoginResponse>) => {
+  router.post(ADMIN_PATHS.login, requireSameOrigin, async (request, response: Response<AdminLoginResponse>) => {
     const peer = clientRateLimitKey(request, options.trustProxy);
     const refusal = login.refusal(peer);
     if (refusal?.code === "NOT_INITIALIZED") {
@@ -59,7 +60,7 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions):
   });
 
   router.post(
-    "/change-password",
+    ADMIN_PATHS.changePassword,
     requireSameOrigin,
     requireCsrf(options.sessions),
     async (request, response: Response<AdminPasswordChangeResponse>) => {
@@ -74,7 +75,7 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions):
     },
   );
 
-  router.post("/logout", requireSameOrigin, requireCsrf(options.sessions), (request, response: Response<AdminDone>) => {
+  router.post(ADMIN_PATHS.logout, requireSameOrigin, requireCsrf(options.sessions), (request, response: Response<AdminDone>) => {
     options.sessions.destroy(request, response, isHttpsRequest(request, options.trustProxy));
     options.records.recordLogout(resolveClientIp(request, options.trustProxy));
     response.json({ ok: true });

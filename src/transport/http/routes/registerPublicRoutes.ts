@@ -1,6 +1,6 @@
 import express from "express";
 import type { Logger } from "../../../infra/logging/logger.js";
-import type { HealthResponse, PublicConfig } from "../../../protocol/http/index.js";
+import { API_PATHS, type HealthResponse, type PublicConfig } from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 
 const VISITOR_NUMBER_COOKIE = "skyspeak_visitor_number";
@@ -11,9 +11,9 @@ export function registerPublicRoutes(app: express.Express, options: WebServerOpt
     response.json({ status: "ok", version: options.version ?? "0.1.0" });
   };
   app.get("/health", healthHandler);
-  app.get("/api/health", healthHandler);
+  app.get(API_PATHS.health, healthHandler);
 
-  app.get("/api/public-config", (request, response: express.Response<PublicConfig>) => {
+  app.get(API_PATHS.publicConfig, (request, response: express.Response<PublicConfig>) => {
     response.setHeader("Cache-Control", "no-store");
     const acceleration = options.policy.getAccelerationRelayOptions();
     let visitorNumber = readVisitorNumberCookie(request.header("cookie"));
