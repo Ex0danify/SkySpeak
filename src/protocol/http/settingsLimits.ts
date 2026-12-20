@@ -41,6 +41,7 @@ export const TEXT_LIMITS = {
   inviteChannel: 100,
 };
 
+export const MIN_ADMIN_PASSWORD_LENGTH = 12;
 export const MAX_WELCOME_LANGUAGES = 16;
 export const MAX_RELAY_NODES = 16;
 export const MIN_RELAY_TOKEN_LENGTH = 16;

@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { MIN_ADMIN_PASSWORD_LENGTH } from "../../protocol/http/index.js";
 
 const KEY_LENGTH = 64;
 const SCRYPT_PARAMETERS = Object.freeze({ N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
@@ -23,7 +24,9 @@ export interface AdminPasswordOptions {
 }
 
 export function validateAdminPassword(password: string): string | null {
-  if (password.length < 12) return "Admin password must contain at least 12 characters";
+  if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    return `Admin password must contain at least ${MIN_ADMIN_PASSWORD_LENGTH} characters`;
+  }
   if (password.length > 1024) return "Admin password is too long";
   return null;
 }
