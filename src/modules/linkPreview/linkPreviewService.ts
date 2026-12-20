@@ -1,6 +1,7 @@
 import type { LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
 import { readPageMeta, type PageMeta } from "./htmlMeta.js";
-import { sniffImage, toDataUri, type ImageMime } from "./imageSniff.js";
+import { toDataUri } from "../../shared/rasterImage.js";
+import { sniffImage, type ImageMime } from "./imageSniff.js";
 import { PreviewCache } from "./previewCache.js";
 import { DEFAULT_FETCH_POLICY, FetchError, safeGet, type FetchFailure, type FetchPolicy } from "./safeFetch.js";
 

@@ -1,4 +1,5 @@
 import type { WireChannel } from "../../../protocol/index.js";
+import { sniffRaster, toDataUri } from "../../../shared/rasterImage.js";
 import type { TSDirectorySnapshot } from "../../teamspeak/index.js";
 
 /** The browser gets numbers, only members that have a group carry the fields. */
@@ -46,15 +47,8 @@ export function mapChannelTree(snapshot: TSDirectorySnapshot, avatarCache = new 
 }
 
 export function avatarDataUrl(data: Buffer): string | null {
-  if (data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
-    return `data:image/png;base64,${data.toString("base64")}`;
-  if (data.length >= 3 && data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])))
-    return `data:image/jpeg;base64,${data.toString("base64")}`;
-  if (data.length >= 6 && (data.subarray(0, 6).toString("ascii") === "GIF87a" || data.subarray(0, 6).toString("ascii") === "GIF89a"))
-    return `data:image/gif;base64,${data.toString("base64")}`;
-  if (data.length >= 12 && data.subarray(0, 4).toString("ascii") === "RIFF" && data.subarray(8, 12).toString("ascii") === "WEBP")
-    return `data:image/webp;base64,${data.toString("base64")}`;
-  return null;
+  const mime = sniffRaster(data);
+  return mime ? toDataUri(mime, data) : null;
 }
 
 export function normalizeDirectorySnapshot(
