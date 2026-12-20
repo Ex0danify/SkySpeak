@@ -5,7 +5,7 @@ import { registerAdminStores } from "@/features/admin/shell/adminStores";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback";
 import { useAdminOverviewStore } from "@/features/admin/dashboard/adminOverview";
-import { DEFAULT_WELCOME_TEXTS } from "@/features/admin/settings/adminServerForm";
+import { DEFAULT_WELCOME_TEXTS } from "@protocol/http";
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
 import IdentityMintCard from "@/features/admin/gateway/IdentityMintCard.vue";
 import LinkPreviewCard from "@/features/admin/gateway/LinkPreviewCard.vue";

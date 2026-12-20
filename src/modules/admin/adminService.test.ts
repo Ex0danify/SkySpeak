@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOOTSTRAP, DEFAULT_SERVER_ID, serverInput, settingsInput, useAdminService } from "../../../test/support/adminService.js";
-import { DEFAULT_WELCOME_TEXTS } from "./siteCopy.js";
+import { DEFAULT_WELCOME_TEXTS } from "../../protocol/http/index.js";
 import { AdminInputError } from "./adminService.js";
 
 const ctx = useAdminService();

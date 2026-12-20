@@ -1,4 +1,4 @@
-import { DEFAULT_WELCOME_TEXTS } from "@/features/admin/settings/adminServerForm";
+import { initialServerForm } from "@/features/admin/settings/adminServerForm";
 
 /** A whole `GET /api/admin/server` answer as the gateway sends it, with `changes` over it. */
 export function settingsAnswer(changes: object = {}) {
@@ -8,7 +8,7 @@ export function settingsAnswer(changes: object = {}) {
     siteName: "SkySpeak",
     welcomeTexts: {} as Record<string, string>,
     privacyNoticeUrl: "",
-    welcomeDefaults: DEFAULT_WELCOME_TEXTS,
+    welcomeDefaults: initialServerForm().welcomeDefaults,
     webRtcEnabled: false,
     webRtcUdpStart: 40000,
     webRtcUdpEnd: 40099,

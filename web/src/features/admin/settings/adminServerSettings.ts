@@ -4,7 +4,6 @@ import { DEFAULT_LANGUAGE } from "@/shared/i18n/languages.js";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import {
   createRelayNode,
-  DEFAULT_WELCOME_TEXTS,
   initialServerForm,
   serverFormFromSettings,
   type WelcomeLanguage,
@@ -27,6 +26,7 @@ import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 import {
   ADMIN_PATHS,
   adminUrl,
+  DEFAULT_WELCOME_TEXTS,
   TEXT_LIMITS,
   type AdminRefusalCode,
   type AdminSettings,

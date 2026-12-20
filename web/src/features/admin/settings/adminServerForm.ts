@@ -1,7 +1,7 @@
 import { LANGUAGES, type Language } from "@/shared/i18n/languages.js";
 import { APP_NAME } from "@/shared/lib/brand";
 import { randomHex } from "@/shared/lib/randomId";
-import { SETTING_LIMITS, type AdminHostPing, type AdminRelayNode, type AdminSettings } from "@protocol/http";
+import { DEFAULT_WELCOME_TEXTS, SETTING_LIMITS, type AdminHostPing, type AdminRelayNode, type AdminSettings } from "@protocol/http";
 
 export type AccessMode = "fixed" | "open";
 export type HostPing = AdminHostPing;
@@ -23,11 +23,6 @@ export interface RelayNodeForm {
   hasToken: boolean;
 }
 export type WelcomeLanguage = Language;
-
-export const DEFAULT_WELCOME_TEXTS: Record<string, string> = {
-  en: "No TeamSpeak client installation required. Open your browser and join a voice channel with low-latency audio built for conversation.",
-  de: "Keine Installation des TeamSpeak-Clients nötig. Öffne den Browser und tritt einem Sprachkanal bei – leichtgewichtig und mit geringer Latenz.",
-};
 
 /** The add and edit dialog of the server list. An empty id means a new server. */
 export function initialServerDialog() {
