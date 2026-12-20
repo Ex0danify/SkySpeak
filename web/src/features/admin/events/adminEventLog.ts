@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import type { AdminEvent, AdminEventCategory, AdminEventSeverity } from "@/features/admin/core/adminTypes.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
-import type { AdminEvents } from "@protocol/http";
+import { ADMIN_PATHS, adminUrl, type AdminEvents } from "@protocol/http";
 
 /** How many events the cards show, and how many a page of the full view holds. */
 export const EVENT_PREVIEW = 8;
@@ -85,7 +85,7 @@ export const useAdminEventLogStore = defineStore("adminEventLog", () => {
         });
         if (list.range) query.set("since", new Date(Date.now() - RANGE_MS[list.range]).toISOString());
         if (list.search.trim()) query.set("q", list.search.trim());
-        const result = await admin.getJson<AdminEvents>(`/api/admin/audit?${query}`);
+        const result = await admin.getJson<AdminEvents>(`${adminUrl(ADMIN_PATHS.audit)}?${query}`);
         if (request !== latest) return;
         list.items = result.events;
         list.total = result.total;

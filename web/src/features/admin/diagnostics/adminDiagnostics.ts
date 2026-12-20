@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
-import type { AdminDiagnostics, AdminRefusalCode } from "@protocol/http";
+import { ADMIN_PATHS, adminUrl, type AdminDiagnostics, type AdminRefusalCode } from "@protocol/http";
 
 interface AdminFacts {
   version: string;
@@ -37,7 +37,7 @@ export const useAdminDiagnosticsStore = defineStore("adminDiagnostics", () => {
     if (!silent) diagnosticsLoading.value = true;
     await feedback.attempt(
       async () => {
-        const { gateway, database, sessions } = await admin.getJson<AdminDiagnostics>("/api/admin/diagnostics");
+        const { gateway, database, sessions } = await admin.getJson<AdminDiagnostics>(adminUrl(ADMIN_PATHS.diagnostics));
         diagnostics.facts = {
           version: gateway.version,
           node: gateway.node,
@@ -56,7 +56,7 @@ export const useAdminDiagnosticsStore = defineStore("adminDiagnostics", () => {
 
   async function downloadBackup() {
     try {
-      const response = await fetch("/api/admin/backup", { headers: { accept: "application/octet-stream" } });
+      const response = await fetch(adminUrl(ADMIN_PATHS.backup), { headers: { accept: "application/octet-stream" } });
       if (!response.ok) throw Object.assign(new Error("BACKUP_FAILED"), { code: "BACKUP_FAILED" satisfies AdminRefusalCode });
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);

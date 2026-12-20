@@ -8,7 +8,14 @@ import { initialServerDialog, type ProbeState } from "@/features/admin/settings/
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 import type { AdminServer } from "@/features/admin/core/adminTypes.js";
-import type { AdminConnectionTest, AdminConnectionTestRequest, AdminServerRequest, AdminServerSaved } from "@protocol/http";
+import {
+  ADMIN_PATHS,
+  adminUrl,
+  type AdminConnectionTest,
+  type AdminConnectionTestRequest,
+  type AdminServerRequest,
+  type AdminServerSaved,
+} from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import { combineTeamSpeakTarget, splitTeamSpeakTarget } from "@/shared/lib/teamspeakTarget.js";
 
@@ -62,8 +69,8 @@ export const useAdminServerDialogStore = defineStore("adminServerDialog", () => 
     const adding = !dialog.id;
     try {
       const result = adding
-        ? await admin.sendJson<AdminServerSaved>("/api/admin/servers", "POST", dialogPayload())
-        : await admin.sendJson<AdminServerSaved>(`/api/admin/servers/${encodeURIComponent(dialog.id)}`, "PUT", dialogPayload());
+        ? await admin.sendJson<AdminServerSaved>(adminUrl(ADMIN_PATHS.servers), "POST", dialogPayload())
+        : await admin.sendJson<AdminServerSaved>(adminUrl(ADMIN_PATHS.server, dialog.id), "PUT", dialogPayload());
       adminSiblings().replaceServers(result.servers);
       dialog.open = false;
       feedback.statusOf(SERVER_LIST_STATUS).saved();
@@ -81,7 +88,7 @@ export const useAdminServerDialogStore = defineStore("adminServerDialog", () => 
     testing.value = true;
     testResult.value = null;
     try {
-      testResult.value = await admin.sendJson<AdminConnectionTest>("/api/admin/server/test", "POST", {
+      testResult.value = await admin.sendJson<AdminConnectionTest>(adminUrl(ADMIN_PATHS.addressTest), "POST", {
         target: combineTeamSpeakTarget(dialog.address, dialog.port),
       } satisfies AdminConnectionTestRequest);
     } catch (error) {

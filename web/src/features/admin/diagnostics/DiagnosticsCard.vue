@@ -8,7 +8,7 @@
     </dl>
     <div class="grid grid-cols-2 items-start gap-2.25 max-narrow:grid-cols-1">
       <div class="flex flex-col items-start gap-1.5">
-        <Button variant="secondary" size="sm" as="a" href="/api/admin/diagnostics/bundle" aria-describedby="bundle-hint">{{
+        <Button variant="secondary" size="sm" as="a" :href="adminUrl(ADMIN_PATHS.diagnosticsBundle)" aria-describedby="bundle-hint">{{
           t("downloadBundle")
         }}</Button>
         <p id="bundle-hint" class="m-0 text-2xs text-fg-muted">{{ t("bundleHint") }}</p>
@@ -24,6 +24,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { storeToRefs } from "pinia";
+import { ADMIN_PATHS, adminUrl } from "@protocol/http";
 import { VERSION_PREFIX } from "@/shared/lib/brand";
 import { Button } from "@/shared/ui/button";
 import { useI18n } from "@/shared/i18n/useI18n";

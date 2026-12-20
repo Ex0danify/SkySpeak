@@ -1,17 +1,14 @@
-import type {
-  IdentityMintEvent,
-  IdentityMintRefusal,
-  IdentityMintRequest,
-  IdentityStatusRequest,
-  IdentityStatusResponse,
-  IdentityValidateRequest,
-  IdentityValidateResponse,
+import {
+  API_PATHS,
+  type IdentityMintEvent,
+  type IdentityMintRefusal,
+  type IdentityMintRequest,
+  type IdentityStatusRequest,
+  type IdentityStatusResponse,
+  type IdentityValidateRequest,
+  type IdentityValidateResponse,
   ServerChoice,
 } from "@protocol/http";
-
-const MINT_URL = "/api/identity";
-const VALIDATE_URL = "/api/identity/validate";
-const STATUS_URL = "/api/identity/status";
 
 /** A gateway identity endpoint rejected the request; `code` is the server's error code. */
 export class IdentityMintError extends Error {
@@ -51,7 +48,7 @@ async function errorCode(response: Response): Promise<string> {
 /** Streams a mint from `POST /api/identity`, relaying queue position and minting start to the caller.
  *  Resolves with the identity material, or throws `IdentityMintError` with the gateway's code. */
 export async function mintIdentity({ level, signal, onPosition, onMinting }: MintOptions = {}): Promise<MintResult> {
-  const response = await fetch(MINT_URL, {
+  const response = await fetch(API_PATHS.identityMint, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
     body: JSON.stringify((typeof level === "number" ? { level } : {}) satisfies IdentityMintRequest),
@@ -98,7 +95,7 @@ export interface IdentityInfo {
 /** Validates identity material via `POST /api/identity/validate`, returning its security level and public key.
  *  Throws `IdentityMintError("INVALID_IDENTITY")` when the gateway rejects it. */
 export async function validateIdentity(material: string, signal?: AbortSignal): Promise<IdentityInfo> {
-  const response = await fetch(VALIDATE_URL, {
+  const response = await fetch(API_PATHS.identityValidate, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({ identity: material } satisfies IdentityValidateRequest),
@@ -120,7 +117,7 @@ function serverChoice(serverId: string, target: string): ServerChoice {
  *  Returns false on any failure so the hint never blocks a connection. */
 export async function checkIdentityStatus(material: string, target: string, signal?: AbortSignal, serverId = ""): Promise<boolean> {
   try {
-    const response = await fetch(STATUS_URL, {
+    const response = await fetch(API_PATHS.identityStatus, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({ identity: material, ...serverChoice(serverId, target) } satisfies IdentityStatusRequest),

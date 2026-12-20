@@ -5,7 +5,14 @@ import { createAdminApi } from "@/features/admin/core/adminApi.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useI18n } from "@/shared/i18n/useI18n.js";
-import type { AdminLoginRequest, AdminLoginResult, AdminPasswordChangeRequest, AdminSessionState } from "@protocol/http";
+import {
+  ADMIN_PATHS,
+  adminUrl,
+  type AdminLoginRequest,
+  type AdminLoginResult,
+  type AdminPasswordChangeRequest,
+  type AdminSessionState,
+} from "@protocol/http";
 
 export type AdminScreen = "login" | "change-password" | "admin";
 
@@ -50,7 +57,7 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
   async function loadAdminView() {
     loading.value = true;
     try {
-      const session = await getJson<AdminSessionState>("/api/admin/session");
+      const session = await getJson<AdminSessionState>(adminUrl(ADMIN_PATHS.session));
       if (!session.authenticated) {
         screen.value = "login";
         if (route.path !== "/admin/login") await router.replace("/admin/login");
@@ -76,7 +83,7 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
     feedback.clearError();
     try {
       const result = await sendJson<AdminLoginResult>(
-        "/api/admin/login",
+        adminUrl(ADMIN_PATHS.login),
         "POST",
         { username: loginUsername.value.trim(), password: loginPassword.value } satisfies AdminLoginRequest,
         false,
@@ -110,7 +117,7 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
     }
     changingPassword.value = true;
     try {
-      await sendJson("/api/admin/change-password", "POST", { newPassword: newPassword.value } satisfies AdminPasswordChangeRequest);
+      await sendJson(adminUrl(ADMIN_PATHS.changePassword), "POST", { newPassword: newPassword.value } satisfies AdminPasswordChangeRequest);
       newPassword.value = "";
       confirmNewPassword.value = "";
       screen.value = "admin";
@@ -125,7 +132,7 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
 
   async function logout() {
     try {
-      await sendJson("/api/admin/logout", "POST", {});
+      await sendJson(adminUrl(ADMIN_PATHS.logout), "POST", {});
     } finally {
       csrfToken.value = "";
       screen.value = "login";

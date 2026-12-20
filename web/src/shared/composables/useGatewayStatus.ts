@@ -3,11 +3,12 @@ import { onScopeDispose, readonly, ref } from "vue";
 export type GatewayStatus = "checking" | "online" | "offline";
 
 export interface UseGatewayStatusOptions {
+  /** The gateway's health route. */
+  url: string;
   /** Called when the gateway answers again after having been unreachable. */
   onRecover?: () => void;
 }
 
-const HEALTH_URL = "/api/health";
 const TIMEOUT_MS = 4000;
 const ONLINE_INTERVAL_MS = 20_000;
 // After the first miss a quick second look confirms an outage, from then on a steady pace keeps a user who waits from hammering.
@@ -18,7 +19,7 @@ const FAILURES_UNTIL_OFFLINE = 2;
 
 /** Polls the gateway's health route. Pauses while the tab is hidden and checks again the moment it is shown or the browser
  *  comes back online. */
-export function useGatewayStatus({ onRecover }: UseGatewayStatusOptions = {}) {
+export function useGatewayStatus({ url, onRecover }: UseGatewayStatusOptions) {
   const status = ref<GatewayStatus>("checking");
   /** Whole seconds until the next attempt while the gateway is unreachable, 0 while one runs. */
   const retryIn = ref(0);
@@ -33,7 +34,7 @@ export function useGatewayStatus({ onRecover }: UseGatewayStatusOptions = {}) {
     const controller = new AbortController();
     const abort = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const response = await fetch(HEALTH_URL, { cache: "no-store", signal: controller.signal });
+      const response = await fetch(url, { cache: "no-store", signal: controller.signal });
       return response.ok;
     } catch {
       return false;

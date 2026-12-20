@@ -150,17 +150,17 @@ Gateway files are camelCase and prefixed by the module when they would otherwise
 
 Gateway and web ship in the same image, so the declared type is the contract between them, and both compilers check it.
 
-| File                                                                                                | Holds                                                                                          |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `connectionFrames.ts`, `rosterFrames.ts`, `chatFrames.ts`, `mediaFrames.ts`, `screenShareFrames.ts` | gateway to browser frames, by area                                                             |
-| `serverFrame.ts`                                                                                    | `ServerFrame`, the union of all of them, `FrameOf<type>` and `SendFrame`                       |
-| `clientCommands.ts`                                                                                 | `ClientCommandPayloads`, the payload of every command the browser sends, and the WebRTC frames |
-| `screenShareMessages.ts`                                                                            | browser to gateway screen share messages                                                       |
-| `protocolCodes.ts`                                                                                  | the message code catalog and the code lists the browser translates                             |
-| `closeCodes.ts`, `protocolLimits.ts`                                                                | WebSocket close codes and reasons, text and name limits                                        |
-| `audioFrames.ts`                                                                                    | the binary audio frames, both directions, and which codec is stereo                            |
-| `http/`                                                                                             | request and response bodies of the HTTP routes, a barrel of its own                            |
-| `protocolVersion.ts`                                                                                | `PROTOCOL_VERSION`, a fingerprint of everything above                                          |
+| File                                                                                                | Holds                                                                                               |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `connectionFrames.ts`, `rosterFrames.ts`, `chatFrames.ts`, `mediaFrames.ts`, `screenShareFrames.ts` | gateway to browser frames, by area                                                                  |
+| `serverFrame.ts`                                                                                    | `ServerFrame`, the union of all of them, `FrameOf<type>` and `SendFrame`                            |
+| `clientCommands.ts`                                                                                 | `ClientCommandPayloads`, the payload of every command the browser sends, and the WebRTC frames      |
+| `screenShareMessages.ts`                                                                            | browser to gateway screen share messages                                                            |
+| `protocolCodes.ts`                                                                                  | the message code catalog and the code lists the browser translates                                  |
+| `closeCodes.ts`, `protocolLimits.ts`                                                                | WebSocket close codes and reasons, text and name limits                                             |
+| `audioFrames.ts`                                                                                    | the binary audio frames, both directions, and which codec is stereo                                 |
+| `http/`                                                                                             | request and response bodies of the HTTP routes and where they are (`paths.ts`), a barrel of its own |
+| `protocolVersion.ts`                                                                                | `PROTOCOL_VERSION`, a fingerprint of everything above                                               |
 
 Each direction has one way out and one way in:
 
@@ -171,7 +171,7 @@ Each direction has one way out and one way in:
 
 The browser names `PROTOCOL_VERSION` when it opens `/ws/voice`. The gateway closes a socket with another version with `PROTOCOL_MISMATCH` before it spends the ticket or reaches TeamSpeak, and the page reloads once to get the build that matches. `test/protocolVersion.test.ts` computes the version from the declarations without their comments and names the new value when it changed.
 
-An HTTP route declares its bodies in `http/`. The gateway types the handler's `response` with the response body, so every `response.json` in it is checked, refusals included, and reads the request body as `UntrustedBody<Request>`: the declared fields, each still checked, because anybody can send one. The web sends with `satisfies` and reads the response as declared. Only a failed response is read with care, because a proxy in front of a gateway that is down answers with a body of its own.
+An HTTP route declares its path in `http/paths.ts` and its bodies in `http/`. The gateway registers the route from that path and the web calls it from there; admin paths are listed below `ADMIN_API`, the way the admin router registers them, and `adminUrl` builds the full address. The gateway types the handler's `response` with the response body, so every `response.json` in it is checked, refusals included, and reads the request body as `UntrustedBody<Request>`: the declared fields, each still checked, because anybody can send one. The web sends with `satisfies` and reads the response as declared. Only a failed response is read with care, because a proxy in front of a gateway that is down answers with a body of its own.
 
 An admin refusal carries a code from `ADMIN_REFUSAL_CODES` (`http/adminCodes.ts`). The gateway cannot raise a code the list lacks, a test fails for a listed code it never raises, and the console's text map (`adminFormat.ts`) needs an entry for every code, so a new code does not compile until it has a text. The texts live in `features/admin/core/i18n/`.
 

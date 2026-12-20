@@ -1,7 +1,7 @@
 import { reactive } from "vue";
 import { defineStore } from "pinia";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
-import type { AdminOverview, AdminOverviewServer } from "@protocol/http";
+import { ADMIN_PATHS, adminUrl, type AdminOverview, type AdminOverviewServer } from "@protocol/http";
 
 function initialOverview() {
   return {
@@ -19,7 +19,7 @@ export const useAdminOverviewStore = defineStore("adminOverview", () => {
   const overview = reactive(initialOverview());
 
   async function loadOverview() {
-    Object.assign(overview, await session.getJson<AdminOverview>("/api/admin/overview"));
+    Object.assign(overview, await session.getJson<AdminOverview>(adminUrl(ADMIN_PATHS.overview)));
   }
 
   /** Back to the empty state for logout, setup stores have no `$reset`. */
