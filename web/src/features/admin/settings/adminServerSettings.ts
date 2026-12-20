@@ -24,7 +24,15 @@ import type { ApiError } from "@/features/admin/core/adminApi.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
-import { TEXT_LIMITS, type AdminRefusalCode, type AdminSettings, type AdminSettingsRequest, type AdminSettingsSaved } from "@protocol/http";
+import {
+  ADMIN_PATHS,
+  adminUrl,
+  TEXT_LIMITS,
+  type AdminRefusalCode,
+  type AdminSettings,
+  type AdminSettingsRequest,
+  type AdminSettingsSaved,
+} from "@protocol/http";
 
 const SECTIONS: SettingsSection[] = ["access", "web", "webrtc", "mint", "previews", "retention", "relay"];
 
@@ -123,7 +131,7 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
   }
 
   async function loadServerSettings() {
-    applySettings(await admin.getJson<AdminSettings>("/api/admin/server"));
+    applySettings(await admin.getJson<AdminSettings>(adminUrl(ADMIN_PATHS.settings)));
   }
 
   /** One save: the form as a document, if it says anything new. */
@@ -141,7 +149,11 @@ export const useAdminServerSettingsStore = defineStore("adminServerSettings", ()
     }
     for (const section of sections) statuses[section].saving();
     try {
-      const result = await admin.sendJson<AdminSettingsSaved>("/api/admin/server", "PUT", document satisfies AdminSettingsRequest);
+      const result = await admin.sendJson<AdminSettingsSaved>(
+        adminUrl(ADMIN_PATHS.settings),
+        "PUT",
+        document satisfies AdminSettingsRequest,
+      );
       confirmed = serverFormFromSettings(result.settings);
       for (const key of changedFieldKeys(document, before)) fieldStatus(key).saved();
       // The form gets a copy of its own, an edit must not reach `confirmed`.

@@ -5,7 +5,7 @@ import type { ManagedInvite } from "@/features/admin/core/adminTypes.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
 import { useDialog } from "@/shared/composables/useDialog.js";
-import { INVITE_LIMITS, type AdminInviteCreated, type AdminInviteRequest, type AdminInvites } from "@protocol/http";
+import { ADMIN_PATHS, adminUrl, INVITE_LIMITS, type AdminInviteCreated, type AdminInviteRequest, type AdminInvites } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 
 /** How many invites the card on the users page shows, and how many a page of the full list holds. */
@@ -50,7 +50,7 @@ export const useAdminInvitesStore = defineStore("adminInvites", () => {
       async () => {
         const query = new URLSearchParams({ limit: String(list.limit), offset: String((list.page - 1) * list.limit) });
         if (list.status) query.set("status", list.status);
-        const result = await admin.getJson<AdminInvites>(`/api/admin/invites?${query}`);
+        const result = await admin.getJson<AdminInvites>(`${adminUrl(ADMIN_PATHS.invites)}?${query}`);
         list.items = result.invites;
         list.total = result.total;
       },
@@ -102,7 +102,7 @@ export const useAdminInvitesStore = defineStore("adminInvites", () => {
     inviteError.value = "";
     createdInvite.value = null;
     try {
-      const result = await admin.sendJson<AdminInviteCreated>("/api/admin/invites", "POST", {
+      const result = await admin.sendJson<AdminInviteCreated>(adminUrl(ADMIN_PATHS.invites), "POST", {
         serverId: inviteForm.serverId,
         channel: inviteForm.channel,
         expiresInHours: inviteForm.expiresInHours,
@@ -127,7 +127,7 @@ export const useAdminInvitesStore = defineStore("adminInvites", () => {
     });
     if (!ok) return;
     await feedback.attempt(async () => {
-      await admin.sendJson<{ ok: true }>(`/api/admin/invites/${encodeURIComponent(invite.id)}/revoke`, "POST", {});
+      await admin.sendJson<{ ok: true }>(adminUrl(ADMIN_PATHS.inviteRevoke, invite.id), "POST", {});
       await reload();
       feedback.notify(t("inviteRevoked"));
     });

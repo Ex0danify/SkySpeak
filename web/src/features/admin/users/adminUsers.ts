@@ -1,7 +1,7 @@
 import { reactive, ref } from "vue";
 import { defineStore } from "pinia";
 import type { AdminSession } from "@/features/admin/core/adminTypes.js";
-import type { AdminLiveSessions } from "@protocol/http";
+import { ADMIN_PATHS, adminUrl, type AdminLiveSessions } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
 import { useDialog } from "@/shared/composables/useDialog.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
@@ -28,7 +28,7 @@ export const useAdminUsersStore = defineStore("adminUsers", () => {
     if (!silent) sessionsLoading.value = true;
     await feedback.attempt(
       async () => {
-        users.sessions = (await admin.getJson<AdminLiveSessions>("/api/admin/sessions")).sessions;
+        users.sessions = (await admin.getJson<AdminLiveSessions>(adminUrl(ADMIN_PATHS.sessions))).sessions;
       },
       () => {
         if (!silent) sessionsLoading.value = false;
@@ -50,7 +50,7 @@ export const useAdminUsersStore = defineStore("adminUsers", () => {
     feedback.clearError();
     await feedback.attempt(
       async () => {
-        await admin.sendJson<{ ok: true }>(`/api/admin/sessions/${encodeURIComponent(target.id)}/terminate`, "POST", {});
+        await admin.sendJson<{ ok: true }>(adminUrl(ADMIN_PATHS.sessionTerminate, target.id), "POST", {});
         // The termination is an event and a finished session, so both logs show it at once.
         await Promise.all([
           loadSessions(),

@@ -17,7 +17,7 @@ import {
   type RecentServer,
 } from "@/shared/services/localPersistence.js";
 import { isValidTeamSpeakPort, splitTeamSpeakTarget } from "@/shared/lib/teamspeakTarget.js";
-import type { PublicConfig } from "@protocol/http";
+import { API_PATHS, type PublicConfig } from "@protocol/http";
 import type { ThemeMode } from "@/shared/services/theme.js";
 import type { VoiceState } from "@/features/session";
 import { useJoinFormStore } from "@/features/join/stores/joinFormStore";
@@ -85,7 +85,7 @@ export function useJoinForm(options: UseJoinFormOptions) {
   const serverPasswordDialog = reactive({ open: false, password: "", errorCode: "" });
 
   // Reload the settings once the gateway answers again, so a page opened during an outage fills itself in.
-  const gateway = useGatewayStatus({ onRecover: () => void loadPublicConfig() });
+  const gateway = useGatewayStatus({ url: API_PATHS.health, onRecover: () => void loadPublicConfig() });
   const gatewayStatus = gateway.status;
 
   const localizedWelcomeText = computed(() => {
@@ -172,7 +172,7 @@ export function useJoinForm(options: UseJoinFormOptions) {
   async function loadPublicConfig() {
     serverConfigLoading.value = true;
     try {
-      const response = await fetch("/api/public-config", { headers: { accept: "application/json" } });
+      const response = await fetch(API_PATHS.publicConfig, { headers: { accept: "application/json" } });
       if (!response.ok) {
         serverConfigFailed.value = !lastKnownInitialized;
         return;

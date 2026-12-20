@@ -4,7 +4,7 @@ import { useGatewayStatus } from "@/shared/composables/useGatewayStatus";
 
 function setup(onRecover?: () => void) {
   const scope = effectScope();
-  const gateway = scope.run(() => useGatewayStatus({ onRecover }))!;
+  const gateway = scope.run(() => useGatewayStatus({ url: "/api/health", onRecover }))!;
   return { gateway, scope };
 }
 

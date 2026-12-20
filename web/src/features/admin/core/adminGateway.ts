@@ -1,6 +1,7 @@
 import { computed, effectScope, ref, watchEffect, type EffectScope } from "vue";
 import { defineStore } from "pinia";
 import { adminSiblings } from "@/features/admin/core/adminSiblings.js";
+import { API_PATHS } from "@protocol/http";
 import { useGatewayStatus, type GatewayStatus } from "@/shared/composables/useGatewayStatus.js";
 
 /** Whether the gateway itself answers, checked while the console is open. The console is served by it, so the pages
@@ -26,7 +27,7 @@ export const useAdminGatewayStore = defineStore("adminGateway", () => {
     if (scope) return;
     scope = effectScope(true);
     scope.run(() => {
-      poll = useGatewayStatus({ onRecover });
+      poll = useGatewayStatus({ url: API_PATHS.health, onRecover });
       watchEffect(() => {
         status.value = poll!.status.value;
         retryIn.value = poll!.retryIn.value;

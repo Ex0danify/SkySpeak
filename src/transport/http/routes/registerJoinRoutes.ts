@@ -1,14 +1,14 @@
 import express from "express";
 import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { isRecord } from "../../../shared/typeGuards.js";
-import type { JoinTicketResponse } from "../../../protocol/http/index.js";
+import { API_PATHS, type JoinTicketResponse } from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
 import { checkAdmission } from "./admissionGate.js";
 
 /** `POST /api/join-ticket`: passes the request through the admission gate to the join service and maps its answer. */
 export function registerJoinRoutes(app: express.Express, options: WebServerOptions): void {
   const gate = { policy: options.policy, limiter: options.joinRateLimit, trustProxy: options.trustProxy };
-  app.post("/api/join-ticket", async (request, response: express.Response<JoinTicketResponse>) => {
+  app.post(API_PATHS.joinTicket, async (request, response: express.Response<JoinTicketResponse>) => {
     response.setHeader("Cache-Control", "no-store");
     const refused = checkAdmission(request, gate);
     if (refused) {

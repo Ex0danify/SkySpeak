@@ -6,16 +6,23 @@ import { readConnectionQuery } from "../adminConnectionQuery.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
 import { buildBundleFiles, zipBundle } from "../diagnostics/diagnosticBundle.js";
 import { buildDiagnostics } from "../diagnostics/adminDiagnostics.js";
-import type { AdminConnections, AdminDiagnostics, AdminEvents, AdminOverview, AdminRefusal } from "../../../protocol/http/index.js";
+import {
+  ADMIN_PATHS,
+  type AdminConnections,
+  type AdminDiagnostics,
+  type AdminEvents,
+  type AdminOverview,
+  type AdminRefusal,
+} from "../../../protocol/http/index.js";
 
 /** Overview, event log, connection history, diagnostics, the diagnostic bundle and the database backup. */
 export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOptions): void {
   const overview = () => options.service.getOverview(options.getActiveSessions(), options.getPeakSessions(), options.startedAt);
-  router.get("/overview", (_request, response: Response<AdminOverview>) => {
+  router.get(ADMIN_PATHS.overview, (_request, response: Response<AdminOverview>) => {
     response.json(overview());
   });
 
-  router.get("/audit", (request, response: Response<AdminEvents | AdminRefusal>) => {
+  router.get(ADMIN_PATHS.audit, (request, response: Response<AdminEvents | AdminRefusal>) => {
     try {
       response.json(options.records.listAudit(readAuditQuery(request.query)));
     } catch (error: unknown) {
@@ -23,7 +30,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
     }
   });
 
-  router.get("/connections", (request, response: Response<AdminConnections | AdminRefusal>) => {
+  router.get(ADMIN_PATHS.connections, (request, response: Response<AdminConnections | AdminRefusal>) => {
     try {
       response.json(options.records.listConnections(readConnectionQuery(request.query)));
     } catch (error: unknown) {
@@ -31,7 +38,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
     }
   });
 
-  router.get("/diagnostics", (_request, response: Response<AdminDiagnostics>) => {
+  router.get(ADMIN_PATHS.diagnostics, (_request, response: Response<AdminDiagnostics>) => {
     response.json(
       buildDiagnostics({
         overview: overview(),
@@ -42,7 +49,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
     );
   });
 
-  router.get("/diagnostics/bundle", (request, response) => {
+  router.get(ADMIN_PATHS.diagnosticsBundle, (request, response) => {
     try {
       const version = options.version ?? "0.1.0";
       const files = buildBundleFiles({
@@ -67,7 +74,7 @@ export function registerDiagnosticsRoutes(router: Router, options: AdminRouterOp
     }
   });
 
-  router.get("/backup", (request, response) => {
+  router.get(ADMIN_PATHS.backup, (request, response) => {
     try {
       const backup = options.records.exportBackup(resolveClientIp(request, options.trustProxy));
       response.setHeader("Content-Type", "application/octet-stream");

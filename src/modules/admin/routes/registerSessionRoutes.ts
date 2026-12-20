@@ -1,17 +1,17 @@
 import type { Response, Router } from "express";
-import type { AdminDone, AdminLiveSessions } from "../../../protocol/http/index.js";
+import { ADMIN_PATHS, type AdminDone, type AdminLiveSessions } from "../../../protocol/http/index.js";
 import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin } from "../adminMiddleware.js";
 import type { AdminRouterOptions } from "../adminRouterOptions.js";
 
 /** Live voice sessions (list, terminate). */
 export function registerSessionRoutes(router: Router, options: AdminRouterOptions): void {
-  router.get("/sessions", (_request, response: Response<AdminLiveSessions>) => {
+  router.get(ADMIN_PATHS.sessions, (_request, response: Response<AdminLiveSessions>) => {
     response.json({ sessions: options.getSessionSummaries?.() ?? [] });
   });
 
   router.post(
-    "/sessions/:id/terminate",
+    ADMIN_PATHS.sessionTerminate,
     requireSameOrigin,
     requireCsrf(options.sessions),
     async (request, response: Response<AdminDone>) => {

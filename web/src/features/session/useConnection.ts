@@ -15,7 +15,7 @@ import { setScreenShareIceServers } from "@/features/session/iceServers";
 import type { MessageHandlers } from "@/features/session/messageRouter";
 import { GATEWAY_CLOSE, PROTOCOL_VERSION, type ScreenShareMessage } from "@protocol";
 import { reloadOncePerBuild } from "@/shared/services/pageReload";
-import type { JoinTicketRequest, JoinTicketResponse } from "@protocol/http";
+import { API_PATHS, VOICE_SOCKET_PATH, type JoinTicketRequest, type JoinTicketResponse } from "@protocol/http";
 
 export interface ConnectionDeps {
   audioPreferencesReady: Promise<void>;
@@ -119,7 +119,7 @@ export function useConnection(deps: ConnectionDeps) {
     serverId: string,
   ): Promise<void> {
     try {
-      const response = await fetch("/api/join-ticket", {
+      const response = await fetch(API_PATHS.joinTicket, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({
@@ -158,8 +158,8 @@ export function useConnection(deps: ConnectionDeps) {
   }
 
   function openVoiceSocket(sequence: number, ticket: string): void {
-    const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const socket = new WebSocket(`${proto}//${location.host}/ws/voice?ticket=${encodeURIComponent(ticket)}&protocol=${PROTOCOL_VERSION}`);
+    const origin = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}`;
+    const socket = new WebSocket(`${origin}${VOICE_SOCKET_PATH}?ticket=${encodeURIComponent(ticket)}&protocol=${PROTOCOL_VERSION}`);
     socket.binaryType = "arraybuffer";
     ws.value = socket;
     socket.onopen = () => {
