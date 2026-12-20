@@ -7,6 +7,7 @@ export * from "./rosterFrames.js";
 export * from "./chatFrames.js";
 export * from "./mediaFrames.js";
 export * from "./screenShareFrames.js";
+export * from "./iceServers.js";
 export * from "./serverFrame.js";
 export * from "./clientCommands.js";
 export * from "./audioFrames.js";
