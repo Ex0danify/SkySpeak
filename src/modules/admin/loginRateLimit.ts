@@ -1,66 +1,27 @@
+import { PeerWindowCounter } from "../../shared/peerWindowCounter.js";
+
 const WINDOW_MS = 5 * 60 * 1000;
 const MAX_FAILURES = 5;
 
-interface LoginAttempt {
-  failures: number;
-  firstFailureAt: number;
-}
-
 export class AdminLoginRateLimiter {
-  private readonly attempts = new Map<string, LoginAttempt>();
+  private readonly failures: PeerWindowCounter;
 
-  constructor(private readonly maxTrackedPeers = 1024) {}
+  constructor(maxTrackedPeers = 1024) {
+    this.failures = new PeerWindowCounter(WINDOW_MS, maxTrackedPeers);
+  }
 
   retryAfterMs(peer: string, now = Date.now()): number {
-    const attempt = this.attempts.get(peer);
-    if (!attempt) return 0;
-    if (now - attempt.firstFailureAt >= WINDOW_MS) {
-      this.attempts.delete(peer);
-      return 0;
-    }
-    if (attempt.failures < MAX_FAILURES) return 0;
-    return WINDOW_MS - (now - attempt.firstFailureAt);
+    if (this.failures.count(peer, now) < MAX_FAILURES) return 0;
+    return this.failures.remainingMs(peer, now);
   }
 
   recordFailure(peer: string, now = Date.now()): number {
-    const current = this.attempts.get(peer);
-    if (!current) {
-      this.pruneExpired(now);
-      while (this.attempts.size >= this.maxTrackedPeers) {
-        const weakestPeer = this.weakestPeer();
-        if (weakestPeer === undefined) break;
-        this.attempts.delete(weakestPeer);
-      }
-    }
-    const attempt =
-      !current || now - current.firstFailureAt >= WINDOW_MS
-        ? { failures: 1, firstFailureAt: now }
-        : { ...current, failures: current.failures + 1 };
-    this.attempts.set(peer, attempt);
-    return Math.min(2000, 250 * 2 ** Math.min(3, attempt.failures - 1));
+    const failures = this.failures.hit(peer, now);
+    return Math.min(2000, 250 * 2 ** Math.min(3, failures - 1));
   }
 
   recordSuccess(peer: string): void {
-    this.attempts.delete(peer);
-  }
-
-  /** The peer with the fewest failures, the oldest of them on a tie, so a lockout outlives a flood of new peers. */
-  private weakestPeer(): string | undefined {
-    let weakest: string | undefined;
-    let fewest = Infinity;
-    for (const [peer, attempt] of this.attempts) {
-      if (attempt.failures < fewest) {
-        weakest = peer;
-        fewest = attempt.failures;
-      }
-    }
-    return weakest;
-  }
-
-  private pruneExpired(now: number): void {
-    for (const [peer, attempt] of this.attempts) {
-      if (now - attempt.firstFailureAt >= WINDOW_MS) this.attempts.delete(peer);
-    }
+    this.failures.reset(peer);
   }
 }
 

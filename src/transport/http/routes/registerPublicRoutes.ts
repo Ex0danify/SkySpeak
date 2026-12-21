@@ -1,4 +1,5 @@
 import express from "express";
+import { readCookie } from "../../../infra/http/readCookie.js";
 import type { Logger } from "../../../infra/logging/logger.js";
 import { API_PATHS, type HealthResponse, type PublicConfig } from "../../../protocol/http/index.js";
 import type { WebServerOptions } from "../webServerOptions.js";
@@ -50,15 +51,8 @@ export function registerPublicRoutes(app: express.Express, options: WebServerOpt
 }
 
 function readVisitorNumberCookie(header: string | undefined): number | null {
-  if (!header) return null;
-  for (const entry of header.split(";")) {
-    const separator = entry.indexOf("=");
-    if (separator < 0) continue;
-    const name = entry.slice(0, separator).trim();
-    if (name !== VISITOR_NUMBER_COOKIE) continue;
-    const rawValue = entry.slice(separator + 1).trim();
-    const number = Number.parseInt(rawValue, 10);
-    return Number.isSafeInteger(number) && number > 0 ? number : null;
-  }
-  return null;
+  const value = readCookie(header, VISITOR_NUMBER_COOKIE);
+  if (value === null) return null;
+  const number = Number.parseInt(value, 10);
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
 }
