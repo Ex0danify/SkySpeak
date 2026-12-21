@@ -1,7 +1,8 @@
 import { registerAdminStores } from "@/features/admin/shell/adminStores";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createRelayNode, DEFAULT_WELCOME_TEXTS, mapRelayNodes, welcomeLanguageOptions } from "@/features/admin/settings/adminServerForm";
+import { DEFAULT_WELCOME_TEXTS } from "@protocol/http";
+import { createRelayNode, mapRelayNodes, welcomeLanguageOptions } from "@/features/admin/settings/adminServerForm";
 import { useAdminServerSettingsStore } from "@/features/admin/settings/adminServerSettings";
 import { LANGUAGES } from "@/shared/i18n/languages";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession";

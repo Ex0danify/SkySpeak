@@ -13,3 +13,6 @@ export const MAX_NICKNAME_LENGTH = 30;
 export const MAX_LINK_PREVIEW_URL_LENGTH = 2048;
 /** An exported TeamSpeak identity, in the join ticket and in the `connected` frame. */
 export const MAX_IDENTITY_LENGTH = 8192;
+/** The largest value of a signed and an unsigned 32 bit field, as a TeamSpeak server stores them. */
+export const MAX_I32 = 2 ** 31 - 1;
+export const MAX_U32 = 2 ** 32 - 1;

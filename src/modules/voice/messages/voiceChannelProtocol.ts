@@ -1,6 +1,4 @@
-import { MAX_CHANNEL_NAME_LENGTH, MAX_CHANNEL_PASSWORD_LENGTH, type ProtocolCode } from "../../../protocol/index.js";
-
-const MAX_I32 = 2 ** 31 - 1;
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHANNEL_PASSWORD_LENGTH, MAX_I32, type ProtocolCode } from "../../../protocol/index.js";
 
 type Payload = Record<string, unknown>;
 type ProtocolError = { code: ProtocolCode; message: string };

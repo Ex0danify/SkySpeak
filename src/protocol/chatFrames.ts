@@ -33,6 +33,7 @@ export interface LinkPreviewImage {
 /** What the gateway made of a link: a bare image, an image to load on request, or a page card. */
 export type LinkPreviewData =
   | { kind: "image"; url: string; image: LinkPreviewImage }
+  /** An image above the inline limit: the card shows its size, the image comes on request. */
   | { kind: "image-pending"; url: string; bytes?: number }
   | { kind: "page"; url: string; siteName: string; title: string; description: string; image?: LinkPreviewImage };
 

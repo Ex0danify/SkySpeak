@@ -9,7 +9,7 @@ import { type WebRtcAudioOptions } from "../../config/webrtcConfig.js";
 import { type IdentityMintPolicy } from "../../config/identityMintConfig.js";
 import { type RetentionPolicy } from "../../config/retentionConfig.js";
 import { toLinkPreviewLimits, type LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
-import { DEFAULT_WELCOME_TEXTS, resolveWelcomeTexts } from "./siteCopy.js";
+import { resolveWelcomeTexts } from "./siteCopy.js";
 import { AdminInputError } from "./adminErrors.js";
 import { configuredRelay } from "./configuredRelay.js";
 import { diffFields, relayNodesChanged, settingsFields, sortedEntries } from "./auditChanges.js";
@@ -18,7 +18,7 @@ import { AdminServerService, type ServerInput, type ServerView } from "./adminSe
 import { AdminInviteService, type ManagedInviteInput, type ManagedInviteQuery, type ManagedInviteView } from "./adminInviteService.js";
 import { AdminBootstrapError, type AdminBootstrap } from "./adminBootstrap.js";
 import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate, type AdminSettingsInput } from "./adminSettingsNormalizer.js";
-import type { AdminOverview, AdminSettings, PublicConfig } from "../../protocol/http/index.js";
+import { DEFAULT_WELCOME_TEXTS, type AdminOverview, type AdminSettings, type PublicConfig } from "../../protocol/http/index.js";
 
 export { AdminInputError };
 export type { ManagedInviteInput, ManagedInviteQuery, ManagedInviteView } from "./adminInviteService.js";

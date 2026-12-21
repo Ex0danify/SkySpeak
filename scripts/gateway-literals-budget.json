@@ -1,7 +1,6 @@
 {
   "ignore": [],
   "files": {
-    "e2e/admin.spec.ts": 1,
-    "src/modules/admin/siteCopy.ts": 1
+    "e2e/admin.spec.ts": 1
   }
 }

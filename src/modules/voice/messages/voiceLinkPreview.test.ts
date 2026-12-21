@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LinkPreviewBudget, LinkPreviewError, type LinkPreview, type LinkPreviewService } from "../../linkPreview/index.js";
-import type { ClientCommandPayloads, CommandOf } from "../../../protocol/index.js";
+import { LinkPreviewBudget, LinkPreviewError, type LinkPreviewService } from "../../linkPreview/index.js";
+import type { ClientCommandPayloads, CommandOf, LinkPreviewData } from "../../../protocol/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
 import { handleLinkPreview } from "./voiceLinkPreview.js";
 
@@ -10,7 +10,7 @@ const command = (payload: ClientCommandPayloads["getLinkPreview"] = { url: "http
   payload,
 });
 
-function setup(service: (url: string, full: boolean) => Promise<LinkPreview>) {
+function setup(service: (url: string, full: boolean) => Promise<LinkPreviewData>) {
   const frames: Array<Record<string, unknown>> = [];
   const entry = { linkPreviewBudget: new LinkPreviewBudget(0) } as unknown as WebClientEntry;
   const fake = { preview: service } as unknown as LinkPreviewService;
@@ -18,7 +18,7 @@ function setup(service: (url: string, full: boolean) => Promise<LinkPreview>) {
   return { frames, run, entry };
 }
 
-const page: LinkPreview = { kind: "page", url: "https://example.com/a", siteName: "Example", title: "T", description: "D" };
+const page: LinkPreviewData = { kind: "page", url: "https://example.com/a", siteName: "Example", title: "T", description: "D" };
 
 describe("handleLinkPreview", () => {
   it("answers with the preview and the request id", async () => {
@@ -82,7 +82,7 @@ describe("handleLinkPreview", () => {
   });
 
   it("limits the image bytes of one session", async () => {
-    const big: LinkPreview = {
+    const big: LinkPreviewData = {
       kind: "image",
       url: "https://example.com/a.png",
       image: { mime: "image/png", bytes: 1, dataUri: "x".repeat(9 * 1024 * 1024) },

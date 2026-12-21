@@ -8,6 +8,7 @@ import { useI18n } from "@/shared/i18n/useI18n.js";
 import {
   ADMIN_PATHS,
   adminUrl,
+  MIN_ADMIN_PASSWORD_LENGTH,
   type AdminLoginRequest,
   type AdminLoginResult,
   type AdminPasswordChangeRequest,
@@ -107,7 +108,7 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
 
   async function changePassword() {
     feedback.clearError();
-    if (newPassword.value.length < 12) {
+    if (newPassword.value.length < MIN_ADMIN_PASSWORD_LENGTH) {
       feedback.showError(t("setupPasswordShort"));
       return;
     }

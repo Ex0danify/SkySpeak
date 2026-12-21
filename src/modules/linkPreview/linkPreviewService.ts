@@ -1,21 +1,10 @@
 import type { LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
+import { MAX_LINK_PREVIEW_URL_LENGTH, type LinkPreviewData, type LinkPreviewImage } from "../../protocol/index.js";
 import { readPageMeta, type PageMeta } from "./htmlMeta.js";
 import { toDataUri } from "../../shared/rasterImage.js";
-import { sniffImage, type ImageMime } from "./imageSniff.js";
+import { sniffImage } from "./imageSniff.js";
 import { PreviewCache } from "./previewCache.js";
 import { DEFAULT_FETCH_POLICY, FetchError, safeGet, type FetchFailure, type FetchPolicy } from "./safeFetch.js";
-
-export interface PreviewImage {
-  mime: ImageMime;
-  bytes: number;
-  dataUri: string;
-}
-
-export type LinkPreview =
-  | { kind: "image"; url: string; image: PreviewImage }
-  /** An image above the inline limit: the card shows its size, the image comes on request. */
-  | { kind: "image-pending"; url: string; bytes?: number }
-  | { kind: "page"; url: string; siteName: string; title: string; description: string; image?: PreviewImage };
 
 export type LinkPreviewFailure = FetchFailure | "invalid";
 
@@ -42,7 +31,6 @@ interface PageHead {
   meta: PageMeta;
 }
 
-const MAX_URL_LENGTH = 2048;
 const PAGE_HEAD_BYTES = 256 * 1024;
 const PREVIEW_TTL_MS = 60 * 60 * 1000;
 const FAILURE_TTL_MS = 60 * 1000;
@@ -53,7 +41,7 @@ const HTML_TYPES = new Set(["text/html", "application/xhtml+xml"]);
 
 /** The address a message points at, or null when it is not one the gateway fetches. */
 export function parsePreviewUrl(value: string): URL | null {
-  if (value.length > MAX_URL_LENGTH) return null;
+  if (value.length > MAX_LINK_PREVIEW_URL_LENGTH) return null;
   try {
     const url = new URL(value);
     return url.protocol === "http:" || url.protocol === "https:" ? url : null;
@@ -64,8 +52,8 @@ export function parsePreviewUrl(value: string): URL | null {
 
 /** Fetches what a link points at for the chat: the page head of a page, the bytes of an image. Nothing is written to disk. */
 export class LinkPreviewService {
-  private readonly cache: PreviewCache<LinkPreview | LinkPreviewError>;
-  private readonly pending = new Map<string, Promise<LinkPreview>>();
+  private readonly cache: PreviewCache<LinkPreviewData | LinkPreviewError>;
+  private readonly pending = new Map<string, Promise<LinkPreviewData>>();
   private readonly waiting: Array<() => void> = [];
   private running = 0;
   private readonly policy: FetchPolicy;
@@ -78,7 +66,7 @@ export class LinkPreviewService {
   }
 
   /** `full` is the user's click on an image that was above the inline limit. */
-  async preview(address: string, full = false): Promise<LinkPreview> {
+  async preview(address: string, full = false): Promise<LinkPreviewData> {
     const url = parsePreviewUrl(address);
     if (!url) throw new LinkPreviewError("invalid", "This is not an address that can be previewed");
     const key = `${full ? "full" : "inline"} ${url.href}`;
@@ -92,7 +80,7 @@ export class LinkPreviewService {
     return job;
   }
 
-  private async load(url: URL, full: boolean, key: string): Promise<LinkPreview> {
+  private async load(url: URL, full: boolean, key: string): Promise<LinkPreviewData> {
     try {
       const fetched = await this.slotted(() => this.fetchPreview(url, full));
       // The card's picture is fetched after the slot is given back, it takes a slot of its own.
@@ -123,7 +111,7 @@ export class LinkPreviewService {
     }
   }
 
-  private async fetchPreview(url: URL, full: boolean): Promise<LinkPreview | PageHead> {
+  private async fetchPreview(url: URL, full: boolean): Promise<LinkPreviewData | PageHead> {
     const limits = this.options.getLimits();
     const imageLimit = full ? limits.clickImageBytes : limits.imageBytes;
     try {
@@ -151,7 +139,7 @@ export class LinkPreviewService {
     }
   }
 
-  private async withCardImage({ pageUrl, meta }: PageHead): Promise<LinkPreview> {
+  private async withCardImage({ pageUrl, meta }: PageHead): Promise<LinkPreviewData> {
     const image = meta.image ? await this.cardImage(meta.image, pageUrl) : undefined;
     const host = pageUrl.hostname.replace(/^www\./, "");
     if (!meta.title && !meta.description && !image) throw new LinkPreviewError("unsupported", "The page has nothing to show");
@@ -166,7 +154,7 @@ export class LinkPreviewService {
   }
 
   /** The picture of a card is a nice to have: whatever goes wrong with it, the card is shown without. */
-  private async cardImage(reference: string, pageUrl: URL): Promise<PreviewImage | undefined> {
+  private async cardImage(reference: string, pageUrl: URL): Promise<LinkPreviewImage | undefined> {
     let url: URL;
     try {
       url = new URL(reference, pageUrl);
@@ -196,13 +184,13 @@ export class LinkPreviewService {
   }
 }
 
-function toImage(body: Buffer): PreviewImage {
+function toImage(body: Buffer): LinkPreviewImage {
   const mime = sniffImage(body);
   if (!mime) throw new FetchError("unsupported", "This is not an image the gateway passes on");
   return { mime, bytes: body.length, dataUri: toDataUri(mime, body) };
 }
 
-function previewBytes(preview: LinkPreview): number {
+function previewBytes(preview: LinkPreviewData): number {
   const text = preview.kind === "page" ? preview.title.length + preview.description.length + preview.siteName.length : 0;
   const image = preview.kind === "image" ? preview.image : preview.kind === "page" ? preview.image : undefined;
   return 512 + text * 2 + (image?.dataUri.length ?? 0);
