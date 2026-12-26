@@ -215,30 +215,26 @@ describe("invites", () => {
 describe("audit", () => {
   it("lists the newest events first with their kind, details and times", async () => {
     const { gateway, admin } = await start();
-    gateway.database.addAudit("FIRST");
+    gateway.database.addAudit("GATEWAY_STARTED");
     gateway.database.addAudit("ADMIN_LOGIN_FAILED", { reason: "x" });
     const { events, total } = await json(await admin.get("audit"));
     expect(total).toBeGreaterThanOrEqual(2);
     expect(events.slice(0, 2)).toMatchObject([
       { event: "ADMIN_LOGIN_FAILED", category: "auth", severity: "warning", details: { reason: "x" } },
-      { event: "FIRST", category: "system", severity: "info", details: {} },
+      { event: "GATEWAY_STARTED", category: "system", severity: "info", details: {} },
     ]);
     expect(Date.parse(events[0].createdAt)).not.toBeNaN();
   });
 
   it("pages with a limit from 1 to 100 and an offset, and says how many events there are", async () => {
     const { gateway, admin } = await start();
-    for (let i = 0; i < 60; i++) gateway.database.addAudit(`EVENT_${i}`);
+    for (let i = 0; i < 60; i++) gateway.database.addAudit("GATEWAY_STARTED", { i });
     const page = async (query: string) => json(await admin.get(`audit${query}`));
     expect((await page("")).events).toHaveLength(25);
     const all = await page("?limit=100");
     expect(all.events).toHaveLength(all.total);
     expect(all.total).toBeGreaterThan(60);
-    expect((await page("?limit=3&offset=1")).events.map((event: { event: string }) => event.event)).toEqual([
-      "EVENT_58",
-      "EVENT_57",
-      "EVENT_56",
-    ]);
+    expect((await page("?limit=3&offset=1")).events.map((event: { details: { i: number } }) => event.details.i)).toEqual([58, 57, 56]);
     expect((await page("?limit=3&offset=1")).total).toBe(all.total);
     expect((await page("?offset=1000")).events).toEqual([]);
   });

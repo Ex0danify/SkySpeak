@@ -136,17 +136,17 @@ describe("metadata and visitor counter", () => {
 describe("audit log", () => {
   it("returns the newest entries first with their timestamps", () => {
     const database = fx.open();
-    database.addAudit("FIRST");
-    database.addAudit("SECOND", { id: 7 });
+    database.addAudit("GATEWAY_STARTED");
+    database.addAudit("GATEWAY_STOPPED", { id: 7 });
     const entries = database.listAudit({ limit: 8, offset: 0 }).events;
-    expect(entries.map((entry) => entry.event)).toEqual(["SECOND", "FIRST"]);
+    expect(entries.map((entry) => entry.event)).toEqual(["GATEWAY_STOPPED", "GATEWAY_STARTED"]);
     expect(Date.parse(entries[0]!.createdAt)).not.toBeNaN();
   });
 
   it("stores the details as JSON, defaulting to an empty object", () => {
     const database = fx.open();
-    database.addAudit("A");
-    database.addAudit("B", { id: 7, nested: { ok: true } });
+    database.addAudit("GATEWAY_STARTED");
+    database.addAudit("GATEWAY_STOPPED", { id: 7, nested: { ok: true } });
     const raw = new DatabaseSync(fx.path);
     try {
       const rows = raw.prepare("SELECT details_json FROM audit_events ORDER BY id").all() as Array<{ details_json: string }>;
@@ -158,13 +158,13 @@ describe("audit log", () => {
 
   it("clamps the limit to 1..50 and floors fractions", () => {
     const database = fx.open();
-    for (let index = 0; index < 60; index += 1) database.addAudit(`E${index}`);
+    for (let index = 0; index < 60; index += 1) database.addAudit("GATEWAY_STARTED", { index });
     expect(database.listAudit({ limit: 8, offset: 0 }).events).toHaveLength(8);
     expect(database.listAudit({ limit: 0, offset: 0 }).events).toHaveLength(1);
     expect(database.listAudit({ limit: -10, offset: 0 }).events).toHaveLength(1);
     expect(database.listAudit({ limit: 3.9, offset: 0 }).events).toHaveLength(3);
     expect(database.listAudit({ limit: 1000, offset: 0 }).events).toHaveLength(60);
-    expect(database.listAudit({ limit: 1, offset: 0 }).events[0]?.event).toBe("E59");
+    expect(database.listAudit({ limit: 1, offset: 0 }).events[0]?.details).toEqual({ index: 59 });
   });
 });
 
@@ -175,7 +175,7 @@ describe("backup export", () => {
     database.createManagedInvite(invite("invite-1", { maxUses: 2 }));
     database.replaceRelayNodes([{ id: "relay-a", name: "A", enabled: true, host: "a.example.org", port: 39087, tokenEncrypted: "enc" }]);
     database.setMeta("visitor_count", "9");
-    database.addAudit("CUSTOM", { x: 1 });
+    database.addAudit("GATEWAY_STARTED", { x: 1 });
 
     const bytes = database.exportBackup();
     expect(bytes.subarray(0, 15).toString("latin1")).toBe("SQLite format 3");

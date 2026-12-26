@@ -24,7 +24,7 @@
     "src/infra/persistence/databaseMigrations.ts": 297,
     "src/lib/teamspeak/client/teamSpeakConnection.ts": 272,
     "src/lib/teamspeak/transport/packetHandler.ts": 314,
-    "src/modules/admin/adminRouter.records.test.ts": 371,
+    "src/modules/admin/adminRouter.records.test.ts": 367,
     "src/modules/admin/adminService.invites.test.ts": 349,
     "src/modules/admin/adminService.ts": 295,
     "src/modules/admin/adminSettingsNormalizer.ts": 268,

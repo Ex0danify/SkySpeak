@@ -1,15 +1,11 @@
-export const AUDIT_CATEGORIES = ["auth", "config", "invites", "availability", "sessions", "system"] as const;
-export const AUDIT_SEVERITIES = ["info", "warning", "error"] as const;
-
-export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
-export type AuditSeverity = (typeof AUDIT_SEVERITIES)[number];
+import type { AdminEventCategory, AdminEventName, AdminEventSeverity } from "../../protocol/http/index.js";
 
 interface AuditEventKind {
-  category: AuditCategory;
-  severity: AuditSeverity;
+  category: AdminEventCategory;
+  severity: AdminEventSeverity;
 }
 
-const KINDS: Record<string, AuditEventKind> = {
+const KINDS: Record<AdminEventName, AuditEventKind> = {
   ADMIN_LOGIN_SUCCEEDED: { category: "auth", severity: "info" },
   ADMIN_LOGIN_FAILED: { category: "auth", severity: "warning" },
   ADMIN_LOGOUT: { category: "auth", severity: "info" },
@@ -37,9 +33,7 @@ const KINDS: Record<string, AuditEventKind> = {
   ADMIN_BACKUP_EXPORTED: { category: "system", severity: "info" },
 };
 
-const FALLBACK: AuditEventKind = { category: "system", severity: "info" };
-
 /** What a new row of this event is filed under. Both are stored with the row, so a later change here leaves old rows alone. */
-export function auditEventKind(event: string): AuditEventKind {
-  return KINDS[event] ?? FALLBACK;
+export function auditEventKind(event: AdminEventName): AuditEventKind {
+  return KINDS[event];
 }
