@@ -21,7 +21,6 @@
   "budget": {
     "src/infra/persistence/database.schema.test.ts": 333,
     "src/infra/persistence/database.ts": 304,
-    "src/infra/persistence/databaseMigrations.ts": 297,
     "src/lib/teamspeak/client/teamSpeakConnection.ts": 272,
     "src/lib/teamspeak/transport/packetHandler.ts": 314,
     "src/modules/admin/adminRouter.records.test.ts": 367,
