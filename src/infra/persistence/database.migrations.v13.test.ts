@@ -32,13 +32,13 @@ describe("schema 13 migration (the event log stores category and severity)", () 
   it("files the old rows by event and drops the logged connection tests", () => {
     createSchema12Database(fx.path);
     fx.open().close();
+    // The fixture's SOMETHING_ELSE row is dropped later by the schema 19 step, ADMIN_INITIALIZED takes the same branch.
     expect(rows(fx.path, "SELECT event, category, severity, created_at FROM audit_events ORDER BY id")).toEqual([
       { event: "ADMIN_INITIALIZED", category: "system", severity: "info", created_at: "2024-01-01T00:00:00.000Z" },
       { event: "ADMIN_LOGIN_FAILED", category: "auth", severity: "warning", created_at: "2024-01-03T00:00:00.000Z" },
       { event: "SETTINGS_CHANGED", category: "config", severity: "info", created_at: "2024-01-04T00:00:00.000Z" },
       { event: "INVITE_CREATED", category: "invites", severity: "info", created_at: "2024-01-06T00:00:00.000Z" },
       { event: "ADMIN_PASSWORD_RESET", category: "auth", severity: "warning", created_at: "2024-01-07T00:00:00.000Z" },
-      { event: "SOMETHING_ELSE", category: "system", severity: "info", created_at: "2024-01-08T00:00:00.000Z" },
     ]);
   });
 

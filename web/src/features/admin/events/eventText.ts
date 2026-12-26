@@ -3,7 +3,7 @@ import type { Language } from "@/shared/i18n/languages";
 import type { Ref } from "vue";
 import type { AdminEvent } from "@/features/admin/core/adminTypes.js";
 import { createAdminFormat } from "@/features/admin/core/adminFormat.js";
-import { isAdminEventName, type AdminEventName } from "@protocol/http";
+import type { AdminEventName } from "@protocol/http";
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
 
@@ -74,8 +74,6 @@ function text(value: unknown): string {
 }
 
 type Details = AdminEvent["details"];
-/** An event whose name this build declares, so the switches below are checked against the names. */
-type NamedEvent = { event: AdminEventName; details: Details };
 type EventHelpers = Pick<ReturnType<typeof createAdminFormat>, "connectionFailureText" | "formatAge" | "formatDate"> & { t: Translate };
 
 function noChanges(details: Details): boolean {
@@ -101,7 +99,7 @@ function revokedText({ t }: EventHelpers, details: Details): string {
   return count > 0 ? t("eventInvitesRevoked", { count }) : "";
 }
 
-function adminParts({ t }: EventHelpers, { event, details }: NamedEvent): string[] {
+function adminParts({ t }: EventHelpers, { event, details }: AdminEvent): string[] {
   switch (event) {
     case "ADMIN_LOGIN_FAILED":
       return text(details.username) ? [t("eventUser", { name: text(details.username) })] : [];
@@ -114,7 +112,7 @@ function adminParts({ t }: EventHelpers, { event, details }: NamedEvent): string
   }
 }
 
-function serverParts(h: EventHelpers, { event, details }: NamedEvent): string[] {
+function serverParts(h: EventHelpers, { event, details }: AdminEvent): string[] {
   const { t } = h;
   switch (event) {
     case "SERVER_ADDED":
@@ -134,7 +132,7 @@ function serverParts(h: EventHelpers, { event, details }: NamedEvent): string[] 
   }
 }
 
-function inviteParts(h: EventHelpers, { event, details }: NamedEvent): string[] {
+function inviteParts(h: EventHelpers, { event, details }: AdminEvent): string[] {
   const { t } = h;
   const channel = text(details.channel) || t("defaultChannel");
   switch (event) {
@@ -156,7 +154,7 @@ function inviteParts(h: EventHelpers, { event, details }: NamedEvent): string[] 
   }
 }
 
-function sessionEventParts(h: EventHelpers, { event, details }: NamedEvent): string[] {
+function sessionEventParts(h: EventHelpers, { event, details }: AdminEvent): string[] {
   switch (event) {
     case "SESSION_CONNECTED":
       return sessionParts(h, details);
@@ -176,7 +174,7 @@ function sessionEventParts(h: EventHelpers, { event, details }: NamedEvent): str
   }
 }
 
-function gatewayParts({ t }: EventHelpers, { event, details }: NamedEvent): string[] {
+function gatewayParts({ t }: EventHelpers, { event, details }: AdminEvent): string[] {
   switch (event) {
     case "GATEWAY_STARTED":
       return text(details.version) ? [t("eventVersion", { version: text(details.version) })] : [];
@@ -229,12 +227,13 @@ export function createEventText(language: Ref<Language>, t: Translate) {
   const { connectionFailureText, formatAge, formatDate } = createAdminFormat(language, t);
   const helpers: EventHelpers = { t, connectionFailureText, formatAge, formatDate };
 
-  function title(event: string) {
-    return isAdminEventName(event) ? t(TITLE_KEYS[event]) : event.replaceAll("_", " ");
+  function title(event: AdminEventName) {
+    return t(TITLE_KEYS[event]);
   }
 
-  function detail({ event, details }: AdminEvent): EventDetail {
-    const parts = isAdminEventName(event) ? PART_GROUPS.flatMap((group) => group(helpers, { event, details })) : [];
+  function detail(entry: AdminEvent): EventDetail {
+    const { details } = entry;
+    const parts = PART_GROUPS.flatMap((group) => group(helpers, entry));
     if (text(details.ip)) parts.push(t("eventIp", { ip: text(details.ip) }));
     return { summary: parts.filter(Boolean).join(" · "), changes: changeLines(t, details) };
   }

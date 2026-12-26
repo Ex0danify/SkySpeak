@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { useI18n } from "@/shared/i18n/useI18n";
 import type { AdminEvent } from "@/features/admin/core/adminTypes";
 import { createEventText } from "@/features/admin/events/eventText";
-import { ADMIN_EVENT_NAMES } from "@protocol/http";
+import { ADMIN_EVENT_NAMES, type AdminEventName } from "@protocol/http";
 
 function setup(language: "en" | "de" = "en") {
   const i18n = useI18n();
@@ -10,7 +10,7 @@ function setup(language: "en" | "de" = "en") {
   return createEventText(i18n.language, i18n.t);
 }
 
-const entry = (event: string, details: Record<string, unknown> = {}): AdminEvent => ({
+const entry = (event: AdminEventName, details: Record<string, unknown> = {}): AdminEvent => ({
   id: 1,
   event,
   category: "system",
@@ -20,11 +20,10 @@ const entry = (event: string, details: Record<string, unknown> = {}): AdminEvent
 });
 
 describe("createEventText", () => {
-  it("names an event in each language and falls back to the event code", () => {
+  it("names an event in each language", () => {
     expect(setup("en").title("ADMIN_LOGIN_FAILED")).toBe("Administrator login failed");
     expect(setup("en").title("INVITE_REVOKED")).toBe("Invite link revoked");
     expect(setup("de").title("INVITE_REVOKED")).toBe("Einladungslink widerrufen");
-    expect(setup("en").title("SOME_NEW_EVENT")).toBe("SOME NEW EVENT");
   });
 
   it("gives every event the gateway writes a name of its own", () => {
@@ -126,7 +125,7 @@ describe("createEventText", () => {
   it("has no detail for an event that carries none worth showing", () => {
     const { detail } = setup();
     expect(detail(entry("ADMIN_LOGOUT")).summary).toBe("");
-    expect(detail(entry("SOME_NEW_EVENT", { x: 1 })).summary).toBe("");
+    expect(detail(entry("ADMIN_PASSWORD_CHANGED", { x: 1 })).summary).toBe("");
   });
 
   it("leaves out what an event did not record", () => {

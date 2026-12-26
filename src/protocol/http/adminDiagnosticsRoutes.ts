@@ -27,7 +27,7 @@ export interface AdminDiagnostics {
   database: { schemaVersion: number };
 }
 
-/** Every event the gateway writes to the event log. */
+/** Every event the gateway writes to the event log. Stored rows carry only these, so renaming or dropping one needs a migration that rewrites or deletes its rows. */
 export const ADMIN_EVENT_NAMES = [
   "ADMIN_LOGIN_SUCCEEDED",
   "ADMIN_LOGIN_FAILED",
@@ -62,18 +62,10 @@ export type AdminEventName = (typeof ADMIN_EVENT_NAMES)[number];
 export type AdminEventCategory = (typeof ADMIN_EVENT_CATEGORIES)[number];
 export type AdminEventSeverity = (typeof ADMIN_EVENT_SEVERITIES)[number];
 
-const EVENT_NAMES: ReadonlySet<string> = new Set(ADMIN_EVENT_NAMES);
-
-/** Rows written by an older gateway can carry a name that is gone since. */
-export function isAdminEventName(name: string): name is AdminEventName {
-  return EVENT_NAMES.has(name);
-}
-
 /** An event log entry. The details depend on the event. */
 export interface AdminEvent {
   id: number;
-  /** A string, not an `AdminEventName`, because old rows keep the name they were written with. */
-  event: string;
+  event: AdminEventName;
   category: AdminEventCategory;
   severity: AdminEventSeverity;
   details: Record<string, unknown>;

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { createCurrentSchema } from "./currentSchema.js";
 
-export const DATABASE_SCHEMA_VERSION = 18;
+export const DATABASE_SCHEMA_VERSION = 19;
 
 /** The oldest schema this build upgrades, 0.7.0 is the first release that writes it. */
 export const MINIMUM_SCHEMA_VERSION = 10;
@@ -192,6 +192,24 @@ const MIGRATIONS: Migration[] = [
         ALTER TABLE settings ADD COLUMN link_preview_click_image_kib INTEGER NOT NULL DEFAULT 8192 CHECK (link_preview_click_image_kib BETWEEN 1024 AND 32768);
         ALTER TABLE settings ADD COLUMN link_preview_svg_kib INTEGER NOT NULL DEFAULT 128 CHECK (link_preview_svg_kib BETWEEN 16 AND 1024);
         ALTER TABLE settings ADD COLUMN link_preview_cache_kib INTEGER NOT NULL DEFAULT 32768 CHECK (link_preview_cache_kib BETWEEN 4096 AND 262144);
+      `);
+    },
+  },
+  {
+    from: 18,
+    to: 19,
+    up(database) {
+      // Stored event names are typed by the names the gateway writes. Rows of events that are gone, such as skin installs,
+      // updates and TeamSpeak admin actions, go. The names are written out because a later change of the list must not
+      // change what this step deletes.
+      database.exec(`
+        DELETE FROM audit_events WHERE event NOT IN (
+          'ADMIN_LOGIN_SUCCEEDED', 'ADMIN_LOGIN_FAILED', 'ADMIN_LOGOUT', 'ADMIN_PASSWORD_CHANGED', 'ADMIN_PASSWORD_RESET',
+          'ADMIN_SESSION_TERMINATED', 'SETTINGS_CHANGED', 'SERVER_ADDED', 'SERVER_UPDATED', 'SERVER_REMOVED', 'SERVERS_REORDERED',
+          'INVITE_CREATED', 'INVITE_CONSUMED', 'INVITE_REVOKED', 'SERVER_AVAILABLE', 'SERVER_UNAVAILABLE', 'SESSION_CONNECTED',
+          'SESSION_CONNECT_FAILED', 'SESSION_ENDED', 'GATEWAY_STARTED', 'GATEWAY_STOPPED', 'GATEWAY_ERROR', 'CAPACITY_REACHED',
+          'ADMIN_INITIALIZED', 'ADMIN_BACKUP_EXPORTED'
+        );
       `);
     },
   },

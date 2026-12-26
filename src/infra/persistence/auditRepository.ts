@@ -4,8 +4,7 @@ import type { PersistenceContext } from "./persistenceContext.js";
 
 export interface AuditEntry {
   id: number;
-  /** Old rows keep the name they were written with, which may be gone since. */
-  event: string;
+  event: AdminEventName;
   category: AdminEventCategory;
   severity: AdminEventSeverity;
   details: Record<string, unknown>;
@@ -26,7 +25,7 @@ export interface AuditQuery {
 
 interface AuditRow {
   id: number;
-  event: string;
+  event: AdminEventName;
   category: AdminEventCategory;
   severity: AdminEventSeverity;
   details_json: string;

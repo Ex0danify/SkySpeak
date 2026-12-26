@@ -147,17 +147,6 @@ describe("AuditRepository", () => {
     ]);
   });
 
-  it("lists a stored row whose event is no longer declared as it was stored", () => {
-    const repo = new AuditRepository(context);
-    (context.database as unknown as { exec(sql: string): void }).exec(
-      `INSERT INTO audit_events (event, category, severity, details_json, created_at)
-       VALUES ('CONNECTION_TEST_FAILED', 'availability', 'warning', '{"name":"Main"}', '${at(1)}')`,
-    );
-    expect(repo.list({ limit: 10, offset: 0 }).events).toMatchObject([
-      { event: "CONNECTION_TEST_FAILED", category: "availability", severity: "warning", details: { name: "Main" } },
-    ]);
-  });
-
   it("filters by category, severity, time and text, and counts what matches", () => {
     const repo = new AuditRepository(context);
     repo.insert("ADMIN_LOGIN_FAILED", {}, at(1));
