@@ -27,12 +27,52 @@ export interface AdminDiagnostics {
   database: { schemaVersion: number };
 }
 
-export type AdminEventCategory = "auth" | "config" | "invites" | "availability" | "sessions" | "system";
-export type AdminEventSeverity = "info" | "warning" | "error";
+/** Every event the gateway writes to the event log. */
+export const ADMIN_EVENT_NAMES = [
+  "ADMIN_LOGIN_SUCCEEDED",
+  "ADMIN_LOGIN_FAILED",
+  "ADMIN_LOGOUT",
+  "ADMIN_PASSWORD_CHANGED",
+  "ADMIN_PASSWORD_RESET",
+  "ADMIN_SESSION_TERMINATED",
+  "SETTINGS_CHANGED",
+  "SERVER_ADDED",
+  "SERVER_UPDATED",
+  "SERVER_REMOVED",
+  "SERVERS_REORDERED",
+  "INVITE_CREATED",
+  "INVITE_CONSUMED",
+  "INVITE_REVOKED",
+  "SERVER_AVAILABLE",
+  "SERVER_UNAVAILABLE",
+  "SESSION_CONNECTED",
+  "SESSION_CONNECT_FAILED",
+  "SESSION_ENDED",
+  "GATEWAY_STARTED",
+  "GATEWAY_STOPPED",
+  "GATEWAY_ERROR",
+  "CAPACITY_REACHED",
+  "ADMIN_INITIALIZED",
+  "ADMIN_BACKUP_EXPORTED",
+] as const;
+export const ADMIN_EVENT_CATEGORIES = ["auth", "config", "invites", "availability", "sessions", "system"] as const;
+export const ADMIN_EVENT_SEVERITIES = ["info", "warning", "error"] as const;
+
+export type AdminEventName = (typeof ADMIN_EVENT_NAMES)[number];
+export type AdminEventCategory = (typeof ADMIN_EVENT_CATEGORIES)[number];
+export type AdminEventSeverity = (typeof ADMIN_EVENT_SEVERITIES)[number];
+
+const EVENT_NAMES: ReadonlySet<string> = new Set(ADMIN_EVENT_NAMES);
+
+/** Rows written by an older gateway can carry a name that is gone since. */
+export function isAdminEventName(name: string): name is AdminEventName {
+  return EVENT_NAMES.has(name);
+}
 
 /** An event log entry. The details depend on the event. */
 export interface AdminEvent {
   id: number;
+  /** A string, not an `AdminEventName`, because old rows keep the name they were written with. */
   event: string;
   category: AdminEventCategory;
   severity: AdminEventSeverity;
