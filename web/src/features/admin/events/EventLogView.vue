@@ -105,6 +105,7 @@ import { useLiveRefresh } from "@/features/admin/core/useLiveRefresh";
 import type { AdminEventCategory, AdminEventSeverity } from "@/features/admin/core/adminTypes";
 import EventRow from "@/features/admin/events/EventRow.vue";
 import { EVENT_PAGE_SIZES, useAdminEventLogStore, type EventRange } from "@/features/admin/events/adminEventLog";
+import { ADMIN_EVENT_CATEGORIES, ADMIN_EVENT_SEVERITIES } from "@protocol/http";
 
 const eventLog = useAdminEventLogStore();
 const { list, pageCount, filtered } = storeToRefs(eventLog);
@@ -119,20 +120,27 @@ const searchText = useDebouncedSearch(
 onMounted(() => eventLog.showPages());
 useLiveRefresh(() => eventLog.refreshLive(), 5000);
 
-const categories = computed(() => [
-  { value: "auth", label: t("eventCategoryAuth") },
-  { value: "config", label: t("eventCategoryConfig") },
-  { value: "invites", label: t("eventCategoryInvites") },
-  { value: "availability", label: t("eventCategoryAvailability") },
-  { value: "sessions", label: t("eventCategorySessions") },
-  { value: "system", label: t("eventCategorySystem") },
-]);
+// Keyed by the declared values, so a new category or severity without a label does not compile.
+const categories = computed(() => {
+  const labels: Record<AdminEventCategory, string> = {
+    auth: t("eventCategoryAuth"),
+    config: t("eventCategoryConfig"),
+    invites: t("eventCategoryInvites"),
+    availability: t("eventCategoryAvailability"),
+    sessions: t("eventCategorySessions"),
+    system: t("eventCategorySystem"),
+  };
+  return ADMIN_EVENT_CATEGORIES.map((value) => ({ value, label: labels[value] }));
+});
 
-const severities = computed(() => [
-  { value: "info", label: t("eventSeverityInfo") },
-  { value: "warning", label: t("eventSeverityWarning") },
-  { value: "error", label: t("eventSeverityError") },
-]);
+const severities = computed(() => {
+  const labels: Record<AdminEventSeverity, string> = {
+    info: t("eventSeverityInfo"),
+    warning: t("eventSeverityWarning"),
+    error: t("eventSeverityError"),
+  };
+  return ADMIN_EVENT_SEVERITIES.map((value) => ({ value, label: labels[value] }));
+});
 
 const pageSizes: ListSelectItem[] = EVENT_PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }));
 

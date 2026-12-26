@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { useI18n } from "@/shared/i18n/useI18n";
 import type { AdminEvent } from "@/features/admin/core/adminTypes";
 import { createEventText } from "@/features/admin/events/eventText";
+import { ADMIN_EVENT_NAMES } from "@protocol/http";
 
 function setup(language: "en" | "de" = "en") {
   const i18n = useI18n();
@@ -28,33 +29,7 @@ describe("createEventText", () => {
 
   it("gives every event the gateway writes a name of its own", () => {
     const { title } = setup();
-    for (const event of [
-      "ADMIN_INITIALIZED",
-      "ADMIN_LOGIN_SUCCEEDED",
-      "ADMIN_LOGIN_FAILED",
-      "ADMIN_LOGOUT",
-      "ADMIN_PASSWORD_CHANGED",
-      "ADMIN_PASSWORD_RESET",
-      "ADMIN_SESSION_TERMINATED",
-      "ADMIN_BACKUP_EXPORTED",
-      "SETTINGS_CHANGED",
-      "SERVER_ADDED",
-      "SERVER_UPDATED",
-      "SERVER_REMOVED",
-      "SERVERS_REORDERED",
-      "INVITE_CREATED",
-      "INVITE_CONSUMED",
-      "INVITE_REVOKED",
-      "SERVER_AVAILABLE",
-      "SERVER_UNAVAILABLE",
-      "SESSION_CONNECTED",
-      "SESSION_ENDED",
-      "SESSION_CONNECT_FAILED",
-      "GATEWAY_STARTED",
-      "GATEWAY_STOPPED",
-      "GATEWAY_ERROR",
-      "CAPACITY_REACHED",
-    ]) {
+    for (const event of ADMIN_EVENT_NAMES) {
       expect(title(event), event).not.toBe(event.replaceAll("_", " "));
     }
   });
