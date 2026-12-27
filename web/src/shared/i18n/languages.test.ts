@@ -70,6 +70,7 @@ describe("a language added by files only", () => {
     const { default: LanguageSwitcher } = await import("@/shared/components/LanguageSwitcher.vue");
     const wrapper = mount(LanguageSwitcher, { props: { modelValue: "fr" }, attachTo: document.body });
     expect(wrapper.text()).toContain("FR");
+    expect(wrapper.find("button").attributes("aria-label")).toBe("Language: FR");
     await wrapper.find("button").trigger("click");
     expect(document.body.textContent).toContain("Français");
     wrapper.unmount();

@@ -35,6 +35,9 @@ function buttonByText(text: string) {
   return Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === text);
 }
 
+const profileButton = () =>
+  Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.includes("Your profile:"));
+
 afterEach(() => {
   wrapper?.unmount();
   wrapper = undefined;
@@ -50,8 +53,17 @@ describe("AudioDock identity", () => {
 
   it("asks to open the profile from the name and avatar", () => {
     const dock = mountDock();
-    button("Your profile: roka, Connected")?.click();
+    profileButton()?.click();
     expect(dock.emitted("open-profile")).toHaveLength(1);
+  });
+
+  it("is named by what it shows, so a voice user can say it", () => {
+    mountDock();
+    const profile = profileButton();
+    expect(profile?.hasAttribute("aria-label")).toBe(false);
+    expect(profile?.textContent).toContain("roka");
+    // The avatar's initial is drawn text that is not part of the name.
+    expect(profile?.querySelector('[aria-hidden="true"]')?.textContent).toBe("R");
   });
 
   it("names the state of the voice link and colors it", async () => {
