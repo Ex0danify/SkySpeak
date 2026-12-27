@@ -13,13 +13,6 @@ export interface KnownViolation {
 
 export const knownViolations: KnownViolation[] = [
   {
-    rule: "aria-hidden-focus",
-    source: "reka-ui toast viewport",
-    reason:
-      "The toast viewport's two focus-proxy spans are aria-hidden and focusable (tabindex 0) by reka-ui's own ToastViewport/FocusProxy, at the latest version, with no slot or prop to change either attribute; kept as library markup. The member row's slider behind an open menu is fixed.",
-    at: { desktop: ["room-poke", "room-group-toast"], mobile: ["room-group-toast"] },
-  },
-  {
     rule: "region",
     source: "reka-ui menu portal",
     reason:
