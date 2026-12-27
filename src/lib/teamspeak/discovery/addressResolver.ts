@@ -1,5 +1,6 @@
 import { Resolver } from "node:dns/promises";
 import { isIP } from "node:net";
+import { abortReason } from "../errors/abortReason.js";
 import { type HostAndPort, parseTsdnsAnswer, queryTsdns, TSDNS_PORT, type TsdnsQuery } from "./tsdns.js";
 
 export const DEFAULT_SERVER_PORT = 9987;
@@ -76,7 +77,7 @@ export async function resolveAddress(host: string, options: ResolveAddressOption
   if (!name) throw new TypeError("TeamSpeak host is empty");
   if (!Number.isInteger(port) || port < 1 || port > 0xffff) throw new RangeError(`Invalid TeamSpeak port: ${port}`);
   const signal = options.signal;
-  signal?.throwIfAborted();
+  if (signal?.aborted) throw abortReason(signal);
   if (isIP(name)) return [{ host: name, port, source: "direct" }];
   const plain: ResolvedAddress[] = [{ host: name, port, source: "plain" }];
   if (!name.includes(".") || name === "localhost") return plain;
@@ -91,7 +92,7 @@ export async function resolveAddress(host: string, options: ResolveAddressOption
       run(stepSignal).catch(() => undefined),
       new Promise<undefined>((resolve) => stepSignal.addEventListener("abort", () => resolve(undefined), { once: true })),
     ]);
-    signal?.throwIfAborted();
+    if (signal?.aborted) throw abortReason(signal);
     return result;
   };
   const srv = (record: string) => step((stepSignal) => srvLookup.resolveSrv(record, stepSignal));

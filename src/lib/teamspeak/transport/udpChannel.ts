@@ -1,5 +1,6 @@
 import { createSocket, type Socket } from "node:dgram";
 import { isIPv6 } from "node:net";
+import { abortReason } from "../errors/abortReason.js";
 import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 
 export interface UdpAddress {
@@ -71,7 +72,7 @@ class UdpChannel implements DatagramChannel {
 /** A connected UDP socket, udp6 for IPv6 literals. Resolves once connected. */
 export const openUdpChannel: DatagramChannelFactory = (address, signal) =>
   new Promise((resolve, reject) => {
-    signal?.throwIfAborted();
+    if (signal?.aborted) throw abortReason(signal);
     const socket = createSocket(isIPv6(address.host) ? "udp6" : "udp4");
     const cleanup = () => {
       socket.off("error", onError);
@@ -85,7 +86,7 @@ export const openUdpChannel: DatagramChannelFactory = (address, signal) =>
     const onAbort = () => {
       cleanup();
       socket.close();
-      reject(signal?.reason);
+      reject(abortReason(signal));
     };
     socket.once("error", onError);
     signal?.addEventListener("abort", onAbort, { once: true });

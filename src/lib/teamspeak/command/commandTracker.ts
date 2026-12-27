@@ -1,3 +1,4 @@
+import { abortReason } from "../errors/abortReason.js";
 import { CommandTimeoutError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { type CommandMessage, systemClock, type TransportClock, type TransportLogger } from "../transport/packetHandler.js";
 import { PacketType } from "../transport/packetTypes.js";
@@ -82,10 +83,6 @@ function requestText(input: CommandInput): { name: string; text: string } {
   return { name: text.split(" ", 1)[0], text };
 }
 
-function abortReason(signal: AbortSignal): Error {
-  return signal.reason instanceof Error ? signal.reason : new Error("aborted");
-}
-
 /**
  * Pairs commands with their answers. Every command carries a return code, because the server answers
  * only those (verified on TS3 3.13.7 and TS6 beta13.1). It answers in order, so answer rows belong to
@@ -129,7 +126,7 @@ export class CommandTracker {
     return new Promise((resolve, reject) => {
       const returnCode = String(this.#nextReturnCode++);
       const timeoutMs = options.timeoutMs ?? this.#defaultTimeoutMs;
-      const onAbort = () => this.#abandon(entry, abortReason(signal!));
+      const onAbort = () => this.#abandon(entry, abortReason(signal));
       const entry: Pending = {
         name,
         returnCode,
