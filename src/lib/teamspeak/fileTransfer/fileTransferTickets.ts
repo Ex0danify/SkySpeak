@@ -1,3 +1,4 @@
+import { abortReason } from "../errors/abortReason.js";
 import { FileTransferError, TeamSpeakServerError } from "../errors/teamSpeakErrors.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import type { CommandValue } from "../wire/commandText.js";
@@ -141,7 +142,7 @@ export class FileTransferTickets {
         else resolve(result);
       };
       const onAbort = () => {
-        entry.result ??= signal!.reason instanceof Error ? signal!.reason : new Error("aborted");
+        entry.result ??= abortReason(signal);
         settle();
       };
       const timer = this.#timers.setTimer(() => {

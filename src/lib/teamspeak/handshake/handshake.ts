@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Identity } from "../crypto/identity.js";
 import type { RsaPuzzleOptions } from "../crypto/rsaPuzzle.js";
+import { abortReason } from "../errors/abortReason.js";
 import { HandshakeError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import {
   type CommandMessage,
@@ -98,7 +99,7 @@ export function runHandshake(channel: DatagramChannel, options: HandshakeOptions
       handler.close();
       reject(error);
     };
-    const onAbort = () => fail(options.signal?.reason instanceof Error ? options.signal.reason : new Error("aborted"));
+    const onAbort = () => fail(abortReason(options.signal));
     const timer = clock.setTimer(
       () => fail(new TeamSpeakTransportError("timeout", `TeamSpeak handshake did not finish in time (at ${step})`)),
       options.timeoutMs ?? 20_000,
