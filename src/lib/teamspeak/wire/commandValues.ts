@@ -1,9 +1,10 @@
+import { MAX_U64 } from "./integerLimits.js";
+
 // Strict value parsers. Anything that is not a canonical value returns undefined instead of a guessed 0.
 
 const MAX_DIGITS = 32;
 const UNSIGNED = /^\d+$/;
 const SIGNED = /^-?\d+$/;
-const U64_MAX = 0xffff_ffff_ffff_ffffn;
 
 function parseInteger(text: string | undefined, pattern: RegExp, min: number, max: number): number | undefined {
   if (text === undefined || text.length > MAX_DIGITS || !pattern.test(text)) return undefined;
@@ -20,7 +21,7 @@ export const parseI32 = (text: string | undefined) => parseInteger(text, SIGNED,
 export function parseU64(text: string | undefined): bigint | undefined {
   if (text === undefined || text.length > MAX_DIGITS || !UNSIGNED.test(text)) return undefined;
   const value = BigInt(text);
-  return value <= U64_MAX ? value : undefined;
+  return value <= MAX_U64 ? value : undefined;
 }
 
 export function parseBool(text: string | undefined): boolean | undefined {

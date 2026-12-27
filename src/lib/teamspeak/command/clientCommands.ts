@@ -1,5 +1,6 @@
 import { hashPassword } from "../handshake/clientInit.js";
 import type { CommandValue } from "../wire/commandText.js";
+import { MAX_U64 } from "../wire/integerLimits.js";
 import type { CommandRequest } from "./commandTracker.js";
 
 export const TextMessageTarget = { client: 1, channel: 2, server: 3 } as const;
@@ -13,7 +14,6 @@ const KICK_REASON = { channel: 4, server: 5 } as const;
 export type KickScope = keyof typeof KICK_REASON;
 
 const MAX_U32 = 2 ** 32 - 1;
-const MAX_U64 = (1n << 64n) - 1n;
 
 function clientId(value: number): number {
   if (!Number.isInteger(value) || value < 1 || value > 0xffff) throw new TypeError(`Invalid TeamSpeak client id: ${value}`);

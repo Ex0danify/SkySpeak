@@ -2,6 +2,7 @@ import type { SessionChannel } from "../session/channelTree.js";
 import type { SessionServer } from "../session/serverInfo.js";
 import type { VoicePacket } from "../transport/packetHandler.js";
 import { maxPayloadBytes, PacketFlag, PacketType } from "../transport/packetTypes.js";
+import { isU16, MAX_U64 } from "../wire/integerLimits.js";
 
 export const VoiceCodec = { opusVoice: 4, opusMusic: 5 } as const;
 
@@ -45,10 +46,8 @@ export interface VoiceEvent {
 // The packet handler puts the 2-byte voice id in front.
 const VOICE_ID_BYTES = 2;
 const MAX_BODY_BYTES = maxPayloadBytes("c2s") - VOICE_ID_BYTES;
-const U64_MAX = 0xffff_ffff_ffff_ffffn;
 
-const isU16 = (value: number) => Number.isInteger(value) && value >= 0 && value <= 0xffff;
-const isU64 = (value: bigint) => typeof value === "bigint" && value >= 0n && value <= U64_MAX;
+const isU64 = (value: bigint) => typeof value === "bigint" && value >= 0n && value <= MAX_U64;
 
 function checkCodec(codec: number): void {
   if (!Number.isInteger(codec) || codec < 0 || codec > 0xff) throw new RangeError(`voice codec must be a u8, got ${codec}`);
