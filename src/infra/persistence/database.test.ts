@@ -13,7 +13,7 @@ describe("retention pruning", () => {
 
   it("keeps only the newest event log rows and none older than the retention", () => {
     const database = fx.open();
-    for (let i = 1; i <= 120; i++) database.addAudit(`EVENT_${i}`);
+    for (let i = 1; i <= 120; i++) database.addAudit("GATEWAY_STARTED", { i });
     saveRetention(database, { eventLog: { days: 30, maxRows: 100 }, connections: { days: 30, maxRows: 100 }, logs: { days: 30 } });
     const events = database.listAudit({ limit: 100, offset: 0 });
     // The 120 rows plus the initialization, cut to the newest 100.

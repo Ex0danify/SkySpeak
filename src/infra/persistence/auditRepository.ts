@@ -1,11 +1,12 @@
-import { auditEventKind, type AuditCategory, type AuditSeverity } from "./auditEvents.js";
+import type { AdminEventCategory, AdminEventName, AdminEventSeverity } from "../../protocol/http/index.js";
+import { auditEventKind } from "./auditEvents.js";
 import type { PersistenceContext } from "./persistenceContext.js";
 
 export interface AuditEntry {
   id: number;
-  event: string;
-  category: AuditCategory;
-  severity: AuditSeverity;
+  event: AdminEventName;
+  category: AdminEventCategory;
+  severity: AdminEventSeverity;
   details: Record<string, unknown>;
   createdAt: string;
 }
@@ -13,9 +14,9 @@ export interface AuditEntry {
 export interface AuditQuery {
   limit: number;
   offset: number;
-  categories?: readonly AuditCategory[];
+  categories?: readonly AdminEventCategory[];
   /** Only rows of these severities, an empty list matches nothing. */
-  severities?: AuditSeverity[];
+  severities?: AdminEventSeverity[];
   /** Matches the event name and the details. */
   search?: string;
   /** ISO time, only rows from then on. */
@@ -24,9 +25,9 @@ export interface AuditQuery {
 
 interface AuditRow {
   id: number;
-  event: string;
-  category: AuditCategory;
-  severity: AuditSeverity;
+  event: AdminEventName;
+  category: AdminEventCategory;
+  severity: AdminEventSeverity;
   details_json: string;
   created_at: string;
 }
@@ -36,7 +37,7 @@ const MAX_PAGE = 100;
 export class AuditRepository {
   constructor(private readonly context: PersistenceContext) {}
 
-  insert(event: string, details: Record<string, unknown>, now: string): void {
+  insert(event: AdminEventName, details: Record<string, unknown>, now: string): void {
     const { category, severity } = auditEventKind(event);
     this.context.database
       .prepare("INSERT INTO audit_events (event, category, severity, details_json, created_at) VALUES (?, ?, ?, ?, ?)")

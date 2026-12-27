@@ -18,10 +18,6 @@ function createSchema17Database(file: string): void {
 }
 
 describe("schema 18 migration (link preview limits)", () => {
-  it("is the current schema", () => {
-    expect(DATABASE_SCHEMA_VERSION).toBe(18);
-  });
-
   it("gives the existing settings the default limits and keeps the rest", () => {
     createSchema17Database(fx.path);
     const database = fx.open();

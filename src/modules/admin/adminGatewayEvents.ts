@@ -1,4 +1,5 @@
 import type { GatewayDatabase } from "../../infra/persistence/database.js";
+import type { AdminEventName } from "../../protocol/http/index.js";
 
 const THROTTLE_MS = 60_000;
 
@@ -27,7 +28,7 @@ export class GatewayEvents {
     this.throttled("capacity", "CAPACITY_REACHED", { maxSessions });
   }
 
-  private throttled(key: string, event: string, details: Record<string, unknown>): void {
+  private throttled(key: string, event: AdminEventName, details: Record<string, unknown>): void {
     const now = this.now();
     const last = this.lastWritten.get(key);
     if (last !== undefined && now - last < THROTTLE_MS) return;
@@ -39,7 +40,7 @@ export class GatewayEvents {
     this.write(event, details);
   }
 
-  private write(event: string, details: Record<string, unknown>): void {
+  private write(event: AdminEventName, details: Record<string, unknown>): void {
     try {
       this.database.addAudit(event, details);
     } catch {

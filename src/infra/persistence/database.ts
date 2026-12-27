@@ -279,7 +279,7 @@ export class GatewayDatabase {
     return this.meta.getVisitorCount();
   }
 
-  addAudit(event: string, details: Record<string, unknown> = {}): void {
+  addAudit(event: Parameters<AuditRepository["insert"]>[0], details: Record<string, unknown> = {}): void {
     this.audit.insert(event, details, new Date().toISOString());
   }
 

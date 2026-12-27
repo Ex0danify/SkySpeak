@@ -129,9 +129,9 @@ describe("AuditRepository", () => {
 
   it("returns the newest entries first and clamps the page", () => {
     const repo = new AuditRepository(context);
-    for (let i = 0; i < 120; i += 1) repo.insert(`E${i}`, { i }, at(1));
-    expect(repo.list({ limit: 2, offset: 0 }).events.map((entry) => entry.event)).toEqual(["E119", "E118"]);
-    expect(repo.list({ limit: 2, offset: 2 }).events.map((entry) => entry.event)).toEqual(["E117", "E116"]);
+    for (let i = 0; i < 120; i += 1) repo.insert("GATEWAY_STARTED", { i }, at(1));
+    expect(repo.list({ limit: 2, offset: 0 }).events.map((entry) => entry.details.i)).toEqual([119, 118]);
+    expect(repo.list({ limit: 2, offset: 2 }).events.map((entry) => entry.details.i)).toEqual([117, 116]);
     expect(repo.list({ limit: 1000, offset: 0 })).toMatchObject({ total: 120 });
     expect(repo.list({ limit: 1000, offset: 0 }).events).toHaveLength(100);
     expect(repo.list({ limit: 0, offset: -5 }).events).toHaveLength(1);
@@ -141,9 +141,7 @@ describe("AuditRepository", () => {
     const repo = new AuditRepository(context);
     repo.insert("ADMIN_LOGIN_FAILED", { reason: "x" }, at(1));
     repo.insert("SERVER_UNAVAILABLE", {}, at(2));
-    repo.insert("UNKNOWN_EVENT", {}, at(3));
     expect(repo.list({ limit: 10, offset: 0 }).events).toMatchObject([
-      { event: "UNKNOWN_EVENT", category: "system", severity: "info" },
       { event: "SERVER_UNAVAILABLE", category: "availability", severity: "error" },
       { event: "ADMIN_LOGIN_FAILED", category: "auth", severity: "warning", details: { reason: "x" } },
     ]);
@@ -175,7 +173,7 @@ describe("AuditRepository", () => {
 
   it("reads details that are not an object as empty", () => {
     const repo = new AuditRepository(context);
-    repo.insert("E", {}, at(1));
+    repo.insert("GATEWAY_STARTED", {}, at(1));
     (context.database as unknown as { exec(sql: string): void }).exec("UPDATE audit_events SET details_json = '[1]'");
     expect(repo.list({ limit: 1, offset: 0 }).events[0]?.details).toEqual({});
     (context.database as unknown as { exec(sql: string): void }).exec("UPDATE audit_events SET details_json = 'nope'");

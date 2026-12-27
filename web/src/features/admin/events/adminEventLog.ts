@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import type { AdminEvent, AdminEventCategory, AdminEventSeverity } from "@/features/admin/core/adminTypes.js";
 import { useAdminFeedbackStore } from "@/features/admin/core/adminFeedback.js";
 import { useAdminSessionStore } from "@/features/admin/core/adminSession.js";
-import { ADMIN_PATHS, adminUrl, type AdminEvents } from "@protocol/http";
+import { ADMIN_EVENT_CATEGORIES, ADMIN_EVENT_SEVERITIES, ADMIN_PATHS, adminUrl, type AdminEvents } from "@protocol/http";
 
 /** How many events the cards show, and how many a page of the full view holds. */
 export const EVENT_PREVIEW = 8;
@@ -21,14 +21,12 @@ function storedPageSize(): number {
   }
 }
 
-export const EVENT_CATEGORIES: readonly AdminEventCategory[] = ["auth", "config", "invites", "availability", "sessions", "system"];
 /** Availability changes and every session are in the log but not in the way, the filter brings them in. */
 const QUIET_CATEGORIES = new Set<AdminEventCategory>(["availability", "sessions"]);
-export const DEFAULT_EVENT_CATEGORIES: readonly AdminEventCategory[] = EVENT_CATEGORIES.filter(
+export const DEFAULT_EVENT_CATEGORIES: readonly AdminEventCategory[] = ADMIN_EVENT_CATEGORIES.filter(
   (category) => !QUIET_CATEGORIES.has(category),
 );
 
-export const EVENT_SEVERITIES: readonly AdminEventSeverity[] = ["info", "warning", "error"];
 export type EventRange = "" | "day" | "week" | "month";
 
 const RANGE_MS: Record<Exclude<EventRange, "">, number> = {
@@ -45,7 +43,7 @@ export interface EventFilters {
 }
 
 function initialFilters(): EventFilters {
-  return { categories: [...DEFAULT_EVENT_CATEGORIES], severities: [...EVENT_SEVERITIES], range: "", search: "" };
+  return { categories: [...DEFAULT_EVENT_CATEGORIES], severities: [...ADMIN_EVENT_SEVERITIES], range: "", search: "" };
 }
 
 function initialList() {
@@ -64,7 +62,7 @@ export const useAdminEventLogStore = defineStore("adminEventLog", () => {
   const pageCount = computed(() => Math.max(1, Math.ceil(list.total / list.limit)));
   const filtered = computed(
     () =>
-      list.severities.length !== EVENT_SEVERITIES.length ||
+      list.severities.length !== ADMIN_EVENT_SEVERITIES.length ||
       list.range !== "" ||
       list.search.trim() !== "" ||
       list.categories.length !== DEFAULT_EVENT_CATEGORIES.length ||
