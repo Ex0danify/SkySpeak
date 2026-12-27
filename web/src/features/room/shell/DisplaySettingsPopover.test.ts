@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import DisplaySettingsPopover from "@/features/room/shell/DisplaySettingsPopover.vue";
 import { useI18n } from "@/shared/i18n/useI18n";
+import { settleOverlay } from "@/testSupport/settleOverlay";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -11,6 +12,7 @@ afterEach(() => {
 async function open(themeMode: "system" | "light" | "dark" = "system") {
   const wrapper = mount(DisplaySettingsPopover, { props: { themeMode }, attachTo: document.body });
   await wrapper.get("button").trigger("click");
+  await settleOverlay();
   return wrapper;
 }
 
