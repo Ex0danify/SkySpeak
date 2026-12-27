@@ -100,8 +100,9 @@ function tabbableEdges(container: HTMLElement): [HTMLElement, HTMLElement] | [] 
 }
 
 // reka-ui hardcodes `loop` to true on its FocusScope, so focus can never leave a popover, which breaks our "Tab can leave it".
-// FocusScope listens on the panel, so a capture listener on an ancestor runs first and can swallow Tab at the edges so the
-// browser moves focus.
+// FocusScope listens on the panel, so a capture listener on a wrapper inside it runs first and can swallow Tab at the edges so
+// the browser moves focus. The wrapper sits inside the panel because anything outside it stays in the page while the popover is
+// closed, and a modal dialog that opens then marks it aria-hidden, which would hide a popover opened from that dialog.
 function releaseTabAtEdges(event: KeyboardEvent): void {
   if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
   const [first, last] = tabbableEdges(event.currentTarget as HTMLElement);
@@ -120,30 +121,30 @@ function releaseTabAtEdges(event: KeyboardEvent): void {
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :disabled="hover">
-      <div class="contents" @keydown.capture="releaseTabAtEdges">
-        <PopoverContent
-          :side="side"
-          :align="align"
-          :side-offset="sideOffset"
-          :collision-padding="8"
-          :arrow-padding="arrow ? 14 : 0"
-          :aria-label="label"
-          :class="cn(popoverContentClass, arrow && 'overflow-visible', props.class)"
-          v-bind="hover ? hoverEvents : {}"
-          @open-auto-focus="keepOpen"
-          @close-auto-focus="keepOpen"
-          @interact-outside="keepOpen"
-          @focus-outside="keepOpen"
-          @escape-key-down="hover && dismiss()"
-        >
+      <PopoverContent
+        :side="side"
+        :align="align"
+        :side-offset="sideOffset"
+        :collision-padding="8"
+        :arrow-padding="arrow ? 14 : 0"
+        :aria-label="label"
+        :class="cn(popoverContentClass, arrow && 'overflow-visible', props.class)"
+        v-bind="hover ? hoverEvents : {}"
+        @open-auto-focus="keepOpen"
+        @close-auto-focus="keepOpen"
+        @interact-outside="keepOpen"
+        @focus-outside="keepOpen"
+        @escape-key-down="hover && dismiss()"
+      >
+        <div class="contents" @keydown.capture="releaseTabAtEdges">
           <slot :close="() => (open = false)" />
-          <PopoverArrow v-if="arrow" :width="14" :height="7" class="overflow-visible">
-            <!-- The fill reaches past the base to hide the panel's border, only the two slanted sides are stroked. -->
-            <path d="M0 -1H12V0L6 6L0 0Z" class="fill-surface-1" />
-            <path d="M0 0L6 6L12 0" fill="none" class="stroke-line" vector-effect="non-scaling-stroke" />
-          </PopoverArrow>
-        </PopoverContent>
-      </div>
+        </div>
+        <PopoverArrow v-if="arrow" :width="14" :height="7" class="overflow-visible">
+          <!-- The fill reaches past the base to hide the panel's border, only the two slanted sides are stroked. -->
+          <path d="M0 -1H12V0L6 6L0 0Z" class="fill-surface-1" />
+          <path d="M0 0L6 6L12 0" fill="none" class="stroke-line" vector-effect="non-scaling-stroke" />
+        </PopoverArrow>
+      </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>
 </template>
