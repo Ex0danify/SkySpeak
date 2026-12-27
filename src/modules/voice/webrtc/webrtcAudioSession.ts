@@ -5,7 +5,7 @@ import type { TSVoiceData } from "../../teamspeak/index.js";
 import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
 import { AUDIO_CHANNELS, AUDIO_CLOCK_INTERVAL_MS, MAX_MIXER_PACER_LAG_MS, WebRtcMixer } from "./webrtcMixer.js";
 import { setOpusFmtpParameters } from "./opusFmtp.js";
-import { WEBRTC_UDP_PORT_RANGE } from "../../../config/webrtcAudioOptions.js";
+import { DEFAULT_WEBRTC_UDP_PORT_RANGE } from "../../../config/webrtcAudioOptions.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
 import { readIceInfo } from "./webrtcIceInfo.js";
 import { webRtcPeerConfig } from "./webrtcPeerConfig.js";
@@ -142,7 +142,7 @@ export class WebRtcAudioSession {
 
     this.peer = new RTCPeerConnection(
       webRtcPeerConfig({
-        udpPortRange: options.udpPortRange ?? WEBRTC_UDP_PORT_RANGE,
+        udpPortRange: options.udpPortRange ?? DEFAULT_WEBRTC_UDP_PORT_RANGE,
         publicAddresses: options.publicAddresses,
         stunServers: options.stunServers,
       }),
