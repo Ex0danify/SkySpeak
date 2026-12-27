@@ -59,6 +59,14 @@ describe("openUdpChannel", () => {
     await expect(pending).rejects.toThrow("during");
   });
 
+  it("turns an abort reason that is no Error into one", async () => {
+    await expect(openUdpChannel({ host: "127.0.0.1", port: 9 }, AbortSignal.abort("stop"))).rejects.toThrow("aborted");
+    const during = new AbortController();
+    const pending = openUdpChannel({ host: "127.0.0.1", port: 9 }, during.signal);
+    during.abort("stop");
+    await expect(pending).rejects.toThrow("aborted");
+  });
+
   it("reports a send that throws as an error on a later turn and closes", async () => {
     const server = await udpServer("udp4", "127.0.0.1");
     const channel = await openUdpChannel({ host: "127.0.0.1", port: server.port });

@@ -5,10 +5,10 @@ import { type AccessMode, GatewayDatabase } from "../../infra/persistence/databa
 import { hashAdminPassword, validateAdminPassword, verifyAdminPassword } from "../../infra/security/adminPassword.js";
 import { probeTeamSpeak, TeamSpeakProbeError } from "../teamspeak/index.js";
 import { pingTeamSpeakHost, type ConfiguredAccelerationRelay, type TeamSpeakPingResult } from "../relay/index.js";
-import { type WebRtcAudioOptions } from "../../config/webrtcConfig.js";
-import { type IdentityMintPolicy } from "../../config/identityMintConfig.js";
-import { type RetentionPolicy } from "../../config/retentionConfig.js";
-import { toLinkPreviewLimits, type LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
+import { type WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
+import { type IdentityMintPolicy } from "../../config/identityMintPolicy.js";
+import { type RetentionPolicy } from "../../config/retentionPolicy.js";
+import { toLinkPreviewLimits, type LinkPreviewLimits } from "../../config/linkPreviewLimits.js";
 import { resolveWelcomeTexts } from "./siteCopy.js";
 import { AdminInputError } from "./adminErrors.js";
 import { configuredRelay } from "./configuredRelay.js";

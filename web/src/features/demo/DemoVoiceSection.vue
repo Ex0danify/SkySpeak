@@ -22,8 +22,7 @@
     </div>
   </div>
   <div class="mt-7.75 mb-3.75 grid gap-1.25">
-    <span :class="demoKicker">{{ t("voiceActivity") }}</span
-    ><strong class="text-xl font-bold text-fg">{{ t("speakingNow") }}</strong>
+    <span :class="demoKicker">{{ t("voiceActivity") }}</span><strong class="text-xl font-bold text-fg">{{ t("speakingNow") }}</strong>
   </div>
   <div class="grid grid-cols-[repeat(auto-fill,minmax(125px,1fr))] gap-2.75 max-phone-xs:grid-cols-2">
     <article

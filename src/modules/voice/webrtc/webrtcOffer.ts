@@ -1,5 +1,5 @@
 import { WebSocket } from "ws";
-import type { WebRtcAudioOptions } from "../../../config/webrtcConfig.js";
+import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { reportSelfActivity } from "../selfActivity.js";
 import { resolveWebRtcPublicAddresses } from "./webrtcPublicAddresses.js";

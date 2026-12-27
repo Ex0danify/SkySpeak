@@ -8,7 +8,7 @@ import { type KeySwitch, PacketProtection } from "./packetProtection.js";
 import { INIT1_PACKET_ID, isReliable, maxPayloadBytes, PACKET_TYPE_COUNT, PacketFlag, PacketType } from "./packetTypes.js";
 import { decompressQuickLz } from "./quickLz.js";
 import { type ReceiveOptions, ReliableReceiver } from "./reliableReceiver.js";
-import { ReliableSender, type ResendOptions, RttEstimator } from "./reliableSender.js";
+import { ReliableSender, RESEND_DEFAULTS, type ResendOptions, RttEstimator } from "./reliableSender.js";
 import type { DatagramChannel } from "./udpChannel.js";
 
 export interface TransportClock {
@@ -126,8 +126,8 @@ export class PacketHandler {
     const reliable = () => ({ sender: new ReliableSender(this.#rtt, options.resend), receiver: new ReliableReceiver(options.receive) });
     this.#reliable = { [PacketType.command]: reliable(), [PacketType.commandLow]: reliable() };
     this.#keepAlive = new KeepAlive(options.keepAlive ?? {}, this.#clock.now());
-    this.#giveUpMs = options.resend?.giveUpMs ?? 30_000;
-    this.#maxRtoMs = options.resend?.maxRtoMs ?? 3_000;
+    this.#giveUpMs = options.resend?.giveUpMs ?? RESEND_DEFAULTS.giveUpMs;
+    this.#maxRtoMs = options.resend?.maxRtoMs ?? RESEND_DEFAULTS.maxRtoMs;
     this.#maxDecompressedBytes = options.maxDecompressedBytes;
     channel.attach({ message: (datagram) => this.#onDatagram(datagram), error: (error) => this.close(error) });
     this.#schedule();

@@ -1,17 +1,26 @@
 import { idOf } from "./generationWindow.js";
 
+/** Every option left out takes its value from RESEND_DEFAULTS. */
 export interface ResendOptions {
-  /** RTO before the first round trip was measured. Default 1 s like RFC 6298. */
+  /** RTO before the first round trip was measured. */
   initialRtoMs?: number;
-  /** Default 100 ms. */
   minRtoMs?: number;
-  /** Default 3 s, also the cap of the per-packet backoff. */
+  /** Also the cap of the per-packet backoff. */
   maxRtoMs?: number;
-  /** Close after this long without any ack while packets are pending. Default 30 s. */
+  /** Close after this long without any ack while packets are pending. */
   giveUpMs?: number;
-  /** Packets between the oldest unacked one and the newest sent one. Default 256. */
+  /** Packets between the oldest unacked one and the newest sent one. */
   maxInFlight?: number;
 }
+
+export const RESEND_DEFAULTS: Readonly<Required<ResendOptions>> = {
+  // 1 s like RFC 6298.
+  initialRtoMs: 1_000,
+  minRtoMs: 100,
+  maxRtoMs: 3_000,
+  giveUpMs: 30_000,
+  maxInFlight: 256,
+};
 
 const CLOCK_GRANULARITY_MS = 10;
 
@@ -23,7 +32,11 @@ export class RttEstimator {
   #rttvar = 0;
   #rto: number;
 
-  constructor({ initialRtoMs = 1_000, minRtoMs = 100, maxRtoMs = 3_000 }: ResendOptions = {}) {
+  constructor({
+    initialRtoMs = RESEND_DEFAULTS.initialRtoMs,
+    minRtoMs = RESEND_DEFAULTS.minRtoMs,
+    maxRtoMs = RESEND_DEFAULTS.maxRtoMs,
+  }: ResendOptions = {}) {
     this.#minRtoMs = minRtoMs;
     this.#maxRtoMs = maxRtoMs;
     this.#rto = Math.min(Math.max(initialRtoMs, minRtoMs), maxRtoMs);
@@ -76,7 +89,14 @@ export class ReliableSender {
   // Never later than the earliest resend. Acks leave it low, which costs one extra scan at most.
   #resendDueAt = Infinity;
 
-  constructor(rtt: RttEstimator, { maxRtoMs = 3_000, giveUpMs = 30_000, maxInFlight = 256 }: ResendOptions = {}) {
+  constructor(
+    rtt: RttEstimator,
+    {
+      maxRtoMs = RESEND_DEFAULTS.maxRtoMs,
+      giveUpMs = RESEND_DEFAULTS.giveUpMs,
+      maxInFlight = RESEND_DEFAULTS.maxInFlight,
+    }: ResendOptions = {},
+  ) {
     this.#rtt = rtt;
     this.#maxRtoMs = maxRtoMs;
     this.#giveUpMs = giveUpMs;

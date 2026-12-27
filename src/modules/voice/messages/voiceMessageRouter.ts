@@ -1,6 +1,6 @@
 import type { ScreenShareMessage, SendFrame } from "../../../protocol/index.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
-import type { WebRtcAudioOptions } from "../../../config/webrtcConfig.js";
+import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
 import type { LinkPreviewService } from "../../linkPreview/index.js";
 import { parseScreenShareMessage } from "../../screenShare/index.js";
 import { handleWebRtcOffer, handleWebRtcStop } from "../webrtc/webrtcOffer.js";

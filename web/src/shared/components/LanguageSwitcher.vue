@@ -5,7 +5,7 @@
         <Button
           variant="accentSoft"
           size="sm"
-          :aria-label="menuLabel"
+          :aria-label="triggerLabel"
           class="group/lang min-w-17.5 flex-1 justify-start gap-1.5 max-narrow:min-w-15.5"
         >
           <span class="font-emoji text-md leading-none" aria-hidden="true">{{ currentLanguage.flag }}</span>
@@ -62,6 +62,8 @@ const options = LANGUAGES.map((language) => ({
 }));
 
 const currentLanguage = computed(() => options.find((option) => option.value === props.modelValue) ?? options[0]!);
+// The visible code goes into the name too, so a voice user can say what they see.
+const triggerLabel = computed(() => `${props.menuLabel}: ${currentLanguage.value.code}`);
 
 function select(value: Language) {
   emit("update:modelValue", value);

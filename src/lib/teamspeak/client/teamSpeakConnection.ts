@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { clientDisconnect, permissionList } from "../command/clientCommands.js";
 import { CommandScheduler, type CommandSchedulerOptions, type ScheduledCommandOptions } from "../command/commandScheduler.js";
 import { type CommandInput, CommandTracker, type CommandTrackerOptions, type ServerCommand } from "../command/commandTracker.js";
+import { abortReason } from "../errors/abortReason.js";
 import { TeamSpeakError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { avatarDownloadPath } from "../fileTransfer/avatarFiles.js";
 import { iconDownloadPath } from "../fileTransfer/iconFiles.js";
@@ -56,8 +57,6 @@ export interface ClientAvatar {
 }
 
 export type ConnectionState = "idle" | "connecting" | "connected" | "closed";
-
-const abortReason = (signal: AbortSignal) => (signal.reason instanceof Error ? signal.reason : new Error("aborted"));
 
 /**
  * One connection to a TeamSpeak server. Events come synchronously and in server order, after the

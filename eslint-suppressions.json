@@ -9,11 +9,6 @@
       "count": 1
     }
   },
-  "src/infra/persistence/databaseMigrations.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/infra/security/openTargetPolicy.ts": {
     "complexity": {
       "count": 2

@@ -17,6 +17,10 @@ describe("upgradeIdentity", () => {
     await expect(upgradeIdentity(generateIdentity(0), 8, { signal: controller.signal })).rejects.toThrow("stop");
   });
 
+  it("turns an abort reason that is no Error into one", async () => {
+    await expect(upgradeIdentity(generateIdentity(0), 8, { signal: AbortSignal.abort("stop") })).rejects.toThrow("aborted");
+  });
+
   it("stops a running search on abort", async () => {
     const controller = new AbortController();
     // Level 60 takes far longer than this test, so only the abort can end it.

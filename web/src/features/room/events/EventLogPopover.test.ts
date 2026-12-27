@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import EventLogPopover from "@/features/room/events/EventLogPopover.vue";
 import type { ServerEvent } from "@/features/session";
+import { settleOverlay } from "@/testSupport/settleOverlay";
 
 const event = (id: string): ServerEvent => ({ id, kind: "joined", message: "x", nickname: "Ana", timestamp: 1 });
 
@@ -33,6 +34,7 @@ describe("EventLogPopover", () => {
     await wrapper.setProps({ events: [event("a")] });
     expect(wrapper.text()).toBe("1");
     await wrapper.get("button").trigger("click");
+    await settleOverlay();
     expect(wrapper.get("button").attributes("aria-label")).toBe("Event log");
     expect(document.body.textContent).toContain("Ana joined");
     wrapper.unmount();

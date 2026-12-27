@@ -188,9 +188,12 @@ const LANGUAGES = [
 
 const text = (code: string, key: string): string => translations[code][key];
 
+/** The switcher's name holds the code it shows. */
+const switcherName = (code: string): string => `${text(code, "languageMenu")}: ${code.toUpperCase()}`;
+
 /** Picks a language in the switcher of the join form, whichever language the page is in now. */
 async function pickLanguage(page: Page, from: string, option: string): Promise<void> {
-  await page.getByRole("button", { name: text(from, "languageMenu"), exact: true }).click();
+  await page.getByRole("button", { name: switcherName(from), exact: true }).click();
   await page
     .getByRole("menuitem", { name: new RegExp(option) })
     .or(page.getByRole("dialog").getByRole("button", { name: new RegExp(option) }))
@@ -206,7 +209,7 @@ test.describe("language", () => {
       await pickLanguage(page, current, option);
       current = code;
       await expect(page.getByRole("button", { name: text(code, "enterVoice") })).toBeVisible();
-      await expect(page.getByRole("button", { name: text(code, "languageMenu"), exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: switcherName(code), exact: true })).toBeVisible();
       await expect(page.getByLabel(text(code, "nickname"))).toBeVisible();
     }
   });

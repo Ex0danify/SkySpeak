@@ -1,3 +1,4 @@
+import { abortReason } from "../errors/abortReason.js";
 import { TeamSpeakErrorId } from "../errors/errorIds.js";
 import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { systemClock, type TransportClock } from "../transport/packetHandler.js";
@@ -38,7 +39,6 @@ interface Queued {
 }
 
 const isFlood = (error: unknown) => error instanceof TeamSpeakServerError && error.id === TeamSpeakErrorId.clientIsFlooding;
-const abortReason = (signal: AbortSignal) => (signal.reason instanceof Error ? signal.reason : new Error("aborted"));
 
 /** Sends commands through the tracker within the flood budget. */
 export class CommandScheduler {

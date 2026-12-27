@@ -3,8 +3,7 @@
     class="relative z-2 mx-auto flex min-h-13.5 w-[min(1240px,calc(100%-64px))] items-center border-t border-line bg-surface-0 text-caption text-fg-muted max-compact:min-h-13.25 max-compact:w-[min(100%_-_28px,560px)] max-compact:flex-wrap"
     role="contentinfo"
   >
-    <span>{{ APP_NAME }}</span
-    ><span :class="separatorClass">·</span><span>{{ t("teamSpeakClient") }}</span
+    <span>{{ APP_NAME }}</span><span :class="separatorClass">·</span><span>{{ t("teamSpeakClient") }}</span
     ><span class="flex-1 max-compact:hidden"></span><span :class="`${separatorClass} compact:hidden`">·</span
     ><Button variant="soft" size="inline" @click="$emit('clear-local-data')">{{ t("clearLocalData") }}</Button
     ><template v-if="privacyNoticeUrl"

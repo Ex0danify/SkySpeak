@@ -3,10 +3,11 @@ import type { Language } from "@/shared/i18n/languages";
 import type { Ref } from "vue";
 import type { AdminEvent } from "@/features/admin/core/adminTypes.js";
 import { createAdminFormat } from "@/features/admin/core/adminFormat.js";
+import type { AdminEventName } from "@protocol/http";
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
 
-const TITLE_KEYS: Record<string, MessageKey> = {
+const TITLE_KEYS: Record<AdminEventName, MessageKey> = {
   ADMIN_INITIALIZED: "initializedEvent",
   ADMIN_LOGIN_SUCCEEDED: "loginEvent",
   ADMIN_LOGIN_FAILED: "adminLoginFailedEvent",
@@ -226,8 +227,8 @@ export function createEventText(language: Ref<Language>, t: Translate) {
   const { connectionFailureText, formatAge, formatDate } = createAdminFormat(language, t);
   const helpers: EventHelpers = { t, connectionFailureText, formatAge, formatDate };
 
-  function title(event: string) {
-    return TITLE_KEYS[event] ? t(TITLE_KEYS[event]) : event.replaceAll("_", " ");
+  function title(event: AdminEventName) {
+    return t(TITLE_KEYS[event]);
   }
 
   function detail(entry: AdminEvent): EventDetail {

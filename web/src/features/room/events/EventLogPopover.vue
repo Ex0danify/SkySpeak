@@ -21,13 +21,11 @@
         :key="event.id"
         class="flex items-baseline gap-3 border-b border-line py-2 text-xs leading-snug text-fg-muted last:border-b-0"
       >
-        <time class="flex-none text-2xs">{{ formatTime(event.timestamp) }}</time
-        ><span>{{ eventText(event) }}</span>
+        <time class="flex-none text-2xs">{{ formatTime(event.timestamp) }}</time><span>{{ eventText(event) }}</span>
       </li>
     </ol>
     <div v-else class="mt-2 flex flex-col items-center py-6 text-center text-fg-muted">
-      <strong class="text-md">{{ t("noEvents") }}</strong
-      ><span class="mt-1.25 text-ui">{{ t("noEventsLead") }}</span>
+      <strong class="text-md">{{ t("noEvents") }}</strong><span class="mt-1.25 text-ui">{{ t("noEventsLead") }}</span>
     </div>
   </Popover>
 </template>

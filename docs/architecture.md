@@ -102,23 +102,24 @@ src/
   index.ts  relay.ts          # composition roots (dist/index.js and dist/relay.js are the deploy paths)
   lib/
     teamspeak/                # own TeamSpeak client, public API in index.ts
-  protocol/                   # the browser protocol: frames, commands, codes, limits; the web compiles it as @protocol
-  shared/                     # constants, brand, teamSpeakTarget, typeGuards, tokenBucket: pure helpers with no imports from the gateway
-  config/                     # env (all settings from .env), webrtcConfig
+    opus/                     # Opus codec built from libopus to WebAssembly, public API in index.ts
+  protocol/                   # the browser protocol: socket and audio frames, commands, codes, limits, ICE servers, the HTTP routes in http/; the web compiles it as @protocol
+  shared/                     # constants, brand, teamSpeakTarget, typeGuards, tokenBucket, peerWindowCounter, rasterImage: pure helpers with no imports from the gateway
+  config/                     # env (all settings from .env), databasePath, and the shapes and defaults of the admin-set policies
   infra/
-    persistence/              # database, migrations, one repository per table group
-    http/                     # client IP and same-origin checks
+    persistence/              # database, migrations and the schema of a new database, one repository per table group
+    http/                     # client IP, same-origin checks and cookie reading
     logging/                  # the logger and its rotating file
     security/                 # master secret, secret crypto, admin password, open-target policy
   modules/                    # each imported only through its index.ts
     relay/  teamspeak/  identity/  linkPreview/  join/
     screenShare/              # protocol, hub, publish, native streams, types
-    voice/                    # voiceBridge, voiceAdmission, voiceTypes, voiceOpus
+    voice/                    # voiceBridge, voiceAdmission, voiceTypes, voiceOpus, selfActivity, iceInfo
       session/ directory/ messages/ audio/ webrtc/
       bridge/                 # holds only the voiceBridge tests
-    admin/                    # router, routes/, service, invites, settings, sessions, login rate limit, site copy
+    admin/                    # router, routes/, diagnostics/, service, invites, servers, settings, sessions, sign-in and its rate limit, audit and connection records, site copy
   transport/
-    http/                     # Express and HTTPS, security headers, mounts the voice bridge and the admin router
+    http/                     # Express and HTTPS, security headers, the public, join and identity routes and their admission gate (routes/), mounts the voice bridge and the admin router
     cli/                      # command-line entry points (admin password reset)
 ```
 
@@ -150,18 +151,18 @@ Gateway files are camelCase and prefixed by the module when they would otherwise
 
 Gateway and web ship in the same image, so the declared type is the contract between them, and both compilers check it.
 
-| File                                                                                                | Holds                                                                                               |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `connectionFrames.ts`, `rosterFrames.ts`, `chatFrames.ts`, `mediaFrames.ts`, `screenShareFrames.ts` | gateway to browser frames, by area                                                                  |
-| `serverFrame.ts`                                                                                    | `ServerFrame`, the union of all of them, `FrameOf<type>` and `SendFrame`                            |
-| `clientCommands.ts`                                                                                 | `ClientCommandPayloads`, the payload of every command the browser sends, and the WebRTC frames      |
-| `screenShareMessages.ts`                                                                            | browser to gateway screen share messages                                                            |
-| `protocolCodes.ts`                                                                                  | the message code catalog and the code lists the browser translates                                  |
-| `closeCodes.ts`, `protocolLimits.ts`                                                                | WebSocket close codes and reasons, text and name limits                                             |
-| `audioFrames.ts`                                                                                    | the binary audio frames, both directions, and which codec is stereo                                 |
-| `iceServers.ts`                                                                                     | the ICE servers of a screen share: the default list and the limits a configured list is cut to      |
-| `http/`                                                                                             | request and response bodies of the HTTP routes and where they are (`paths.ts`), a barrel of its own |
-| `protocolVersion.ts`                                                                                | `PROTOCOL_VERSION`, a fingerprint of everything above                                               |
+| File                                                                                                | Holds                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connectionFrames.ts`, `rosterFrames.ts`, `chatFrames.ts`, `mediaFrames.ts`, `screenShareFrames.ts` | gateway to browser frames, by area                                                                                                                                                                                            |
+| `serverFrame.ts`                                                                                    | `ServerFrame`, the union of all of them, `FrameOf<type>` and `SendFrame`                                                                                                                                                      |
+| `clientCommands.ts`                                                                                 | `ClientCommandPayloads`, the payload of every command the browser sends, and the WebRTC frames                                                                                                                                |
+| `screenShareMessages.ts`                                                                            | browser to gateway screen share messages                                                                                                                                                                                      |
+| `protocolCodes.ts`                                                                                  | the message code catalog and the code lists the browser translates                                                                                                                                                            |
+| `closeCodes.ts`, `protocolLimits.ts`                                                                | WebSocket close codes and reasons, text and name limits, 32 bit integer limits                                                                                                                                                |
+| `audioFrames.ts`                                                                                    | the binary audio frames, both directions, and which codec is stereo                                                                                                                                                           |
+| `iceServers.ts`                                                                                     | the ICE servers of a screen share: the default list and the limits a configured list is cut to                                                                                                                                |
+| `http/`                                                                                             | the HTTP routes: where they are (`paths.ts`), their bodies, the admin refusal codes and event names, the settings and invite limits (`settingsLimits.ts`), the default welcome texts (`welcomeTexts.ts`), a barrel of its own |
+| `protocolVersion.ts`                                                                                | `PROTOCOL_VERSION`, a fingerprint of everything above                                                                                                                                                                         |
 
 Each direction has one way out and one way in:
 
@@ -174,7 +175,7 @@ The browser names `PROTOCOL_VERSION` when it opens `/ws/voice`. The gateway clos
 
 An HTTP route declares its path in `http/paths.ts` and its bodies in `http/`. The gateway registers the route from that path and the web calls it from there; admin paths are listed below `ADMIN_API`, the way the admin router registers them, and `adminUrl` builds the full address. The gateway types the handler's `response` with the response body, so every `response.json` in it is checked, refusals included, and reads the request body as `UntrustedBody<Request>`: the declared fields, each still checked, because anybody can send one. The web sends with `satisfies` and reads the response as declared. Only a failed response is read with care, because a proxy in front of a gateway that is down answers with a body of its own.
 
-An admin refusal carries a code from `ADMIN_REFUSAL_CODES` (`http/adminCodes.ts`). The gateway cannot raise a code the list lacks, a test fails for a listed code it never raises, and the console's text map (`adminFormat.ts`) needs an entry for every code, so a new code does not compile until it has a text. The texts live in `features/admin/core/i18n/`.
+An admin refusal carries a code from `ADMIN_REFUSAL_CODES` (`http/adminCodes.ts`). The gateway cannot raise a code the list lacks, a test fails for a listed code it never raises, and the console's text map (`adminErrorKeys.ts`) needs an entry for every code, so a new code does not compile until it has a text. The texts live in `features/admin/core/i18n/`.
 
 The web does not validate frames at runtime. It keeps the clamps on data that starts at TeamSpeak (names, texts, avatar and list sizes) and drops checks that only repeat the type. The steps to add a frame or command are in [protocol.md](protocol.md).
 

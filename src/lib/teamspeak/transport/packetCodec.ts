@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { eaxDecrypt, eaxEncrypt } from "../crypto/eax.js";
 import type { PacketDirection, PacketKey } from "../crypto/packetKeys.js";
+import { isU16 } from "../wire/integerLimits.js";
 import { headerBytes, INIT1_MAC, MAC_BYTES, MAX_DATAGRAM_BYTES, PACKET_TYPE_COUNT, PacketFlag, PacketType } from "./packetTypes.js";
 
 export interface PacketFields {
@@ -24,8 +25,6 @@ export interface ParsedPacket {
   header: Buffer;
   body: Buffer;
 }
-
-const isU16 = (value: number) => Number.isInteger(value) && value >= 0 && value <= 0xffff;
 
 /**
  * Init1 carries the fixed `TS3INIT1` MAC, unencrypted packets the fake MAC, everything else is EAX

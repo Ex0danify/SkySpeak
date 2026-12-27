@@ -11,7 +11,7 @@
       :model-value="node.checked"
       disabled
       :aria-label="node.checked ? t('taskDone') : t('taskOpen')"
-      class="mr-1.5 align-middle"
+      class="mr-2.5 align-middle"
     />
     <sup v-else-if="node.tag === 'footnoteRef'" :aria-label="t('footnoteLabel', { number: node.number ?? 0 })">{{ node.number }}</sup>
     <a

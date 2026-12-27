@@ -68,8 +68,10 @@
         >
           <div v-if="!timeline.length" :class="emptyState">
             <div :class="emptyIcon"><Icon name="message" :size="24" /></div>
-            <strong class="text-md text-fg-muted">{{ chatTab === "private" ? t("privateChatStart") : t("chatStart") }}</strong
-            ><span class="mt-1.25 text-ui">{{ chatTab === "private" ? t("privateChatStartLead") : t("chatStartLead") }}</span>
+            <strong class="text-md text-fg-muted">{{ chatTab === "private" ? t("privateChatStart") : t("chatStart") }}</strong><span
+              class="mt-1.25 text-ui"
+              >{{ chatTab === "private" ? t("privateChatStartLead") : t("chatStartLead") }}</span
+            >
           </div>
           <template v-for="item in timeline" :key="item.kind === 'group' ? item.group.id : item.notice.id">
             <p
@@ -98,8 +100,9 @@
               />
               <div :class="['flex min-w-0 flex-col gap-1', item.group.isSelf && 'items-end']">
                 <div class="mt-px mb-0.5 flex items-baseline gap-2">
-                  <strong class="text-sm text-fg max-compact:text-xs">{{ item.group.isSelf ? t("you") : item.group.invokerName }}</strong
-                  ><time class="text-caption text-fg-muted">{{ formatTime(item.group.messages[0]!.timestamp) }}</time>
+                  <strong class="text-sm text-fg max-compact:text-xs">{{
+                    item.group.isSelf ? t("you") : item.group.invokerName
+                  }}</strong><time class="text-caption text-fg-muted">{{ formatTime(item.group.messages[0]!.timestamp) }}</time>
                 </div>
                 <template v-for="(message, index) in item.group.messages" :key="message.id">
                   <div
