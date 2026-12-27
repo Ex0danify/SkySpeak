@@ -1,4 +1,4 @@
-import type { LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
+import type { LinkPreviewLimits } from "../../config/linkPreviewLimits.js";
 import { MAX_LINK_PREVIEW_URL_LENGTH, type LinkPreviewData, type LinkPreviewImage } from "../../protocol/index.js";
 import { readPageMeta, type PageMeta } from "./htmlMeta.js";
 import { toDataUri } from "../../shared/rasterImage.js";

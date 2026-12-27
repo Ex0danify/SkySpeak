@@ -3,9 +3,9 @@ import { parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpe
 import type { AccessMode, PersistedRelayNode, SettingsUpdate, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
 import { DEFAULT_ACCELERATION_RELAY_PORT } from "../relay/index.js";
-import { DEFAULT_WEBRTC_UDP_PORT_RANGE } from "../../config/webrtcConfig.js";
-import { DEFAULT_IDENTITY_MINT_POLICY } from "../../config/identityMintConfig.js";
-import { DEFAULT_LINK_PREVIEW_KIB, type LinkPreviewKib } from "../../config/linkPreviewConfig.js";
+import { DEFAULT_WEBRTC_UDP_PORT_RANGE } from "../../config/webrtcAudioOptions.js";
+import { DEFAULT_IDENTITY_MINT_POLICY } from "../../config/identityMintPolicy.js";
+import { DEFAULT_LINK_PREVIEW_KIB, type LinkPreviewKib } from "../../config/linkPreviewLimits.js";
 import {
   type AdminRefusalCode,
   MAX_RELAY_NODES,
@@ -14,7 +14,7 @@ import {
   SETTING_LIMITS,
   TEXT_LIMITS,
 } from "../../protocol/http/index.js";
-import { DEFAULT_RETENTION_POLICY } from "../../config/retentionConfig.js";
+import { DEFAULT_RETENTION_POLICY } from "../../config/retentionPolicy.js";
 import { AdminInputError } from "./adminErrors.js";
 import { mergeWelcomeTexts, normalizePrivacyNoticeUrl } from "./siteCopy.js";
 

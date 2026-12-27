@@ -1,7 +1,7 @@
 import type { AccessMode } from "../../infra/persistence/database.js";
-import type { IdentityMintPolicy } from "../../config/identityMintConfig.js";
-import type { LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
-import type { WebRtcAudioOptions } from "../../config/webrtcConfig.js";
+import type { IdentityMintPolicy } from "../../config/identityMintPolicy.js";
+import type { LinkPreviewLimits } from "../../config/linkPreviewLimits.js";
+import type { WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
 import type { PublicConfig } from "../../protocol/http/index.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";

@@ -104,7 +104,7 @@ src/
     teamspeak/                # own TeamSpeak client, public API in index.ts
   protocol/                   # the browser protocol: frames, commands, codes, limits; the web compiles it as @protocol
   shared/                     # constants, brand, teamSpeakTarget, typeGuards, tokenBucket: pure helpers with no imports from the gateway
-  config/                     # env (all settings from .env), webrtcConfig
+  config/                     # env (all settings from .env), databasePath, and the shapes and defaults of the admin-set policies
   infra/
     persistence/              # database, migrations, one repository per table group
     http/                     # client IP and same-origin checks

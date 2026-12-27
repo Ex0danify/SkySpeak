@@ -1,5 +1,5 @@
 import express from "express";
-import { DEFAULT_IDENTITY_MINT_LEVEL } from "../../../config/identityMintConfig.js";
+import { DEFAULT_IDENTITY_MINT_LEVEL } from "../../../config/identityMintPolicy.js";
 import { API_PATHS, SETTING_LIMITS } from "../../../protocol/http/index.js";
 import type { IdentityMintQueue } from "../../../modules/identity/index.js";
 import { QueueFullError } from "../../../modules/identity/index.js";

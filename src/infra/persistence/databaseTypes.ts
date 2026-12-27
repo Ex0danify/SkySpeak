@@ -1,5 +1,5 @@
-import type { LinkPreviewKib } from "../../config/linkPreviewConfig.js";
-import type { RetentionPolicy } from "../../config/retentionConfig.js";
+import type { LinkPreviewKib } from "../../config/linkPreviewLimits.js";
+import type { RetentionPolicy } from "../../config/retentionPolicy.js";
 
 /** "fixed" offers the configured server list only, "open" also takes an address typed by the visitor. */
 export type AccessMode = "fixed" | "open";

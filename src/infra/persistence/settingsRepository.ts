@@ -1,7 +1,7 @@
-import { DEFAULT_WEBRTC_UDP_PORT_RANGE } from "../../config/webrtcConfig.js";
-import { DEFAULT_RETENTION_POLICY } from "../../config/retentionConfig.js";
-import { DEFAULT_LINK_PREVIEW_KIB } from "../../config/linkPreviewConfig.js";
-import { DEFAULT_IDENTITY_MINT_POLICY } from "../../config/identityMintConfig.js";
+import { DEFAULT_WEBRTC_UDP_PORT_RANGE } from "../../config/webrtcAudioOptions.js";
+import { DEFAULT_RETENTION_POLICY } from "../../config/retentionPolicy.js";
+import { DEFAULT_LINK_PREVIEW_KIB } from "../../config/linkPreviewLimits.js";
+import { DEFAULT_IDENTITY_MINT_POLICY } from "../../config/identityMintPolicy.js";
 import type { SettingsRow, WelcomeTextRow } from "./databaseRows.js";
 import type { PersistedSettings, SettingsUpdate } from "./databaseTypes.js";
 import type { PersistenceContext } from "./persistenceContext.js";

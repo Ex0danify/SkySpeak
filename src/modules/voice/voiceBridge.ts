@@ -8,7 +8,7 @@ import type { AdminSessionSummary, WebClientEntry } from "./voiceTypes.js";
 import { type VoiceDirectoryDeps } from "./directory/voiceDirectory.js";
 import { sendInitialState } from "./session/voiceConnection.js";
 import { admitConnection, type AdmissionDeps, type ConnectionHooks } from "./voiceAdmission.js";
-import type { WebRtcAudioOptions } from "../../config/webrtcConfig.js";
+import type { WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { cleanupEntry, getSessionSummaries, terminateSession, type SessionCleanupDeps } from "./session/voiceSessionAdmin.js";
