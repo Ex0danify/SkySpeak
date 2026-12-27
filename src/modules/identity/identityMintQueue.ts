@@ -1,4 +1,4 @@
-import type { IdentityMintPolicy } from "../../config/identityMintConfig.js";
+import type { IdentityMintPolicy } from "../../config/identityMintPolicy.js";
 import { generateIdentityAsync, type Identity, type IdentitySearchOptions } from "../teamspeak/index.js";
 
 /** Thrown by `submit` when the queue is already at `queueDepth`; the route turns it into a 429. */

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_LINK_PREVIEW_KIB, toLinkPreviewLimits, type LinkPreviewLimits } from "../../config/linkPreviewConfig.js";
+import { DEFAULT_LINK_PREVIEW_KIB, toLinkPreviewLimits, type LinkPreviewLimits } from "../../config/linkPreviewLimits.js";
 import { LinkPreviewError, LinkPreviewService, parsePreviewUrl } from "./linkPreviewService.js";
 import { localPolicy, PNG, send, startServer, type Route, type TestServer } from "./linkPreview.testServer.js";
 

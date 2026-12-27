@@ -15,7 +15,7 @@ import { formatTeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 import { handleRawScreenNotification, type ScreenShareHub } from "../screenShare/index.js";
-import type { WebRtcAudioOptions } from "../../config/webrtcConfig.js";
+import type { WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { SessionManager, SessionTeardownReason } from "./session/voiceSessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "./voiceTypes.js";
