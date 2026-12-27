@@ -37,8 +37,7 @@
       ></span
     ></span>
     <div class="min-w-0 flex-1 *:block *:truncate">
-      <strong class="text-ui text-fg max-compact:text-sm">{{ memberDisplayName(member, t) }}</strong
-      ><span
+      <strong class="text-ui text-fg max-compact:text-sm">{{ memberDisplayName(member, t) }}</strong><span
         class="mt-0 text-caption leading-tight text-fg-muted max-compact:mt-0.75 max-compact:text-xs"
         :title="member.away && member.awayMessage ? member.awayMessage : undefined"
         ><template v-if="member.away"

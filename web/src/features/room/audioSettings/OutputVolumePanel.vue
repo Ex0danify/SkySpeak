@@ -19,8 +19,9 @@
       <Icon name="info" :size="16" class="shrink-0 text-accent" /><span>{{ t("outputDeviceUnsupported") }}</span>
     </p>
     <div class="flex items-center justify-between gap-3">
-      <Label for="output-volume">{{ t("speakers") }}</Label
-      ><strong class="text-ui text-accent">{{ Math.round(outputVolume * 100) }}%</strong>
+      <Label for="output-volume">{{ t("speakers") }}</Label><strong class="text-ui text-accent"
+        >{{ Math.round(outputVolume * 100) }}%</strong
+      >
     </div>
     <Slider
       id="output-volume"
@@ -30,8 +31,9 @@
       @update:model-value="$emit('set-output-volume', $event / 100)"
     />
     <div class="flex items-center justify-between gap-3">
-      <Label for="notification-volume">{{ t("notificationVolume") }}</Label
-      ><strong class="text-ui text-accent">{{ Math.round(notificationVolume * 100) }}%</strong>
+      <Label for="notification-volume">{{ t("notificationVolume") }}</Label><strong class="text-ui text-accent"
+        >{{ Math.round(notificationVolume * 100) }}%</strong
+      >
     </div>
     <Slider
       id="notification-volume"
@@ -41,8 +43,7 @@
       @update:model-value="$emit('set-notification-volume', $event / 100)"
     />
     <div class="mt-2.5 flex items-center justify-between gap-3 text-xs text-fg-muted">
-      <span>{{ t("audioStatus") }}</span
-      ><Chip :variant="audioStatus.variant">{{ audioStatus.label }}</Chip>
+      <span>{{ t("audioStatus") }}</span><Chip :variant="audioStatus.variant">{{ audioStatus.label }}</Chip>
     </div>
     <Hint v-if="microphoneError" invalid class="mt-2.5">{{ resolveText(microphoneError) }}</Hint>
     <p class="mt-2.5 flex items-start gap-2 rounded-md bg-surface-0 p-3 text-ui leading-normal text-fg-muted">

@@ -1,8 +1,7 @@
 <template>
   <aside :class="demoPanel" :aria-label="t('channels')">
     <div class="mb-5 grid gap-1.25">
-      <span :class="demoKicker">{{ t("channels") }}</span
-      ><strong class="text-lg text-fg">{{ selectedChannelName }}</strong>
+      <span :class="demoKicker">{{ t("channels") }}</span><strong class="text-lg text-fg">{{ selectedChannelName }}</strong>
     </div>
     <template v-for="channel in channels" :key="channel.id">
       <SpacerRow v-if="parseSpacer(channel.name)" :spacer="parseSpacer(channel.name)!" :depth="0" />

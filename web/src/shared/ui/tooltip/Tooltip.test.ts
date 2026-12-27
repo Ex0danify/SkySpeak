@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import Tooltip from "@/shared/ui/tooltip/Tooltip.vue";
+import { settleOverlay } from "@/testSupport/settleOverlay";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -32,8 +33,7 @@ describe("Tooltip", () => {
     answer({});
     const wrapper = mountTooltip();
     wrapper.find("button").element.focus();
-    await nextTick();
-    await nextTick();
+    await settleOverlay();
     expect(label()).toBe(false);
     wrapper.unmount();
   });
@@ -42,8 +42,7 @@ describe("Tooltip", () => {
     answer({ focusVisible: true });
     const wrapper = mountTooltip();
     wrapper.find("button").element.focus();
-    await nextTick();
-    await nextTick();
+    await settleOverlay();
     expect(label()).toBe(true);
     wrapper.unmount();
   });
@@ -53,8 +52,7 @@ describe("Tooltip", () => {
     const wrapper = mountTooltip();
     const button = wrapper.find("button").element;
     button.focus();
-    await nextTick();
-    await nextTick();
+    await settleOverlay();
     expect(button.getAttribute("data-state")).not.toBe("closed");
     button.blur();
     await nextTick();
@@ -69,8 +67,9 @@ describe("Tooltip", () => {
     const wrapper = mountTooltip();
     wrapper.find("button").element.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true }));
     await vi.advanceTimersByTimeAsync(500);
-    expect(label()).toBe(true);
     vi.useRealTimers();
+    await settleOverlay();
+    expect(label()).toBe(true);
     wrapper.unmount();
   });
 });

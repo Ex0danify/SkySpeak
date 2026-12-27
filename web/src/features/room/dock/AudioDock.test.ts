@@ -5,6 +5,7 @@ import AudioDock from "@/features/room/dock/AudioDock.vue";
 import type { ChannelMember } from "@/features/session";
 import type { AccompanimentAvailability } from "@/features/room/dock/accompanimentAvailability";
 import type { AudioLinkStatus } from "@/features/room/dock/audioLinkStatus";
+import { settleOverlay } from "@/testSupport/settleOverlay";
 
 const base = {
   member: { id: 1, nickname: "roka", uid: "u1", avatar: "", isSelf: true } as ChannelMember | null,
@@ -34,6 +35,9 @@ function buttonByText(text: string) {
   return Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === text);
 }
 
+const profileButton = () =>
+  Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.includes("Your profile:"));
+
 afterEach(() => {
   wrapper?.unmount();
   wrapper = undefined;
@@ -49,8 +53,17 @@ describe("AudioDock identity", () => {
 
   it("asks to open the profile from the name and avatar", () => {
     const dock = mountDock();
-    button("Your profile: roka, Connected")?.click();
+    profileButton()?.click();
     expect(dock.emitted("open-profile")).toHaveLength(1);
+  });
+
+  it("is named by what it shows, so a voice user can say it", () => {
+    mountDock();
+    const profile = profileButton();
+    expect(profile?.hasAttribute("aria-label")).toBe(false);
+    expect(profile?.textContent).toContain("roka");
+    // The avatar's initial is drawn text that is not part of the name.
+    expect(profile?.querySelector('[aria-hidden="true"]')?.textContent).toBe("R");
   });
 
   it("names the state of the voice link and colors it", async () => {
@@ -82,7 +95,7 @@ describe("AudioDock mute buttons", () => {
     const dock = mountDock();
     button("Microphone on")?.click();
     button("Mute all audio")?.click();
-    await nextTick();
+    await settleOverlay();
     expect(dock.emitted("toggle-microphone")).toHaveLength(1);
     expect(dock.emitted("toggle-output-mute")).toHaveLength(1);
     expect(document.body.querySelector("[role=dialog]")).toBeNull();
@@ -99,7 +112,7 @@ describe("AudioDock options popover", () => {
   it("toggles audio sharing and opens the audio settings", async () => {
     const dock = mountDock();
     button("Audio options")?.click();
-    await nextTick();
+    await settleOverlay();
     document.body.querySelector<HTMLButtonElement>("[role=switch]")?.click();
     expect(dock.emitted("toggle-accompaniment")).toHaveLength(1);
 
@@ -112,7 +125,7 @@ describe("AudioDock options popover", () => {
   it("leaves the row out where the browser cannot share audio", async () => {
     mountDock({ accompaniment: "hidden" });
     button("Audio options")?.click();
-    await nextTick();
+    await settleOverlay();
     expect(document.body.querySelector("[role=switch]")).toBeNull();
     expect(buttonByText("Audio settings")).toBeDefined();
   });
@@ -123,7 +136,7 @@ describe("AudioDock options popover", () => {
   ] as const)("disables the switch and says why when %s", async (accompaniment, hint) => {
     mountDock({ accompaniment });
     button("Audio options")?.click();
-    await nextTick();
+    await settleOverlay();
     const toggle = document.body.querySelector<HTMLButtonElement>("[role=switch]");
     expect(toggle?.disabled).toBe(true);
     expect(document.getElementById(toggle?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(hint);
@@ -132,7 +145,7 @@ describe("AudioDock options popover", () => {
   it("keeps the switch off with the normal hint while the link is set up", async () => {
     mountDock({ accompaniment: "waiting" });
     button("Audio options")?.click();
-    await nextTick();
+    await settleOverlay();
     expect(document.body.querySelector<HTMLButtonElement>("[role=switch]")?.disabled).toBe(true);
     expect(document.body.textContent).toContain("Play audio from a tab or screen");
   });
@@ -173,7 +186,7 @@ describe("AudioDock screen share button", () => {
   it("asks before it stops a running share", async () => {
     const dock = mountDock({ screenShareActive: true });
     button("Sharing your screen. Stop sharing")?.click();
-    await nextTick();
+    await settleOverlay();
     expect(dock.emitted("stop-screen-share")).toBeUndefined();
     expect(document.body.textContent).toContain("Stop sharing your screen?");
 
@@ -185,7 +198,7 @@ describe("AudioDock screen share button", () => {
   it("keeps sharing when the confirmation is cancelled", async () => {
     const dock = mountDock({ screenShareActive: true });
     button("Sharing your screen. Stop sharing")?.click();
-    await nextTick();
+    await settleOverlay();
     buttonByText("Cancel")?.click();
     await nextTick();
     expect(dock.emitted("stop-screen-share")).toBeUndefined();

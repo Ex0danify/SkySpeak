@@ -97,7 +97,7 @@ describe("blocks", () => {
 
   it("marks task items open or done", () => {
     expect(render("- [x] done\n- [ ] open")).toBe(
-      "<ul><li checked=true><p><task checked=true> done</p></li><li checked=false><p><task checked=false> open</p></li></ul>",
+      "<ul><li checked=true><p><task checked=true>done</p></li><li checked=false><p><task checked=false>open</p></li></ul>",
     );
   });
 });

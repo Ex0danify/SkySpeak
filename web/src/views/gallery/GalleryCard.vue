@@ -1,8 +1,7 @@
 <template>
   <GallerySection id="gallery-card" title="Card" note="1 px line border · no shadow · optional header">
     <div class="md:grid-cols-2 grid gap-4">
-      <Card>{{ cardSamples[lang].body }}</Card
-      ><Card raised padding="dense" body-class="grid gap-1">{{ cardSamples[lang].body }}</Card>
+      <Card>{{ cardSamples[lang].body }}</Card><Card raised padding="dense" body-class="grid gap-1">{{ cardSamples[lang].body }}</Card>
       <Card as="section" :title="cardSamples[lang].title">
         {{ cardSamples[lang].body }}
         <template #actions>
