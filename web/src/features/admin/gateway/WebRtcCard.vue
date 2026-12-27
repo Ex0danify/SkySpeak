@@ -18,8 +18,10 @@
     >
       <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
         <div class="min-w-48 flex-1">
-          <strong id="webrtc-range-title" class="block text-caption">{{ t("webrtcPortRange") }}</strong
-          ><small class="mt-1 block text-2xs leading-[1.45] text-fg-muted">{{ t("webrtcPortRangeLead") }}</small>
+          <strong id="webrtc-range-title" class="block text-caption">{{ t("webrtcPortRange") }}</strong><small
+            class="mt-1 block text-2xs leading-[1.45] text-fg-muted"
+            >{{ t("webrtcPortRangeLead") }}</small
+          >
         </div>
         <small
           id="webrtc-range-locked"

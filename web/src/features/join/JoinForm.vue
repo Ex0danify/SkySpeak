@@ -47,8 +47,10 @@
         class="mt-2 mb-0.5 flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-0 px-2.75 py-2.5 text-accent"
       >
         <div class="min-w-0">
-          <strong class="block text-caption font-extrabold">{{ t("relayAcceleration") }}</strong
-          ><small class="mt-0.75 block text-2xs leading-normal text-fg-muted">{{ t("relayAccelerationHint") }}</small>
+          <strong class="block text-caption font-extrabold">{{ t("relayAcceleration") }}</strong><small
+            class="mt-0.75 block text-2xs leading-normal text-fg-muted"
+            >{{ t("relayAccelerationHint") }}</small
+          >
         </div>
         <Select v-model="accelerationRelayId" class="max-w-1/2 min-w-37.5" :aria-label="t('relayAcceleration')"
           ><option value="">{{ t("directConnection") }}</option>
@@ -57,8 +59,7 @@
       </div>
       <div v-if="typedAddress && (favoriteServers.length || recentServers.length)" class="mt-px mb-1.25 grid gap-2">
         <div v-if="favoriteServers.length" class="flex flex-wrap items-center gap-1.25">
-          <span class="w-full text-2xs font-bold text-fg-muted">{{ t("favoriteServers") }}</span
-          ><Button
+          <span class="w-full text-2xs font-bold text-fg-muted">{{ t("favoriteServers") }}</span><Button
             v-for="favorite in favoriteServers"
             :key="favorite.id"
             variant="tinted"
@@ -68,8 +69,7 @@
           >
         </div>
         <div v-if="recentServers.length" class="flex flex-wrap items-center gap-1.25">
-          <span class="w-full text-2xs font-bold text-fg-muted">{{ t("recentServers") }}</span
-          ><Button
+          <span class="w-full text-2xs font-bold text-fg-muted">{{ t("recentServers") }}</span><Button
             v-for="recent in recentServers"
             :key="recent.id"
             variant="tinted"

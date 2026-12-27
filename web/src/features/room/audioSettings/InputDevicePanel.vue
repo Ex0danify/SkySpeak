@@ -48,8 +48,9 @@
       />
     </label>
     <div class="flex items-center justify-between gap-3">
-      <Label for="input-volume">{{ t("inputVolume") }}</Label
-      ><strong class="text-ui text-accent">{{ Math.round(inputVolume * 100) }}%</strong>
+      <Label for="input-volume">{{ t("inputVolume") }}</Label><strong class="text-ui text-accent"
+        >{{ Math.round(inputVolume * 100) }}%</strong
+      >
     </div>
     <Slider
       id="input-volume"
@@ -59,8 +60,7 @@
       @update:model-value="$emit('set-input-volume', $event / 100)"
     />
     <div class="flex items-center justify-between gap-3">
-      <Label for="vox-threshold">{{ t("voxThreshold") }}</Label
-      ><strong class="text-ui text-accent">{{ formatVoxDb(voxDb) }}</strong>
+      <Label for="vox-threshold">{{ t("voxThreshold") }}</Label><strong class="text-ui text-accent">{{ formatVoxDb(voxDb) }}</strong>
     </div>
     <Slider
       id="vox-threshold"
@@ -72,16 +72,17 @@
       @update:model-value="$emit('set-vox-threshold', dbToVox($event))"
     />
     <div class="mt-2.5 flex items-center justify-between gap-3 text-xs text-fg-muted">
-      <span>{{ t("micLevel") }}</span
-      ><strong class="font-semibold text-fg">{{ Math.round(micLevel * 100) }}%</strong>
+      <span>{{ t("micLevel") }}</span><strong class="font-semibold text-fg">{{ Math.round(micLevel * 100) }}%</strong>
     </div>
     <Meter :ref="setMeter" class="mt-1.75 mb-4.25" />
     <div class="rounded-lg border border-line bg-surface-1 p-3.75">
       <div class="flex items-center justify-between">
-        <strong class="text-sm text-fg">{{ t("microphoneTest") }}</strong
-        ><Button variant="outline" size="sm" @click="$emit('toggle-mic-test')">{{
-          microphoneTestActive ? t("stopTest") : t("startTest")
-        }}</Button>
+        <strong class="text-sm text-fg">{{ t("microphoneTest") }}</strong><Button
+          variant="outline"
+          size="sm"
+          @click="$emit('toggle-mic-test')"
+          >{{ microphoneTestActive ? t("stopTest") : t("startTest") }}</Button
+        >
       </div>
       <div class="mt-3 flex h-9.75 items-end justify-between gap-1 border-b border-line px-1 pb-1">
         <i
@@ -95,8 +96,7 @@
         ></i>
       </div>
       <div class="mt-1.5 flex justify-between text-2xs text-fg-muted">
-        <span>{{ t("silence") }}</span
-        ><span>{{ t("optimal") }}</span
+        <span>{{ t("silence") }}</span><span>{{ t("optimal") }}</span
         ><span>{{ t("loud") }}</span>
       </div>
       <Hint class="mt-2.5">{{ t("localMicTestHint") }}</Hint>

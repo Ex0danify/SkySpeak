@@ -2,8 +2,9 @@
   <Separator class="mt-8.25" />
   <div class="mt-5.75 flex items-end justify-between gap-3 max-demo:grid max-demo:items-start">
     <div>
-      <span :class="demoKicker">{{ t("textChannel") }}</span
-      ><strong class="mt-1.5 block text-xl font-bold text-fg"># {{ channelName }} {{ t("chat") }}</strong>
+      <span :class="demoKicker">{{ t("textChannel") }}</span><strong class="mt-1.5 block text-xl font-bold text-fg"
+        ># {{ channelName }} {{ t("chat") }}</strong
+      >
     </div>
     <Segmented v-model="activeTab" :aria-label="t('chat')" class="max-demo:overflow-x-auto"
       ><Segment v-for="tab in tabs" :key="tab.id" :value="tab.id">{{ tab.label }}</Segment></Segmented

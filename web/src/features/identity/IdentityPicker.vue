@@ -4,8 +4,11 @@
       <Field id="device-identity" :label="t('identityLabel')" class="flex-1">
         <ListSelect v-model="selectValue" :items="items">
           <template #value="{ item }">
-            <span :class="{ italic: isEphemeral(item?.value) }">{{ item?.label ?? t("identityEphemeral") }}</span
-            ><span v-if="isDefault(item?.value)" class="italic"> ({{ t("identityDefault") }})</span
+            <span :class="{ italic: isEphemeral(item?.value) }">{{ item?.label ?? t("identityEphemeral") }}</span><span
+              v-if="isDefault(item?.value)"
+              class="italic"
+            >
+              ({{ t("identityDefault") }})</span
             ><span v-if="levelText(item?.value)" class="ml-2 text-fg-muted">{{ levelText(item?.value) }}</span>
           </template>
           <template #item="{ item }">
