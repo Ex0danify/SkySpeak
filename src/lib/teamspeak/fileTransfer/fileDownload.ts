@@ -26,7 +26,7 @@ export function readDownload(options: ReadDownloadOptions): Promise<Buffer> {
   if (ticket.size > BigInt(maxBytes)) {
     return Promise.reject(new FileTransferError("tooLarge", `TeamSpeak file has ${ticket.size} bytes, the limit is ${maxBytes}`));
   }
-  if (signal?.aborted) return Promise.reject(signal.reason);
+  if (signal?.aborted) return Promise.reject(abortReason(signal));
   const size = Number(ticket.size);
   // The server opens the transfer for the key alone, an empty file needs no connection.
   if (size === 0) return Promise.resolve(Buffer.alloc(0));

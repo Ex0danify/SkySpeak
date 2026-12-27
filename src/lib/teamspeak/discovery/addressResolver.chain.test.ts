@@ -124,6 +124,14 @@ describe("resolveAddress", () => {
     await expect(resolving).rejects.toBe(reason);
   });
 
+  it("turns an abort reason that is no Error into one", async () => {
+    await expect(resolveAddress("ts.example.com", { signal: AbortSignal.abort("stop") })).rejects.toThrow("aborted");
+    const controller = new AbortController();
+    const resolving = resolveAddress("ts.example.com", { srvLookup: { resolveSrv: () => never }, signal: controller.signal });
+    controller.abort("stop");
+    await expect(resolving).rejects.toThrow("aborted");
+  });
+
   it("refuses an empty host or a bad port", async () => {
     await expect(resolveAddress("  ")).rejects.toThrow(TypeError);
     await expect(resolveAddress("ts.example.com", { port: 0 })).rejects.toThrow(RangeError);

@@ -1,4 +1,5 @@
 import { Worker } from "node:worker_threads";
+import { abortReason } from "../errors/abortReason.js";
 import { createIdentityKey, type Identity } from "./identity.js";
 
 // The search runs from source text rather than a worker file, so it works the same from the
@@ -30,7 +31,7 @@ export interface IdentitySearchOptions {
 /** Raises the offset of `identity` until it reaches `level`, off the main thread. */
 export function upgradeIdentity(identity: Identity, level: number, options: IdentitySearchOptions = {}): Promise<Identity> {
   const { signal } = options;
-  if (signal?.aborted) return Promise.reject(signal.reason as Error);
+  if (signal?.aborted) return Promise.reject(abortReason(signal));
   return new Promise((resolve, reject) => {
     const worker = new Worker(SEARCH_SOURCE, {
       eval: true,
@@ -38,7 +39,7 @@ export function upgradeIdentity(identity: Identity, level: number, options: Iden
     });
     const onAbort = () => {
       void worker.terminate();
-      reject(signal!.reason as Error);
+      reject(abortReason(signal));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
     const settle = () => signal?.removeEventListener("abort", onAbort);

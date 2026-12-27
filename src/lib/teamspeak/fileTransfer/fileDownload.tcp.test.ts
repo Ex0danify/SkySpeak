@@ -80,6 +80,7 @@ describe("readDownload", () => {
     const reason = new Error("stop");
     const options = { host: "127.0.0.1", ticket: ticket(server.port), maxBytes: 1 << 20 };
     await expect(readDownload({ ...options, signal: AbortSignal.abort(reason) })).rejects.toBe(reason);
+    await expect(readDownload({ ...options, signal: AbortSignal.abort("not an error") })).rejects.toThrow("aborted");
     const controller = new AbortController();
     const reading = readDownload({ ...options, signal: controller.signal });
     controller.abort(reason);
