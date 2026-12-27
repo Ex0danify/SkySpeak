@@ -5,7 +5,9 @@ name: CI
 # baseline is rebuilt after the merge (visual-baseline.yml). The format job commits Prettier fixes to the branch.
 # The label `budget-change` lets a pull request loosen a size or lint budget, which verify rejects otherwise.
 # The order is format, then verify, then every other job. A job needs verify to have passed, so a failure there or a Prettier
-# commit from format (which starts a new run) stops the rest early.
+# commit from format (which starts a new run) stops the rest early. Each of them checks verify's result in its own condition,
+# because without a status function GitHub also wants format to have succeeded, and format is skipped for Dependabot and
+# forks. ci-pass fails when a job that has to run was skipped.
 # The require-ci ruleset only merges a pull request that passed ci-pass on top of the current master, so master is always
 # tested as it is. The release-please pull request adds nothing but version numbers to it and runs just verify.
 on:
@@ -84,7 +86,7 @@ jobs:
   e2e:
     name: e2e (shard ${{ matrix.shard }}/3)
     needs: verify
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -114,7 +116,7 @@ jobs:
 
   a11y:
     needs: verify
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -139,7 +141,7 @@ jobs:
   # Screenshots against the baseline committed on master (e2e/visual/baseline), made on this same runner image.
   visual:
     needs: verify
-    if: ${{ !contains(github.event.pull_request.labels.*.name, 'visual-change') && !startsWith(github.head_ref, 'release-please--') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(github.event.pull_request.labels.*.name, 'visual-change') && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -172,7 +174,7 @@ jobs:
   # Fails the merge when a shipped dependency has a high or critical advisory, so nothing vulnerable reaches master.
   security-audit:
     needs: verify
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -187,21 +189,21 @@ jobs:
   # platform-specific build or runtime break is caught at PR time rather than at release (release.yml shares the scripts).
   linux-build:
     needs: verify
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
     uses: ./.github/workflows/build-linux.yml
     with:
       audit: false # the security-audit job already gates PRs
 
   windows-build:
     needs: verify
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
     uses: ./.github/workflows/build-windows.yml
     with:
       audit: false # the security-audit job already gates PRs
 
   docker-smoke:
     needs: verify
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -222,13 +224,32 @@ jobs:
           done
           exit 1
 
-  # The status the require-ci ruleset requires. Skipped jobs (label visual-change, the release PR) count as passed.
+  # The status the require-ci ruleset requires. Only the release PR (just verify) and the label visual-change (no visual) may
+  # skip jobs. Any other skip fails, so a condition that skips the tests by mistake cannot pass a pull request unnoticed.
   ci-pass:
     if: always()
     needs: [format, verify, e2e, a11y, visual, docker-smoke, security-audit, linux-build, windows-build]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+      RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
+      VISUAL_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') }}
     steps:
       - run: |
-          echo '${{ toJSON(needs) }}'
-          if echo '${{ join(needs.*.result, ' ') }}' | grep -qE 'failure|cancelled'; then exit 1; fi
+          echo "$NEEDS"
+          if jq -e 'any(.[]; .result == "failure" or .result == "cancelled")' <<< "$NEEDS" > /dev/null; then exit 1; fi
+          # A Prettier commit from format starts a new run, and that one checks the new head.
+          if [ "$(jq -r '.format.outputs.changed' <<< "$NEEDS")" = true ]; then exit 0; fi
+          expected="verify"
+          if [ "$RELEASE_PR" != true ]; then
+            expected="$expected e2e a11y security-audit linux-build windows-build docker-smoke"
+            if [ "$VISUAL_CHANGE" != true ]; then expected="$expected visual"; fi
+          fi
+          for job in $expected; do
+            result=$(jq -r --arg job "$job" '.[$job].result' <<< "$NEEDS")
+            if [ "$result" != success ]; then
+              echo "::error::$job was $result. Only the release PR and the label visual-change may skip a job."
+              exit 1
+            fi
+          done
