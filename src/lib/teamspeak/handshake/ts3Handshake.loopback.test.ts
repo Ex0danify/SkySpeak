@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createLink, type LinkImpairment, ManualClock } from "../testing/tsLinkSimulator.js";
 import { createLoopbackServer, type LoopbackServerOptions } from "../testing/tsLoopbackServer.js";
+import { hashPassword } from "../crypto/hashPassword.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { HandshakeError, TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { PacketType } from "../transport/packetTypes.js";
-import { hashPassword } from "./clientInit.js";
 import { runHandshake, type HandshakeOptions } from "./handshake.js";
 
 const identity = generateIdentity(0);

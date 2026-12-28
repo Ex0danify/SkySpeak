@@ -8,7 +8,8 @@ import type { CommandRow } from "../wire/commandRows.js";
 import type { ParsedCommand } from "../wire/commandText.js";
 import { clientInfo, clientUpdate, version } from "./clientCommands.js";
 import { CommandScheduler } from "./commandScheduler.js";
-import { CommandTracker, type ServerCommand } from "./commandTracker.js";
+import type { ServerCommand } from "../wire/serverCommand.js";
+import { CommandTracker } from "./commandTracker.js";
 
 const identity = generateIdentity(0);
 

@@ -23,6 +23,17 @@ export interface SrvLookup {
   resolveSrv(name: string, signal: AbortSignal): Promise<SrvRecord[]>;
 }
 
+/** What a lookup needs from a clock. A transport clock fits. */
+export interface LookupTimers {
+  setTimer(callback: () => void, delayMs: number): unknown;
+  clearTimer(handle: unknown): void;
+}
+
+const systemTimers: LookupTimers = {
+  setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
+  clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
 export interface ResolveAddressOptions {
   /** Used when no SRV or TSDNS record names one. Default 9987. */
   port?: number;
@@ -30,6 +41,8 @@ export interface ResolveAddressOptions {
   tsdns?: boolean;
   /** Each lookup step gives up after this. Default 2 s. */
   stepTimeoutMs?: number;
+  /** Runs the step timeouts. Default the system timers. */
+  timers?: LookupTimers;
   signal?: AbortSignal;
   srvLookup?: SrvLookup;
   tsdnsQuery?: TsdnsQuery;
@@ -57,6 +70,28 @@ function tsdnsDomains(host: string): string[] {
   return domains;
 }
 
+type Step = <T>(run: (stepSignal: AbortSignal) => Promise<T | undefined>) => Promise<T | undefined>;
+
+// Every step ends on its own timeout or with the caller's abort, whichever comes first.
+function stepRunner(options: ResolveAddressOptions): Step {
+  const { signal, stepTimeoutMs = 2_000, timers = systemTimers } = options;
+  return async <T>(run: (stepSignal: AbortSignal) => Promise<T | undefined>): Promise<T | undefined> => {
+    const timeout = new AbortController();
+    const timer = timers.setTimer(() => timeout.abort(), stepTimeoutMs);
+    const stepSignal = AbortSignal.any([timeout.signal, ...(signal ? [signal] : [])]);
+    try {
+      const result = await Promise.race([
+        run(stepSignal).catch(() => undefined),
+        new Promise<undefined>((resolve) => stepSignal.addEventListener("abort", () => resolve(undefined), { once: true })),
+      ]);
+      if (signal?.aborted) throw abortReason(signal);
+      return result;
+    } finally {
+      timers.clearTimer(timer);
+    }
+  };
+}
+
 function bySrvPreference(a: SrvRecord, b: SrvRecord): number {
   return a.priority - b.priority || b.weight - a.weight;
 }
@@ -82,19 +117,9 @@ export async function resolveAddress(host: string, options: ResolveAddressOption
   const plain: ResolvedAddress[] = [{ host: name, port, source: "plain" }];
   if (!name.includes(".") || name === "localhost") return plain;
 
-  const stepTimeoutMs = options.stepTimeoutMs ?? 2_000;
   const srvLookup = options.srvLookup ?? systemSrvLookup;
   const tsdnsQuery = options.tsdnsQuery ?? queryTsdns;
-  // Every step ends on its own timeout or with the caller's abort, whichever comes first.
-  const step = async <T>(run: (stepSignal: AbortSignal) => Promise<T | undefined>): Promise<T | undefined> => {
-    const stepSignal = AbortSignal.any([AbortSignal.timeout(stepTimeoutMs), ...(signal ? [signal] : [])]);
-    const result = await Promise.race([
-      run(stepSignal).catch(() => undefined),
-      new Promise<undefined>((resolve) => stepSignal.addEventListener("abort", () => resolve(undefined), { once: true })),
-    ]);
-    if (signal?.aborted) throw abortReason(signal);
-    return result;
-  };
+  const step = stepRunner(options);
   const srv = (record: string) => step((stepSignal) => srvLookup.resolveSrv(record, stepSignal));
   const ask = (server: HostAndPort, stepSignal: AbortSignal) =>
     tsdnsQuery(server, name, stepSignal).then((answer) => parseTsdnsAnswer(answer, port));

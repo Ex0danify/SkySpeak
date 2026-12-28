@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { hashPassword } from "../crypto/hashPassword.js";
 import type { Identity } from "../crypto/identity.js";
 import { buildCommand, type CommandValue } from "../wire/commandText.js";
 import { VERSION_PROFILES, type VersionProfile, type VersionProfileName } from "./versionProfiles.js";
@@ -13,11 +14,6 @@ export interface ClientInitOptions {
   versionProfile?: VersionProfileName;
   /** An explicit version to send instead of a named profile. Wins over `versionProfile` when set. */
   version?: VersionProfile;
-}
-
-/** Passwords go out as `base64(sha1(password))`, an empty one stays empty. */
-export function hashPassword(password: string): string {
-  return password === "" ? "" : createHash("sha1").update(password).digest("base64");
 }
 
 /** `ts6` adds `a=1`, which asks the server for the `ts6` handshake. Older servers ignore it. */

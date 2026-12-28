@@ -1,4 +1,4 @@
-import { hashPassword } from "../handshake/clientInit.js";
+import { hashPassword } from "../crypto/hashPassword.js";
 import type { CommandValue } from "../wire/commandText.js";
 import { channelId } from "./clientCommands.js";
 import type { CommandRequest } from "./commandTracker.js";

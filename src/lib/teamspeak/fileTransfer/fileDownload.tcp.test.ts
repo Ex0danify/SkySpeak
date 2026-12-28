@@ -1,6 +1,7 @@
 import { createConnection } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { type FileServer, sendFile, startFileServer } from "../testing/tsFileServer.js";
+import { ManualClock } from "../testing/tsLinkSimulator.js";
 import { FileTransferError } from "../errors/teamSpeakErrors.js";
 import { readDownload } from "./fileDownload.js";
 import type { DownloadTicket } from "./fileTransferTickets.js";
@@ -8,6 +9,8 @@ import type { DownloadTicket } from "./fileTransferTickets.js";
 const KEY = "T+Y6vD4u8weCeEiVpQynNYuNiuegR6DJ";
 const FILE = Buffer.from(Array.from({ length: 5000 }, (_, i) => (i * 7) & 0xff));
 
+// Timers fire only when a test moves this clock.
+const timers = new ManualClock();
 let server: FileServer | undefined;
 afterEach(async () => {
   await server?.close();
@@ -28,34 +31,37 @@ async function failure(promise: Promise<unknown>): Promise<FileTransferError> {
 describe("readDownload", () => {
   it("sends the key and reads the announced bytes across chunks", async () => {
     server = await startFileServer(sendFile(FILE, 777));
-    const data = await readDownload({ host: "127.0.0.1", ticket: ticket(server.port), maxBytes: 256 * 1024 });
+    const data = await readDownload({ host: "127.0.0.1", timers, ticket: ticket(server.port), maxBytes: 256 * 1024 });
     expect(data.equals(FILE)).toBe(true);
     expect(server.keys).toEqual([KEY]);
+    expect(timers.pendingTimers).toBe(0);
   });
 
   it("refuses a file over the limit without connecting", async () => {
     server = await startFileServer(sendFile(FILE));
-    const error = await failure(readDownload({ host: "127.0.0.1", ticket: ticket(server.port), maxBytes: FILE.length - 1 }));
+    const error = await failure(readDownload({ host: "127.0.0.1", timers, ticket: ticket(server.port), maxBytes: FILE.length - 1 }));
     expect(error.code).toBe("tooLarge");
     expect(server.keys).toEqual([]);
   });
 
   it("takes an empty file without connecting", async () => {
     server = await startFileServer(sendFile(FILE));
-    expect(await readDownload({ host: "127.0.0.1", ticket: ticket(server.port, 0), maxBytes: 10 })).toHaveLength(0);
+    expect(await readDownload({ host: "127.0.0.1", timers, ticket: ticket(server.port, 0), maxBytes: 10 })).toHaveLength(0);
     expect(server.keys).toEqual([]);
   });
 
   it("fails a short read, like the server's answer to a wrong key", async () => {
     server = await startFileServer((socket) => socket.end());
-    const error = await failure(readDownload({ host: "127.0.0.1", ticket: ticket(server.port), maxBytes: 1 << 20 }));
+    const error = await failure(readDownload({ host: "127.0.0.1", timers, ticket: ticket(server.port), maxBytes: 1 << 20 }));
     expect(error.code).toBe("sizeMismatch");
     expect(error.message).toContain("after 0 of 5000 bytes");
   });
 
   it("fails when the server sends more than it announced", async () => {
     server = await startFileServer(sendFile(Buffer.concat([FILE, Buffer.alloc(10)]), 6000));
-    expect((await failure(readDownload({ host: "127.0.0.1", ticket: ticket(server.port), maxBytes: 1 << 20 }))).code).toBe("sizeMismatch");
+    expect((await failure(readDownload({ host: "127.0.0.1", timers, ticket: ticket(server.port), maxBytes: 1 << 20 }))).code).toBe(
+      "sizeMismatch",
+    );
   });
 
   it("maps a refused connection to socketError", async () => {
@@ -63,14 +69,24 @@ describe("readDownload", () => {
     const port = server.port;
     await server.close();
     server = undefined;
-    const error = await failure(readDownload({ host: "127.0.0.1", ticket: ticket(port), maxBytes: 1 << 20 }));
+    const error = await failure(readDownload({ host: "127.0.0.1", timers, ticket: ticket(port), maxBytes: 1 << 20 }));
     expect(error.code).toBe("socketError");
     expect(error.cause).toBeInstanceOf(Error);
   });
 
   it("gives up on a silent server after the timeout", async () => {
     server = await startFileServer((socket) => socket.write(FILE.subarray(0, 10)));
-    const error = await failure(readDownload({ host: "127.0.0.1", ticket: ticket(server.port), maxBytes: 1 << 20, timeoutMs: 500 }));
+    const clock = new ManualClock();
+    let chunkArrived!: () => void;
+    const arrived = new Promise<void>((resolve) => (chunkArrived = resolve));
+    const connect = (address: { host: string; port: number }) => createConnection(address).once("data", () => chunkArrived());
+    const options = { host: "127.0.0.1", ticket: ticket(server.port), maxBytes: 1 << 20, timeoutMs: 500, timers: clock, connect };
+    const reading = failure(readDownload(options));
+    await arrived;
+    clock.advance(499);
+    expect(clock.pendingTimers).toBe(1);
+    clock.advance(1);
+    const error = await reading;
     expect(error.code).toBe("timeout");
     expect(error.message).toContain("got 10 of 5000 bytes");
   });
@@ -78,7 +94,7 @@ describe("readDownload", () => {
   it("stops on abort, also before it starts", async () => {
     server = await startFileServer(() => undefined);
     const reason = new Error("stop");
-    const options = { host: "127.0.0.1", ticket: ticket(server.port), maxBytes: 1 << 20 };
+    const options = { host: "127.0.0.1", timers, ticket: ticket(server.port), maxBytes: 1 << 20 };
     await expect(readDownload({ ...options, signal: AbortSignal.abort(reason) })).rejects.toBe(reason);
     await expect(readDownload({ ...options, signal: AbortSignal.abort("not an error") })).rejects.toThrow("aborted");
     const controller = new AbortController();
@@ -98,8 +114,8 @@ describe("readDownload", () => {
       seen.push(address);
       return createConnection(address);
     };
-    await readDownload({ host: "127.0.0.1", ticket: ticket(port), maxBytes: 1 << 20, connect });
+    await readDownload({ host: "127.0.0.1", timers, ticket: ticket(port), maxBytes: 1 << 20, connect });
     expect(seen).toEqual([{ host: "127.0.0.1", port }]);
-    expect(() => readDownload({ host: "127.0.0.1", ticket: ticket(port), maxBytes: -1 })).toThrow(RangeError);
+    expect(() => readDownload({ host: "127.0.0.1", timers, ticket: ticket(port), maxBytes: -1 })).toThrow(RangeError);
   });
 });

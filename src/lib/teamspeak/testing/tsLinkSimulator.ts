@@ -1,6 +1,6 @@
 // Deterministic clock and an impaired datagram link for the transport tests.
 import type { DatagramChannel, DatagramHandlers } from "../transport/udpChannel.js";
-import type { TransportClock } from "../transport/packetHandler.js";
+import type { TransportClock } from "../transport/clock.js";
 
 interface Timer {
   id: number;

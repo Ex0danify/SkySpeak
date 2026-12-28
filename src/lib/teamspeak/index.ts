@@ -27,6 +27,7 @@ export {
   type ParsedCommand,
 } from "./wire/commandText.js";
 export { parseBool, parseI32, parseList, parseU16, parseU32, parseU64, parseU8 } from "./wire/commandValues.js";
+export { type ServerCommand } from "./wire/serverCommand.js";
 export { INIT_VERSION } from "./handshake/init1.js";
 export { type ClientInitOptions } from "./handshake/clientInit.js";
 export { VERSION_PROFILES, type VersionProfile, type VersionProfileName } from "./handshake/versionProfiles.js";
@@ -45,7 +46,6 @@ export {
   type CommandSink,
   type CommandTrackerEvents,
   type CommandTrackerOptions,
-  type ServerCommand,
 } from "./command/commandTracker.js";
 export {
   CommandScheduler,
@@ -107,13 +107,8 @@ export {
   type VoiceEvent,
   type WhisperTargets,
 } from "./client/clientVoice.js";
-export {
-  type ClientAvatar,
-  type ConnectionState,
-  type DownloadFileOptions,
-  TeamSpeakConnection,
-  type TeamSpeakConnectionOptions,
-} from "./client/teamSpeakConnection.js";
+export { type ClientAvatar, type DownloadFileOptions } from "./client/connectionDownloads.js";
+export { type ConnectionState, TeamSpeakConnection, type TeamSpeakConnectionOptions } from "./client/teamSpeakConnection.js";
 export { avatarDeletePath, avatarDownloadPath, avatarFileKey } from "./fileTransfer/avatarFiles.js";
 export { iconDownloadPath, isBuiltinIconId } from "./fileTransfer/iconFiles.js";
 export { type TcpConnect } from "./fileTransfer/fileDownload.js";
@@ -121,6 +116,7 @@ export { type DownloadRequest } from "./fileTransfer/fileTransferTickets.js";
 export {
   type AddressSource,
   DEFAULT_SERVER_PORT,
+  type LookupTimers,
   resolveAddress,
   type ResolveAddressOptions,
   type ResolvedAddress,
