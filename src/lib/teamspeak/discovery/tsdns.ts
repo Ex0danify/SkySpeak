@@ -42,26 +42,34 @@ export const queryTsdns: TsdnsQuery = (server, name, signal) =>
     socket.once("error", () => finish(undefined));
   });
 
+interface HostAndPortText {
+  host: string;
+  portText: string | undefined;
+}
+
+// Brackets hold an IPv6 address and nothing else. A bare IPv6 address has no port.
+function splitHostPort(text: string): HostAndPortText | undefined {
+  const bracketed = /^\[([^\]]+)\](?::(\d+))?$/.exec(text);
+  if (bracketed) return isIP(bracketed[1]!) === 6 ? { host: bracketed[1]!, portText: bracketed[2] } : undefined;
+  const colon = isIP(text) === 6 ? -1 : text.lastIndexOf(":");
+  if (colon < 0) return { host: text, portText: undefined };
+  return { host: text.slice(0, colon), portText: text.slice(colon + 1) };
+}
+
+function portOf(portText: string | undefined, fallbackPort: number): number | undefined {
+  if (portText !== undefined && !/^\d{1,5}$/.test(portText)) return undefined;
+  const port = portText === undefined ? fallbackPort : Number(portText);
+  return port < 1 || port > 0xffff ? undefined : port;
+}
+
 /** `host:port`, `[v6]:port` or a bare host. `404` and `errors` mean the name is unknown. */
 export function parseTsdnsAnswer(answer: string | undefined, fallbackPort: number): HostAndPort | undefined {
   const text = answer?.trim() ?? "";
   if (!text || text === "404" || text === "errors") return undefined;
-  let host = text;
-  let portText: string | undefined;
-  const bracketed = /^\[([^\]]+)\](?::(\d+))?$/.exec(text);
-  if (bracketed) {
-    if (isIP(bracketed[1]!) !== 6) return undefined;
-    host = bracketed[1]!;
-    portText = bracketed[2];
-  } else if (isIP(text) !== 6) {
-    const colon = text.lastIndexOf(":");
-    if (colon >= 0) {
-      host = text.slice(0, colon);
-      portText = text.slice(colon + 1);
-    }
-  }
-  const port = portText === undefined ? fallbackPort : /^\d{1,5}$/.test(portText) ? Number(portText) : 0;
-  if (port < 1 || port > 0xffff) return undefined;
-  if (!isIP(host) && !HOST_NAME.test(host)) return undefined;
-  return { host: host.replace(/\.$/, ""), port };
+  const parts = splitHostPort(text);
+  if (!parts) return undefined;
+  const port = portOf(parts.portText, fallbackPort);
+  if (port === undefined) return undefined;
+  if (!isIP(parts.host) && !HOST_NAME.test(parts.host)) return undefined;
+  return { host: parts.host.replace(/\.$/, ""), port };
 }

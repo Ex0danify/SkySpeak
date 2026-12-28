@@ -14,16 +14,6 @@
       "count": 2
     }
   },
-  "src/lib/teamspeak/discovery/addressResolver.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/lib/teamspeak/discovery/tsdns.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/lib/teamspeak/transport/quickLz.ts": {
     "complexity": {
       "count": 1
