@@ -107,13 +107,8 @@ export {
   type VoiceEvent,
   type WhisperTargets,
 } from "./client/clientVoice.js";
-export {
-  type ClientAvatar,
-  type ConnectionState,
-  type DownloadFileOptions,
-  TeamSpeakConnection,
-  type TeamSpeakConnectionOptions,
-} from "./client/teamSpeakConnection.js";
+export { type ClientAvatar, type DownloadFileOptions } from "./client/connectionDownloads.js";
+export { type ConnectionState, TeamSpeakConnection, type TeamSpeakConnectionOptions } from "./client/teamSpeakConnection.js";
 export { avatarDeletePath, avatarDownloadPath, avatarFileKey } from "./fileTransfer/avatarFiles.js";
 export { iconDownloadPath, isBuiltinIconId } from "./fileTransfer/iconFiles.js";
 export { type TcpConnect } from "./fileTransfer/fileDownload.js";

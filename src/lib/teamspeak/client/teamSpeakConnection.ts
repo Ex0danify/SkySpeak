@@ -4,10 +4,8 @@ import { CommandScheduler, type CommandSchedulerOptions, type ScheduledCommandOp
 import { type CommandInput, CommandTracker, type CommandTrackerOptions, type ServerCommand } from "../command/commandTracker.js";
 import { abortReason } from "../errors/abortReason.js";
 import { TeamSpeakError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
-import { avatarDownloadPath } from "../fileTransfer/avatarFiles.js";
-import { iconDownloadPath } from "../fileTransfer/iconFiles.js";
-import { readDownload, type TcpConnect } from "../fileTransfer/fileDownload.js";
-import { type DownloadRequest, FileTransferTickets, ftInitDownload } from "../fileTransfer/fileTransferTickets.js";
+import type { TcpConnect } from "../fileTransfer/fileDownload.js";
+import type { DownloadRequest } from "../fileTransfer/fileTransferTickets.js";
 import { runHandshake, type HandshakeConnection, type HandshakeOptions } from "../handshake/handshake.js";
 import { type SessionView, SessionState } from "../session/sessionState.js";
 import { type PacketHandler, systemClock, type VoicePacket, type VoiceType } from "../transport/packetHandler.js";
@@ -15,6 +13,7 @@ import { PacketFlag, PacketType } from "../transport/packetTypes.js";
 import { type DatagramChannelFactory, openUdpChannel, type UdpAddress } from "../transport/udpChannel.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import type { ConnectionEvent, ConnectionEventMap } from "./clientEvents.js";
+import { type ClientAvatar, ConnectionDownloads, type DownloadFileOptions } from "./connectionDownloads.js";
 import {
   buildVoiceBody,
   buildWhisperBody,
@@ -41,21 +40,6 @@ export interface TeamSpeakConnectionOptions extends Omit<HandshakeOptions, "sign
   fileTransferConnect?: TcpConnect;
 }
 
-export interface DownloadFileOptions extends Pick<ScheduledCommandOptions, "priority" | "signal"> {
-  /** Larger files are refused before the transfer starts. */
-  maxBytes: number;
-  /** Of the file server, default the connection's host. Behind a proxy, pass the server's real host. */
-  host?: string;
-  /** For each step: the command, the ticket, the transfer. Default 10 s. */
-  timeoutMs?: number;
-}
-
-export interface ClientAvatar {
-  /** `client_flag_avatar` when the download started. A new value means a new picture. */
-  cacheKey: string;
-  data: Buffer;
-}
-
 export type ConnectionState = "idle" | "connecting" | "connected" | "closed";
 
 /**
@@ -70,7 +54,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
   readonly #session = new SessionState();
   readonly #tracker: CommandTracker;
   readonly #scheduler: CommandScheduler;
-  readonly #transfers: FileTransferTickets;
+  readonly #downloads: ConnectionDownloads;
   #state: ConnectionState = "idle";
   #handler: PacketHandler | undefined;
   #connecting: Promise<void> | undefined;
@@ -91,7 +75,12 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
       { clock: this.#clock, logger: this.#logger, ...options.tracker },
     );
     this.#scheduler = new CommandScheduler(this.#tracker, { ...options.scheduler, clock: this.#clock });
-    this.#transfers = new FileTransferTickets(this.#clock);
+    this.#downloads = new ConnectionDownloads({
+      command: (input, commandOptions) => this.command(input, commandOptions),
+      timers: this.#clock,
+      host: options.address.host,
+      connect: options.fileTransferConnect,
+    });
   }
 
   get state(): ConnectionState {
@@ -129,36 +118,22 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
   /** A whole file from the server's file transfer port, such as an avatar. */
   async downloadFile(request: DownloadRequest, options: DownloadFileOptions): Promise<Buffer> {
     if (this.#state !== "connected") throw this.#notConnected();
-    const { maxBytes, signal, priority } = options;
-    const timeoutMs = options.timeoutMs ?? 10_000;
-    const transfer = this.#transfers.open();
-    try {
-      await this.command(ftInitDownload(transfer.clientTransferId, request), { signal, priority, timeoutMs });
-      const ticket = await transfer.ticket(timeoutMs, signal);
-      const host = options.host ?? this.#options.address.host;
-      return await readDownload({ host, ticket, maxBytes, timeoutMs, signal, connect: this.#options.fileTransferConnect });
-    } finally {
-      transfer.release();
-    }
+    return this.#downloads.file(request, options);
   }
 
-  /**
-   * The avatar of a client in view, undefined when it has none. Name and cache key come from the
-   * session, so it costs no clientinfo.
-   */
+  /** The avatar of a client in view, undefined when it has none. */
   async downloadAvatar(clientId: number, options: DownloadFileOptions): Promise<ClientAvatar | undefined> {
     if (this.#state !== "connected") throw this.#notConnected();
     const client = this.#session.client(clientId);
     if (!client) throw new TeamSpeakError(`TeamSpeak client ${clientId} is not in view`);
     if (!client.avatar) return undefined;
-    const cacheKey = client.avatar;
-    const data = await this.downloadFile({ channelId: 0n, path: avatarDownloadPath(client.uid) }, options);
-    return { cacheKey, data };
+    return this.#downloads.avatar(client, options);
   }
 
   /** A server group icon by its id, see `SessionGroup.iconId`. Built-in ids (below 1000) have no file. */
   async downloadIcon(iconId: number, options: DownloadFileOptions): Promise<Buffer> {
-    return this.downloadFile({ channelId: 0n, path: iconDownloadPath(iconId) }, options);
+    if (this.#state !== "connected") throw this.#notConnected();
+    return this.#downloads.icon(iconId, options);
   }
 
   /** Opus frame to our channel. Dropped while not connected, like any lost voice packet. */
@@ -282,7 +257,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
   }
 
   #onNotification(command: ServerCommand): void {
-    if (this.#transfers.receive(command.name, command.rows[0])) return;
+    if (this.#downloads.receive(command.name, command.rows[0])) return;
     let selfLeft = false;
     for (const event of this.#session.apply(command)) {
       this.#emit(event);
@@ -304,7 +279,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
     const wasConnected = this.#state === "connected";
     this.#state = "closed";
     this.#scheduler.close(error);
-    this.#transfers.close(error ?? new TeamSpeakTransportError("closed", "TeamSpeak connection closed"));
+    this.#downloads.close(error ?? new TeamSpeakTransportError("closed", "TeamSpeak connection closed"));
     if (!this.#session.welcomeComplete) {
       this.#welcomeFailure = error ?? new TeamSpeakTransportError("closedByServer", "TeamSpeak closed the connection during the welcome");
       this.#welcomeDone?.(this.#welcomeFailure);
