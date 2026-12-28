@@ -208,7 +208,6 @@ export async function connectTeamSpeak(ctx: VoiceConnection, hooks: VoiceConnect
         nickname: ctx.entry.nickname,
         channelID: ctx.state.selfChannelId,
         uid: "",
-        type: 1,
         serverGroups: [],
       });
       refreshDirectory(ctx);

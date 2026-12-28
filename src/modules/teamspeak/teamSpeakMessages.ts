@@ -39,7 +39,6 @@ export interface TSClientInfo {
   uid: string;
   serverGroups: string[];
   channelID: bigint;
-  type: number;
 }
 
 /** What the server reports about a client beyond `TSClientInfo`. */

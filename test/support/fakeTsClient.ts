@@ -91,7 +91,7 @@ export class FakeTeamSpeakServer {
 
   /** A scripted member that is not backed by a bridge session. */
   addMember(nickname: string, channelId: bigint = this.defaultChannelId, uid = `remote-${nickname}`): FakeRemoteMember {
-    const member = this.register({ id: this.nextClientId++, nickname, uid, serverGroups: [], channelID: channelId, type: 0 });
+    const member = this.register({ id: this.nextClientId++, nickname, uid, serverGroups: [], channelID: channelId });
     this.broadcast("clientEnter", this.clientInfo(member));
     return new FakeRemoteMember(this, member);
   }
@@ -170,7 +170,6 @@ export class FakeTeamSpeakServer {
       uid: member.uid,
       serverGroups: member.serverGroups,
       channelID: member.channelID,
-      type: member.type,
       id: member.id,
     };
   }
@@ -225,7 +224,6 @@ export class FakeTSClient extends EventEmitter {
       uid: this.uid,
       serverGroups: [],
       channelID: channel.id,
-      type: 0,
     });
     server.connected.set(this.clientId, this);
     server.broadcast("clientEnter", server.clientInfo(member), this.clientId);

@@ -73,7 +73,7 @@ export function normalizeDirectorySnapshot(
     const current = clients[selfIndex]!;
     if (resolvedChannelId !== 0n) clients[selfIndex] = { ...current, channelID: resolvedChannelId };
   } else if (resolvedChannelId !== 0n) {
-    clients.push({ id: selfId, nickname, uid: "", channelID: resolvedChannelId, type: 1, serverGroups: [] });
+    clients.push({ id: selfId, nickname, uid: "", channelID: resolvedChannelId, serverGroups: [] });
   }
 
   return { ...snapshot, clients };

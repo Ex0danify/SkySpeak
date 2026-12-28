@@ -21,7 +21,6 @@ export const directoryClient = (client: SessionClient): TSClientInfo & TSClientS
   serverGroups: client.serverGroups.map(String),
   channelGroupId: client.channelGroupId,
   channelID: client.channelId,
-  type: client.type,
   away: client.away,
   awayMessage: client.awayMessage,
   inputMuted: client.inputMuted,
