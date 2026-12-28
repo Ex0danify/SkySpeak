@@ -6,7 +6,7 @@ import { abortReason } from "../errors/abortReason.js";
 import { TeamSpeakError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import type { TcpConnect } from "../fileTransfer/fileDownload.js";
 import type { DownloadRequest } from "../fileTransfer/fileTransferTickets.js";
-import { runHandshake, type HandshakeConnection, type HandshakeOptions } from "../handshake/handshake.js";
+import { CONNECT_TIMEOUT_MS, runHandshake, type HandshakeConnection, type HandshakeOptions } from "../handshake/handshake.js";
 import { type SessionView, SessionState } from "../session/sessionState.js";
 import { systemClock } from "../transport/clock.js";
 import type { PacketHandler, VoicePacket, VoiceType } from "../transport/packetHandler.js";
@@ -185,7 +185,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
     if (signal?.aborted) onAbort();
     else signal?.addEventListener("abort", onAbort, { once: true });
     const started = this.#clock.now();
-    const timeoutMs = this.#options.timeoutMs ?? 20_000;
+    const timeoutMs = this.#options.timeoutMs ?? CONNECT_TIMEOUT_MS;
     try {
       const channel = await (this.#options.socketFactory ?? openUdpChannel)(this.#options.address, abort.signal);
       if (abort.signal.aborted) {

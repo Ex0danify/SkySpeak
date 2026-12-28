@@ -46,6 +46,10 @@ export interface VoiceEvent {
 // The packet handler puts the 2-byte voice id in front.
 const VOICE_ID_BYTES = 2;
 const MAX_BODY_BYTES = maxPayloadBytes("c2s") - VOICE_ID_BYTES;
+const LIST_HEADER_BYTES = 3;
+const GROUP_ID_OFFSET = 3;
+const U64_BYTES = 8;
+const U16_BYTES = 2;
 
 const isU64 = (value: bigint) => typeof value === "bigint" && value >= 0n && value <= MAX_U64;
 
@@ -85,11 +89,11 @@ export function buildWhisperBody(data: Uint8Array, targets: WhisperTargets, code
     if (!Object.values(WhisperGroupType).includes(targets.group)) throw new RangeError(`unknown whisper group type ${targets.group}`);
     if (!Object.values(WhisperGroupTarget).includes(targets.target)) throw new RangeError(`unknown whisper group target ${targets.target}`);
     if (!isU64(groupId)) throw new RangeError("whisper group id must be a u64");
-    const out = body(11, data);
+    const out = body(GROUP_ID_OFFSET + U64_BYTES, data);
     out[0] = codec;
     out[1] = targets.group;
     out[2] = targets.target;
-    out.writeBigUInt64BE(groupId, 3);
+    out.writeBigUInt64BE(groupId, GROUP_ID_OFFSET);
     return { body: out, flags: PacketFlag.newProtocol };
   }
   const channelIds = targets.channelIds ?? [];
@@ -99,11 +103,11 @@ export function buildWhisperBody(data: Uint8Array, targets: WhisperTargets, code
   if (count > MAX_WHISPER_TARGETS) throw new RangeError(`whisper takes at most ${MAX_WHISPER_TARGETS} targets, got ${count}`);
   if (!channelIds.every(isU64)) throw new RangeError("whisper channel ids must be u64");
   if (!clientIds.every(isU16)) throw new RangeError("whisper client ids must be u16");
-  const out = body(3 + channelIds.length * 8 + clientIds.length * 2, data);
+  const out = body(LIST_HEADER_BYTES + channelIds.length * U64_BYTES + clientIds.length * U16_BYTES, data);
   out[0] = codec;
   out[1] = channelIds.length;
   out[2] = clientIds.length;
-  let offset = 3;
+  let offset = LIST_HEADER_BYTES;
   for (const id of channelIds) offset = out.writeBigUInt64BE(id, offset);
   for (const id of clientIds) offset = out.writeUInt16BE(id, offset);
   return { body: out, flags: 0 };

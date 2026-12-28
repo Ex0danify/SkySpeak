@@ -17,6 +17,8 @@ import type { ExpandOptions, HandshakeFlavor } from "./handshakeFlavor.js";
 import { ts3Handshake } from "./ts3Handshake.js";
 import { ts6Handshake } from "./ts6Handshake.js";
 
+/** The handshake's default, and the connection's for the handshake and the welcome together. */
+export const CONNECT_TIMEOUT_MS = 20_000;
 const ALPHA_BYTES = 10;
 const INIT1_RANDOM_BYTES = 4;
 
@@ -98,7 +100,7 @@ export function runHandshake(channel: DatagramChannel, options: HandshakeOptions
     const onAbort = () => fail(abortReason(options.signal));
     const timer = clock.setTimer(
       () => fail(new TeamSpeakTransportError("timeout", `TeamSpeak handshake did not finish in time (at ${step})`)),
-      options.timeoutMs ?? 20_000,
+      options.timeoutMs ?? CONNECT_TIMEOUT_MS,
     );
     const cleanup = () => {
       clock.clearTimer(timer);
