@@ -4,7 +4,7 @@
 //
 // Rules: files and folders are camelCase, no utils, helpers, common or misc basenames, tests are
 // name.aspect.test.ts with every part before .test.ts camelCase. The basename is the part before the first dot.
-// AGENTS.md is exempt, coding agents look for that exact name.
+// AGENTS.md and README.md are exempt, coding agents, npm and GitHub look for those exact names.
 // SEVERITY error fails the run, warn only lists offenders.
 import { readdirSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -14,7 +14,7 @@ import { BANNED_NAMES, CAMEL_NAME } from "./nameRules.mjs";
 const SEVERITY = "error";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FIXED_NAMES = new Set(["AGENTS.md"]);
+const FIXED_NAMES = new Set(["AGENTS.md", "README.md"]);
 
 const offenders = [];
 
