@@ -49,7 +49,7 @@ describe("shareFirstRowFields", () => {
 
 // The recorder puts a second client into the default channel, so joining gets one notification for two.
 describe.skipIf(!hasSessions)("row semantics against the captures", () => {
-  it("resolves the batched notifycliententerview of the TS6 session", () => {
+  it("resolves a batched notifycliententerview from a recorded session", () => {
     const text = capturedCommands(FIXTURES.ts6Session).find((command) => command.startsWith("notifycliententerview"))!;
     // A server can also list query logins, such as the one that created the channels.
     const rows = parseCommand(text).rows.filter((row) => row.client_type === "0");
