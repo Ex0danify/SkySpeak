@@ -1,15 +1,14 @@
 import { EventEmitter } from "node:events";
 import {
-  channelSubscribeAll,
   clientMove,
   clientPoke,
   clientUpdate,
   generateIdentity,
   sendTextMessage,
-  TeamSpeakServerError,
   TextMessageTarget,
   type Identity,
   type PermissionEntry,
+  type VoiceCodec,
 } from "../../lib/teamspeak/index.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { Logger } from "../../infra/logging/logger.js";
@@ -22,6 +21,7 @@ import { NativeBackend } from "./nativeBackend.js";
 import { TeamSpeakModeration } from "./teamSpeakModeration.js";
 import { TeamSpeakChannels } from "./teamSpeakChannels.js";
 import { resolveClientVersion } from "./clientVersion.js";
+import { runInitialSync } from "./initialSync.js";
 import type { SendOptions, TeamSpeakBackend, TeamSpeakBackendEvents, TeamSpeakBackendFactory, TSClientAvatar } from "./teamSpeakBackend.js";
 import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
@@ -43,30 +43,17 @@ export type * from "./teamSpeakMessages.js";
 
 const createDefaultBackend: TeamSpeakBackendFactory = (options, logger) => new NativeBackend(options, logger);
 
-// Re-emitted as they come, the rest needs TSClient's own bookkeeping first.
-const FORWARDED_EVENTS = [
-  "voiceData",
-  "directorySnapshot",
-  "rawNotification",
-  "textMessage",
-  "poked",
-  "clientEnter",
-  "clientLeave",
-  "clientUpdated",
-  "kicked",
-  "permissionsChanged",
-  "groupsChanged",
-  "groupChanged",
-] as const satisfies readonly (keyof TeamSpeakBackendEvents)[];
+type TSClientEvents = TeamSpeakBackendEvents & { connected: [clientId: number] };
 
 const TEXT_TARGET_MODES = { private: TextMessageTarget.client, channel: TextMessageTarget.channel, server: TextMessageTarget.server };
 
-export class TSClient extends EventEmitter {
+export class TSClient extends EventEmitter<TSClientEvents> {
   private backend: TeamSpeakBackend | null = null;
   private logger: Logger;
   private readonly identity: Identity;
   private clientId = 0;
   private connected = false;
+  /** The channel to return to after a reconnect, a new connection starts in the default one. */
   private preferredChannelId = 0n;
   private accelerationClient: AccelerationRelayClient | null = null;
   // Bumped by disconnect(), a connect() already in flight gives up when it sees the change.
@@ -131,44 +118,11 @@ export class TSClient extends EventEmitter {
     }
 
     this.clientId = backend.clientId();
-    try {
-      // Native clients subscribe to the whole channel tree after welcome. Without it members
-      // vanish from the list as soon as they leave our channel.
-      await backend.command(channelSubscribeAll(), 5000, "background");
-    } catch (error: unknown) {
-      this.logger.warn({ err: error }, "Could not subscribe to all TeamSpeak channels");
-    }
-    try {
-      await backend.syncDirectory();
-    } catch (error: unknown) {
-      this.logger.warn(
-        {
-          failureCode: "DIRECTORY_SNAPSHOT_UNAVAILABLE",
-          err: error,
-          failedPermissionId: error instanceof TeamSpeakServerError ? error.failedPermissionId : undefined,
-        },
-        "TeamSpeak directory snapshot unavailable",
-      );
-    }
-
-    const connectedChannelId = backend.channelId();
-    if (this.preferredChannelId === 0n) {
-      this.preferredChannelId = connectedChannelId;
-    } else if (connectedChannelId !== this.preferredChannelId) {
-      try {
-        await backend.command(clientMove({ clientId: this.clientId, channelId: this.preferredChannelId }));
-      } catch (error: unknown) {
-        // The old channel may be gone or off limits, the server already put us in the default channel.
-        this.logger.info(
-          {
-            channelId: this.preferredChannelId.toString(),
-            err: error,
-          },
-          "Previous TeamSpeak channel could not be restored",
-        );
-        this.preferredChannelId = backend.channelId();
-      }
-    }
+    this.preferredChannelId = await runInitialSync(backend, {
+      clientId: this.clientId,
+      logger: this.logger,
+      preferredChannelId: () => this.preferredChannelId,
+    });
     this.connected = true;
 
     this.logger.info({ clientId: this.clientId }, "Connected to TeamSpeak");
@@ -204,7 +158,18 @@ export class TSClient extends EventEmitter {
   }
 
   private attachBackendListeners(backend: TeamSpeakBackend): void {
-    for (const event of FORWARDED_EVENTS) backend.on(event, (payload: unknown) => this.emit(event, payload));
+    backend.on("voiceData", (data) => this.emit("voiceData", data));
+    backend.on("directorySnapshot", (snapshot) => this.emit("directorySnapshot", snapshot));
+    backend.on("rawNotification", (notification) => this.emit("rawNotification", notification));
+    backend.on("textMessage", (message) => this.emit("textMessage", message));
+    backend.on("poked", (poke) => this.emit("poked", poke));
+    backend.on("clientEnter", (info) => this.emit("clientEnter", info));
+    backend.on("clientLeave", (info) => this.emit("clientLeave", info));
+    backend.on("clientUpdated", (info) => this.emit("clientUpdated", info));
+    backend.on("kicked", (kick) => this.emit("kicked", kick));
+    backend.on("permissionsChanged", () => this.emit("permissionsChanged"));
+    backend.on("groupsChanged", () => this.emit("groupsChanged"));
+    backend.on("groupChanged", (change) => this.emit("groupChanged", change));
 
     backend.on("clientMoved", (info) => {
       if (info.id === this.clientId && info.targetChannelID !== 0n) this.preferredChannelId = info.targetChannelID;
@@ -231,12 +196,12 @@ export class TSClient extends EventEmitter {
     });
   }
 
-  sendVoice(data: Buffer, codec: number = 4): void {
+  sendVoice(data: Buffer, codec: VoiceCodec): void {
     if (!this.backend || !this.connected) return;
     this.backend.sendVoice(data, codec);
   }
 
-  sendWhisper(data: Buffer, clientIds: number[], codec: number = 4): void {
+  sendWhisper(data: Buffer, clientIds: number[], codec: VoiceCodec): void {
     if (!this.backend || !this.connected) return;
     const targets = [...new Set(clientIds)].filter(
       (clientId) => Number.isInteger(clientId) && clientId > 0 && clientId <= 65535 && clientId !== this.getClientId(),

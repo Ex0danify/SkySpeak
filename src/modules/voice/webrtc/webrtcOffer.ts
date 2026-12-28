@@ -1,5 +1,6 @@
 import { WebSocket } from "ws";
 import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
+import type { VoiceCodec } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { reportSelfActivity } from "../selfActivity.js";
 import { resolveWebRtcPublicAddresses } from "./webrtcPublicAddresses.js";
@@ -14,12 +15,12 @@ const bumpGeneration = (entry: object): number => {
 };
 
 /** An empty payload is how TeamSpeak learns the speaker stopped. */
-function sendUplink(entry: VoiceConnection["entry"], data: Buffer, codec: 4 | 5): void {
+function sendUplink(entry: VoiceConnection["entry"], data: Buffer, codec: VoiceCodec): void {
   if (entry.whisperActive && entry.whisperTargetIds.size) entry.tsClient.sendWhisper(data, [...entry.whisperTargetIds], codec);
   else entry.tsClient.sendVoice(data, codec);
 }
 
-function forwardUplinkFrame(ctx: VoiceConnection, data: Buffer, codec: 4 | 5): void {
+function forwardUplinkFrame(ctx: VoiceConnection, data: Buffer, codec: VoiceCodec): void {
   const { entry } = ctx;
   const audio = entry.audio;
   const now = Date.now();
@@ -41,7 +42,7 @@ function forwardUplinkFrame(ctx: VoiceConnection, data: Buffer, codec: 4 | 5): v
   }
 }
 
-function endUplinkBurst(entry: VoiceConnection["entry"], codec: 4 | 5): void {
+function endUplinkBurst(entry: VoiceConnection["entry"], codec: VoiceCodec): void {
   try {
     sendUplink(entry, Buffer.alloc(0), codec);
   } catch {

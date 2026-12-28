@@ -1,4 +1,5 @@
 import { MAX_UPLINK_OPUS_BYTES, UPLINK_PCM_BYTES, UPLINK_TAG_OPUS_VOICE, UPLINK_TAG_PCM } from "../../../protocol/index.js";
+import { VoiceCodec } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { reportSelfActivity } from "../selfActivity.js";
 import { sendProtocolError } from "../session/voiceFailures.js";
@@ -80,8 +81,9 @@ function sendEncodedPcm(ctx: VoiceConnection, pcm: Buffer): void {
 
 function forwardVoice(ctx: VoiceConnection, encoded: Buffer): void {
   try {
-    if (ctx.entry.whisperActive && ctx.entry.whisperTargetIds.size) ctx.tsClient.sendWhisper(encoded, [...ctx.entry.whisperTargetIds], 4);
-    else ctx.tsClient.sendVoice(encoded, 4);
+    if (ctx.entry.whisperActive && ctx.entry.whisperTargetIds.size) {
+      ctx.tsClient.sendWhisper(encoded, [...ctx.entry.whisperTargetIds], VoiceCodec.opusVoice);
+    } else ctx.tsClient.sendVoice(encoded, VoiceCodec.opusVoice);
     const sentAt = Date.now();
     if (ctx.entry.audio.tsSendLastAt !== null)
       ctx.entry.audio.tsSendMaxGapMs = Math.max(ctx.entry.audio.tsSendMaxGapMs, sentAt - ctx.entry.audio.tsSendLastAt);

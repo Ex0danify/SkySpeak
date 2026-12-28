@@ -1,4 +1,5 @@
 import { MAX_CHANNEL_NAME_LENGTH, MAX_CHANNEL_PASSWORD_LENGTH, MAX_I32, type ProtocolCode } from "../../../protocol/index.js";
+import { VoiceCodec } from "../../teamspeak/index.js";
 
 type Payload = Record<string, unknown>;
 type ProtocolError = { code: ProtocolCode; message: string };
@@ -16,7 +17,7 @@ const SETTINGS = new Map<string, (value: unknown) => boolean>([
   ["name", (value) => typeof value === "string" && value.trim().length > 0 && value.length <= MAX_CHANNEL_NAME_LENGTH],
   ["password", (value) => typeof value === "string" && value.length <= MAX_CHANNEL_PASSWORD_LENGTH],
   // TeamSpeak 6 takes Opus voice and Opus music only.
-  ["codec", (value) => value === 4 || value === 5],
+  ["codec", (value) => value === VoiceCodec.opusVoice || value === VoiceCodec.opusMusic],
   ["codecQuality", (value) => isInteger(value, 0, 10)],
   ["channelType", (value) => value === "temporary" || value === "semiPermanent" || value === "permanent"],
   // The default flag moves to another channel, it is never taken away.

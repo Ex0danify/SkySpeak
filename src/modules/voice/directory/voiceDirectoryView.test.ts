@@ -129,7 +129,7 @@ describe("normalizeDirectorySnapshot", () => {
 
   it("adds self to the requested channel by case-insensitive name", () => {
     const out = normalizeDirectorySnapshot(snapshot(channels, []), 5, 0n, "me", " GAME ");
-    expect(out.clients).toEqual([{ id: 5, nickname: "me", uid: "", channelID: 2n, type: 1, serverGroups: [] }]);
+    expect(out.clients).toEqual([{ id: 5, nickname: "me", uid: "", channelID: 2n, serverGroups: [] }]);
   });
 
   it("falls back to the first channel", () => {

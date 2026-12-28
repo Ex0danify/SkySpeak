@@ -35,7 +35,6 @@ describe("directorySnapshot", () => {
         serverGroups: ["8"],
         channelGroupId: 4,
         channelID: 2n,
-        type: 0,
         away: false,
         awayMessage: "",
         inputMuted: true,

@@ -2,7 +2,8 @@
 
 export interface TSVoiceData {
   clientId: number;
-  codec: number; // 4 = voice, 5 = music
+  /** As the server sent it, so not only the two `VoiceCodec` values. */
+  codec: number;
   data: Buffer;
 }
 
@@ -38,7 +39,6 @@ export interface TSClientInfo {
   uid: string;
   serverGroups: string[];
   channelID: bigint;
-  type: number;
 }
 
 /** What the server reports about a client beyond `TSClientInfo`. */

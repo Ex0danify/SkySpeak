@@ -5,6 +5,7 @@ import { maxPayloadBytes, PacketFlag, PacketType } from "../transport/packetType
 import { isU16, MAX_U64 } from "../wire/integerLimits.js";
 
 export const VoiceCodec = { opusVoice: 4, opusMusic: 5 } as const;
+export type VoiceCodec = (typeof VoiceCodec)[keyof typeof VoiceCodec];
 
 /** Who hears a group whisper. */
 export const WhisperGroupType = { serverGroup: 0, channelGroup: 1, channelCommander: 2, allClients: 3 } as const;

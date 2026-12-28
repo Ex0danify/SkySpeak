@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { MediaStreamTrack, RtpHeader, RtpPacket, RTCPeerConnection, type RTCRtpTransceiver } from "werift";
 import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
-import type { TSVoiceData } from "../../teamspeak/index.js";
+import { VoiceCodec, type TSVoiceData } from "../../teamspeak/index.js";
 import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
 import { AUDIO_CHANNELS, AUDIO_CLOCK_INTERVAL_MS, MAX_MIXER_PACER_LAG_MS, WebRtcMixer } from "./webrtcMixer.js";
 import { setOpusFmtpParameters } from "./opusFmtp.js";
@@ -33,9 +33,9 @@ export interface WebRtcAudioSessionOptions {
   logger: LoggerType;
   microphoneMuted?: boolean;
   accompanimentActive?: boolean;
-  onVoiceFrame: (data: Buffer, codec: 4 | 5) => void;
+  onVoiceFrame: (data: Buffer, codec: VoiceCodec) => void;
   /** The speaker went quiet, TeamSpeak is told with an empty packet. */
-  onVoiceEnd?: (codec: 4 | 5) => void;
+  onVoiceEnd?: (codec: VoiceCodec) => void;
   onVoiceActivity: (clientIds: number[]) => void;
   /** Seam for the mixer's Opus encoder, production uses the native one. */
   createEncoder?: () => OpusCodec;
@@ -71,10 +71,10 @@ export class WebRtcAudioSession {
   readonly peer: RTCPeerConnection;
   private readonly transceiver: RTCRtpTransceiver;
   private readonly logger: LoggerType;
-  private readonly onVoiceFrame: (data: Buffer, codec: 4 | 5) => void;
-  private readonly onVoiceEnd: (codec: 4 | 5) => void;
+  private readonly onVoiceFrame: (data: Buffer, codec: VoiceCodec) => void;
+  private readonly onVoiceEnd: (codec: VoiceCodec) => void;
   private readonly uplinkGate: UplinkVoiceGate;
-  private uplinkCodec: 4 | 5 = 4;
+  private uplinkCodec: VoiceCodec = VoiceCodec.opusVoice;
   private readonly onVoiceActivity: (clientIds: number[]) => void;
   private readonly outgoingTrack: MediaStreamTrack;
   private readonly opusPayloadTypes = new Set<number>();
@@ -185,7 +185,7 @@ export class WebRtcAudioSession {
         if (this.microphoneMuted && !this.accompanimentActive) return;
         // Frames are forwarded unchanged. The browser sends them around the clock, so only the ones in a
         // talk burst go on, TeamSpeak shows the sender as speaking for as long as voice keeps arriving.
-        const codec = this.accompanimentActive ? 5 : 4;
+        const codec = this.accompanimentActive ? VoiceCodec.opusMusic : VoiceCodec.opusVoice;
         this.endUplinkIfIdle();
         for (const frame of this.uplinkGate.push(payload, Date.now())) this.onVoiceFrame(frame, codec);
         this.uplinkCodec = codec;
@@ -228,7 +228,7 @@ export class WebRtcAudioSession {
   }
 
   pushTeamSpeakVoice(data: TSVoiceData): void {
-    if (this.closed || (data.codec !== 4 && data.codec !== 5)) return;
+    if (this.closed || (data.codec !== VoiceCodec.opusVoice && data.codec !== VoiceCodec.opusMusic)) return;
     this.mixer.pushTeamSpeakVoice(data);
   }
 

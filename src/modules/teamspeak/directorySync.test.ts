@@ -12,7 +12,7 @@ function channel(id: number, name = `channel ${id}`): ChannelInfo {
 }
 
 function client(id: number, extra: Partial<DirectoryClientInfo> = {}): DirectoryClientInfo {
-  return { id, nickname: `user${id}`, uid: `uid${id}`, serverGroups: [], channelID: 1n, type: 0, ...extra };
+  return { id, nickname: `user${id}`, uid: `uid${id}`, serverGroups: [], channelID: 1n, ...extra };
 }
 
 function snapshot(clients: DirectoryClientInfo[], channels: ChannelInfo[] = [channel(1)]): TSDirectorySnapshot {

@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import type { TSDirectorySnapshot } from "../../teamspeak/index.js";
 import type { MessageParams, ServerEvent, WireChannel } from "../../../protocol/index.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { syncTalkState } from "../selfActivity.js";
@@ -17,7 +16,7 @@ export interface VoiceDirectoryDeps {
  * DirectorySynchronizer until its snapshot sets the baseline.
  */
 export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirectoryDeps): void {
-  ctx.tsClient.on("directorySnapshot", (snapshot: TSDirectorySnapshot) => {
+  ctx.tsClient.on("directorySnapshot", (snapshot) => {
     const previousChannels = ctx.entry.channelTree;
     ctx.directory.applySnapshot(snapshot);
     refreshDirectory(ctx);
