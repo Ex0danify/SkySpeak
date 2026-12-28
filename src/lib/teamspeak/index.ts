@@ -1,4 +1,4 @@
-// Public API of the own TeamSpeak client. Only modules/teamspeak imports it.
+// Public API of the client. Everything else in this folder is internal.
 export { TeamSpeakErrorId, teamSpeakErrorIdName, type TeamSpeakErrorIdName } from "./errors/errorIds.js";
 export {
   CommandTimeoutError,
