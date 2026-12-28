@@ -55,6 +55,8 @@ describe("which paths the real run covers", () => {
   it.each([
     "src/index.ts",
     "src/modules/voice/talk.ts",
+    "src/lib/teamspeak/client/connection.ts",
+    "web/src/testing/stubs.ts",
     "web/src/App.vue",
     "e2e/real/chat.spec.ts",
     "e2e/support/poll.ts",
@@ -66,6 +68,8 @@ describe("which paths the real run covers", () => {
     RESULT_FILE,
     "src/modules/voice/talk.test.ts",
     "web/src/testSupport/stubs.ts",
+    "src/lib/teamspeak/testing/loopbackServer.ts",
+    "src/lib/opus/testing/index.ts",
     "web/src/testSetup.ts",
     "src/lib/opus/AGENTS.md",
     "e2e/real/.identities.json",
@@ -86,13 +90,14 @@ describe("fingerprint", () => {
     expect(realRunFingerprint(root)).not.toBe(before);
   });
 
-  it("ignores the result file, unit tests, docs and the identities of the suite", () => {
+  it("ignores the result file, unit tests, test helpers, docs and the identities of the suite", () => {
     const before = realRunFingerprint(root);
     put(RESULT_FILE, "{}");
     put("src/index.test.ts", "test");
     put("src/AGENTS.md", "docs");
     put("e2e/real/.identities.json", "{}");
     put("web/src/testSupport/stub.ts", "export {};");
+    put("src/lib/teamspeak/testing/harness.ts", "export {};");
     expect(realRunFingerprint(root)).toBe(before);
   });
 
