@@ -87,7 +87,7 @@ describe("PacketHandler over a lossy link", () => {
   });
 
   // The command side of the wrap is covered by the sender, receiver and counter tests; through the
-  // handler 65 536 commands cost about 9 s of EAX, until the voice hot path work makes it cheaper.
+  // handler 65 536 commands cost about 9 s of EAX.
   it("tracks the voice generation across the wrap and decrypts with its keys", () => {
     const { clock, client, server } = createTransportPair();
     const bulk = 0x10000 - 10;
