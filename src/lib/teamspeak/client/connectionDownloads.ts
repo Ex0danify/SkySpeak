@@ -48,7 +48,8 @@ export class ConnectionDownloads {
       await this.#context.command(ftInitDownload(transfer.clientTransferId, request), { signal, priority, timeoutMs });
       const ticket = await transfer.ticket(timeoutMs, signal);
       const host = options.host ?? this.#context.host;
-      return await readDownload({ host, ticket, maxBytes, timeoutMs, signal, connect: this.#context.connect });
+      const { timers, connect } = this.#context;
+      return await readDownload({ host, ticket, maxBytes, timeoutMs, timers, signal, connect });
     } finally {
       transfer.release();
     }

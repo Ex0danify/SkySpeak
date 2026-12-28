@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveAddress, type ResolveAddressOptions, type SrvRecord } from "./addressResolver.js";
 import type { TsdnsQuery } from "./tsdns.js";
+import { ManualClock } from "../testing/tsLinkSimulator.js";
 
 const record = (name: string, port: number, priority = 0, weight = 0): SrvRecord => ({ name, port, priority, weight });
 
@@ -104,15 +105,27 @@ describe("resolveAddress", () => {
   });
 
   it("treats a step that hangs as no answer", async () => {
+    const clock = new ManualClock();
     const options: ResolveAddressOptions = {
       srvLookup: { resolveSrv: () => never },
       tsdnsQuery: () => never,
       stepTimeoutMs: 20,
+      timers: clock,
     };
-    const started = performance.now();
-    expect(await resolveAddress("ts.example.com", options)).toEqual([{ host: "ts.example.com", port: 9987, source: "plain" }]);
+    const resolving = resolveAddress("ts.example.com", options);
+    let done = false;
+    resolving.then(
+      () => (done = true),
+      () => (done = true),
+    );
+    for (let turn = 0; !done && turn < 100; turn++) {
+      await new Promise((resolve) => setImmediate(resolve));
+      if (!done) clock.advance(20);
+    }
+    expect(await resolving).toEqual([{ host: "ts.example.com", port: 9987, source: "plain" }]);
     // SRV, then the TSDNS steps side by side: three timeouts in a row, not one per domain.
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(clock.now()).toBe(60);
+    expect(clock.pendingTimers).toBe(0);
   });
 
   it("rejects with the abort reason, before and during the lookup", async () => {

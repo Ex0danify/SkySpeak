@@ -19,7 +19,7 @@ afterEach(async () => {
   fileServer = undefined;
 });
 
-/** Fake time moves on while real sockets get their turns. */
+/** Fake time moves 5 ms per real millisecond, so a transfer over a real socket ends long before a fake timeout. */
 async function settle<T>(promise: Promise<T>, clock: ManualClock): Promise<T> {
   let done = false;
   promise.then(
@@ -28,7 +28,7 @@ async function settle<T>(promise: Promise<T>, clock: ManualClock): Promise<T> {
   );
   for (let turn = 0; !done && turn < 4000; turn++) {
     clock.advance(5);
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 1));
   }
   return promise;
 }

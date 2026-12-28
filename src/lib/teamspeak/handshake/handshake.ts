@@ -74,6 +74,7 @@ type Step = "init1" | "initivexpand2" | "clientinit";
 export function runHandshake(channel: DatagramChannel, options: HandshakeOptions, events: ConnectionEvents): Promise<HandshakeConnection> {
   return new Promise((resolve, reject) => {
     const clock = options.transport?.clock ?? systemClock;
+    const puzzle: RsaPuzzleOptions = { now: () => clock.now(), ...options.puzzle };
     const random = options.randomBytes ?? randomBytes;
     const logger = options.transport?.logger;
     const flavor = resolveFlavor(options);
@@ -117,7 +118,7 @@ export function runHandshake(channel: DatagramChannel, options: HandshakeOptions
       if (state !== "handshake" || step !== "init1") return;
       // A duplicate of the last server step gets the same answer again, without solving the puzzle twice.
       if (lastServerInit1?.equals(payload)) return handler.sendInit1(lastInit1);
-      const answer = answerInit1(payload, { random: init1Random, clientInitIv, puzzle: options.puzzle });
+      const answer = answerInit1(payload, { random: init1Random, clientInitIv, puzzle });
       if (answer.kind === "ignore") return handler.sendInit1(lastInit1);
       lastServerInit1 = Buffer.from(payload);
       if (answer.kind === "send") {

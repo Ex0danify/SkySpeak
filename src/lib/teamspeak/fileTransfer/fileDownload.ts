@@ -1,7 +1,7 @@
 import { createConnection, type Socket } from "node:net";
 import { abortReason } from "../errors/abortReason.js";
 import { FileTransferError } from "../errors/teamSpeakErrors.js";
-import type { DownloadTicket } from "./fileTransferTickets.js";
+import type { DownloadTicket, FileTransferTimers } from "./fileTransferTickets.js";
 
 export type TcpConnect = (address: { host: string; port: number }) => Socket;
 
@@ -13,6 +13,7 @@ export interface ReadDownloadOptions {
   maxBytes: number;
   /** For the whole read. Default 10 s. */
   timeoutMs?: number;
+  timers: FileTransferTimers;
   signal?: AbortSignal;
   connect?: TcpConnect;
 }
@@ -39,7 +40,7 @@ export function readDownload(options: ReadDownloadOptions): Promise<Buffer> {
     const finish = (error?: Error) => {
       if (done) return;
       done = true;
-      clearTimeout(timer);
+      options.timers.clearTimer(timer);
       signal?.removeEventListener("abort", onAbort);
       socket.destroy();
       if (error) reject(error);
@@ -47,7 +48,7 @@ export function readDownload(options: ReadDownloadOptions): Promise<Buffer> {
     };
     const onAbort = () => finish(abortReason(signal));
     const timeoutMs = options.timeoutMs ?? 10_000;
-    const timer = setTimeout(
+    const timer = options.timers.setTimer(
       () => finish(new FileTransferError("timeout", `TeamSpeak download got ${received} of ${size} bytes within ${timeoutMs} ms`)),
       timeoutMs,
     );

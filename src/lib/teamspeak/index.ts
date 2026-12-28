@@ -116,6 +116,7 @@ export { type DownloadRequest } from "./fileTransfer/fileTransferTickets.js";
 export {
   type AddressSource,
   DEFAULT_SERVER_PORT,
+  type LookupTimers,
   resolveAddress,
   type ResolveAddressOptions,
   type ResolvedAddress,
