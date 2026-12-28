@@ -7,8 +7,8 @@ import type { CommandInput, CommandOptions, CommandTracker } from "./commandTrac
 import { FloodBudget, type FloodBudgetOptions } from "./floodBudget.js";
 
 /**
- * Interactive commands go first and as soon as the budget allows. Bulk commands (a burst of ICE
- * candidates) wait for them, so a channel switch is not stuck behind the burst. Background commands
+ * Interactive commands go first and as soon as the budget allows. Bulk commands, such as a long
+ * burst, wait for them, so a channel switch is not stuck behind the burst. Background commands
  * run one at a time in order, so a flood retry cannot overtake a later state change (mute on, mute off).
  */
 export type CommandPriority = "interactive" | "bulk" | "background";

@@ -43,7 +43,7 @@ export interface CommandOptions {
 export interface CommandTrackerOptions {
   clock?: TransportClock;
   logger?: TransportLogger;
-  /** Default 10 s, like the SDK. */
+  /** Default 10 s. */
   defaultTimeoutMs?: number;
   /** Rows one answer may collect. */
   maxRows?: number;
@@ -60,8 +60,8 @@ interface Pending {
   detach(): void;
 }
 
-// Server→client commands with a name, from the native client's handler table. A leading bare token
-// that is none of these starts an answer row (`client_default_channel …`).
+// Server→client commands with a name. A leading bare token that is none of these starts an answer
+// row (`client_default_channel …`).
 const NAMED_SERVER_COMMANDS = new Set([
   "channellist",
   "channellistfinished",
@@ -85,8 +85,8 @@ function requestText(input: CommandInput): { name: string; text: string } {
 
 /**
  * Pairs commands with their answers. Every command carries a return code, because the server answers
- * only those (verified on TS3 3.13.7 and TS6 beta13.1). It answers in order, so answer rows belong to
- * the oldest command still waiting, and its `error` row with the return code ends that answer.
+ * only those. It answers in order, so answer rows belong to the oldest command still waiting, and
+ * its `error` row with the return code ends that answer.
  */
 export class CommandTracker {
   readonly #sink: CommandSink;

@@ -75,8 +75,8 @@ export function clientKick(target: number, scope: KickScope, reasonMessage = "")
 }
 
 /**
- * Bans an identity and nothing else. `banclient` also bans the address, and every browser reaches the server through the
- * gateway's, so that would lock out everyone. Zero seconds bans for good. TS6 disconnects the client with the ban.
+ * Bans by unique id only, not by address, which `banclient` bans too. Zero seconds bans for good.
+ * Newer servers also disconnect the client.
  */
 export function banUid(uid: string, seconds: number, reason = ""): CommandRequest {
   if (!uid) throw new TypeError("A ban needs a unique identifier");
