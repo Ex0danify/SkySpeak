@@ -66,7 +66,7 @@ const startDownload = (command: ParsedCommand, port: number, size = AVATAR.lengt
 const request = { channelId: 0n, path: "/avatar_fimhonahhlkbkaikk" };
 
 describe("downloadFile", () => {
-  it("downloads with the ticket after the answer, as TS3 sends it", async () => {
+  it("downloads with the ticket after the answer", async () => {
     fileServer = await startFileServer(sendFile(AVATAR, 1000));
     const port = fileServer.port;
     const { clock, connection, server, notifications } = await connected((command, ok) => [ok, startDownload(command, port)]);
@@ -79,7 +79,7 @@ describe("downloadFile", () => {
     expect(notifications).toEqual([]);
   });
 
-  it("takes the ticket before the answer, as TS6 sends it, and connects to the given host", async () => {
+  it("takes the ticket before the answer and connects to the given host", async () => {
     fileServer = await startFileServer(sendFile(AVATAR));
     const port = fileServer.port;
     const { clock, connection } = await connected((command, ok) => [startDownload(command, port), ok]);
