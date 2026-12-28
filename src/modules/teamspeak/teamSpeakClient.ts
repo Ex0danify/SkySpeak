@@ -1,12 +1,10 @@
 import { EventEmitter } from "node:events";
 import {
-  channelSubscribeAll,
   clientMove,
   clientPoke,
   clientUpdate,
   generateIdentity,
   sendTextMessage,
-  TeamSpeakServerError,
   TextMessageTarget,
   type Identity,
   type PermissionEntry,
@@ -22,6 +20,7 @@ import { NativeBackend } from "./nativeBackend.js";
 import { TeamSpeakModeration } from "./teamSpeakModeration.js";
 import { TeamSpeakChannels } from "./teamSpeakChannels.js";
 import { resolveClientVersion } from "./clientVersion.js";
+import { runInitialSync } from "./initialSync.js";
 import type { SendOptions, TeamSpeakBackend, TeamSpeakBackendEvents, TeamSpeakBackendFactory, TSClientAvatar } from "./teamSpeakBackend.js";
 import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
 import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
@@ -131,44 +130,11 @@ export class TSClient extends EventEmitter {
     }
 
     this.clientId = backend.clientId();
-    try {
-      // Native clients subscribe to the whole channel tree after welcome. Without it members
-      // vanish from the list as soon as they leave our channel.
-      await backend.command(channelSubscribeAll(), 5000, "background");
-    } catch (error: unknown) {
-      this.logger.warn({ err: error }, "Could not subscribe to all TeamSpeak channels");
-    }
-    try {
-      await backend.syncDirectory();
-    } catch (error: unknown) {
-      this.logger.warn(
-        {
-          failureCode: "DIRECTORY_SNAPSHOT_UNAVAILABLE",
-          err: error,
-          failedPermissionId: error instanceof TeamSpeakServerError ? error.failedPermissionId : undefined,
-        },
-        "TeamSpeak directory snapshot unavailable",
-      );
-    }
-
-    const connectedChannelId = backend.channelId();
-    if (this.preferredChannelId === 0n) {
-      this.preferredChannelId = connectedChannelId;
-    } else if (connectedChannelId !== this.preferredChannelId) {
-      try {
-        await backend.command(clientMove({ clientId: this.clientId, channelId: this.preferredChannelId }));
-      } catch (error: unknown) {
-        // The old channel may be gone or off limits, the server already put us in the default channel.
-        this.logger.info(
-          {
-            channelId: this.preferredChannelId.toString(),
-            err: error,
-          },
-          "Previous TeamSpeak channel could not be restored",
-        );
-        this.preferredChannelId = backend.channelId();
-      }
-    }
+    this.preferredChannelId = await runInitialSync(backend, {
+      clientId: this.clientId,
+      logger: this.logger,
+      preferredChannelId: () => this.preferredChannelId,
+    });
     this.connected = true;
 
     this.logger.info({ clientId: this.clientId }, "Connected to TeamSpeak");
