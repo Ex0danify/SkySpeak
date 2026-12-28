@@ -70,8 +70,8 @@ interface Entry {
 
 /**
  * Matches `notifystartdownload` and `notifystatusfiletransfer` to downloads by `clientftfid`.
- * They are plain notifications without a return code, and TS6 sends them before the answer to
- * `ftinitdownload`, so a download is registered before its command goes out.
+ * They are plain notifications without a return code, and some servers send them before the answer
+ * to `ftinitdownload`, so a download is registered before its command goes out.
  */
 export class FileTransferTickets {
   readonly #timers: FileTransferTimers;

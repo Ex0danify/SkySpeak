@@ -14,7 +14,7 @@ function setup() {
 }
 
 describe("ftInitDownload", () => {
-  it("builds the command in the native field order", () => {
+  it("builds the command with its fields in wire order", () => {
     const request = ftInitDownload(3, { channelId: 0n, path: "/avatar_fimhonahhlkbkaikk" });
     expect(buildCommand(request.name, request.params)).toBe(
       "ftinitdownload clientftfid=3 name=\\/avatar_fimhonahhlkbkaikk cid=0 cpw= seekpos=0 proto=1",
