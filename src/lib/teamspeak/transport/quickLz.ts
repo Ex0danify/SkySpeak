@@ -1,7 +1,7 @@
 import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 
-// QuickLZ 1.5 decompression, level 1 only: both TS3 3.13 and TS6 beta13 send level 1, and the
-// client never compresses.
+// QuickLZ 1.5 decompression, level 1 only: servers send level 1, and the client never
+// compresses.
 //
 // Header: flags byte (bit 0 compressed, bit 1 long header, bits 2-3 level), then compressed and
 // decompressed size as u8 (short) or u32le (long). The body is a sequence of 32-bit little-endian

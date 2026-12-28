@@ -1,5 +1,5 @@
 // A small QuickLZ 1.5 level 1 compressor for tests and the loopback server. The client never
-// compresses, so this does not belong in the lib. It follows the hash rules of the decompressor:
+// compresses, so only tests need this. It follows the hash rules of the decompressor:
 // the table holds the last position of each 3-byte hash, positions inside a match are not hashed.
 
 const HASH_SIZE = 4096;

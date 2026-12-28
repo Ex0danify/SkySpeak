@@ -1,8 +1,8 @@
 // Avatars live in channel 0 under two different names. Downloads use the UID's bytes spelled as
 // letters (`client_base64HashClientUID`), ftdeletefile wants the UID itself and answers the letter
-// form with a convert error. Same on TS3 and TS6.
+// form with a convert error.
 
-/** SHA-1 (TS3) or SHA-256 (TS6) in canonical base64. */
+/** A unique id, SHA-1 or SHA-256 in canonical base64. */
 function uidBytes(uid: string): Buffer {
   const bytes = Buffer.from(uid, "base64");
   if ((bytes.length !== 20 && bytes.length !== 32) || bytes.toString("base64") !== uid) {

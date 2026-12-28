@@ -77,9 +77,9 @@ export class PacketProtection {
 
   /**
    * Candidate keys for an incoming packet, best first. Acks get the older epochs as a second try:
-   * a peer acks a packet sealed with the old keys under its own switch rules (TS3 acks `clientek`
-   * with the dummy key after the client has switched), and an ack opened by an older key is still
-   * authentic.
+   * a peer acks a packet sealed with the old keys under its own switch rules (in the `ts3` handshake
+   * the server acks `clientek` with the dummy key after the client has switched), and an ack opened
+   * by an older key is still authentic.
    */
   openKeys(type: PacketType, index: number): PacketKey[] {
     const keys: PacketKey[] = [];

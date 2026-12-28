@@ -44,7 +44,7 @@ export interface TeamSpeakConnectionOptions extends Omit<HandshakeOptions, "sign
 export interface DownloadFileOptions extends Pick<ScheduledCommandOptions, "priority" | "signal"> {
   /** Larger files are refused before the transfer starts. */
   maxBytes: number;
-  /** Of the file server, default the connection's host. Behind a relay, pass the server's real host. */
+  /** Of the file server, default the connection's host. Behind a proxy, pass the server's real host. */
   host?: string;
   /** For each step: the command, the ticket, the transfer. Default 10 s. */
   timeoutMs?: number;
@@ -59,7 +59,7 @@ export interface ClientAvatar {
 export type ConnectionState = "idle" | "connecting" | "connected" | "closed";
 
 /**
- * One connection to a TeamSpeak server. Events come synchronously and in server order, after the
+ * One connection to a server. Events come synchronously and in server order, after the
  * session state already shows the change. A listener that throws does not stop the others or the
  * connection; its error is thrown again on a microtask.
  */

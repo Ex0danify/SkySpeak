@@ -9,7 +9,7 @@ import { SessionState } from "./sessionState.js";
 const types = (events: SessionEvent[]) => events.map((event) => event.type);
 
 describe("welcome", () => {
-  it("completes after the channel list end and our own enter view, TS6 order", () => {
+  it("completes after the channel list end and our own enter view", () => {
     const { session, feed } = startSession(5);
     for (const text of WELCOME_CHANNELS) expect(feed(text)).toEqual([]);
     expect(session.welcomeComplete).toBe(false);
@@ -18,7 +18,7 @@ describe("welcome", () => {
     expect(session.self).toMatchObject({ clientId: 5, channelId: 1n, client: { nickname: "Me" } });
   });
 
-  it("completes with the channel list end when our enter view came first, TS3 order", () => {
+  it("completes with the channel list end when our enter view came first", () => {
     const { session, feed } = startSession(5);
     feed(WELCOME_CHANNELS[0]);
     expect(types(feed(enter(5, 1, "Me")))).toEqual(["clientEnter"]);
@@ -30,7 +30,6 @@ describe("welcome", () => {
   it("takes our id from aclid only, a client with our nickname is someone else", () => {
     const { session, feed } = startSession(5);
     for (const text of WELCOME_CHANNELS) feed(text);
-    // The SDK took the first enter view with a matching nickname for its own.
     expect(types(feed(enter(4, 3, "Me")))).toEqual(["clientEnter"]);
     expect(session.welcomeComplete).toBe(false);
     expect(session.self.client).toBeUndefined();

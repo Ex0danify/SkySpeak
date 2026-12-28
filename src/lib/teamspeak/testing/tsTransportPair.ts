@@ -1,4 +1,4 @@
-// A client and a server PacketHandler of the own TeamSpeak client over a simulated link.
+// A client and a server PacketHandler over a simulated link.
 import { Ts3PacketKeys } from "../crypto/packetKeys.js";
 import type { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { type CommandMessage, PacketHandler, type PacketHandlerOptions, type VoicePacket } from "../transport/packetHandler.js";

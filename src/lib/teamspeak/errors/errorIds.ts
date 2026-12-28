@@ -1,6 +1,6 @@
 /**
- * Server error ids we react to, named after the native client's error table. Every other id stays numeric.
- * 0x0410 is left out on purpose: TS3 calls it server_blacklisted, the TS6 notes call it server_time_difference_too_large.
+ * Server error ids we react to. Every other id stays numeric.
+ * 0x0410 is left out on purpose, because servers give it different meanings.
  */
 export const TeamSpeakErrorId = {
   ok: 0x0000,

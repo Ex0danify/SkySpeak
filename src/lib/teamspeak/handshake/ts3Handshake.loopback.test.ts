@@ -57,7 +57,7 @@ async function settle<T>(promise: Promise<T>, clock: ManualClock, limitMs = 60_0
 
 const commandNames = (texts: string[]) => texts.map((text) => text.split(" ")[0]);
 
-describe("TS3 handshake over the loopback server", () => {
+describe("ts3 handshake over the loopback server", () => {
   it("connects, hands the welcome over in order and disconnects", async () => {
     const { clock, server, connection, commands } = setup({ client: { serverPassword: "secret" } });
     const result = await settle(connection, clock);

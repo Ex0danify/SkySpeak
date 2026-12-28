@@ -1,4 +1,4 @@
-// A CommandTracker on a manual clock with a recording sink, for the own client's command tests.
+// A CommandTracker on a manual clock with a recording sink, for the command tests.
 import { CommandTracker, type CommandTrackerOptions, type ServerCommand } from "../command/commandTracker.js";
 import { PacketType } from "../transport/packetTypes.js";
 import { ManualClock } from "./tsLinkSimulator.js";

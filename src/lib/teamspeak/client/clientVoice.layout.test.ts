@@ -36,7 +36,7 @@ describe("whisper body", () => {
     expect(hex(body)).toBe("04" + "01" + "02" + "0102030405060708" + "0007" + "ffff" + "f8fffe");
   });
 
-  it("takes clients alone, the layout the old SDK sent", () => {
+  it("takes clients alone", () => {
     expect(hex(buildWhisperBody(OPUS, { clientIds: [3] }, 5).body)).toBe("050001" + "0003" + "f8fffe");
   });
 

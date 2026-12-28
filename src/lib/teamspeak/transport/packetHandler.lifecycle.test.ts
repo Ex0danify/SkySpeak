@@ -106,7 +106,7 @@ describe("PacketHandler keep-alive", () => {
 });
 
 describe("PacketHandler keys", () => {
-  it("accepts an ack sealed with the old key after the switch, like TS3's ack of clientek", () => {
+  it("accepts an ack sealed with the old key after the switch, like the ack of clientek", () => {
     const { clock, client, server } = createTransportPair({ sessionKeys: false });
     const keys = new Ts3PacketKeys(Buffer.alloc(30, 3));
     client.handler.sendCommand(Buffer.from("clientek ek=x"));

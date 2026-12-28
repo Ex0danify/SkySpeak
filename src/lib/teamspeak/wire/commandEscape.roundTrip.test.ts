@@ -41,7 +41,7 @@ describe("escapeCommandValue / unescapeCommandValue", () => {
     expect(unescapeCommandValue(escapeCommandValue(text))).toBe(text);
   });
 
-  it("matches the phase 0 capture: space and pipe as \\s\\p, emoji raw", () => {
+  it("escapes space and pipe as \\s\\p and keeps emoji raw", () => {
     expect(escapeCommandValue("a |😀")).toBe("a\\s\\p😀");
   });
 

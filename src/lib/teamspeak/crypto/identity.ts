@@ -16,13 +16,13 @@ const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 const OFFSET = /^\d{1,40}$/;
 
 /**
- * A TeamSpeak identity: a P-256 key plus the offset that sets its security level. The string form
- * `base64(d):offset` is what browsers store, so it has to stay byte-identical.
+ * An identity: a P-256 key plus the offset that sets its security level. Callers store the string
+ * form `base64(d):offset`, so it has to stay byte-identical.
  */
 export class Identity {
   readonly privateKey: KeyObject;
   readonly offset: bigint;
-  /** The public key in TeamSpeak's DER shape, base64. Servers call it omega. */
+  /** The public key in the protocol's DER shape, base64. Servers call it omega. */
   readonly publicKeyBase64: string;
   readonly #scalar: Buffer;
 
@@ -63,7 +63,7 @@ export class Identity {
   }
 }
 
-/** Leading zero bits of `SHA1(omega ‖ offset)`, counted from the low bit of each byte like TeamSpeak does. */
+/** Leading zero bits of `SHA1(omega ‖ offset)`, counted from the low bit of each byte. */
 export function securityLevelOf(publicKeyBase64: string, offset: bigint): number {
   return zeroBitsOf(createHash("sha1").update(publicKeyBase64).update(offset.toString()).digest());
 }

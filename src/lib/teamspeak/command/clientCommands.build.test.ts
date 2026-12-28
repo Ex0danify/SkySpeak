@@ -25,7 +25,7 @@ import type { CommandRequest } from "./commandTracker.js";
 const text = (request: CommandRequest) => buildCommand(request.name, request.params, request);
 
 describe("client command builders", () => {
-  it("builds the commands the gateway sends today", () => {
+  it("builds the session commands of a client", () => {
     expect(text(clientMove({ clientId: 3, channelId: 12n }))).toBe("clientmove clid=3 cid=12");
     expect(text(clientMove({ clientId: 3, channelId: 12n, password: "pw" }))).toBe(`clientmove clid=3 cid=12 cpw=${hashPassword("pw")}`);
     expect(text(clientPoke(5, "hi | there"))).toBe("clientpoke clid=5 msg=hi\\s\\p\\sthere");

@@ -45,7 +45,7 @@ describe("other error classes", () => {
 });
 
 describe("TeamSpeakErrorId", () => {
-  it("matches the decimal ids the gateway maps", () => {
+  it("matches the decimal ids servers send", () => {
     expect(TeamSpeakErrorId.clientNicknameInUse).toBe(513);
     expect(TeamSpeakErrorId.channelInvalidPassword).toBe(781);
     expect(TeamSpeakErrorId.serverMaxClientsReached).toBe(1027);

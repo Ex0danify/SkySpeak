@@ -11,7 +11,7 @@ describe("avatar file names", () => {
     expect(avatarFileKey(Buffer.alloc(20, 0xff).toString("base64"))).toBe("p".repeat(40));
   });
 
-  it("takes TS3 and TS6 UIDs", () => {
+  it("takes UIDs of either hash", () => {
     const { publicKeyBase64 } = generateIdentity(0);
     expect(avatarFileKey(ts3Uid(publicKeyBase64))).toMatch(/^[a-p]{40}$/);
     expect(avatarFileKey(ts6Uid(publicKeyBase64))).toMatch(/^[a-p]{64}$/);

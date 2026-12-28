@@ -1,5 +1,5 @@
-// A TeamSpeak file transfer port on 127.0.0.1 for the own client's download tests. It reads the key
-// and then does whatever the test asks: send a file, close, or keep quiet.
+// A file transfer port on 127.0.0.1 for the download tests. It reads the key and then does whatever
+// the test asks: send a file, close, or keep quiet.
 import { createServer, type Server, type Socket } from "node:net";
 
 export type FileServerReply = (socket: Socket, key: string) => void;

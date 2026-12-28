@@ -1,4 +1,4 @@
-// The DER shape TeamSpeak uses for P-256 public keys (`omega`):
+// The DER shape of P-256 public keys on the wire (`omega`):
 // SEQUENCE { BIT STRING (7 unused bits, 0x00), INTEGER 32, INTEGER x, INTEGER y }.
 // Old clients sent SEQUENCE { INTEGER x, INTEGER y, … }, which we still read.
 
@@ -81,7 +81,7 @@ function sequenceElements(der: Uint8Array): Element[] | undefined {
   return elements;
 }
 
-/** x and y of a TeamSpeak public key in either shape, undefined for anything else. Not checked to be on the curve. */
+/** x and y of a public key in either shape, undefined for anything else. Not checked to be on the curve. */
 export function decodeTsPublicKey(der: Uint8Array): PublicPoint | undefined {
   const elements = sequenceElements(der);
   if (!elements) return undefined;

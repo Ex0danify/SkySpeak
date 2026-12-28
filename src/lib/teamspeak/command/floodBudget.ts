@@ -1,9 +1,9 @@
 export interface FloodBudgetOptions {
-  /** Default 4, what the SDK used. The server's real point costs per command are unknown. */
+  /** Default 4. The server's real point costs per command are unknown. */
   ratePerSecond?: number;
   /** Default 8. */
   burst?: number;
-  /** Tokens at the start, default 5 like the SDK. */
+  /** Tokens at the start, default 5. */
   initial?: number;
 }
 

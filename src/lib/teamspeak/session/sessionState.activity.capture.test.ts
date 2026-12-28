@@ -39,7 +39,7 @@ describe.skipIf(!hasSessions)("captured activity of the witness", () => {
     it("follows the rename of the witness and the way back", () => {
       const { events, session } = replayed();
 
-      // TS3 also updates the channel group of the creator of a channel when it enters that channel.
+      // Some servers also update the channel group of the creator of a channel when it enters that channel.
       const renames = only(events, "clientUpdated").filter(({ changed }) => changed.includes("nickname"));
       expect(renames.map(({ client, changed }) => [client.nickname, changed])).toEqual([
         [RENAMED, ["nickname"]],

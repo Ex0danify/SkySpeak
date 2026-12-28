@@ -31,7 +31,7 @@ export type WhisperTargets =
       groupId?: bigint;
     };
 
-/** Same limit as the old SDK, for clients and channels together. */
+/** At most this many clients and channels together. */
 export const MAX_WHISPER_TARGETS = 32;
 
 export interface VoiceEvent {

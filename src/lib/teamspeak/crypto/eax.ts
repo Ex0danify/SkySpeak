@@ -1,7 +1,7 @@
 import { type Cipheriv, createCipheriv, timingSafeEqual } from "node:crypto";
 
 // EAX (Bellare, Rogaway, Wagner) over AES-128 or AES-256, the key length picks the variant.
-// TeamSpeak truncates the tag to 8 bytes.
+// The protocol truncates the tag to 8 bytes.
 //
 // Every packet has its own key, so setting up a cipher is the expensive part. All block cipher
 // calls go through one ECB context; only a data OMAC longer than two blocks gets a CBC context.

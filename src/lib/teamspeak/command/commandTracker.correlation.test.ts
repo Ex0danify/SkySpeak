@@ -22,7 +22,7 @@ describe("CommandTracker correlation", () => {
     expect(tracker.pending).toBe(3);
   });
 
-  // The back-to-back burst of the probe against TS3 3.13.7 and TS6 beta13.1, same order on both.
+  // A back-to-back burst, which the server answers in order.
   it("resolves concurrent commands with their own rows while an error sits in the middle", async () => {
     const { tracker, receive, notifications } = setupTracker();
     const version = tracker.command("version");
@@ -35,7 +35,7 @@ describe("CommandTracker correlation", () => {
     receive("version=3.13.7 build=1655727713 platform=Linux");
     receive(ok(1));
     receive("error id=512 msg=invalid\\sclientID return_code=2");
-    receive("cid=1 client_idle_time=6922 client_nickname=SkySpeak\\sprobe");
+    receive("cid=1 client_idle_time=6922 client_nickname=Test\\sclient");
     receive(ok(3));
     receive("notifyclientupdated clid=3 client_input_muted=0");
     receive(ok(4));
@@ -47,7 +47,7 @@ describe("CommandTracker correlation", () => {
     const error = await missing.catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(TeamSpeakServerError);
     expect(error).toMatchObject({ id: 512, serverMessage: "invalid clientID", returnCode: "2" });
-    await expect(self).resolves.toEqual([{ cid: "1", client_idle_time: "6922", client_nickname: "SkySpeak probe" }]);
+    await expect(self).resolves.toEqual([{ cid: "1", client_idle_time: "6922", client_nickname: "Test client" }]);
     await expect(mute).resolves.toEqual([]);
     await expect(second).resolves.toHaveLength(1);
     expect(notifications.map((command) => command.name)).toEqual(["notifyclientupdated", "notifyclientupdated"]);
@@ -57,7 +57,7 @@ describe("CommandTracker correlation", () => {
   it("collects the pipe rows of one answer", async () => {
     const { tracker, receive } = setupTracker();
     const clients = tracker.command("clientlist");
-    receive("clid=7 cid=1 client_nickname=SkySpeak\\sprobe client_type=0|clid=6 cid=1 client_nickname=RE_Capture client_type=0");
+    receive("clid=7 cid=1 client_nickname=Test\\sclient client_type=0|clid=6 cid=1 client_nickname=Witness client_type=0");
     receive(ok(1));
     expect((await clients).map((row) => row.clid)).toEqual(["7", "6"]);
   });
@@ -65,13 +65,13 @@ describe("CommandTracker correlation", () => {
   it("sends notifications between answers to the events, including CommandLow ones", async () => {
     const { tracker, receive, notifications } = setupTracker();
     const poke = tracker.command("clientpoke clid=3 msg=probe");
-    receive("notifyclientpoke invokerid=3 invokername=SkySpeak\\sprobe msg=probe", true);
+    receive("notifyclientpoke invokerid=3 invokername=Test\\sclient msg=probe", true);
     receive("channellist cid=9 cpid=0 channel_name=Late");
     receive("channellistfinished");
     receive(ok(1));
     await expect(poke).resolves.toEqual([]);
     expect(notifications).toEqual([
-      { name: "notifyclientpoke", flags: [], rows: [{ invokerid: "3", invokername: "SkySpeak probe", msg: "probe" }], low: true },
+      { name: "notifyclientpoke", flags: [], rows: [{ invokerid: "3", invokername: "Test client", msg: "probe" }], low: true },
       { name: "channellist", flags: [], rows: [{ cid: "9", cpid: "0", channel_name: "Late" }], low: false },
       { name: "channellistfinished", flags: [], rows: [{}], low: false },
     ]);
@@ -86,7 +86,7 @@ describe("CommandTracker correlation", () => {
     expect(notifications).toEqual([]);
   });
 
-  // TS6 answers permeffective with a notification that carries the return code (captured).
+  // permeffective can be answered by a notification that carries the return code.
   it("adds the rows of a notification tagged with a return code to that answer", async () => {
     const { tracker, receive, notifications } = setupTracker();
     const effective = tracker.command("permeffective cldbid=3 cid=1 permid=252|permid=253");

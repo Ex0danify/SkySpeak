@@ -13,11 +13,11 @@ export interface ExpandOptions {
   deriveServerKey?: (license: Buffer) => Buffer;
 }
 
-/** The parts in which the TS3 and the TS6 handshake differ, the driver in handshake.ts does the rest. */
+/** The parts in which the `ts3` and the `ts6` handshake differ, the driver in handshake.ts does the rest. */
 export interface HandshakeFlavor {
   /** The server command that carries its proof and opens the key exchange. */
   readonly expandCommand: string;
-  /** Adds `a=1` to clientinitiv, which asks the server for the TS6 handshake. A TS3 server ignores it. */
+  /** Adds `a=1` to clientinitiv, which asks the server for the `ts6` handshake. Older servers ignore it. */
   readonly asksForTs6: boolean;
   /** Keys the Init1 solution switches to, for a handshake whose dummy key changes there. */
   solutionKeys?(): KeySwitch;

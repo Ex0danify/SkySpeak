@@ -4,7 +4,7 @@ import { replayServerPackets as replay } from "../testing/tsCaptureReplay.js";
 import { PacketType } from "./packetTypes.js";
 
 describe.skipIf(!hasCaptures)("PacketHandler replaying the captured server side", () => {
-  it("delivers every TS6 server command in order, decompressed and reassembled", () => {
+  it("delivers every recorded server command in order, decompressed and reassembled", () => {
     const { commands, init1, expected } = replay(FIXTURES.ts6Packets);
     // The cookie and the puzzle.
     expect(init1).toHaveLength(2);
@@ -13,7 +13,7 @@ describe.skipIf(!hasCaptures)("PacketHandler replaying the captured server side"
     expect(Math.max(...commands.map((message) => message.payload.length))).toBeGreaterThan(10_000);
   });
 
-  it("stops at a missing TS3 command instead of skipping it", () => {
+  it("stops at a missing command instead of skipping it", () => {
     const answers = loadCapture(FIXTURES.ts3Packets).messages.filter((message) => message.direction === "s2c");
     const lost = answers[3].packetIds[0];
     const { commands, expected, handler } = replay(FIXTURES.ts3Packets, lost);

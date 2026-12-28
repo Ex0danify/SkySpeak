@@ -4,7 +4,7 @@ import { solveRsaPuzzle, type RsaPuzzleOptions } from "../crypto/rsaPuzzle.js";
 // client 2 and 4. Client steps start with the init version, server steps with the step number.
 // Step 4 carries the puzzle solution and the `clientinitiv` command text.
 
-/** The version the client announces in Init1, a TS3 3.5.0 build. The probe sends it too. */
+/** The version the client announces in Init1, a build timestamp. */
 export const INIT_VERSION = 1566914096;
 
 export const Init1Step = { start: 0, cookie: 1, cookieEcho: 2, puzzle: 3, solution: 4, restart: 0x7f } as const;

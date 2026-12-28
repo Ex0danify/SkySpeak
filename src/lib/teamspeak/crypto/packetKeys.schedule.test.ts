@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { FIXTURES, fixtureFile, hasFixture } from "../testing/tsCaptureFixtures.js";
 import { Ts6PacketKeys, ts6Secrets, deriveIvStruct, Ts3PacketKeys } from "./packetKeys.js";
 
-// Only a TS6 recording has the alpha values.
+// Only the `ts6` recording has the alpha values.
 const hasFixtures = hasFixture(FIXTURES.ts6Schedule);
 
 const ivStruct = Buffer.from("0102030405060708090a0b0c0d0e0f10111213141516171819", "hex");

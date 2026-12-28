@@ -192,7 +192,7 @@ describe("after connect", () => {
     expect(events.some((event) => event.type === "notification")).toBe(false);
   });
 
-  it("reads the permission names from a notification, the way TS6 answers", async () => {
+  it("reads the permission names from a notification instead of the answer", async () => {
     const { clock, connection, server } = await connected();
     server.handler.sendCommand(
       Buffer.from("notifypermissionlist permname=b_other permdesc=x|permname=b_client_channel_textmessage_send permdesc=y"),
