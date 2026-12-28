@@ -19,7 +19,7 @@ afterEach(async () => {
   fileServer = undefined;
 });
 
-/** Fake time moves 5 ms per real millisecond, so a transfer over a real socket ends long before a fake timeout. */
+/** Each 5 ms of fake time waits at least 1 ms of real time, so a transfer over a real socket ends long before a fake timeout. */
 async function settle<T>(promise: Promise<T>, clock: ManualClock): Promise<T> {
   let done = false;
   promise.then(
@@ -33,8 +33,13 @@ async function settle<T>(promise: Promise<T>, clock: ManualClock): Promise<T> {
   return promise;
 }
 
-/** Lets what the server sent cross the simulated link. */
-const deliver = (clock: ManualClock) => settle(new Promise((resolve) => setTimeout(resolve, 20)), clock);
+/** Lets what the server sent cross the simulated link, in fake time only, so timer resolution does not matter. */
+async function deliver(clock: ManualClock): Promise<void> {
+  for (let step = 0; step < 20; step++) {
+    clock.advance(5);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
 
 type FtReply = (command: ParsedCommand, ok: string) => string[];
 
