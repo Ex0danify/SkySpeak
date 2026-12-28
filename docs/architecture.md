@@ -133,8 +133,8 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  
 
 - `protocol/` imports nothing outside itself, no npm package and no `node:*`, because the web compiles it too.
 
-- `lib/` holds self-contained libraries that could become npm packages. A `lib/` folder imports nothing else from `src/`. `lib/teamspeak` uses `node:*` and `@noble/curves` only, and only `modules/teamspeak` imports it, through its `index.ts`.
-- Inside `lib/teamspeak/` the order is `errors < wire < crypto < transport < handshake < command < session < client`: a folder imports only folders to its left. `discovery/` and `fileTransfer/` import `errors` and `wire` only, and only `client/` imports them.
+- `lib/` holds self-contained libraries that could become npm packages. A `lib/` folder imports nothing else from `src/`. `lib/teamspeak` uses `node:*` and `@noble/curves` only, and only `modules/teamspeak` imports it, through its `index.ts`. Each library has its own rules in its `AGENTS.md`, and `npm run test:lib-extraction` type-checks and tests each one in a folder of its own with only the packages it may use. Its `index.exports.test.ts` pins its public API.
+- Inside `lib/teamspeak/` the order is `errors < wire < crypto < transport < handshake < command < session < client < testing`: a folder imports only folders to its left, so only tests import the harness in `testing/`. `discovery/` and `fileTransfer/` import `errors` and `wire` only, and only `client/` imports them.
 - Inside `modules/` the order is `relay < teamspeak < identity < linkPreview < join < screenShare < voice < admin`: a module imports only modules to its left, through their `index.ts`.
 - A new folder in `src/`, `lib/`, `lib/teamspeak/` or `modules/` needs a place in the lists of `scripts/architecture.json`. `check:gateway-deps` fails and names the list until it has one. `npm run new:module -- <name> --after <module>` makes a module and places it.
 - `screenShare` never imports `voice`. `voice/audio/` and `voice/webrtc/` never import each other. `voice/session/` never imports `voice/messages/`.
