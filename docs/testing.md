@@ -18,14 +18,15 @@ Before any layer that serves the frontend, run `npm run build:web`. It writes `w
 
 ## Where tests live
 
-| Kind                                                                     | Location                                                                                                              |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Gateway unit and API tests                                               | `name.aspect.test.ts` beside the code in `src/`, cross-cutting ones (wire text, environment, identities) in `test/`   |
-| Gateway test support (fake TeamSpeak server and client, gateway harness) | `test/support/`                                                                                                       |
-| Web unit and component tests                                             | `*.test.ts` beside the code in `web/src/`, shared fakes in `web/src/testSupport/`                                     |
-| Browser tests                                                            | `e2e/*.spec.ts`, `e2e/a11y/`, `e2e/visual/`, `e2e/real/`; fixtures in `e2e/fixtures/`, shared steps in `e2e/support/` |
+| Kind                                                                                         | Location                                                                                                              |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Gateway unit and API tests                                                                   | `name.aspect.test.ts` beside the code in `src/`, cross-cutting ones (wire text, environment, identities) in `test/`   |
+| Gateway test support (fake TeamSpeak server and client, gateway harness)                     | `test/support/`                                                                                                       |
+| TeamSpeak library harness (simulated link, loopback server, session scripts, capture loader) | `src/lib/teamspeak/testing/`, imported from outside the library through its `index.ts`                                |
+| Web unit and component tests                                                                 | `*.test.ts` beside the code in `web/src/`, shared fakes in `web/src/testSupport/`                                     |
+| Browser tests                                                                                | `e2e/*.spec.ts`, `e2e/a11y/`, `e2e/visual/`, `e2e/real/`; fixtures in `e2e/fixtures/`, shared steps in `e2e/support/` |
 
-Tests are never emitted into `dist/`: `tsconfig.build.json` excludes them, and the root `tsconfig.json` is the editor config that includes them.
+Tests and the library harness are never emitted into `dist/`: `tsconfig.build.json` excludes them, and the root `tsconfig.json` is the editor config that includes them.
 
 ## Coverage
 
