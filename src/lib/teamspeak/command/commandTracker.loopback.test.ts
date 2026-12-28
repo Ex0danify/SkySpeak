@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createLink, ManualClock } from "../../../../test/support/tsLinkSimulator.js";
-import { createLoopbackServer } from "../../../../test/support/tsLoopbackServer.js";
+import { createLink, ManualClock } from "../testing/tsLinkSimulator.js";
+import { createLoopbackServer } from "../testing/tsLoopbackServer.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { runHandshake } from "../handshake/handshake.js";
 import type { PacketHandler } from "../transport/packetHandler.js";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAPTURE_FILES, hasCaptures, loadCapture, serverCommandParts } from "../../../../test/support/tsCaptureFixtures.js";
+import { CAPTURE_FILES, hasCaptures, loadCapture, serverCommandParts } from "../testing/tsCaptureFixtures.js";
 import { encodePacket, openPacket, parsePacket } from "./packetCodec.js";
 import { INIT1_MAC, PacketFlag, PacketType } from "./packetTypes.js";
 import { decompressQuickLz } from "./quickLz.js";

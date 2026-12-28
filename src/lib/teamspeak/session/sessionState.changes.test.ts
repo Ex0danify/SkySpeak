@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cmd, enter, startSession, WELCOME_CHANNELS } from "../../../../test/support/tsSessionScript.js";
+import { cmd, enter, startSession, WELCOME_CHANNELS } from "../testing/tsSessionScript.js";
 import { ReasonId } from "./sessionEvents.js";
 
 const admin = { invokerid: 9, invokername: "Admin", invokeruid: "admin=" };

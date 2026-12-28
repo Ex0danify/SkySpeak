@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compressQuickLz } from "../../../../test/support/quickLzCompressor.js";
-import { createTransportPair, datagramId, datagramType, texts } from "../../../../test/support/tsTransportPair.js";
+import { compressQuickLz } from "../testing/quickLzCompressor.js";
+import { createTransportPair, datagramId, datagramType, texts } from "../testing/tsTransportPair.js";
 import { generationOf } from "./generationWindow.js";
 import { PacketFlag, PacketType } from "./packetTypes.js";
 

@@ -21,7 +21,7 @@ A person has to accept the server's license, so CI can't run this suite. Instead
 
 - A full green run writes `e2e/real/last-run.json`. That means a plain `npm run test:real`, with no file argument, grep, shard or `--last-failed`. The file holds a fingerprint of the inputs, the server image it ran against, the counts and the time.
 - `npm run check:real-run` compares the fingerprint with your change. It is part of `npm run check` and `check:fast`.
-- It only complains when your change touches `src/`, `web/src/`, `e2e/real/`, `e2e/support/` or a `package.json` or lockfile, and the file does not match the tree. Unit tests, docs and the result file itself don't count.
+- It only complains when your change touches `src/`, `web/src/`, `e2e/real/`, `e2e/support/` or a `package.json` or lockfile, and the file does not match the tree. Unit tests, test helpers (`web/src/testSupport/` and the `testing/` folder of a lib in `src/lib/`), docs and the result file itself don't count.
 - On your machine that is a warning, so you don't need a real run for every edit. CI (`CI=true`) fails the pull request, so run the suite once before it is ready.
 - Run `npm run format` first. A run is not recorded while Prettier would still change a file in those folders, which keeps the `format` job in CI from invalidating the file afterwards.
 - Commit the new file with your change. Never edit it by hand, and rebase or update the branch without a new run only when nothing under those paths changed.

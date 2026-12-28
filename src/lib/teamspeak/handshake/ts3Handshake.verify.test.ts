@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIXTURES, hasCaptures, loadCapture } from "../../../../test/support/tsCaptureFixtures.js";
+import { FIXTURES, hasCaptures, loadCapture } from "../testing/tsCaptureFixtures.js";
 import { createEphemeralKey, ts3SharedSecret } from "../crypto/edwards.js";
 import { generateIdentity, importTsPublicKey, verifyTsSignature } from "../crypto/identity.js";
 import { deriveIvStruct } from "../crypto/packetKeys.js";

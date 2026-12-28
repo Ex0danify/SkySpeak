@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FIXTURES, fixtureFile, hasSessions, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
+import { FIXTURES, fixtureFile, hasSessions, SESSION_FILES } from "../testing/tsCaptureFixtures.js";
 import { shareFirstRowFields, splitCommandRows } from "./commandRows.js";
 import { parseCommand } from "./commandText.js";
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type ActivityStage, playActivity } from "../scripts/captures/activityScript.js";
 import { queryParams } from "../scripts/captures/serverAdmin.js";
 import type { CommandRequest } from "../src/lib/teamspeak/command/commandTracker.js";
-import { WITNESS_VOICE_FRAMES } from "./support/tsCaptureFixtures.js";
+import { WITNESS_VOICE_FRAMES } from "../src/lib/teamspeak/testing/index.js";
 
 interface World {
   stage: ActivityStage;

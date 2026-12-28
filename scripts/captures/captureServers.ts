@@ -5,7 +5,7 @@ import { poll } from "../../e2e/support/poll.js";
 import { LICENSE_VARIABLE, startServer, stopServer, WebQuery } from "../../e2e/real/server.js";
 import type { TeamSpeakConnection } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
 import { probeTeamSpeak } from "../../src/modules/teamspeak/index.js";
-import { fixtureFolder } from "../../test/support/tsCaptureFixtures.js";
+import { fixtureFolder } from "../../src/lib/teamspeak/testing/index.js";
 import { requireConsent, terminal } from "./licenseConsent.js";
 import { type Administrator, queryParams } from "./serverAdmin.js";
 import type { ServerKind } from "./writeRecording.js";

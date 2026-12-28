@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compressQuickLz } from "../../../../test/support/quickLzCompressor.js";
+import { compressQuickLz } from "../testing/quickLzCompressor.js";
 import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { decompressQuickLz } from "./quickLz.js";
 

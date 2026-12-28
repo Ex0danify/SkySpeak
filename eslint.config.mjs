@@ -16,7 +16,7 @@ const promiseRules = {
   "@typescript-eslint/await-thenable": "error",
 };
 
-const testFiles = ["**/*.test.ts", "test/**", "e2e/**", "web/src/testSetup.ts", "web/src/testSupport/**"];
+const testFiles = ["**/*.test.ts", "test/**", "e2e/**", "src/lib/*/testing/**", "web/src/testSetup.ts", "web/src/testSupport/**"];
 
 const area = (files, project, extra = {}) => ({
   files,

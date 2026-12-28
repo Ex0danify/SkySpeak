@@ -1,12 +1,23 @@
 import { existsSync, readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** How an import of this module ends. The capture skip report finds the tests that need fixtures by it. */
 export const captureImport = `${basename(fileURLToPath(import.meta.url), ".ts")}.js"`;
 
-/** Where `scripts/ts-lib-capture.ts` records to and the capture tests read from. Git ignores it. */
-export const fixtureFolder = fileURLToPath(new URL("../../captures/", import.meta.url));
+/** The nearest folder above this file with a package.json, wherever the tests run from. */
+function packageRoot(): string {
+  let folder = dirname(fileURLToPath(import.meta.url));
+  while (!existsSync(join(folder, "package.json"))) {
+    const parent = dirname(folder);
+    if (parent === folder) throw new Error("No package.json above the capture loader");
+    folder = parent;
+  }
+  return folder;
+}
+
+/** Where the recorder writes and the capture tests read: `captures/` beside the package.json. */
+export const fixtureFolder = `${join(packageRoot(), "captures")}${sep}`;
 
 export const fixtureFile = (name: string): string => `${fixtureFolder}${name}`;
 

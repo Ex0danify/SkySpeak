@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CAPTURE_FILES, hasCaptures, WITNESS_VOICE_FRAMES } from "../../../../test/support/tsCaptureFixtures.js";
-import { replayServerPackets } from "../../../../test/support/tsCaptureReplay.js";
+import { CAPTURE_FILES, hasCaptures, WITNESS_VOICE_FRAMES } from "../testing/tsCaptureFixtures.js";
+import { replayServerPackets } from "../testing/tsCaptureReplay.js";
 import { PacketType } from "../transport/packetTypes.js";
 import { parseServerVoice, VoiceCodec } from "./clientVoice.js";
 

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { FIXTURES } from "../../test/support/tsCaptureFixtures.js";
+import { FIXTURES } from "../../src/lib/teamspeak/testing/index.js";
 import type { DecodedMessage, DecodedPacket } from "./decodeCapture.js";
 import type { Handshake, Recording } from "./recordSession.js";
 

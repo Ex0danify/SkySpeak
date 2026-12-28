@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FIXTURES, fixtureFile, hasCaptures, hasFixture, loadCapture } from "../../../../test/support/tsCaptureFixtures.js";
+import { FIXTURES, fixtureFile, hasCaptures, hasFixture, loadCapture } from "../testing/tsCaptureFixtures.js";
 import { openPacket, parsePacket } from "../transport/packetCodec.js";
 import { generationOf, idOf } from "../transport/generationWindow.js";
 import { PacketFlag } from "../transport/packetTypes.js";

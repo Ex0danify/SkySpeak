@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createLink, ManualClock } from "../../../../test/support/tsLinkSimulator.js";
-import { createLoopbackServer, type LoopbackServerOptions } from "../../../../test/support/tsLoopbackServer.js";
-import { cmd } from "../../../../test/support/tsSessionScript.js";
+import { createLink, ManualClock } from "../testing/tsLinkSimulator.js";
+import { createLoopbackServer, type LoopbackServerOptions } from "../testing/tsLoopbackServer.js";
+import { cmd } from "../testing/tsSessionScript.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { PacketFlag, PacketType } from "../transport/packetTypes.js";
 import { type VoiceEvent, WhisperGroupTarget, WhisperGroupType } from "./clientVoice.js";

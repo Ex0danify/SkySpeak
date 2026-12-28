@@ -21,7 +21,7 @@ import {
   version,
 } from "../src/lib/teamspeak/command/clientCommands.js";
 import { parseCommand } from "../src/lib/teamspeak/wire/commandText.js";
-import { fixtureFolder } from "../test/support/tsCaptureFixtures.js";
+import { fixtureFolder } from "../src/lib/teamspeak/testing/index.js";
 import { type ActivityStage, activityStage, playActivity } from "./captures/activityScript.js";
 import { acceptLicense, startCaptureServer } from "./captures/captureServers.js";
 import { type Handshake, type Recording, recordSession } from "./captures/recordSession.js";

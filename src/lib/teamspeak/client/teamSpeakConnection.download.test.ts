@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { type FileServer, sendFile, startFileServer } from "../../../../test/support/tsFileServer.js";
-import { createLink, ManualClock } from "../../../../test/support/tsLinkSimulator.js";
-import { createLoopbackServer, type LoopbackServerOptions } from "../../../../test/support/tsLoopbackServer.js";
-import { cmd } from "../../../../test/support/tsSessionScript.js";
+import { type FileServer, sendFile, startFileServer } from "../testing/tsFileServer.js";
+import { createLink, ManualClock } from "../testing/tsLinkSimulator.js";
+import { createLoopbackServer, type LoopbackServerOptions } from "../testing/tsLoopbackServer.js";
+import { cmd } from "../testing/tsSessionScript.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import type { ParsedCommand } from "../wire/commandText.js";

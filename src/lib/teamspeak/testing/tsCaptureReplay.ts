@@ -1,11 +1,11 @@
-import { CommandTracker } from "../../src/lib/teamspeak/command/commandTracker.js";
-import { DUMMY_PACKET_KEY, type PacketKey, type PacketKeySchedule } from "../../src/lib/teamspeak/crypto/packetKeys.js";
-import type { SessionEvent } from "../../src/lib/teamspeak/session/sessionEvents.js";
-import { SessionState } from "../../src/lib/teamspeak/session/sessionState.js";
-import { type CommandMessage, PacketHandler, type VoicePacket } from "../../src/lib/teamspeak/transport/packetHandler.js";
-import { PacketFlag, PacketType } from "../../src/lib/teamspeak/transport/packetTypes.js";
-import type { DatagramChannel, DatagramHandlers } from "../../src/lib/teamspeak/transport/udpChannel.js";
-import { parseCommand } from "../../src/lib/teamspeak/wire/commandText.js";
+import { CommandTracker } from "../command/commandTracker.js";
+import { DUMMY_PACKET_KEY, type PacketKey, type PacketKeySchedule } from "../crypto/packetKeys.js";
+import type { SessionEvent } from "../session/sessionEvents.js";
+import { SessionState } from "../session/sessionState.js";
+import { type CommandMessage, PacketHandler, type VoicePacket } from "../transport/packetHandler.js";
+import { PacketFlag, PacketType } from "../transport/packetTypes.js";
+import type { DatagramChannel, DatagramHandlers } from "../transport/udpChannel.js";
+import { parseCommand } from "../wire/commandText.js";
 import { type CaptureFile, loadCapture, loadServerCommands, type SessionFile } from "./tsCaptureFixtures.js";
 import { ManualClock } from "./tsLinkSimulator.js";
 

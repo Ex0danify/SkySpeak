@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forSeeds } from "../../../../test/support/fuzz.js";
+import { forSeeds } from "../testing/fuzz.js";
 import { parsePacket } from "./packetCodec.js";
 import { headerBytes, MAC_BYTES, PACKET_TYPE_COUNT } from "./packetTypes.js";
 

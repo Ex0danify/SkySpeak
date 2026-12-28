@@ -11,10 +11,12 @@ const FILES = ["package.json", "package-lock.json", "web/package.json"];
 
 // Unit tests, their support code, docs and local leftovers (the identities of the suite) change nothing a real run sees.
 const IGNORED_NAME = /^\.|^(testSupport|testSetup\.ts)$|\.test\.ts$|\.md$/;
+// The test harness of a lib in src/lib. A recorded run never loads it.
+const LIB_TEST_HARNESS = /^src\/lib\/[^/]+\/testing\//;
 
 /** Whether a change to this repository-relative path asks for a new real run. */
 export function isFingerprinted(path: string): boolean {
-  if (path === RESULT_FILE) return false;
+  if (path === RESULT_FILE || LIB_TEST_HARNESS.test(path)) return false;
   if (path.split("/").some((part) => IGNORED_NAME.test(part))) return false;
   return FILES.includes(path) || DIRECTORIES.some((directory) => path.startsWith(`${directory}/`));
 }

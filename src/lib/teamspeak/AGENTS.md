@@ -13,12 +13,12 @@ This folder is an independent library for talking to TeamSpeak 3 and 6 servers. 
 3. **Generic API.** A new function must make sense to any TeamSpeak client author.
 4. **Dependencies are injected:** clock, UDP socket, random numbers, TCP and DNS. Logging goes through a logger interface passed in.
 5. **One public entry point, `index.ts`.** Its exports are the package API. Export deliberately and ask first. Removing or renaming one is a breaking change.
-6. **Self-contained tests.** New fakes and fixtures go in this folder. Some older tests import from `test/support`, do not add to them.
+6. **Self-contained tests.** Fakes, fixtures and other test helpers go in `testing/`, which the build leaves out. Code outside this folder imports them through `testing/index.ts`.
 7. **Project-neutral comments, test names and docs.** Do not name the application or its parts.
 
 ## Layers
 
-`errors`, `wire`, `crypto`, `transport`, `handshake`, `command`, `session`, `client`: a folder imports only folders before it. `discovery` and `fileTransfer` import `errors` and `wire` only, and only `client` imports them. A new folder goes into the lists of `scripts/architecture.json`.
+`errors`, `wire`, `crypto`, `transport`, `handshake`, `command`, `session`, `client`, `testing`: a folder imports only folders before it, so only tests import `testing`. `discovery` and `fileTransfer` import `errors` and `wire` only, and only `client` imports them. A new folder goes into the lists of `scripts/architecture.json`.
 
 ## Tests
 

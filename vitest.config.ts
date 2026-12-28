@@ -51,7 +51,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts", "web/src/**/*.{ts,vue}"],
-      exclude: ["**/*.test.ts", "**/*.d.ts"],
+      exclude: ["**/*.test.ts", "**/*.d.ts", "src/lib/*/testing/**"],
       reporter: ci ? ["text-summary", "json-summary", "lcov", "html"] : ["text-summary", "html"],
       reportsDirectory: "test-results/coverage",
       // A ratchet, each floor sits just under what CI measures, which is without recorded captures.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startSession } from "../../../../test/support/tsSessionScript.js";
+import { startSession } from "../testing/tsSessionScript.js";
 import { PacketFlag, PacketType } from "../transport/packetTypes.js";
 import {
   buildVoiceBody,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Fuzzer, forSeeds } from "../../../../test/support/fuzz.js";
+import { Fuzzer, forSeeds } from "../testing/fuzz.js";
 import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { escapeCommandValue, unescapeCommandValue } from "./commandEscape.js";
 import { splitCommandRows } from "./commandRows.js";

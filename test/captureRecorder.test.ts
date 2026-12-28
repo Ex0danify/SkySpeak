@@ -6,9 +6,7 @@ import { recordSession, type Handshake } from "../scripts/captures/recordSession
 import { writeRecording } from "../scripts/captures/writeRecording.js";
 import { version } from "../src/lib/teamspeak/command/clientCommands.js";
 import { generateIdentity } from "../src/lib/teamspeak/crypto/identity.js";
-import { createLink, ManualClock } from "./support/tsLinkSimulator.js";
-import { createLoopbackServer } from "./support/tsLoopbackServer.js";
-import { cmd } from "./support/tsSessionScript.js";
+import { cmd, createLink, createLoopbackServer, ManualClock } from "../src/lib/teamspeak/testing/index.js";
 
 const identity = generateIdentity(0);
 let folder: string;

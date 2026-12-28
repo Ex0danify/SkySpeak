@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ok, setupTracker } from "../../../../test/support/tsCommandHarness.js";
+import { ok, setupTracker } from "../testing/tsCommandHarness.js";
 import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { CommandScheduler, type CommandSchedulerOptions } from "./commandScheduler.js";
 
