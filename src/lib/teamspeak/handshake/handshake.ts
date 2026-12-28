@@ -3,7 +3,8 @@ import type { Identity } from "../crypto/identity.js";
 import type { RsaPuzzleOptions } from "../crypto/rsaPuzzle.js";
 import { abortReason } from "../errors/abortReason.js";
 import { HandshakeError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
-import { systemClock } from "../transport/clock.js";
+import { systemClock, type TransportClock } from "../transport/clock.js";
+import type { TransportLogger } from "../transport/logger.js";
 import { type CommandMessage, PacketHandler, type PacketHandlerOptions, type VoicePacket } from "../transport/packetHandler.js";
 import { PacketType } from "../transport/packetTypes.js";
 import type { DatagramChannel } from "../transport/udpChannel.js";
@@ -65,6 +66,180 @@ export interface HandshakeConnection {
 }
 
 type Step = "init1" | "initivexpand2" | "clientinit";
+type RunState = "handshake" | "connected" | "failed";
+
+interface Settle {
+  resolve(connection: HandshakeConnection): void;
+  reject(error: Error): void;
+}
+
+/** One handshake: Init1 with the puzzle, the proof exchange, then clientinit. Every server message moves it on or ends it. */
+class HandshakeRun {
+  readonly #options: HandshakeOptions;
+  readonly #events: ConnectionEvents;
+  readonly #settle: Settle;
+  readonly #clock: TransportClock;
+  readonly #logger: TransportLogger | undefined;
+  readonly #random: (size: number) => Buffer;
+  readonly #puzzle: RsaPuzzleOptions;
+  readonly #flavor: HandshakeFlavor;
+  readonly #alpha: Buffer;
+  readonly #clientInitIv: Buffer;
+  readonly #timer: unknown;
+  readonly #handler: PacketHandler;
+  #init1Random: Buffer;
+  #switchedKeys = false;
+  #state: RunState = "handshake";
+  #step: Step = "init1";
+  #lastServerInit1: Buffer | undefined;
+  #lastInit1: Buffer | undefined;
+
+  constructor(channel: DatagramChannel, options: HandshakeOptions, events: ConnectionEvents, settle: Settle) {
+    this.#options = options;
+    this.#events = events;
+    this.#settle = settle;
+    this.#clock = options.transport?.clock ?? systemClock;
+    this.#logger = options.transport?.logger;
+    this.#random = options.randomBytes ?? randomBytes;
+    this.#puzzle = { now: () => this.#clock.now(), ...options.puzzle };
+    this.#flavor = resolveFlavor(options);
+    this.#alpha = this.#random(ALPHA_BYTES);
+    this.#clientInitIv = Buffer.from(buildClientInitIv(this.#alpha, options.identity, this.#flavor.asksForTs6));
+    this.#init1Random = this.#random(INIT1_RANDOM_BYTES);
+    this.#timer = this.#clock.setTimer(
+      () => this.#fail(new TeamSpeakTransportError("timeout", `TeamSpeak handshake did not finish in time (at ${this.#step})`)),
+      options.timeoutMs ?? CONNECT_TIMEOUT_MS,
+    );
+    this.#handler = new PacketHandler(
+      channel,
+      {
+        init1: (payload) => this.#onInit1(payload),
+        command: (message) => this.#onCommand(message),
+        voice: (packet) => {
+          if (this.#state === "connected") this.#events.voice?.(packet);
+        },
+        closed: (error) => this.#onClosed(error),
+      },
+      options.transport,
+    );
+  }
+
+  start(): void {
+    const { signal } = this.#options;
+    if (signal?.aborted) return this.#onAbort();
+    signal?.addEventListener("abort", this.#onAbort, { once: true });
+    this.#handler.skipInitCommand();
+    this.#startInit1();
+  }
+
+  readonly #onAbort = (): void => this.#fail(abortReason(this.#options.signal));
+
+  #fail(error: Error): void {
+    if (this.#state !== "handshake") return;
+    this.#state = "failed";
+    this.#cleanup();
+    this.#logger?.debug({ step: this.#step }, "TeamSpeak handshake failed");
+    this.#handler.close();
+    this.#settle.reject(error);
+  }
+
+  #cleanup(): void {
+    this.#clock.clearTimer(this.#timer);
+    this.#options.signal?.removeEventListener("abort", this.#onAbort);
+  }
+
+  #sendInit1(payload: Buffer): void {
+    this.#lastInit1 = payload;
+    this.#handler.sendInit1(payload);
+  }
+
+  #resendInit1(): void {
+    if (this.#lastInit1) this.#handler.sendInit1(this.#lastInit1);
+  }
+
+  #startInit1(): void {
+    const seconds = this.#options.unixSeconds?.() ?? Date.now() / 1000;
+    this.#sendInit1(init1Start(seconds, this.#init1Random));
+  }
+
+  #onInit1(payload: Buffer): void {
+    if (this.#state !== "handshake" || this.#step !== "init1") return;
+    // A duplicate of the last server step gets the same answer again, without solving the puzzle twice.
+    if (this.#lastServerInit1?.equals(payload)) return this.#resendInit1();
+    const answer = answerInit1(payload, { random: this.#init1Random, clientInitIv: this.#clientInitIv, puzzle: this.#puzzle });
+    if (answer.kind === "ignore") return this.#resendInit1();
+    this.#lastServerInit1 = Buffer.from(payload);
+    if (answer.kind === "send") return this.#answerInit1(answer.payload);
+    this.#logger?.debug({ step: this.#step }, "TeamSpeak server restarted Init1");
+    this.#init1Random = this.#random(INIT1_RANDOM_BYTES);
+    this.#lastServerInit1 = undefined;
+    this.#startInit1();
+  }
+
+  #answerInit1(payload: Buffer): void {
+    this.#sendInit1(payload);
+    const solution = payload[INIT1_LAYOUT.VERSION_BYTES] === Init1Step.solution;
+    if (this.#flavor.solutionKeys && !this.#switchedKeys && solution) {
+      this.#switchedKeys = true;
+      this.#handler.switchKeys(this.#flavor.solutionKeys());
+    }
+  }
+
+  #onCommand(message: CommandMessage): void {
+    if (this.#state === "connected") return this.#events.command(message);
+    if (this.#state !== "handshake") return;
+    try {
+      this.#onHandshakeCommand(message);
+    } catch (error) {
+      this.#fail(error as Error);
+    }
+  }
+
+  #onHandshakeCommand(message: CommandMessage): void {
+    if (message.type !== PacketType.command) return;
+    const command = parseCommand(message.payload.toString("utf8"));
+    const row = command.rows[0];
+    if (command.name === "error") {
+      const refusal = serverErrorFromRow(row);
+      if (refusal) throw new HandshakeError(this.#step, `the server refused: ${refusal.serverMessage}`, { cause: refusal });
+      return;
+    }
+    if (this.#step === "init1" && command.name === this.#flavor.expandCommand) return this.#onExpand(row);
+    if (this.#step === "init1" && command.name?.startsWith("initiv"))
+      throw new HandshakeError("initivexpand2", `unsupported handshake answer ${command.name}`);
+    if (this.#step === "clientinit" && command.name === "initserver") return this.#onInitServer(row);
+    this.#logger?.debug({ step: this.#step, command: command.name }, "TeamSpeak command ignored during the handshake");
+  }
+
+  #onExpand(row: CommandRow): void {
+    this.#handler.stopInit1Resend();
+    const { identity, testSeams } = this.#options;
+    const { reply, keySwitch } = this.#flavor.accept(row, { identity, alpha: this.#alpha, ...testSeams });
+    // The reply still goes out under the dummy key, clientinit is the first command under the session key.
+    this.#handler.sendCommand(Buffer.from(reply));
+    this.#handler.switchKeys(keySwitch);
+    this.#step = "clientinit";
+    this.#handler.sendCommand(Buffer.from(buildClientInit(identity, this.#options)));
+  }
+
+  #onInitServer(row: CommandRow): void {
+    const clientId = parseU16(row.aclid);
+    if (clientId === undefined || clientId === 0) throw new HandshakeError("initserver", "initserver has no valid aclid");
+    this.#handler.clientId = clientId;
+    this.#handler.startKeepAlive();
+    this.#state = "connected";
+    this.#cleanup();
+    this.#logger?.debug({ step: "initserver", clientId }, "TeamSpeak handshake done");
+    const connection = { handler: this.#handler, clientId, initServer: row };
+    this.#events.established?.(connection);
+    this.#settle.resolve(connection);
+  }
+
+  #onClosed(error: TeamSpeakTransportError | undefined): void {
+    if (this.#state === "connected") return this.#events.closed(error);
+    this.#fail(error ?? new TeamSpeakTransportError("closedByServer", "TeamSpeak connection closed during the handshake"));
+  }
+}
 
 /**
  * Init1 with the puzzle, the proof exchange of the chosen handshake (`ts3`: `initivexpand2` → `clientek`,
@@ -75,134 +250,6 @@ type Step = "init1" | "initivexpand2" | "clientinit";
  */
 export function runHandshake(channel: DatagramChannel, options: HandshakeOptions, events: ConnectionEvents): Promise<HandshakeConnection> {
   return new Promise((resolve, reject) => {
-    const clock = options.transport?.clock ?? systemClock;
-    const puzzle: RsaPuzzleOptions = { now: () => clock.now(), ...options.puzzle };
-    const random = options.randomBytes ?? randomBytes;
-    const logger = options.transport?.logger;
-    const flavor = resolveFlavor(options);
-    const alpha = random(ALPHA_BYTES);
-    const clientInitIv = Buffer.from(buildClientInitIv(alpha, options.identity, flavor.asksForTs6));
-    let init1Random = random(INIT1_RANDOM_BYTES);
-    let switchedKeys = false;
-    let state: "handshake" | "connected" | "failed" = "handshake";
-    let step: Step = "init1";
-    let lastServerInit1: Buffer | undefined;
-    let lastInit1: Buffer;
-
-    const fail = (error: Error) => {
-      if (state !== "handshake") return;
-      state = "failed";
-      cleanup();
-      logger?.debug({ step }, "TeamSpeak handshake failed");
-      handler.close();
-      reject(error);
-    };
-    const onAbort = () => fail(abortReason(options.signal));
-    const timer = clock.setTimer(
-      () => fail(new TeamSpeakTransportError("timeout", `TeamSpeak handshake did not finish in time (at ${step})`)),
-      options.timeoutMs ?? CONNECT_TIMEOUT_MS,
-    );
-    const cleanup = () => {
-      clock.clearTimer(timer);
-      options.signal?.removeEventListener("abort", onAbort);
-    };
-
-    const sendInit1 = (payload: Buffer) => {
-      lastInit1 = payload;
-      handler.sendInit1(payload);
-    };
-    const startInit1 = () => {
-      const seconds = options.unixSeconds?.() ?? Date.now() / 1000;
-      sendInit1(init1Start(seconds, init1Random));
-    };
-
-    const onInit1 = (payload: Buffer) => {
-      if (state !== "handshake" || step !== "init1") return;
-      // A duplicate of the last server step gets the same answer again, without solving the puzzle twice.
-      if (lastServerInit1?.equals(payload)) return handler.sendInit1(lastInit1);
-      const answer = answerInit1(payload, { random: init1Random, clientInitIv, puzzle });
-      if (answer.kind === "ignore") return handler.sendInit1(lastInit1);
-      lastServerInit1 = Buffer.from(payload);
-      if (answer.kind === "send") {
-        sendInit1(answer.payload);
-        if (flavor.solutionKeys && !switchedKeys && answer.payload[INIT1_LAYOUT.VERSION_BYTES] === Init1Step.solution) {
-          switchedKeys = true;
-          handler.switchKeys(flavor.solutionKeys());
-        }
-        return;
-      }
-      logger?.debug({ step }, "TeamSpeak server restarted Init1");
-      init1Random = random(INIT1_RANDOM_BYTES);
-      lastServerInit1 = undefined;
-      startInit1();
-    };
-
-    const onExpand = (row: CommandRow) => {
-      handler.stopInit1Resend();
-      const { reply, keySwitch } = flavor.accept(row, { identity: options.identity, alpha, ...options.testSeams });
-      // The reply still goes out under the dummy key, clientinit is the first command under the session key.
-      handler.sendCommand(Buffer.from(reply));
-      handler.switchKeys(keySwitch);
-      step = "clientinit";
-      handler.sendCommand(Buffer.from(buildClientInit(options.identity, options)));
-    };
-
-    const onInitServer = (row: CommandRow) => {
-      const clientId = parseU16(row.aclid);
-      if (clientId === undefined || clientId === 0) throw new HandshakeError("initserver", "initserver has no valid aclid");
-      handler.clientId = clientId;
-      handler.startKeepAlive();
-      state = "connected";
-      cleanup();
-      logger?.debug({ step: "initserver", clientId }, "TeamSpeak handshake done");
-      const connection = { handler, clientId, initServer: row };
-      events.established?.(connection);
-      resolve(connection);
-    };
-
-    const onHandshakeCommand = (message: CommandMessage) => {
-      if (message.type !== PacketType.command) return;
-      const command = parseCommand(message.payload.toString("utf8"));
-      const row = command.rows[0];
-      if (command.name === "error") {
-        const refusal = serverErrorFromRow(row);
-        if (refusal) throw new HandshakeError(step, `the server refused: ${refusal.serverMessage}`, { cause: refusal });
-        return;
-      }
-      if (step === "init1" && command.name === flavor.expandCommand) return onExpand(row);
-      if (step === "init1" && command.name?.startsWith("initiv"))
-        throw new HandshakeError("initivexpand2", `unsupported handshake answer ${command.name}`);
-      if (step === "clientinit" && command.name === "initserver") return onInitServer(row);
-      logger?.debug({ step, command: command.name }, "TeamSpeak command ignored during the handshake");
-    };
-
-    const handler = new PacketHandler(
-      channel,
-      {
-        init1: onInit1,
-        command: (message) => {
-          if (state === "connected") return events.command(message);
-          if (state !== "handshake") return;
-          try {
-            onHandshakeCommand(message);
-          } catch (error) {
-            fail(error as Error);
-          }
-        },
-        voice: (packet) => {
-          if (state === "connected") events.voice?.(packet);
-        },
-        closed: (error) => {
-          if (state === "connected") return events.closed(error);
-          fail(error ?? new TeamSpeakTransportError("closedByServer", "TeamSpeak connection closed during the handshake"));
-        },
-      },
-      options.transport,
-    );
-
-    if (options.signal?.aborted) return onAbort();
-    options.signal?.addEventListener("abort", onAbort, { once: true });
-    handler.skipInitCommand();
-    startInit1();
+    new HandshakeRun(channel, options, events, { resolve, reject }).start();
   });
 }

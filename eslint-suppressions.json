@@ -24,11 +24,6 @@
       "count": 1
     }
   },
-  "src/lib/teamspeak/handshake/handshake.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "src/lib/teamspeak/transport/quickLz.ts": {
     "complexity": {
       "count": 1
