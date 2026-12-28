@@ -1,5 +1,6 @@
 import type { EventEmitter } from "node:events";
-import { directoryClient, ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../lib/teamspeak/index.js";
+import { ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../lib/teamspeak/index.js";
+import { directoryClient, directorySnapshot } from "./directoryMapping.js";
 import { normalizeTeamSpeakKickedReason } from "./errors/errors.js";
 import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
 
@@ -15,7 +16,7 @@ const KICK_REASONS: ReadonlySet<number> = new Set([ReasonId.kickedFromChannel, R
  * channel changes from full snapshots, so every channel event is followed by one.
  */
 export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TeamSpeakBackendEvents>): void {
-  const snapshot = () => target.emit("directorySnapshot", source.session.snapshot());
+  const snapshot = () => target.emit("directorySnapshot", directorySnapshot(source.session));
   const leaveOutOfView = (clients: readonly SessionClient[]) => {
     for (const client of clients) target.emit("clientLeave", { id: client.id, reasonID: 0, reasonMsg: "", targetID: 0 });
   };

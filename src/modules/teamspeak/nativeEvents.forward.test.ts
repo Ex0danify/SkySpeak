@@ -7,7 +7,9 @@ import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
 const SNAPSHOT = { channels: [], clients: [] };
 
 function forward() {
-  const source = Object.assign(new EventEmitter<ConnectionEventMap>(), { session: { snapshot: () => SNAPSHOT } as unknown as SessionView });
+  const source = Object.assign(new EventEmitter<ConnectionEventMap>(), {
+    session: { channels: () => [], clients: () => [] } as unknown as SessionView,
+  });
   const target = new EventEmitter<TeamSpeakBackendEvents>();
   const seen: [string, unknown][] = [];
   const types = [
