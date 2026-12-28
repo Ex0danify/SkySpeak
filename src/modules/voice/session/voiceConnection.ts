@@ -32,7 +32,7 @@ export function registerVoiceConnection(ctx: VoiceConnection, hooks: VoiceConnec
   // A kick or ban is terminal, replay the server's reason instead of reconnecting into it.
   // The kick can follow the transport drop, so it also acts while a reconnect is pending.
   // That includes the settling states: a kick between authenticating and the first directory snapshot is just as final.
-  ctx.tsClient.on("kicked", (kick: GatewayError) => {
+  ctx.tsClient.on("kicked", (kick) => {
     const state = ctx.session.state;
     const settling = isSettling(state);
     if (!settling && (!ctx.state.hasConnectedOnce || (state !== "connected" && state !== "interrupted" && state !== "reconnecting")))
@@ -56,7 +56,7 @@ export function registerVoiceConnection(ctx: VoiceConnection, hooks: VoiceConnec
     void hooks.teardown(ctx.entry.id, "teamSpeak-kicked");
   });
 
-  ctx.tsClient.on("disconnected", (error?: Error) => {
+  ctx.tsClient.on("disconnected", (error) => {
     if (isSettling(ctx.session.state)) {
       handleSettlingDrop(ctx, hooks, error);
       return;

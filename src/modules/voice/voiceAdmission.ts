@@ -1,15 +1,7 @@
 import { WebSocket } from "ws";
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import {
-  DirectorySynchronizer,
-  leaseKey,
-  TSClient,
-  type IdentityLeaseStore,
-  type TSClientOptions,
-  type TSVoiceData,
-  type TSRawNotification,
-} from "../teamspeak/index.js";
+import { DirectorySynchronizer, leaseKey, TSClient, type IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../infra/logging/logger.js";
 import { formatTeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../join/index.js";
@@ -252,11 +244,11 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   ctx.state.realtimeReady = true;
   registerVoiceDirectory(ctx, deps.directoryDeps);
 
-  ctx.tsClient.on("rawNotification", (notification: TSRawNotification) => {
+  ctx.tsClient.on("rawNotification", (notification) => {
     handleRawScreenNotification(deps.screenHub, ctx.entry, notification);
   });
 
-  ctx.tsClient.on("voiceData", (data: TSVoiceData) => handleVoiceData(ctx, data));
+  ctx.tsClient.on("voiceData", (data) => handleVoiceData(ctx, data));
 
   registerVoiceChat(ctx);
 

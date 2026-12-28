@@ -43,30 +43,17 @@ export type * from "./teamSpeakMessages.js";
 
 const createDefaultBackend: TeamSpeakBackendFactory = (options, logger) => new NativeBackend(options, logger);
 
-// Re-emitted as they come, the rest needs TSClient's own bookkeeping first.
-const FORWARDED_EVENTS = [
-  "voiceData",
-  "directorySnapshot",
-  "rawNotification",
-  "textMessage",
-  "poked",
-  "clientEnter",
-  "clientLeave",
-  "clientUpdated",
-  "kicked",
-  "permissionsChanged",
-  "groupsChanged",
-  "groupChanged",
-] as const satisfies readonly (keyof TeamSpeakBackendEvents)[];
+type TSClientEvents = TeamSpeakBackendEvents & { connected: [clientId: number] };
 
 const TEXT_TARGET_MODES = { private: TextMessageTarget.client, channel: TextMessageTarget.channel, server: TextMessageTarget.server };
 
-export class TSClient extends EventEmitter {
+export class TSClient extends EventEmitter<TSClientEvents> {
   private backend: TeamSpeakBackend | null = null;
   private logger: Logger;
   private readonly identity: Identity;
   private clientId = 0;
   private connected = false;
+  /** The channel to return to after a reconnect, a new connection starts in the default one. */
   private preferredChannelId = 0n;
   private accelerationClient: AccelerationRelayClient | null = null;
   // Bumped by disconnect(), a connect() already in flight gives up when it sees the change.
@@ -171,7 +158,18 @@ export class TSClient extends EventEmitter {
   }
 
   private attachBackendListeners(backend: TeamSpeakBackend): void {
-    for (const event of FORWARDED_EVENTS) backend.on(event, (payload: unknown) => this.emit(event, payload));
+    backend.on("voiceData", (data) => this.emit("voiceData", data));
+    backend.on("directorySnapshot", (snapshot) => this.emit("directorySnapshot", snapshot));
+    backend.on("rawNotification", (notification) => this.emit("rawNotification", notification));
+    backend.on("textMessage", (message) => this.emit("textMessage", message));
+    backend.on("poked", (poke) => this.emit("poked", poke));
+    backend.on("clientEnter", (info) => this.emit("clientEnter", info));
+    backend.on("clientLeave", (info) => this.emit("clientLeave", info));
+    backend.on("clientUpdated", (info) => this.emit("clientUpdated", info));
+    backend.on("kicked", (kick) => this.emit("kicked", kick));
+    backend.on("permissionsChanged", () => this.emit("permissionsChanged"));
+    backend.on("groupsChanged", () => this.emit("groupsChanged"));
+    backend.on("groupChanged", (change) => this.emit("groupChanged", change));
 
     backend.on("clientMoved", (info) => {
       if (info.id === this.clientId && info.targetChannelID !== 0n) this.preferredChannelId = info.targetChannelID;
