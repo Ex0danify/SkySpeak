@@ -60,6 +60,8 @@ jobs:
           npm run compile
           # Also the coverage gate. Linux alone runs it, the web tests do not run on Windows.
           npm run test:coverage -- --maxWorkers=4
+          # Each lib in src/lib builds and passes its tests on its own, as a package would.
+          npm run test:lib-extraction
           # Without the web workspace, so the web app's dependencies stay out of the package.
           npm prune --omit=dev --workspaces=false --no-audit --no-fund
       - name: Failed tests on the run summary

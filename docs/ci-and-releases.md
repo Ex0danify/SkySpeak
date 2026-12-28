@@ -13,7 +13,7 @@
    - the unit tests with a packaged smoke test on Linux and Windows
    - a Docker health smoke test
 
-Linux runs the unit tests as `test:coverage`, so the coverage floors gate the merge. Windows runs only the gateway tests. `test:real` never runs in CI. Only the check that its result file matches the change does.
+Linux runs the unit tests as `test:coverage`, so the coverage floors gate the merge, and then `test:lib-extraction`, which builds and tests each library in `src/lib` on its own. Windows runs only the gateway tests. `test:real` never runs in CI. Only the check that its result file matches the change does.
 
 The `require-ci` rule on `master` merges a pull request only when its `ci-pass` check is green and the branch is up to date with `master`, so every commit on `master` was tested as it is. `ci-pass` also fails when a job that has to run was skipped: only the release-please pull request and the `visual-change` label may skip one. When another pull request lands first, use **Update branch** and let CI run again.
 

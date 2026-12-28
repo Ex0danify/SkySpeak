@@ -12,7 +12,7 @@ This folder is an independent library for talking to TeamSpeak 3 and 6 servers. 
 2. **The consumer adapts to the library, never the reverse.** The model uses TeamSpeak's names. Mapping into another shape happens in the consumer.
 3. **Generic API.** A new function must make sense to any TeamSpeak client author.
 4. **Dependencies are injected:** clock, UDP socket, random numbers, TCP and DNS. Logging goes through a logger interface passed in.
-5. **One public entry point, `index.ts`.** Its exports are the package API. Export deliberately and ask first. Removing or renaming one is a breaking change.
+5. **One public entry point, `index.ts`.** Its exports are the package API. Export deliberately and ask first. Removing or renaming one is a breaking change. `index.exports.test.ts` lists every export, so update it in the same change.
 6. **Self-contained tests.** Fakes, fixtures and other test helpers go in `testing/`, which the build leaves out. Code outside this folder imports them through `testing/index.ts`.
 7. **Project-neutral comments, test names and docs.** Do not name the application or its parts.
 
@@ -22,4 +22,4 @@ This folder is an independent library for talking to TeamSpeak 3 and 6 servers. 
 
 ## Tests
 
-Line coverage of 90 % and branch coverage of 80 % are required for the libraries (`npm run test:coverage`). Tests that need recorded server traffic skip until it has been recorded (`npm run capture`), so a green run may not have run them. The recorder asks a person to accept the server licenses. Never answer those questions yourself.
+Line coverage of 90 % and branch coverage of 80 % are required for the libraries (`npm run test:coverage`). After a change here, run `npm run test:lib-extraction`. It copies this folder out with a `package.json` of its own and only `@noble/curves`, then type-checks and tests it there. CI runs it on Linux. Tests that need recorded server traffic skip until it has been recorded (`npm run capture`), so a green run may not have run them. The recorder asks a person to accept the server licenses. Never answer those questions yourself.
