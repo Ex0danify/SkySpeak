@@ -1,4 +1,4 @@
-import { hashPassword } from "../handshake/clientInit.js";
+import { hashPassword } from "../crypto/hashPassword.js";
 import type { CommandValue } from "../wire/commandText.js";
 import { MAX_U64 } from "../wire/integerLimits.js";
 import type { CommandRequest } from "./commandTracker.js";

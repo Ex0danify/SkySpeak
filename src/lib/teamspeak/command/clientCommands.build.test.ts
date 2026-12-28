@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashPassword } from "../handshake/clientInit.js";
+import { hashPassword } from "../crypto/hashPassword.js";
 import { buildCommand } from "../wire/commandText.js";
 import {
   banUid,

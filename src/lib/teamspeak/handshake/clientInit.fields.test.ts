@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { generateIdentity } from "../crypto/identity.js";
 import { parseCommand } from "../wire/commandText.js";
-import { buildClientInit, buildClientInitIv, hashPassword } from "./clientInit.js";
+import { hashPassword } from "../crypto/hashPassword.js";
+import { buildClientInit, buildClientInitIv } from "./clientInit.js";
 import { VERSION_PROFILES } from "./versionProfiles.js";
 
 const identity = generateIdentity(0).withOffset(42n);
