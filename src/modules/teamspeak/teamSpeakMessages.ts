@@ -1,5 +1,3 @@
-import type { DirectoryChannel, DirectoryClient } from "../../lib/teamspeak/index.js";
-
 // Event payloads of TSClient. Their field names come from the old SDK and the voice module reads them as they are.
 
 export interface TSVoiceData {
@@ -43,9 +41,35 @@ export interface TSClientInfo {
   type: number;
 }
 
+/** What the server reports about a client beyond `TSClientInfo`. */
+export interface TSClientStatus {
+  /** What group commands address a client by, 0n when the server did not send it. */
+  databaseId: bigint;
+  /** The group the client has in its current channel, 0 when the server did not say. */
+  channelGroupId: number;
+  away: boolean;
+  awayMessage: string;
+  inputMuted: boolean;
+  outputMuted: boolean;
+  channelCommander: boolean;
+  streaming: boolean;
+}
+
 /** Status fields are missing for a client the gateway adds itself before the server told it. */
-export type TSDirectoryClient = TSClientInfo & Partial<Omit<DirectoryClient, keyof TSClientInfo>>;
-export type TSDirectoryChannel = DirectoryChannel;
+export type TSDirectoryClient = TSClientInfo & Partial<TSClientStatus>;
+
+export interface TSDirectoryChannel {
+  id: bigint;
+  parentID: bigint;
+  /** The sibling this channel sits below. */
+  order: bigint;
+  name: string;
+  /** The channel topic. */
+  description: string;
+  hasPassword: boolean;
+  /** Where the server puts whoever asks for no channel. It cannot be deleted. */
+  isDefault: boolean;
+}
 
 export interface TSDirectorySnapshot {
   channels: TSDirectoryChannel[];

@@ -18,6 +18,7 @@ import { normalizeTeamSpeakError } from "./errors/errors.js";
 import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
 import { detectTeamSpeakProtocol } from "./teamSpeakAdapter.js";
 import { forwardConnectionEvents } from "./nativeEvents.js";
+import { directorySnapshot } from "./directoryMapping.js";
 import {
   MAX_CLIENT_AVATAR_BYTES,
   MAX_GROUP_ICON_BYTES,
@@ -201,7 +202,7 @@ export class NativeBackend extends EventEmitter<TeamSpeakBackendEvents> implemen
   }
 
   async syncDirectory(): Promise<void> {
-    this.emit("directorySnapshot", this.live().session.snapshot());
+    this.emit("directorySnapshot", directorySnapshot(this.live().session));
   }
 
   private live(): TeamSpeakConnection {

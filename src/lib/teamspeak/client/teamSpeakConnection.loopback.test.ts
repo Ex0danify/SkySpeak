@@ -77,10 +77,8 @@ describe("connect", () => {
     expect(connection.clientId).toBe(3);
     expect(seen).toEqual([true]);
     expect(events.map((event) => event.type)).toEqual(["clientEnter", "welcomeComplete"]);
-    expect(connection.session.snapshot()).toMatchObject({
-      channels: [{ id: 1n, name: "Lobby" }, { id: 2n }],
-      clients: [{ id: 3, channelID: 1n }],
-    });
+    expect(connection.session.channels()).toMatchObject([{ id: 1n, name: "Lobby" }, { id: 2n }]);
+    expect(connection.session.clients()).toMatchObject([{ id: 3, channelId: 1n }]);
     expect(connection.session.server.name).toBe("Loopback");
   });
 

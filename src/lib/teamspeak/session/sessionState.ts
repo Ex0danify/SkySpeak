@@ -2,7 +2,6 @@ import type { ServerCommand } from "../command/commandTracker.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import { ChannelTree, type SessionChannel } from "./channelTree.js";
 import { ClientRegistry, type SessionClient } from "./clientRegistry.js";
-import { directoryChannel, directoryClient, type DirectorySnapshot } from "./directorySnapshot.js";
 import { applyNotification, type SessionParts } from "./notificationApply.js";
 import { PermissionTable, TextPermission, type PermissionEntry } from "./permissions.js";
 import { readServer, type SessionGroup, type SessionServer } from "./serverInfo.js";
@@ -39,8 +38,6 @@ export interface SessionView {
   children(parentId: bigint): SessionChannel[];
   client(id: number): SessionClient | undefined;
   clients(): SessionClient[];
-  /** Plain copies in the shape the gateway uses. */
-  snapshot(): DirectorySnapshot;
 }
 
 /**
@@ -120,10 +117,6 @@ export class SessionState implements SessionView {
 
   clients(): SessionClient[] {
     return [...this.#parts.clients.values()];
-  }
-
-  snapshot(): DirectorySnapshot {
-    return { channels: this.channels().map(directoryChannel), clients: this.clients().map(directoryClient) };
   }
 
   /** The `initserver` row and our id from its `aclid`. */

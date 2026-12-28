@@ -50,7 +50,7 @@ describe("clients", () => {
     const [moved] = feed(cmd("notifyclientmoved", { ctid: 3, reasonid: ReasonId.movedByOther, clid: 5, ...admin }));
     expect(moved).toMatchObject({ type: "clientMoved", reasonId: 1, invoker: { id: 9, name: "Admin", uid: "admin=" } });
     expect(session.self).toMatchObject({ clientId: 5, channelId: 3n });
-    expect(session.snapshot().clients.find((client) => client.id === 5)!.channelID).toBe(3n);
+    expect(session.client(5)!.channelId).toBe(3n);
   });
 
   it("reports a channel kick as a move with its reason", () => {
