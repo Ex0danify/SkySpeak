@@ -62,10 +62,10 @@ function bySrvPreference(a: SrvRecord, b: SrvRecord): number {
 }
 
 /**
- * The TeamSpeak lookup chain: SRV `_ts3._udp`, then TSDNS found through SRV `_tsdns._tcp`, then
+ * The lookup chain: SRV `_ts3._udp`, then TSDNS found through SRV `_tsdns._tcp`, then
  * TSDNS on port 41144 of the name and its parent domains, then the name itself. A failed or slow
  * step counts as no answer. Only an abort rejects. Names without a dot and `localhost` are taken
- * as they are, and there is no MyTeamSpeak nickname lookup.
+ * as they are, and there is no nickname service lookup.
  */
 export async function resolveAddress(host: string, options: ResolveAddressOptions = {}): Promise<ResolvedAddress[]> {
   const name = host
