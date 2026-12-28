@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { clientDisconnect, permissionList } from "../command/clientCommands.js";
 import { CommandScheduler, type CommandSchedulerOptions, type ScheduledCommandOptions } from "../command/commandScheduler.js";
-import { type CommandInput, CommandTracker, type CommandTrackerOptions, type ServerCommand } from "../command/commandTracker.js";
+import { type CommandInput, CommandTracker, type CommandTrackerOptions } from "../command/commandTracker.js";
 import { abortReason } from "../errors/abortReason.js";
 import { TeamSpeakError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import type { TcpConnect } from "../fileTransfer/fileDownload.js";
@@ -13,6 +13,7 @@ import type { PacketHandler, VoicePacket, VoiceType } from "../transport/packetH
 import { PacketFlag, PacketType } from "../transport/packetTypes.js";
 import { type DatagramChannelFactory, openUdpChannel, type UdpAddress } from "../transport/udpChannel.js";
 import type { CommandRow } from "../wire/commandRows.js";
+import type { ServerCommand } from "../wire/serverCommand.js";
 import type { ConnectionEvent, ConnectionEventMap } from "./clientEvents.js";
 import { type ClientAvatar, ConnectionDownloads, type DownloadFileOptions } from "./connectionDownloads.js";
 import {

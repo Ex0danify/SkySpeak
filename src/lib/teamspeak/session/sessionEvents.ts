@@ -1,4 +1,4 @@
-import type { ServerCommand } from "../command/commandTracker.js";
+import type { ServerCommand } from "../wire/serverCommand.js";
 import type { ChannelFields, SessionChannel } from "./channelTree.js";
 import type { ClientFields, SessionClient } from "./clientRegistry.js";
 import type { Invoker } from "./propertyFields.js";

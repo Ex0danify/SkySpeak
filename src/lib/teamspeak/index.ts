@@ -27,6 +27,7 @@ export {
   type ParsedCommand,
 } from "./wire/commandText.js";
 export { parseBool, parseI32, parseList, parseU16, parseU32, parseU64, parseU8 } from "./wire/commandValues.js";
+export { type ServerCommand } from "./wire/serverCommand.js";
 export { INIT_VERSION } from "./handshake/init1.js";
 export { type ClientInitOptions } from "./handshake/clientInit.js";
 export { VERSION_PROFILES, type VersionProfile, type VersionProfileName } from "./handshake/versionProfiles.js";
@@ -45,7 +46,6 @@ export {
   type CommandSink,
   type CommandTrackerEvents,
   type CommandTrackerOptions,
-  type ServerCommand,
 } from "./command/commandTracker.js";
 export {
   CommandScheduler,

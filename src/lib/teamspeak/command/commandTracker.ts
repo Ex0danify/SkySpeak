@@ -6,6 +6,7 @@ import type { CommandMessage } from "../transport/packetHandler.js";
 import { PacketType } from "../transport/packetTypes.js";
 import { type CommandRow, DEFAULT_MAX_COMMAND_ROWS } from "../wire/commandRows.js";
 import { buildCommand, type CommandParams, parseCommand, type ParsedCommand } from "../wire/commandText.js";
+import type { ServerCommand } from "../wire/serverCommand.js";
 import { serverErrorFromRow } from "../wire/serverErrorRow.js";
 
 export interface CommandRequest {
@@ -21,15 +22,6 @@ export type CommandInput = CommandRequest | string;
 
 export interface CommandSink {
   sendCommand(payload: Buffer): void;
-}
-
-/** A notification or another named command from the server, everything that is not an answer. */
-export interface ServerCommand {
-  name: string;
-  flags: readonly string[];
-  rows: readonly CommandRow[];
-  /** Came on the CommandLow channel. */
-  low: boolean;
 }
 
 export interface CommandTrackerEvents {

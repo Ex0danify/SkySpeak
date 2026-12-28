@@ -1,4 +1,4 @@
-import type { ServerCommand } from "../command/commandTracker.js";
+import type { ServerCommand } from "../wire/serverCommand.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import { ChannelTree, type SessionChannel } from "./channelTree.js";
 import { ClientRegistry, type SessionClient } from "./clientRegistry.js";

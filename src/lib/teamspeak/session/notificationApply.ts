@@ -1,4 +1,4 @@
-import type { ServerCommand } from "../command/commandTracker.js";
+import type { ServerCommand } from "../wire/serverCommand.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import { parseI32, parseU16, parseU64, parseU8 } from "../wire/commandValues.js";
 import type { ChannelTree, SessionChannel } from "./channelTree.js";
