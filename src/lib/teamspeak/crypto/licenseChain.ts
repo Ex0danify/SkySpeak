@@ -3,7 +3,7 @@ import { HandshakeError } from "../errors/teamSpeakErrors.js";
 import { clampScalar, decodePoint, encodeFlipped, multiplyUnreduced, scalarFromBytes } from "./edwards.js";
 
 // The `l` parameter of initivexpand2 and initivxalpha: version byte 1, then license blocks. Each block
-// turns the key of its parent into the key of the next one, starting from TeamSpeak's root key. The
+// turns the key of its parent into the key of the next one, starting from the root key. The
 // last key is the server's Ed25519 key.
 
 const ROOT_KEY = Buffer.from("cd0de2aed46345509a7e3cfd8f68b3dc7555b29dccec73cd18750f993812408a", "hex");

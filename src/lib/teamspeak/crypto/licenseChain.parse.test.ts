@@ -90,7 +90,7 @@ describe.skipIf(!hasCaptures)("license chains against the captures", () => {
       };
     };
 
-  it("derives the server keys of the TS3 and the TS6 session", () => {
+  it("derives the server keys of both recorded sessions", () => {
     const { legacy, alpha } = vectors();
     for (const [license, types, derived] of [
       [legacy.initivexpand2.l, legacy.licenseBlockTypes, legacy.derivedKeyHex],
@@ -102,7 +102,7 @@ describe.skipIf(!hasCaptures)("license chains against the captures", () => {
     }
   });
 
-  it("verifies the TS6 server's Ed25519 proof over epsilon and time", () => {
+  it("verifies the server's Ed25519 proof over epsilon and time", () => {
     const { initivxalpha } = vectors().alpha;
     const serverKey = deriveLicenseKey(parseLicenseChain(Buffer.from(initivxalpha.l, "base64")));
     const time = Buffer.alloc(8);

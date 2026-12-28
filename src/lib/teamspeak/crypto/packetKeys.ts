@@ -8,8 +8,8 @@ export interface PacketKey {
   nonce: Buffer;
 }
 
-// Both sides use these before the session key exists. The 256-bit pair is the TS6
-// handshake.
+// Both sides use these before the session key exists. The 256-bit pair is for the
+// `ts6` handshake.
 export const DUMMY_PACKET_KEY: PacketKey = {
   key: Buffer.from("c:\\windows\\syste"),
   nonce: Buffer.from("m\\firewall32.cpl"),
@@ -26,7 +26,7 @@ export interface PacketKeySchedule {
 const ALPHA_BYTES = 10;
 const FAKE_MAC_BYTES = 8;
 
-/** The TS3 `ivStruct`: shared secret XOR `alpha ‖ beta`. */
+/** The `ivStruct` of the `ts3` handshake: shared secret XOR `alpha ‖ beta`. */
 export function deriveIvStruct(alpha: Uint8Array, beta: Uint8Array, sharedSecret: Uint8Array): Buffer {
   if (alpha.length !== ALPHA_BYTES) throw new RangeError(`alpha must be ${ALPHA_BYTES} bytes, got ${alpha.length}`);
   if (sharedSecret.length < ALPHA_BYTES + beta.length) throw new RangeError("shared secret is shorter than alpha and beta");
@@ -36,7 +36,7 @@ export function deriveIvStruct(alpha: Uint8Array, beta: Uint8Array, sharedSecret
   return iv;
 }
 
-/** MAC of unencrypted packets (ping, pong, late acks) once the TS3 handshake is through. */
+/** MAC of unencrypted packets (ping, pong, late acks) once the `ts3` handshake is through. */
 export function ts3FakeMac(ivStruct: Uint8Array): Buffer {
   return createHash("sha1").update(ivStruct).digest().subarray(0, FAKE_MAC_BYTES);
 }
@@ -84,13 +84,13 @@ abstract class HashPacketKeys implements PacketKeySchedule {
   }
 }
 
-/** TS3 schedule: SHA-256 over the `ivStruct`, AES-128 keys. */
+/** The `ts3` schedule: SHA-256 over the `ivStruct`, AES-128 keys. */
 export class Ts3PacketKeys extends HashPacketKeys {
   protected readonly algorithm = "sha256";
   protected readonly keyBytes = 16;
 }
 
-/** TS6 schedule: SHA-512 over the `sharedIv`, AES-256 keys. */
+/** The `ts6` schedule: SHA-512 over the `sharedIv`, AES-256 keys. */
 export class Ts6PacketKeys extends HashPacketKeys {
   protected readonly algorithm = "sha512";
   protected readonly keyBytes = 32;
@@ -99,12 +99,12 @@ export class Ts6PacketKeys extends HashPacketKeys {
 export interface Ts6Secrets {
   /** The 64-byte IV that feeds the per-packet schedule. */
   sharedIv: Buffer;
-  /** MAC of unencrypted packets once the TS6 handshake is through. */
+  /** MAC of unencrypted packets once the `ts6` handshake is through. */
   fakeMac: Buffer;
 }
 
 /**
- * Derives the connection secrets of the TS6 handshake from the X25519 secret and the two
+ * Derives the connection secrets of the `ts6` handshake from the X25519 secret and the two
  * handshake nonces. `h = SHA512(SHA256(ecdh))` splits into two halves that key the IV and the MAC;
  * `SHA256(alpha)` and `beta` mix in the per-session nonces.
  */

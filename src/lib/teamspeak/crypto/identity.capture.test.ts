@@ -26,7 +26,7 @@ function firstRow(commands: string[], name: string) {
 }
 
 describe.skipIf(!hasCaptures)("identities against the captures", () => {
-  it("verifies the TS3 server's initivexpand2 proof and the client's clientek proof", () => {
+  it("verifies the server's initivexpand2 proof and the client's clientek proof", () => {
     const commands = plainCommands(FIXTURES.ts3Packets);
     const client = firstRow(commands, "clientinitiv");
     const expand = firstRow(commands, "initivexpand2");

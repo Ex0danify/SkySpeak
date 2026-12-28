@@ -32,7 +32,7 @@ describe("identityFromString", () => {
     expect(identityFromString(text).toString()).toBe(text);
   });
 
-  it("rejects strings the gateway must not turn into a key", () => {
+  it("rejects malformed identity strings", () => {
     const d = randomBytes(32).toString("base64");
     for (const bad of [
       d,
@@ -107,8 +107,7 @@ describe("importTsPublicKey", () => {
 });
 
 describe("uids", () => {
-  it("reproduces the UIDs a TeamSpeak 6 server reported for a known public key", () => {
-    // Measured on teamspeak6-server 6.0.0-beta13.1, see test/identities.test.ts.
+  it("reproduces the UIDs a server reported for a known public key", () => {
     const publicKey = "ME0DAgcAAgEgAiEAht8kWseAlIxVe0M9FD3buO6Dt3wn1tKDlmcP81X0vQ0CIQCoeJwd6WkaZ40RT/vKF3J/t6PRmKmEUyPwqg9qvnrG0Q==";
     expect(ts6Uid(publicKey)).toBe("5xNaN5EbsO/Ccg929pS4u2awXacScXRizfuG/oSlNX8=");
     expect(ts3Uid(publicKey)).toBe("jLjx5pIMJszva8Z6CM51YeSQyNI=");

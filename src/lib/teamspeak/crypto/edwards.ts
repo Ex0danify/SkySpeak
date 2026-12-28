@@ -1,7 +1,7 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
 
-// Ed25519 point arithmetic for the license chain and the TS3 shared secret. TeamSpeak follows
+// Ed25519 point arithmetic for the license chain and the `ts3` shared secret. The protocol follows
 // NaCl's ge_scalarmult_vartime: scalars are clamped but never reduced mod n, and since the curve has
 // cofactor 8, P·s and P·(s mod n) differ when P carries a small-order part.
 
@@ -39,7 +39,7 @@ export function multiplyUnreduced(point: EdPoint, scalar: bigint): EdPoint {
   return main.add(multiplyUnreduced(timesOrder, quotient));
 }
 
-/** Point bytes with the sign bit flipped, the encoding TeamSpeak hashes and chains. */
+/** Point bytes with the sign bit flipped, the encoding the license chain and the `ts3` shared secret hash. */
 export function encodeFlipped(point: EdPoint): Buffer {
   const bytes = Buffer.from(point.toBytes());
   bytes[31] ^= 0x80;
@@ -52,7 +52,7 @@ export interface EphemeralKey {
   privateKey: Buffer;
 }
 
-/** The `ek` key pair of the TS3 handshake. `seed` is for tests, normally 32 random bytes. */
+/** The `ek` key pair of the `ts3` handshake. `seed` is for tests, normally 32 random bytes. */
 export function createEphemeralKey(seed: Uint8Array = randomBytes(POINT_BYTES)): EphemeralKey {
   const privateKey = clampScalar(seed);
   // The base point has prime order, so reducing is safe here.

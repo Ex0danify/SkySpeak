@@ -63,7 +63,7 @@ describe("multiplyUnreduced", () => {
   });
 });
 
-describe("TS3 key exchange", () => {
+describe("ts3 key exchange", () => {
   it("derives the public key from the clamped seed", () => {
     const seed = randomBytes(32);
     const { publicKey, privateKey } = createEphemeralKey(seed);
