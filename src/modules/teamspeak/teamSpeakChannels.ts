@@ -6,6 +6,7 @@ import {
   channelInfo,
   channelMove,
   channelPermissionList,
+  VoiceCodec,
   type ChannelSettings,
   type ChannelType,
 } from "../../lib/teamspeak/index.js";
@@ -84,7 +85,7 @@ export class TeamSpeakChannels {
       type: typeOf(row),
       isDefault: isSet(row.channel_flag_default),
       hasPassword: isSet(row.channel_flag_password),
-      codec: integer(row.channel_codec, 4),
+      codec: integer(row.channel_codec, VoiceCodec.opusVoice),
       codecQuality: integer(row.channel_codec_quality, 5),
       maxClients: isSet(row.channel_flag_maxclients_unlimited) ? null : Math.max(0, integer(row.channel_maxclients, 0)),
       neededTalkPower: integer(row.channel_needed_talk_power, 0),

@@ -2,7 +2,8 @@
 
 export interface TSVoiceData {
   clientId: number;
-  codec: number; // 4 = voice, 5 = music
+  /** As the server sent it, so not only the two `VoiceCodec` values. */
+  codec: number;
   data: Buffer;
 }
 

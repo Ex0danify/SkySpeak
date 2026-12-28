@@ -8,6 +8,7 @@ import {
   TextMessageTarget,
   type Identity,
   type PermissionEntry,
+  type VoiceCodec,
 } from "../../lib/teamspeak/index.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { Logger } from "../../infra/logging/logger.js";
@@ -197,12 +198,12 @@ export class TSClient extends EventEmitter {
     });
   }
 
-  sendVoice(data: Buffer, codec: number = 4): void {
+  sendVoice(data: Buffer, codec: VoiceCodec): void {
     if (!this.backend || !this.connected) return;
     this.backend.sendVoice(data, codec);
   }
 
-  sendWhisper(data: Buffer, clientIds: number[], codec: number = 4): void {
+  sendWhisper(data: Buffer, clientIds: number[], codec: VoiceCodec): void {
     if (!this.backend || !this.connected) return;
     const targets = [...new Set(clientIds)].filter(
       (clientId) => Number.isInteger(clientId) && clientId > 0 && clientId <= 65535 && clientId !== this.getClientId(),
