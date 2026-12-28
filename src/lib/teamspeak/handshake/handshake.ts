@@ -3,13 +3,8 @@ import type { Identity } from "../crypto/identity.js";
 import type { RsaPuzzleOptions } from "../crypto/rsaPuzzle.js";
 import { abortReason } from "../errors/abortReason.js";
 import { HandshakeError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
-import {
-  type CommandMessage,
-  PacketHandler,
-  type PacketHandlerOptions,
-  systemClock,
-  type VoicePacket,
-} from "../transport/packetHandler.js";
+import { systemClock } from "../transport/clock.js";
+import { type CommandMessage, PacketHandler, type PacketHandlerOptions, type VoicePacket } from "../transport/packetHandler.js";
 import { PacketType } from "../transport/packetTypes.js";
 import type { DatagramChannel } from "../transport/udpChannel.js";
 import type { CommandRow } from "../wire/commandRows.js";

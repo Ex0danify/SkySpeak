@@ -3,7 +3,8 @@ import { createTransportPair, datagramId, datagramType, TEST_FAKE_MAC, texts } f
 import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { DUMMY_PACKET_KEY, Ts3PacketKeys } from "../crypto/packetKeys.js";
 import { encodePacket } from "./packetCodec.js";
-import { PacketHandler, systemClock } from "./packetHandler.js";
+import { systemClock } from "./clock.js";
+import { PacketHandler } from "./packetHandler.js";
 import { PacketFlag, PacketType } from "./packetTypes.js";
 
 describe("PacketHandler Init1", () => {

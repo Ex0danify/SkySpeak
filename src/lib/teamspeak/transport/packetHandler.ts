@@ -10,23 +10,8 @@ import { decompressQuickLz } from "./quickLz.js";
 import { type ReceiveOptions, ReliableReceiver } from "./reliableReceiver.js";
 import { ReliableSender, RESEND_DEFAULTS, type ResendOptions, RttEstimator } from "./reliableSender.js";
 import type { DatagramChannel } from "./udpChannel.js";
-
-export interface TransportClock {
-  now(): number;
-  setTimer(callback: () => void, delayMs: number): unknown;
-  clearTimer(handle: unknown): void;
-}
-
-export const systemClock: TransportClock = {
-  now: () => performance.now(),
-  setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
-  clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-};
-
-/** Pino compatible. */
-export interface TransportLogger {
-  debug(fields: object, message: string): void;
-}
+import { systemClock, type TransportClock } from "./clock.js";
+import type { TransportLogger } from "./logger.js";
 
 export interface PacketHandlerOptions {
   /** The server role exists for the loopback test server. */

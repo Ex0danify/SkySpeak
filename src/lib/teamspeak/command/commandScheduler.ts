@@ -1,7 +1,7 @@
 import { abortReason } from "../errors/abortReason.js";
 import { TeamSpeakErrorId } from "../errors/errorIds.js";
 import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
-import { systemClock, type TransportClock } from "../transport/packetHandler.js";
+import { systemClock, type TransportClock } from "../transport/clock.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import type { CommandInput, CommandOptions, CommandTracker } from "./commandTracker.js";
 import { FloodBudget, type FloodBudgetOptions } from "./floodBudget.js";

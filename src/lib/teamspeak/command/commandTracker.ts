@@ -1,6 +1,8 @@
 import { abortReason } from "../errors/abortReason.js";
 import { CommandTimeoutError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
-import { type CommandMessage, systemClock, type TransportClock, type TransportLogger } from "../transport/packetHandler.js";
+import { systemClock, type TransportClock } from "../transport/clock.js";
+import type { TransportLogger } from "../transport/logger.js";
+import type { CommandMessage } from "../transport/packetHandler.js";
 import { PacketType } from "../transport/packetTypes.js";
 import { type CommandRow, DEFAULT_MAX_COMMAND_ROWS } from "../wire/commandRows.js";
 import { buildCommand, type CommandParams, parseCommand, type ParsedCommand } from "../wire/commandText.js";
