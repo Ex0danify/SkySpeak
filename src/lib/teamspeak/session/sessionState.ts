@@ -42,8 +42,8 @@ export interface SessionView {
 
 /**
  * Server, channels, clients and groups, kept up to date from the server's commands. The welcome
- * is complete with `initserver`, `channellistfinished` and our own enter view; TS3 sends the
- * enter view before `channellistfinished`, so the order does not matter.
+ * is complete with `initserver`, `channellistfinished` and our own enter view; some servers send
+ * the enter view before `channellistfinished`, so the order does not matter.
  */
 export class SessionState implements SessionView {
   readonly #parts: SessionParts = {
