@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ok, setupTracker } from "../../../../test/support/tsCommandHarness.js";
+import { ok, setupTracker } from "../testing/tsCommandHarness.js";
 import { CommandTimeoutError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 
 describe("CommandTracker timeouts, aborts and close", () => {

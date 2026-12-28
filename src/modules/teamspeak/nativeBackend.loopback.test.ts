@@ -1,8 +1,6 @@
 import type { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { createLink, ManualClock } from "../../../test/support/tsLinkSimulator.js";
-import { createLoopbackServer, type LoopbackServerOptions } from "../../../test/support/tsLoopbackServer.js";
-import { cmd } from "../../../test/support/tsSessionScript.js";
+import { cmd, createLink, createLoopbackServer, ManualClock, type LoopbackServerOptions } from "../../lib/teamspeak/testing/index.js";
 import { silentLogger } from "../../../test/support/fakeTsBackend.js";
 import { generateIdentity, TeamSpeakConnection, TeamSpeakServerError } from "../../lib/teamspeak/index.js";
 import { PacketFlag, PacketType } from "../../lib/teamspeak/transport/packetTypes.js";

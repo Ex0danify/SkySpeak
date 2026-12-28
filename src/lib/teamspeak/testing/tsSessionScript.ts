@@ -1,7 +1,7 @@
 // Feeds server command texts into a SessionState of the own TeamSpeak client, for the session tests.
-import type { SessionEvent } from "../../src/lib/teamspeak/session/sessionEvents.js";
-import { SessionState } from "../../src/lib/teamspeak/session/sessionState.js";
-import { buildCommand, type CommandParams, type CommandValue, parseCommand } from "../../src/lib/teamspeak/wire/commandText.js";
+import type { SessionEvent } from "../session/sessionEvents.js";
+import { SessionState } from "../session/sessionState.js";
+import { buildCommand, type CommandParams, type CommandValue, parseCommand } from "../wire/commandText.js";
 
 export function startSession(clientId = 5, initServer: Record<string, string> = { virtualserver_name: "Test" }) {
   const session = new SessionState();

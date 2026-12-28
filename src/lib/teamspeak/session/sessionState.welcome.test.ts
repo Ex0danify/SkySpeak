@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { hasSessions, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
-import { startReplay } from "../../../../test/support/tsCaptureReplay.js";
-import { cmd, enter, startSession, WELCOME_CHANNELS } from "../../../../test/support/tsSessionScript.js";
+import { hasSessions, SESSION_FILES } from "../testing/tsCaptureFixtures.js";
+import { startReplay } from "../testing/tsCaptureReplay.js";
+import { cmd, enter, startSession, WELCOME_CHANNELS } from "../testing/tsSessionScript.js";
 import { parseCommand } from "../wire/commandText.js";
 import type { SessionEvent } from "./sessionEvents.js";
 import { SessionState } from "./sessionState.js";

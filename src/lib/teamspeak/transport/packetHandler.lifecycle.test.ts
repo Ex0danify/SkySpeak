@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTransportPair, datagramId, datagramType, TEST_FAKE_MAC, texts } from "../../../../test/support/tsTransportPair.js";
+import { createTransportPair, datagramId, datagramType, TEST_FAKE_MAC, texts } from "../testing/tsTransportPair.js";
 import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { DUMMY_PACKET_KEY, Ts3PacketKeys } from "../crypto/packetKeys.js";
 import { encodePacket } from "./packetCodec.js";

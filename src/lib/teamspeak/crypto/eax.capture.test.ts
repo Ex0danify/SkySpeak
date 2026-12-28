@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FIXTURES, fixtureFile, hasCaptures } from "../../../../test/support/tsCaptureFixtures.js";
+import { FIXTURES, fixtureFile, hasCaptures } from "../testing/tsCaptureFixtures.js";
 import { eaxDecrypt, eaxEncrypt } from "./eax.js";
 import { DUMMY_PACKET_KEY, DUMMY_PACKET_KEY_256 } from "./packetKeys.js";
 

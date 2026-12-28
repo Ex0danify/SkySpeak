@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forSeeds } from "../../../../test/support/fuzz.js";
+import { forSeeds } from "../testing/fuzz.js";
 import { HandshakeError } from "../errors/teamSpeakErrors.js";
 import { LicenseBlockType, parseLicenseChain } from "./licenseChain.js";
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Reporter, TestModule, Vitest } from "vitest/node";
-import { captureImport } from "./tsCaptureFixtures.js";
+import { captureImport } from "../../src/lib/teamspeak/testing/index.js";
 
 export interface CaptureSkipReporterOptions {
   /** Raise a GitHub Actions warning instead of printing a plain line. */

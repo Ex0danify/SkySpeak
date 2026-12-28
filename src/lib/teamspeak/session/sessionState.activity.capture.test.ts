@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hasSessions, SESSION_FILES } from "../../../../test/support/tsCaptureFixtures.js";
-import { startReplay } from "../../../../test/support/tsCaptureReplay.js";
+import { hasSessions, SESSION_FILES } from "../testing/tsCaptureFixtures.js";
+import { startReplay } from "../testing/tsCaptureReplay.js";
 import { ReasonId, type SessionEvent } from "./sessionEvents.js";
 
 const WITNESS = "Capture Witness";

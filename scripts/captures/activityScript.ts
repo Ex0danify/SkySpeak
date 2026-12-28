@@ -10,7 +10,7 @@ import {
   TextMessageTarget,
 } from "../../src/lib/teamspeak/command/clientCommands.js";
 import { generateIdentity } from "../../src/lib/teamspeak/crypto/identity.js";
-import { WITNESS_VOICE_FRAMES } from "../../test/support/tsCaptureFixtures.js";
+import { WITNESS_VOICE_FRAMES } from "../../src/lib/teamspeak/testing/index.js";
 import type { Administrator } from "./serverAdmin.js";
 import { type PreparedServer, WITNESS_NICKNAME } from "./serverState.js";
 

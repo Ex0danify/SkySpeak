@@ -2,7 +2,7 @@
 // duplicate, reorder and delay, seeded so a run reproduces. Unlike tsLinkSimulator (in-process
 // DatagramChannels on a fake clock) this speaks node:dgram with real timers, for the layer-5 soak.
 import { createSocket, type Socket } from "node:dgram";
-import { seededRandom } from "./tsLinkSimulator.js";
+import { seededRandom } from "../../src/lib/teamspeak/testing/index.js";
 
 export interface UdpImpairment {
   /** Probability per datagram, each direction. */

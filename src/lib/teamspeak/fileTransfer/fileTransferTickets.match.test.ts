@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ManualClock } from "../../../../test/support/tsLinkSimulator.js";
+import { ManualClock } from "../testing/tsLinkSimulator.js";
 import { FileTransferError, TeamSpeakServerError } from "../errors/teamSpeakErrors.js";
 import { buildCommand } from "../wire/commandText.js";
 import { FileTransferTickets, ftInitDownload } from "./fileTransferTickets.js";

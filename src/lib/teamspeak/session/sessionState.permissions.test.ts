@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cmd, startSession, WELCOME_CHANNELS } from "../../../../test/support/tsSessionScript.js";
+import { cmd, startSession, WELCOME_CHANNELS } from "../testing/tsSessionScript.js";
 import { TextPermission } from "./permissions.js";
 
 // Shaped like the real list: group markers first, then one row per permission, the id is the position.

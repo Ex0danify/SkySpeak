@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createLink, type LinkImpairment, ManualClock } from "../../../../test/support/tsLinkSimulator.js";
-import { createLoopbackServer, type LoopbackServerOptions } from "../../../../test/support/tsLoopbackServer.js";
+import { createLink, type LinkImpairment, ManualClock } from "../testing/tsLinkSimulator.js";
+import { createLoopbackServer, type LoopbackServerOptions } from "../testing/tsLoopbackServer.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { HandshakeError, TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { PacketType } from "../transport/packetTypes.js";

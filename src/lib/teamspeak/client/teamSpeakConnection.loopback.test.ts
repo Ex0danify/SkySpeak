@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLink, ManualClock } from "../../../../test/support/tsLinkSimulator.js";
-import { createLoopbackServer, type LoopbackServerOptions } from "../../../../test/support/tsLoopbackServer.js";
-import { cmd } from "../../../../test/support/tsSessionScript.js";
+import { createLink, ManualClock } from "../testing/tsLinkSimulator.js";
+import { createLoopbackServer, type LoopbackServerOptions } from "../testing/tsLoopbackServer.js";
+import { cmd } from "../testing/tsSessionScript.js";
 import { version } from "../command/clientCommands.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { HandshakeError } from "../errors/teamSpeakErrors.js";

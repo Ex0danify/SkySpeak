@@ -2,26 +2,19 @@
 // puzzle, initivexpand2 → clientek, then initserver and a short welcome. The server's Ed25519 key
 // has no license chain from TeamSpeak's root, so the client has to take it through its test seam.
 import { generateKeyPairSync, sign as edSign } from "node:crypto";
-import { createEphemeralKey, ts3SharedSecret } from "../../src/lib/teamspeak/crypto/edwards.js";
-import { generateIdentity, importTsPublicKey, verifyTsSignature } from "../../src/lib/teamspeak/crypto/identity.js";
-import {
-  Ts6PacketKeys,
-  ts6Secrets,
-  deriveIvStruct,
-  DUMMY_PACKET_KEY_256,
-  Ts3PacketKeys,
-  ts3FakeMac,
-} from "../../src/lib/teamspeak/crypto/packetKeys.js";
-import { solveRsaPuzzle } from "../../src/lib/teamspeak/crypto/rsaPuzzle.js";
-import { createX25519Key, x25519SharedSecret } from "../../src/lib/teamspeak/crypto/x25519.js";
-import { ts6ProofData } from "../../src/lib/teamspeak/handshake/ts6Handshake.js";
-import { INIT1_LAYOUT, INIT_VERSION, Init1Step } from "../../src/lib/teamspeak/handshake/init1.js";
-import { clientEkProofData } from "../../src/lib/teamspeak/handshake/ts3Handshake.js";
-import { FixedPacketKeys } from "../../src/lib/teamspeak/transport/packetProtection.js";
-import { PacketHandler, type PacketHandlerOptions, type VoicePacket } from "../../src/lib/teamspeak/transport/packetHandler.js";
-import type { DatagramChannel } from "../../src/lib/teamspeak/transport/udpChannel.js";
-import type { CommandRow } from "../../src/lib/teamspeak/wire/commandRows.js";
-import { buildCommand, parseCommand, type ParsedCommand } from "../../src/lib/teamspeak/wire/commandText.js";
+import { createEphemeralKey, ts3SharedSecret } from "../crypto/edwards.js";
+import { generateIdentity, importTsPublicKey, verifyTsSignature } from "../crypto/identity.js";
+import { Ts6PacketKeys, ts6Secrets, deriveIvStruct, DUMMY_PACKET_KEY_256, Ts3PacketKeys, ts3FakeMac } from "../crypto/packetKeys.js";
+import { solveRsaPuzzle } from "../crypto/rsaPuzzle.js";
+import { createX25519Key, x25519SharedSecret } from "../crypto/x25519.js";
+import { ts6ProofData } from "../handshake/ts6Handshake.js";
+import { INIT1_LAYOUT, INIT_VERSION, Init1Step } from "../handshake/init1.js";
+import { clientEkProofData } from "../handshake/ts3Handshake.js";
+import { FixedPacketKeys } from "../transport/packetProtection.js";
+import { PacketHandler, type PacketHandlerOptions, type VoicePacket } from "../transport/packetHandler.js";
+import type { DatagramChannel } from "../transport/udpChannel.js";
+import type { CommandRow } from "../wire/commandRows.js";
+import { buildCommand, parseCommand, type ParsedCommand } from "../wire/commandText.js";
 
 const { VERSION_BYTES, COOKIE_BYTES, NUMBER_BYTES, PUZZLE_BYTES } = INIT1_LAYOUT;
 

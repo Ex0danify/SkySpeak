@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FIXTURES, fixtureFile, hasFixture } from "../../../../test/support/tsCaptureFixtures.js";
+import { FIXTURES, fixtureFile, hasFixture } from "../testing/tsCaptureFixtures.js";
 import { Ts6PacketKeys, ts6Secrets, deriveIvStruct, Ts3PacketKeys } from "./packetKeys.js";
 
 // Only a TS6 recording has the alpha values.

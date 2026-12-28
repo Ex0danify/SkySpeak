@@ -1,6 +1,6 @@
 import { createConnection } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { type FileServer, sendFile, startFileServer } from "../../../../test/support/tsFileServer.js";
+import { type FileServer, sendFile, startFileServer } from "../testing/tsFileServer.js";
 import { FileTransferError } from "../errors/teamSpeakErrors.js";
 import { readDownload } from "./fileDownload.js";
 import type { DownloadTicket } from "./fileTransferTickets.js";

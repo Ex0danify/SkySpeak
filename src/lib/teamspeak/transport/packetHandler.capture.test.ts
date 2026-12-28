@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FIXTURES, hasCaptures, loadCapture } from "../../../../test/support/tsCaptureFixtures.js";
-import { replayServerPackets as replay } from "../../../../test/support/tsCaptureReplay.js";
+import { FIXTURES, hasCaptures, loadCapture } from "../testing/tsCaptureFixtures.js";
+import { replayServerPackets as replay } from "../testing/tsCaptureReplay.js";
 import { PacketType } from "./packetTypes.js";
 
 describe.skipIf(!hasCaptures)("PacketHandler replaying the captured server side", () => {

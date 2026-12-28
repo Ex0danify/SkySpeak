@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compressQuickLz } from "../../../../test/support/quickLzCompressor.js";
-import { forSeeds } from "../../../../test/support/fuzz.js";
+import { compressQuickLz } from "../testing/quickLzCompressor.js";
+import { forSeeds } from "../testing/fuzz.js";
 import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
 import { decompressQuickLz } from "./quickLz.js";
 

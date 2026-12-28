@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 export const captureImport = `${basename(fileURLToPath(import.meta.url), ".ts")}.js"`;
 
 /** Where `scripts/ts-lib-capture.ts` records to and the capture tests read from. Git ignores it. */
-export const fixtureFolder = fileURLToPath(new URL("../../captures/", import.meta.url));
+export const fixtureFolder = fileURLToPath(new URL("../../../../captures/", import.meta.url));
 
 export const fixtureFile = (name: string): string => `${fixtureFolder}${name}`;
 

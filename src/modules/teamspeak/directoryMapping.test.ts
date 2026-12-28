@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cmd, enter, startSession, WELCOME_CHANNELS } from "../../../test/support/tsSessionScript.js";
+import { cmd, enter, startSession, WELCOME_CHANNELS } from "../../lib/teamspeak/testing/index.js";
 import { directorySnapshot } from "./directoryMapping.js";
 
 describe("directorySnapshot", () => {
