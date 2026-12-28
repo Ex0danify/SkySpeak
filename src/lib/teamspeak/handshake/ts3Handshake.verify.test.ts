@@ -81,7 +81,7 @@ describe("initivexpand2", () => {
   });
 });
 
-describe.skipIf(!hasCaptures)("initivexpand2 against the TS3 capture", () => {
+describe.skipIf(!hasCaptures)("initivexpand2 against a recorded handshake", () => {
   it("accepts the real server's proof and license chain", () => {
     const text = loadCapture(FIXTURES.ts3Packets)
       .packets.filter((packet) => packet.direction === "s2c" && packet.plain)

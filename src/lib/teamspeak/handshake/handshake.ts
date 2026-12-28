@@ -25,7 +25,7 @@ import { ts6Handshake } from "./ts6Handshake.js";
 const ALPHA_BYTES = 10;
 const INIT1_RANDOM_BYTES = 4;
 
-/** `auto` follows the version profile: a TS6 profile means the TS6 handshake, anything else TS3. */
+/** `auto` follows the version profile: the `ts6` profile means the `ts6` handshake, anything else `ts3`. */
 export type HandshakeMode = "ts3" | "ts6" | "auto";
 
 export interface HandshakeOptions extends ClientInitOptions {
@@ -70,8 +70,8 @@ export interface HandshakeConnection {
 type Step = "init1" | "initivexpand2" | "clientinit";
 
 /**
- * Init1 with the puzzle, the proof exchange of the chosen handshake (TS3: `initivexpand2` → `clientek`,
- * TS6: `initivxalpha` → `clientivxalpha`), then `clientinit`, resolved by `initserver`.
+ * Init1 with the puzzle, the proof exchange of the chosen handshake (`ts3`: `initivexpand2` → `clientek`,
+ * `ts6`: `initivxalpha` → `clientivxalpha`), then `clientinit`, resolved by `initserver`.
  * Everything the server sends after that goes to `events` in order, nothing is lost in between.
  * A refusal rejects with a HandshakeError that keeps the server error as cause; a dead server
  * with the transport error.

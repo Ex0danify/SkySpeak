@@ -9,7 +9,7 @@ const identity = generateIdentity(0).withOffset(42n);
 const keys = (text: string) => Object.keys(parseCommand(text).rows[0]);
 
 describe("clientinit", () => {
-  it("sends the ts3 profile in the order the SDK used", () => {
+  it("sends the ts3 profile in its field order", () => {
     const text = buildClientInit(identity, { nickname: "Web Guest" });
     expect(keys(text)).toEqual([
       "client_nickname",
@@ -40,7 +40,7 @@ describe("clientinit", () => {
     expect(text).toContain("client_nickname=Web\\sGuest ");
   });
 
-  it("sends the ts6 profile with the native client's empty fields", () => {
+  it("sends the ts6 profile with its empty fields", () => {
     const text = buildClientInit(identity, { nickname: "n", versionProfile: "ts6" });
     expect(keys(text).slice(10)).toEqual([
       "client_key_offset",

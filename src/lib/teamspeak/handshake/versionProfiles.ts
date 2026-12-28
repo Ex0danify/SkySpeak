@@ -1,4 +1,4 @@
-// Public client versions, each with the signature the server checks. Both were seen on the wire.
+// Public client versions, each with the signature the server checks.
 
 export interface VersionProfile {
   version: string;

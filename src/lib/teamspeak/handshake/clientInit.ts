@@ -9,7 +9,7 @@ export interface ClientInitOptions {
   /** Channel path or `/<id>`. */
   defaultChannel?: string;
   defaultChannelPassword?: string;
-  /** Default `ts3`, what the gateway sent so far. */
+  /** Default `ts3`. */
   versionProfile?: VersionProfileName;
   /** An explicit version to send instead of a named profile. Wins over `versionProfile` when set. */
   version?: VersionProfile;
@@ -20,7 +20,7 @@ export function hashPassword(password: string): string {
   return password === "" ? "" : createHash("sha1").update(password).digest("base64");
 }
 
-/** `ts6` adds `a=1`, which asks a TS6 server for the TS6 handshake. A TS3 server ignores it. */
+/** `ts6` adds `a=1`, which asks the server for the `ts6` handshake. Older servers ignore it. */
 export function buildClientInitIv(alpha: Uint8Array, identity: Identity, ts6 = false): string {
   return buildCommand("clientinitiv", [
     ["alpha", Buffer.from(alpha).toString("base64")],
@@ -46,7 +46,7 @@ export function buildClientInit(identity: Identity, options: ClientInitOptions):
     ["client_version_sign", profile.sign],
     ["client_key_offset", identity.offset],
     ...profile.emptyFields.map((field): [string, CommandValue] => [field, ""]),
-    // The native client sends its own hardware id, ours stays stable per identity.
+    // Stable per identity, so the server sees the same hardware id on every connect.
     ["hwid", createHash("sha1").update(identity.publicKeyBase64).digest("base64")],
   ];
   return buildCommand("clientinit", fields);
