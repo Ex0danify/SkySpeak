@@ -39,7 +39,7 @@ export function startReplay(file: SessionFile) {
   };
 }
 
-/** The keys the native client used, looked up per packet; the schedule itself is not under test here. */
+/** The keys the recorded client used, looked up per packet; the schedule itself is not under test here. */
 class CapturedKeys implements PacketKeySchedule {
   readonly #keys = new Map<string, PacketKey>();
 

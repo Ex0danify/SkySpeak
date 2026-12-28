@@ -1,4 +1,4 @@
-// Feeds server command texts into a SessionState of the own TeamSpeak client, for the session tests.
+// Feeds server command texts into a SessionState, for the session tests.
 import type { SessionEvent } from "../session/sessionEvents.js";
 import { SessionState } from "../session/sessionState.js";
 import { buildCommand, type CommandParams, type CommandValue, parseCommand } from "../wire/commandText.js";

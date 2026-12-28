@@ -1,6 +1,6 @@
-// Server side of the TS3 TeamSpeak handshake for the own client's tests: Init1 with a small
-// puzzle, initivexpand2 → clientek, then initserver and a short welcome. The server's Ed25519 key
-// has no license chain from TeamSpeak's root, so the client has to take it through its test seam.
+// Server side of the handshake for the client's tests: Init1 with a small puzzle, the `ts3` or `ts6`
+// proof exchange, then initserver and a short welcome. The server's Ed25519 key has no license chain
+// from the root, so the client has to take it through its test seam.
 import { generateKeyPairSync, sign as edSign } from "node:crypto";
 import { createEphemeralKey, ts3SharedSecret } from "../crypto/edwards.js";
 import { generateIdentity, importTsPublicKey, verifyTsSignature } from "../crypto/identity.js";
@@ -23,7 +23,7 @@ export interface LoopbackServerOptions {
   /** Default 64 squarings, enough to check the solution without slowing tests down. */
   puzzleLevel?: number;
   clientId?: number;
-  /** Drives the TS6 handshake instead of the TS3 one. */
+  /** Drives the `ts6` handshake instead of the `ts3` one. */
   ts6?: boolean;
   /** Signs something other than the license, the client must refuse it. */
   forgeProof?: boolean;
@@ -63,7 +63,7 @@ export interface LoopbackServer {
 
 const serverEd25519 = createEphemeralKey(Buffer.alloc(32, 0x5e));
 const serverIdentity = generateIdentity(0);
-// TS6: a real Ed25519 key for the server proof and an X25519 key for the ECDH.
+// `ts6`: a real Ed25519 key for the server proof and an X25519 key for the ECDH.
 const serverProofKey = generateKeyPairSync("ed25519");
 const serverProofPublic = Buffer.from((serverProofKey.publicKey.export({ format: "jwk" }) as { x: string }).x, "base64url");
 const serverX25519 = createX25519Key(Buffer.alloc(32, 0x2e));

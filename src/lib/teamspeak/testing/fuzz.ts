@@ -1,9 +1,9 @@
-// A seeded fuzzer for the own TeamSpeak client's parsers: deterministic bytes, strings and mutation
+// A seeded fuzzer for the client's parsers: deterministic bytes, strings and mutation
 // of seed inputs, so a failure reproduces from its seed. mulberry32 comes from the link simulator.
 import { seededRandom } from "./tsLinkSimulator.js";
 
 /** Characters a command parser has to survive: separators, escapes, control bytes and some unicode. */
-// Code points kept numeric so the source stays ASCII (gateway literal budget): accented latin, euro
+// Code points kept numeric so the source stays ASCII: accented latin, euro
 // sign, a musical astral symbol and a CJK ideograph.
 const STRING_CHARSET = [
   ..." =|\\/-\x00\x07\b\f\n\r\t\v",

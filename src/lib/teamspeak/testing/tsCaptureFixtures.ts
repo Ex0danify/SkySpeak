@@ -111,7 +111,7 @@ export type SessionFile = (typeof SESSION_FILES)[number];
 
 export const hasSessions = SESSION_FILES.every((file) => hasFixture(file));
 
-/** Decrypted command texts of a native client session, server side only, in arrival order. */
+/** Decrypted command texts of a recorded session, server side only, in arrival order. */
 export function loadServerCommands(file: SessionFile): string[] {
   const session = JSON.parse(readFileSync(fixtureFile(file), "utf8")) as {
     commands: { direction: "c2s" | "s2c"; text: string }[];
