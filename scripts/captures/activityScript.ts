@@ -1,5 +1,5 @@
 import { poll } from "../../e2e/support/poll.js";
-import { TeamSpeakConnection } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
+import { TSConnection } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
 import { channelCreate, channelDelete, channelEdit, channelMove } from "../../src/lib/teamspeak/command/channelCommands.js";
 import {
   clientKick,
@@ -24,19 +24,19 @@ const PAUSE_MS = 600;
 /** One opus frame of a client lasts 20 ms. */
 const VOICE_FRAME_MS = 20;
 
-type Client = Pick<TeamSpeakConnection, "clientId" | "session">;
+type Client = Pick<TSConnection, "clientId" | "session">;
 
 export interface ActivityStage {
-  witness: Client & Pick<TeamSpeakConnection, "command" | "sendVoice">;
+  witness: Client & Pick<TSConnection, "command" | "sendVoice">;
   admin: Administrator;
   /** Connects one more client, which the script lets leave or kicks. */
-  joinClient(nickname: string): Promise<Pick<TeamSpeakConnection, "clientId" | "disconnect">>;
+  joinClient(nickname: string): Promise<Pick<TSConnection, "clientId" | "disconnect">>;
   pauseMs?: number;
 }
 
 export function activityStage({ witness, admin }: PreparedServer, address: { host: string; port: number }): ActivityStage {
   const joinClient = async (nickname: string) => {
-    const client = new TeamSpeakConnection({ address, identity: generateIdentity(8), nickname });
+    const client = new TSConnection({ address, identity: generateIdentity(8), nickname });
     await client.connect();
     return client;
   };

@@ -52,10 +52,10 @@ const members = {
 };
 
 const channels = [
-  { id: "1", parentID: "0", order: "0", name: "Lobby", description: "", members: [members[4]] },
-  { id: "2", parentID: "0", order: "1", name: "Raid Night", description: "", members: [members[1], members[2], members[3]] },
-  { id: "3", parentID: "2", order: "0", name: "Strategy", description: "", members: [members[5]] },
-  { id: "4", parentID: "0", order: "2", name: "AFK", description: "", members: [] },
+  { id: "1", parentId: "0", order: "0", name: "Lobby", topic: "", members: [members[4]] },
+  { id: "2", parentId: "0", order: "1", name: "Raid Night", topic: "", members: [members[1], members[2], members[3]] },
+  { id: "3", parentId: "2", order: "0", name: "Strategy", topic: "", members: [members[5]] },
+  { id: "4", parentId: "0", order: "2", name: "AFK", topic: "", members: [] },
 ];
 
 const chat = [

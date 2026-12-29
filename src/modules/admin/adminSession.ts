@@ -5,14 +5,14 @@ import { readCookie } from "../../infra/http/readCookie.js";
 const COOKIE_NAME = "skyspeak_admin";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-interface AdminSession {
+interface AdminLoginSession {
   csrfToken: string;
   expiresAt: number;
   epoch: string;
 }
 
-export class AdminSessionStore {
-  private readonly sessions = new Map<string, AdminSession>();
+export class AdminLoginSessionStore {
+  private readonly sessions = new Map<string, AdminLoginSession>();
 
   /** `epoch` names the account state a session belongs to: when it changes, older sessions stop working. */
   constructor(private readonly epoch: () => string = () => "") {}
@@ -34,7 +34,7 @@ export class AdminSessionStore {
     return { csrfToken, expiresAt };
   }
 
-  get(request: Request, now = Date.now()): AdminSession | null {
+  get(request: Request, now = Date.now()): AdminLoginSession | null {
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
     if (!token) return null;
     const key = hashToken(token);

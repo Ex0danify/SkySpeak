@@ -19,15 +19,15 @@ const DETAILS: ChannelDetails = {
   neededJoinPower: 0,
 };
 
-const row = (id: string, parentID: string, name: string, extra: Partial<TreeChannel> = {}): TreeChannel => ({
+const row = (id: string, parentId: string, name: string, extra: Partial<TreeChannel> = {}): TreeChannel => ({
   id,
-  parentID,
+  parentId,
   order: "0",
-  description: "",
+  topic: "",
   name,
-  depth: parentID === "0" ? 0 : 1,
+  depth: parentId === "0" ? 0 : 1,
   members: [],
-  rootId: parentID === "0" ? id : parentID,
+  rootId: parentId === "0" ? id : parentId,
   isLastChild: false,
   ancestorLines: [],
   ...extra,

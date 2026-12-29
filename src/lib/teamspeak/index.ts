@@ -1,16 +1,16 @@
 // Public API of the client. Everything else in this folder is internal.
-export { TeamSpeakErrorId, teamSpeakErrorIdName, type TeamSpeakErrorIdName } from "./errors/errorIds.js";
+export { TSErrorId, tsErrorIdName, type TSErrorIdName } from "./errors/errorIds.js";
 export {
   CommandTimeoutError,
   FileTransferError,
   HandshakeError,
   InvalidIdentityError,
-  TeamSpeakError,
-  TeamSpeakServerError,
-  TeamSpeakTransportError,
+  TSError,
+  TSServerError,
+  TSTransportError,
   type FileTransferErrorCode,
-  type TeamSpeakServerErrorFields,
-  type TeamSpeakTransportErrorCode,
+  type TSServerErrorFields,
+  type TSTransportErrorCode,
 } from "./errors/teamSpeakErrors.js";
 export { generateIdentity, Identity, identityFromString } from "./crypto/identity.js";
 export { generateIdentityAsync, upgradeIdentity, type IdentitySearchOptions } from "./crypto/identityWorker.js";
@@ -108,7 +108,7 @@ export {
   type WhisperTargets,
 } from "./client/clientVoice.js";
 export { type ClientAvatar, type DownloadFileOptions } from "./client/connectionDownloads.js";
-export { type ConnectionState, TeamSpeakConnection, type TeamSpeakConnectionOptions } from "./client/teamSpeakConnection.js";
+export { type ConnectionState, TSConnection, type TSConnectionOptions } from "./client/teamSpeakConnection.js";
 export { avatarDeletePath, avatarDownloadPath, avatarFileKey } from "./fileTransfer/avatarFiles.js";
 export { iconDownloadPath, isBuiltinIconId } from "./fileTransfer/iconFiles.js";
 export { type TcpConnect } from "./fileTransfer/fileDownload.js";

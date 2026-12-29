@@ -9,7 +9,7 @@
  * The TS6 server is the newest release. SKYSPEAK_TEST_TS_IMAGE or SKYSPEAK_TEST_TS3_IMAGE name another one.
  */
 import { generateIdentity } from "../src/lib/teamspeak/crypto/identity.js";
-import type { TeamSpeakConnection } from "../src/lib/teamspeak/client/teamSpeakConnection.js";
+import type { TSConnection } from "../src/lib/teamspeak/client/teamSpeakConnection.js";
 import {
   channelList,
   channelSubscribeAll,
@@ -33,7 +33,7 @@ const HANDSHAKES: Record<ServerKind, Handshake[]> = { ts3: ["ts3"], ts6: ["ts6",
 /** Long enough for a few pings, pongs and their answers. */
 const SETTLE_MS = 3_000;
 
-async function exercise(connection: TeamSpeakConnection, stage: ActivityStage | undefined): Promise<void> {
+async function exercise(connection: TSConnection, stage: ActivityStage | undefined): Promise<void> {
   const commands = [
     channelSubscribeAll(),
     clientList(),

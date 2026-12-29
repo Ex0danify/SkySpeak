@@ -102,11 +102,6 @@
       "count": 1
     }
   },
-  "src/modules/teamspeak/nativeEvents.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/modules/voice/audio/audioDownlink.ts": {
     "complexity": {
       "count": 1

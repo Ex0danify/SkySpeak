@@ -1,16 +1,10 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_TEAM_SPEAK_PORT,
-  InvalidTeamSpeakTargetError,
-  formatTeamSpeakTarget,
-  parseTeamSpeakTarget,
-  teamSpeakTargetKey,
-} from "./teamSpeakTarget.js";
+import { DEFAULT_TEAM_SPEAK_PORT, InvalidTSTargetError, formatTSTarget, parseTSTarget, tsTargetKey } from "./teamSpeakTarget.js";
 import { ACCEPTED_TARGETS } from "../../test/support/teamSpeakTargetCases.js";
 
-describe("parseTeamSpeakTarget", () => {
+describe("parseTSTarget", () => {
   it.each(ACCEPTED_TARGETS)("accepts %s", (input, expected) => {
-    expect(parseTeamSpeakTarget(input)).toEqual(expected);
+    expect(parseTSTarget(input)).toEqual(expected);
   });
 
   it.each([
@@ -42,13 +36,13 @@ describe("parseTeamSpeakTarget", () => {
     ["a host with unicode", "ex\u00e4mple.com"],
     ["a host longer than 255 characters", `${"a".repeat(256)}.com`],
   ])("rejects %s", (_name, input) => {
-    expect(() => parseTeamSpeakTarget(input)).toThrow(InvalidTeamSpeakTargetError);
+    expect(() => parseTSTarget(input)).toThrow(InvalidTSTargetError);
   });
 
   it("uses the fallback port only when none is given", () => {
-    expect(parseTeamSpeakTarget("example.com", 1234).port).toBe(1234);
-    expect(parseTeamSpeakTarget("[::1]", 1234).port).toBe(1234);
-    expect(parseTeamSpeakTarget("example.com:5", 1234).port).toBe(5);
+    expect(parseTSTarget("example.com", 1234).port).toBe(1234);
+    expect(parseTSTarget("[::1]", 1234).port).toBe(1234);
+    expect(parseTSTarget("example.com:5", 1234).port).toBe(5);
   });
 
   it("exposes 9987 as the default TeamSpeak port", () => {
@@ -56,43 +50,43 @@ describe("parseTeamSpeakTarget", () => {
   });
 
   it("says why an empty address was refused", () => {
-    expect(() => parseTeamSpeakTarget("")).toThrow("required");
+    expect(() => parseTSTarget("")).toThrow("required");
   });
 });
 
-describe("formatTeamSpeakTarget", () => {
+describe("formatTSTarget", () => {
   it("formats a hostname as host:port", () => {
-    expect(formatTeamSpeakTarget({ host: "example.com", port: 9987 })).toBe("example.com:9987");
+    expect(formatTSTarget({ host: "example.com", port: 9987 })).toBe("example.com:9987");
   });
 
   it("brackets IPv6 hosts", () => {
-    expect(formatTeamSpeakTarget({ host: "2001:db8::1", port: 9987 })).toBe("[2001:db8::1]:9987");
+    expect(formatTSTarget({ host: "2001:db8::1", port: 9987 })).toBe("[2001:db8::1]:9987");
   });
 
   it("round-trips through the parser", () => {
     for (const input of ["example.com:9988", "10.0.0.1:1", "[2001:db8::1]:65535"]) {
-      expect(formatTeamSpeakTarget(parseTeamSpeakTarget(input))).toBe(input);
+      expect(formatTSTarget(parseTSTarget(input))).toBe(input);
     }
   });
 });
 
-describe("teamSpeakTargetKey", () => {
+describe("tsTargetKey", () => {
   it("is case-insensitive so one identity maps to one target", () => {
-    expect(teamSpeakTargetKey({ host: "Example.COM", port: 9987 })).toBe("example.com:9987");
+    expect(tsTargetKey({ host: "Example.COM", port: 9987 })).toBe("example.com:9987");
   });
 
   it("is the same for every spelling of one target", () => {
-    const keys = ["Example.com", "example.com:9987", "EXAMPLE.COM:9987"].map((input) => teamSpeakTargetKey(parseTeamSpeakTarget(input)));
+    const keys = ["Example.com", "example.com:9987", "EXAMPLE.COM:9987"].map((input) => tsTargetKey(parseTSTarget(input)));
     expect(new Set(keys).size).toBe(1);
   });
 
   it("differs by port and by host", () => {
-    const base = teamSpeakTargetKey({ host: "a.example", port: 9987 });
-    expect(teamSpeakTargetKey({ host: "a.example", port: 9988 })).not.toBe(base);
-    expect(teamSpeakTargetKey({ host: "b.example", port: 9987 })).not.toBe(base);
+    const base = tsTargetKey({ host: "a.example", port: 9987 });
+    expect(tsTargetKey({ host: "a.example", port: 9988 })).not.toBe(base);
+    expect(tsTargetKey({ host: "b.example", port: 9987 })).not.toBe(base);
   });
 
   it("keeps IPv6 hosts distinct from a hostname with the same text", () => {
-    expect(teamSpeakTargetKey({ host: "::1", port: 9987 })).toBe("[::1]:9987");
+    expect(tsTargetKey({ host: "::1", port: 9987 })).toBe("[::1]:9987");
   });
 });

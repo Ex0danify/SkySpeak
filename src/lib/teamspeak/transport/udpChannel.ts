@@ -1,7 +1,7 @@
 import { createSocket, type Socket } from "node:dgram";
 import { isIPv6 } from "node:net";
 import { abortReason } from "../errors/abortReason.js";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 
 export interface UdpAddress {
   host: string;
@@ -11,7 +11,7 @@ export interface UdpAddress {
 export interface DatagramHandlers {
   message(datagram: Buffer): void;
   /** The channel is unusable afterwards. */
-  error(error: TeamSpeakTransportError): void;
+  error(error: TSTransportError): void;
 }
 
 /** What the transport needs from a socket. Tests put a simulated link behind it. */
@@ -24,7 +24,7 @@ export interface DatagramChannel {
 export type DatagramChannelFactory = (address: UdpAddress, signal?: AbortSignal) => Promise<DatagramChannel>;
 
 const socketError = (error: unknown) =>
-  new TeamSpeakTransportError("socketError", `UDP socket failed: ${error instanceof Error ? error.message : String(error)}`, {
+  new TSTransportError("socketError", `UDP socket failed: ${error instanceof Error ? error.message : String(error)}`, {
     cause: error,
   });
 

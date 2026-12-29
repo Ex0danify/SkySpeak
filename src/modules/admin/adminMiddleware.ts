@@ -1,10 +1,10 @@
 import type { NextFunction, Request, Response } from "express";
 import { isSameOrigin } from "../../infra/http/sameOrigin.js";
 import { AdminInputError, type AdminService } from "./adminService.js";
-import type { AdminSessionStore } from "./adminSession.js";
+import type { AdminLoginSessionStore } from "./adminSession.js";
 import type { AdminRefusal } from "../../protocol/http/index.js";
 
-export function requireAdmin(sessions: AdminSessionStore, service: AdminService) {
+export function requireAdmin(sessions: AdminLoginSessionStore, service: AdminService) {
   return (request: Request, response: Response<AdminRefusal>, next: NextFunction): void => {
     if (!sessions.get(request)) {
       response.status(401).json({ ok: false, code: "AUTH_REQUIRED" });
@@ -18,7 +18,7 @@ export function requireAdmin(sessions: AdminSessionStore, service: AdminService)
   };
 }
 
-export function requireCsrf(sessions: AdminSessionStore) {
+export function requireCsrf(sessions: AdminLoginSessionStore) {
   return (request: Request, response: Response<AdminRefusal>, next: NextFunction): void => {
     const session = sessions.get(request);
     const csrf = request.header("x-csrf-token");

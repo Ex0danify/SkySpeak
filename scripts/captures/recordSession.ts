@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { TeamSpeakConnection, type TeamSpeakConnectionOptions } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
+import { TSConnection, type TSConnectionOptions } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
 import type { ExpandOptions } from "../../src/lib/teamspeak/handshake/handshakeFlavor.js";
 import { ts3Handshake } from "../../src/lib/teamspeak/handshake/ts3Handshake.js";
 import { ts6Handshake } from "../../src/lib/teamspeak/handshake/ts6Handshake.js";
@@ -12,13 +12,10 @@ const ALPHA_BYTES = 10;
 
 export type Handshake = "ts3" | "ts6";
 
-export interface RecordOptions extends Pick<
-  TeamSpeakConnectionOptions,
-  "address" | "identity" | "transport" | "testSeams" | "socketFactory"
-> {
+export interface RecordOptions extends Pick<TSConnectionOptions, "address" | "identity" | "transport" | "testSeams" | "socketFactory"> {
   handshake: Handshake;
   /** Runs on the connected client, to fill the recording with traffic. */
-  exercise?: (connection: TeamSpeakConnection) => Promise<void>;
+  exercise?: (connection: TSConnection) => Promise<void>;
 }
 
 function recordingFactory(open: DatagramChannelFactory, datagrams: Datagram[]): DatagramChannelFactory {
@@ -70,7 +67,7 @@ export async function recordSession(options: RecordOptions): Promise<Recording> 
   const datagrams: Datagram[] = [];
   const testSeams = { ...options.testSeams, ephemeralSeed: randomBytes(32) };
   let alpha: Buffer | undefined;
-  const connection = new TeamSpeakConnection({
+  const connection = new TSConnection({
     address,
     identity,
     transport,

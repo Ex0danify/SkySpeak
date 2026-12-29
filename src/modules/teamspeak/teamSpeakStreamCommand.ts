@@ -1,5 +1,5 @@
 import type { Logger } from "../../infra/logging/logger.js";
-import type { SendOptions, TeamSpeakBackend } from "./teamSpeakBackend.js";
+import type { SendOptions, TSBackend } from "./teamSpeakBackend.js";
 
 const ACKNOWLEDGED_STREAM_COMMANDS = new Set(["stopstream", "removeclientfromstream"]);
 
@@ -10,7 +10,7 @@ const ACKNOWLEDGED_STREAM_COMMANDS = new Set(["stopstream", "removeclientfromstr
  * cleanup shows up in the log instead of leaving a ghost stream or viewer behind.
  */
 export async function sendStreamCommand(
-  backend: Pick<TeamSpeakBackend, "command" | "send">,
+  backend: Pick<TSBackend, "command" | "send">,
   logger: Logger,
   command: string,
   options?: SendOptions,

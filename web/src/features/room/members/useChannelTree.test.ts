@@ -24,9 +24,9 @@ describe("channelTree", () => {
     expect(vm.channelTree[0].members[0]).toMatchObject({ id: 1, isSelf: true });
   });
 
-  it("computes depth from parentID chains", async () => {
+  it("computes depth from parentId chains", async () => {
     const { vm, channels } = await mountUseChannelTree();
-    channels.push({ id: "raid-sub", parentID: "raid", order: "0", name: "Raid Sub", description: "", members: [] });
+    channels.push({ id: "raid-sub", parentId: "raid", order: "0", name: "Raid Sub", topic: "", members: [] });
     await flushPromises();
     const sub = vm.channelTree.find((item) => item.id === "raid-sub");
     expect(sub?.depth).toBe(1);
@@ -128,7 +128,7 @@ describe("selectChannel / selectChannelById / channelLabel", () => {
 
   it("channelLabel indents by depth with full-width spaces", async () => {
     const { vm, channels } = await mountUseChannelTree();
-    channels.push({ id: "raid-sub", parentID: "raid", order: "0", name: "Raid Sub", description: "", members: [] });
+    channels.push({ id: "raid-sub", parentId: "raid", order: "0", name: "Raid Sub", topic: "", members: [] });
     await flushPromises();
     const sub = vm.channelTree.find((item) => item.id === "raid-sub")!;
     expect(vm.channelLabel(sub)).toBe("　Raid Sub");

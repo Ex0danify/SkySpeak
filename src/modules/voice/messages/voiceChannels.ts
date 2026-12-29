@@ -25,7 +25,7 @@ const SERVER_REFUSALS = new Map<number, Refusal>([
 /** One channel of the tree the browser was sent last. */
 interface KnownChannel {
   id: string;
-  parentID: string;
+  parentId: string;
   occupied: boolean;
 }
 
@@ -41,7 +41,7 @@ interface ChannelRequest {
 function knownChannels(entry: WebClientEntry): Map<string, KnownChannel> {
   const known = new Map<string, KnownChannel>();
   for (const channel of entry.channelTree) {
-    known.set(channel.id, { id: channel.id, parentID: channel.parentID, occupied: Boolean(channel.members?.length) });
+    known.set(channel.id, { id: channel.id, parentId: channel.parentId, occupied: Boolean(channel.members?.length) });
   }
   return known;
 }
@@ -53,7 +53,7 @@ function subtree(known: Map<string, KnownChannel>, rootId: string): KnownChannel
     const channel = known.get(id);
     if (!channel || found.includes(channel)) return;
     found.push(channel);
-    for (const child of known.values()) if (child.parentID === id) visit(child.id);
+    for (const child of known.values()) if (child.parentId === id) visit(child.id);
   };
   visit(rootId);
   return found;
@@ -108,7 +108,7 @@ async function move(
   if (!reachable(known, parentId) || !reachable(known, order)) return refuse(NOT_FOUND);
   if (subtree(known, channel.id).some((below) => below.id === parentId)) return refuse(INTO_ITSELF);
   // The server has one command for a new parent and another for a new place among the same siblings.
-  if (parentId === channel.parentID) await channels.reorder(BigInt(channel.id), BigInt(order));
+  if (parentId === channel.parentId) await channels.reorder(BigInt(channel.id), BigInt(order));
   else await channels.move(BigInt(channel.id), BigInt(parentId), BigInt(order));
   return true;
 }

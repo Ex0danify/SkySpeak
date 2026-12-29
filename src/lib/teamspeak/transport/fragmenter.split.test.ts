@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { type PacketPart, splitPayload, takeMessage } from "./fragmenter.js";
 import { PacketFlag } from "./packetTypes.js";
 
@@ -48,6 +48,6 @@ describe("takeMessage", () => {
 
   it("throws when a split command grows over the limit", () => {
     const buffer = fill(splitPayload(Buffer.alloc(30), 10, 0));
-    expect(() => takeMessage(buffer, 0, 25)).toThrow(TeamSpeakTransportError);
+    expect(() => takeMessage(buffer, 0, 25)).toThrow(TSTransportError);
   });
 });

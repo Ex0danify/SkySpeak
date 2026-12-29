@@ -10,8 +10,8 @@ import type {
 } from "../../lib/teamspeak/index.js";
 import type { Logger } from "../../infra/logging/logger.js";
 import type { GatewayError } from "./errors/errors.js";
-import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
-import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { TSProtocol } from "./teamSpeakProtocol.js";
+import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type {
   TSChatMessage,
   TSClientInfo,
@@ -39,7 +39,7 @@ export const MAX_CLIENT_AVATAR_BYTES = 256 * 1024;
 export const MAX_GROUP_ICON_BYTES = 128 * 1024;
 
 /** What TSClient re-emits, in the shapes the voice module reads. */
-export interface TeamSpeakBackendEvents {
+export interface TSBackendEvents {
   voiceData: [TSVoiceData];
   directorySnapshot: [TSDirectorySnapshot];
   rawNotification: [TSRawNotification];
@@ -58,9 +58,9 @@ export interface TeamSpeakBackendEvents {
   disconnected: [Error | undefined];
 }
 
-export interface TeamSpeakBackendOptions {
+export interface TSBackendOptions {
   /** Where the UDP traffic goes, the acceleration tunnel's local end when there is one. */
-  transportTarget: TeamSpeakTarget;
+  transportTarget: TSTarget;
   /** The server itself, for the file transfer port. */
   serverHost: string;
   nickname: string;
@@ -76,11 +76,11 @@ export interface TeamSpeakBackendOptions {
 /** One connection attempt. TSClient builds a new backend after the tunnel closed or disconnect() ran. */
 export type SendOptions = Pick<ScheduledCommandOptions, "priority" | "signal">;
 
-export interface TeamSpeakBackend extends EventEmitter<TeamSpeakBackendEvents> {
-  readonly protocol: TeamSpeakProtocol | null;
+export interface TSBackend extends EventEmitter<TSBackendEvents> {
+  readonly protocol: TSProtocol | null;
   /** The virtual server name from the welcome, "" until then. */
   readonly serverName: string;
-  /** Resolves once the server welcomed us, rejects with an error normalizeTeamSpeakError understands. */
+  /** Resolves once the server welcomed us, rejects with an error normalizeTSError understands. */
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   /** 0 before the server assigned one. */
@@ -114,4 +114,4 @@ export interface TeamSpeakBackend extends EventEmitter<TeamSpeakBackendEvents> {
   syncDirectory(): Promise<void>;
 }
 
-export type TeamSpeakBackendFactory = (options: TeamSpeakBackendOptions, logger: Logger) => TeamSpeakBackend;
+export type TSBackendFactory = (options: TSBackendOptions, logger: Logger) => TSBackend;

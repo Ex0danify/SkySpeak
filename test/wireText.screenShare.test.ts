@@ -11,7 +11,7 @@ import {
   type ScreenShareParticipant,
 } from "../src/modules/screenShare/index.js";
 import type { ScreenShareMessage } from "../src/protocol/index.js";
-import { teamSpeakTargetKey } from "../src/shared/teamSpeakTarget.js";
+import { tsTargetKey } from "../src/shared/teamSpeakTarget.js";
 
 describe("screen share errors (screenSharePublish, screenShareNative)", () => {
   const target = { host: "ts.example", port: 9987 };
@@ -89,7 +89,7 @@ describe("screen share errors (screenSharePublish, screenShareNative)", () => {
 
   it("SCREEN_SHARE_TARGET_MISMATCH: the stream's channel is not the session's channel", () => {
     const w = startedShare();
-    w.hub.screenStreams.get(screenStreamKey(teamSpeakTargetKey(target), w.streamId))!.channelId = 2n;
+    w.hub.screenStreams.get(screenStreamKey(tsTargetKey(target), w.streamId))!.channelId = 2n;
     expect(w.reply(w.viewer, { type: "screenShareJoin", requestId: "j", streamId: w.streamId })).toEqual([
       code("SCREEN_SHARE_TARGET_MISMATCH", "The screen share does not belong to the current server or channel", { requestId: "j" }),
     ]);
@@ -216,7 +216,7 @@ describe("screen share errors (screenSharePublish, screenShareNative)", () => {
       const started = w.reply(w.owner, { type: "screenShareStart", requestId: "s" });
       const streamId = (started[0].stream as { streamId: string }).streamId;
       handleRawScreenNotification(w.hub, w.owner.entry, { name: "notifystreamstarted", params: { id: "ts-9", clid: "1" } } as never);
-      const stream = w.hub.screenStreams.get(screenStreamKey(teamSpeakTargetKey(target), streamId))!;
+      const stream = w.hub.screenStreams.get(screenStreamKey(tsTargetKey(target), streamId))!;
       return { ...w, stream };
     }
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const lookup = vi.hoisted(() => vi.fn());
 vi.mock("node:dns/promises", () => ({ lookup }));
 
-import { UnsafeTeamSpeakTargetError, isRestrictedAddress, resolveSafeOpenTarget } from "./openTargetPolicy.js";
+import { UnsafeTSTargetError, isRestrictedAddress, resolveSafeOpenTarget } from "./openTargetPolicy.js";
 
 // Addresses a public gateway must never connect to on a visitor's behalf.
 const BLOCKED_IPV4 = [
@@ -178,12 +178,12 @@ describe("resolveSafeOpenTarget", () => {
   });
 
   it("rejects a private IP literal without a DNS lookup", async () => {
-    await expect(resolveSafeOpenTarget({ host: "10.0.0.5", port: 9987 })).rejects.toBeInstanceOf(UnsafeTeamSpeakTargetError);
+    await expect(resolveSafeOpenTarget({ host: "10.0.0.5", port: 9987 })).rejects.toBeInstanceOf(UnsafeTSTargetError);
     expect(lookup).not.toHaveBeenCalled();
   });
 
   it("rejects an IPv6 loopback literal", async () => {
-    await expect(resolveSafeOpenTarget({ host: "::1", port: 9987 })).rejects.toBeInstanceOf(UnsafeTeamSpeakTargetError);
+    await expect(resolveSafeOpenTarget({ host: "::1", port: 9987 })).rejects.toBeInstanceOf(UnsafeTSTargetError);
   });
 
   it("resolves a hostname and returns the validated address, not the name (anti DNS rebinding)", async () => {
@@ -197,7 +197,7 @@ describe("resolveSafeOpenTarget", () => {
 
   it("rejects a hostname that resolves to a private address", async () => {
     lookup.mockResolvedValue([{ address: "192.168.0.10", family: 4 }]);
-    await expect(resolveSafeOpenTarget({ host: "evil.example", port: 9987 })).rejects.toBeInstanceOf(UnsafeTeamSpeakTargetError);
+    await expect(resolveSafeOpenTarget({ host: "evil.example", port: 9987 })).rejects.toBeInstanceOf(UnsafeTSTargetError);
   });
 
   it("rejects when any one of several records is private (mixed answers)", async () => {
@@ -205,17 +205,17 @@ describe("resolveSafeOpenTarget", () => {
       { address: "93.184.216.34", family: 4 },
       { address: "127.0.0.1", family: 4 },
     ]);
-    await expect(resolveSafeOpenTarget({ host: "mixed.example", port: 9987 })).rejects.toBeInstanceOf(UnsafeTeamSpeakTargetError);
+    await expect(resolveSafeOpenTarget({ host: "mixed.example", port: 9987 })).rejects.toBeInstanceOf(UnsafeTSTargetError);
   });
 
   it("rejects a hostname whose only AAAA record is loopback", async () => {
     lookup.mockResolvedValue([{ address: "::1", family: 6 }]);
-    await expect(resolveSafeOpenTarget({ host: "v6.example", port: 9987 })).rejects.toBeInstanceOf(UnsafeTeamSpeakTargetError);
+    await expect(resolveSafeOpenTarget({ host: "v6.example", port: 9987 })).rejects.toBeInstanceOf(UnsafeTSTargetError);
   });
 
   it("rejects an empty answer", async () => {
     lookup.mockResolvedValue([]);
-    await expect(resolveSafeOpenTarget({ host: "empty.example", port: 9987 })).rejects.toBeInstanceOf(UnsafeTeamSpeakTargetError);
+    await expect(resolveSafeOpenTarget({ host: "empty.example", port: 9987 })).rejects.toBeInstanceOf(UnsafeTSTargetError);
   });
 
   it("lets a DNS failure through as its own error instead of allowing the target", async () => {

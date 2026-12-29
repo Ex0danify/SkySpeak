@@ -57,7 +57,7 @@ watch(open, (isOpen) => {
 watch(parentId, (next) => {
   const { channel, tree } = props;
   if (!channel) return;
-  order.value = (next === channel.parentID ? placeOf(tree, channel) : lastPlace(tree, next, channel.id)).order;
+  order.value = (next === channel.parentId ? placeOf(tree, channel) : lastPlace(tree, next, channel.id)).order;
 });
 
 const parentItems = computed<(ListSelectItem & { depth: number })[]>(() => [

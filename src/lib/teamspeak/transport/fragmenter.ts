@@ -1,4 +1,4 @@
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { PacketFlag } from "./packetTypes.js";
 
 export interface PacketPart {
@@ -49,7 +49,7 @@ export function takeMessage(buffer: Map<number, PacketPart>, next: number, maxBy
     if (!part) return undefined;
     parts.push(part.payload);
     size += part.payload.length;
-    if (size > maxBytes) throw new TeamSpeakTransportError("malformedData", `split command is over ${maxBytes} bytes`);
+    if (size > maxBytes) throw new TSTransportError("malformedData", `split command is over ${maxBytes} bytes`);
     if (part.flags & PacketFlag.fragmented) break;
   }
   for (let i = 0; i < parts.length; i++) buffer.delete(next + i);

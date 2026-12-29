@@ -3,20 +3,20 @@ import type { IdentityMintPolicy } from "../../config/identityMintPolicy.js";
 import type { LinkPreviewLimits } from "../../config/linkPreviewLimits.js";
 import type { WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
 import type { PublicConfig } from "../../protocol/http/index.js";
-import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 
 /** A server the administrator saved, with the password it needs. */
 export interface ResolvedServer {
   id: string;
   name: string;
-  target: TeamSpeakTarget;
+  target: TSTarget;
   serverPassword: string;
 }
 
 /** What a managed invite grants once it is used. */
 export interface ConsumedInvite {
-  target: TeamSpeakTarget;
+  target: TSTarget;
   serverPassword: string;
   channel: string;
 }

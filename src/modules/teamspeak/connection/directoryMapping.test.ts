@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cmd, enter, startSession, WELCOME_CHANNELS } from "../../lib/teamspeak/testing/index.js";
+import { cmd, enter, startSession, WELCOME_CHANNELS } from "../../../lib/teamspeak/testing/index.js";
 import { directorySnapshot } from "./directoryMapping.js";
 
 describe("directorySnapshot", () => {
@@ -19,10 +19,10 @@ describe("directorySnapshot", () => {
     const snapshot = directorySnapshot(session);
     expect(snapshot.channels).toContainEqual({
       id: 2n,
-      parentID: 1n,
+      parentId: 1n,
       order: 0n,
       name: "Talk",
-      description: "Topic",
+      topic: "Topic",
       hasPassword: false,
       isDefault: false,
     });
@@ -34,7 +34,7 @@ describe("directorySnapshot", () => {
         databaseId: 77n,
         serverGroups: ["8"],
         channelGroupId: 4,
-        channelID: 2n,
+        channelId: 2n,
         away: false,
         awayMessage: "",
         inputMuted: true,

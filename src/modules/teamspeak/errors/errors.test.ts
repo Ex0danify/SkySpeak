@@ -5,12 +5,12 @@ import {
   type ClientConnectionFailureCode,
 } from "../../../protocol/index.js";
 import {
-  TEAMSPEAK_SERVER_ERROR_IDS,
+  TS_SERVER_ERROR_IDS,
   GATEWAY_ERROR_MESSAGES,
   GatewayError,
   clientConnectionFailureCode,
-  normalizeTeamSpeakError,
-  teamSpeakServerErrorCode,
+  normalizeTSError,
+  tsServerErrorCode,
   type GatewayErrorCode,
 } from "./errors.js";
 
@@ -117,7 +117,7 @@ const EXPECTED_CLIENT_CODES: Record<GatewayErrorCode, ClientConnectionFailureCod
   unknown: "CONNECTION_FAILED",
 };
 
-/** One raw error per code that normalizeTeamSpeakError can produce. */
+/** One raw error per code that normalizeTSError can produce. */
 const SAMPLE_INPUT: Record<string, unknown> = {
   invalid_nickname: new Error("nickname length is invalid"),
   nickname_in_use: { id: 513 },
@@ -148,27 +148,27 @@ function named(name: string, message = "", extra: Record<string, unknown> = {}):
 
 describe("server error id table", () => {
   it("lists exactly the ids that are tested here (a new id fails until it gets a row)", () => {
-    expect(Object.keys(TEAMSPEAK_SERVER_ERROR_IDS).sort()).toEqual(Object.keys(EXPECTED_SERVER_IDS).sort());
+    expect(Object.keys(TS_SERVER_ERROR_IDS).sort()).toEqual(Object.keys(EXPECTED_SERVER_IDS).sort());
   });
 
   it("only maps to codes that have a message", () => {
-    for (const code of Object.values(TEAMSPEAK_SERVER_ERROR_IDS)) expect(ALL_CODES).toContain(code);
+    for (const code of Object.values(TS_SERVER_ERROR_IDS)) expect(ALL_CODES).toContain(code);
   });
 
   it.each(Object.entries(EXPECTED_SERVER_IDS))("id %s is %s, as a bare id and inside an error", (id, code) => {
-    expect(teamSpeakServerErrorCode(id)).toBe(code);
-    expect(normalizeTeamSpeakError(named("Error", "connect failed", { id })).code).toBe(code);
+    expect(tsServerErrorCode(id)).toBe(code);
+    expect(normalizeTSError(named("Error", "connect failed", { id })).code).toBe(code);
   });
 
   it("also names the id when it arrives as the error's code, or as text in the message", () => {
-    expect(normalizeTeamSpeakError(named("Error", "x", { code: "3329" })).code).toBe("banned");
-    expect(normalizeTeamSpeakError(new Error("server refused: id=515 msg=server is unavailable")).code).toBe("server_full");
-    expect(normalizeTeamSpeakError(new Error("error id 1028")).code).toBe("authentication_failed");
-    expect(normalizeTeamSpeakError(new Error("error id: 781")).code).toBe("channel_password_required");
+    expect(normalizeTSError(named("Error", "x", { code: "3329" })).code).toBe("banned");
+    expect(normalizeTSError(new Error("server refused: id=515 msg=server is unavailable")).code).toBe("server_full");
+    expect(normalizeTSError(new Error("error id 1028")).code).toBe("authentication_failed");
+    expect(normalizeTSError(new Error("error id: 781")).code).toBe("channel_password_required");
   });
 });
 
-describe("teamSpeakServerErrorCode", () => {
+describe("tsServerErrorCode", () => {
   it.each([
     ["decimal", 515],
     ["decimal text", "515"],
@@ -178,27 +178,27 @@ describe("teamSpeakServerErrorCode", () => {
     ["upper case hex", "0X0D01"],
     ["hex without prefix", "0d01"],
   ])("accepts %s", (_name, id) => {
-    expect(teamSpeakServerErrorCode(id)).not.toBeNull();
+    expect(tsServerErrorCode(id)).not.toBeNull();
   });
 
   it("reads hex and decimal forms of the same id alike", () => {
-    expect(teamSpeakServerErrorCode("0x0203")).toBe(teamSpeakServerErrorCode("515"));
-    expect(teamSpeakServerErrorCode("0x0d01")).toBe("banned");
+    expect(tsServerErrorCode("0x0203")).toBe(tsServerErrorCode("515"));
+    expect(tsServerErrorCode("0x0d01")).toBe("banned");
   });
 
   it("treats an all-digit string without 0x as decimal (so bare '0203' is id 203, not 0x0203)", () => {
-    expect(teamSpeakServerErrorCode("0203")).toBeNull();
+    expect(tsServerErrorCode("0203")).toBeNull();
   });
 
   it.each([undefined, null, "", "  ", "abc", "12345678", "0x", "0xzzzz", "515a", "-515", "5.15", 999, {}, []])(
     "returns null for %j",
     (id) => {
-      expect(teamSpeakServerErrorCode(id)).toBeNull();
+      expect(tsServerErrorCode(id)).toBeNull();
     },
   );
 
   it("returns null for well-formed ids that are deliberately not mapped", () => {
-    for (const id of ["512", "516", "1029", "1799", "3328", "0x0200"]) expect(teamSpeakServerErrorCode(id)).toBeNull();
+    for (const id of ["512", "516", "1029", "1799", "3328", "0x0200"]) expect(tsServerErrorCode(id)).toBeNull();
   });
 });
 
@@ -217,14 +217,14 @@ describe("messages and retry rules", () => {
   });
 
   it.each(Object.entries(SAMPLE_INPUT))("%s carries its message and the documented retry rule", (code, input) => {
-    const error = normalizeTeamSpeakError(input);
+    const error = normalizeTSError(input);
     expect(error.code).toBe(code);
     expect(error.message).toBe(EXPECTED_MESSAGES[code as GatewayErrorCode]);
     expect(error.retryable).toBe(!NON_RETRYABLE.has(code as GatewayErrorCode));
   });
 
   it("never lets an unmapped refusal turn into a reconnect loop", () => {
-    expect(normalizeTeamSpeakError(new Error("???")).retryable).toBe(false);
+    expect(normalizeTSError(new Error("???")).retryable).toBe(false);
   });
 });
 

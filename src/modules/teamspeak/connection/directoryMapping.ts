@@ -1,14 +1,14 @@
-import type { SessionChannel, SessionClient, SessionView } from "../../lib/teamspeak/index.js";
-import type { TSClientInfo, TSClientStatus, TSDirectoryChannel, TSDirectorySnapshot } from "./teamSpeakMessages.js";
+import type { SessionChannel, SessionClient, SessionView } from "../../../lib/teamspeak/index.js";
+import type { TSClientInfo, TSClientStatus, TSDirectoryChannel, TSDirectorySnapshot } from "../teamSpeakMessages.js";
 
 // The lib's session model in the field names TSClient hands on.
 
 const directoryChannel = (channel: SessionChannel): TSDirectoryChannel => ({
   id: channel.id,
-  parentID: channel.parentId,
+  parentId: channel.parentId,
   order: channel.order,
   name: channel.name,
-  description: channel.topic,
+  topic: channel.topic,
   hasPassword: channel.hasPassword,
   isDefault: channel.isDefault,
 });
@@ -20,7 +20,7 @@ export const directoryClient = (client: SessionClient): TSClientInfo & TSClientS
   databaseId: client.databaseId,
   serverGroups: client.serverGroups.map(String),
   channelGroupId: client.channelGroupId,
-  channelID: client.channelId,
+  channelId: client.channelId,
   away: client.away,
   awayMessage: client.awayMessage,
   inputMuted: client.inputMuted,

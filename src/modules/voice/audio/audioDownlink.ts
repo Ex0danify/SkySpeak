@@ -19,7 +19,7 @@ export function handleVoiceData(ctx: VoiceConnection, data: TSVoiceData): void {
   if (ctx.ws.readyState !== WebSocket.OPEN || data.clientId === ctx.state.selfId) return;
   // Until the peer is connected, and whenever its path drops, the WebSocket keeps carrying the room.
   const webRtc = ctx.entry.webrtc?.mediaConnected ? ctx.entry.webrtc : null;
-  webRtc?.pushTeamSpeakVoice(data);
+  webRtc?.pushTSVoice(data);
   const now = receivedAt;
   if (ctx.entry.audio.egressLastAt !== null)
     ctx.entry.audio.egressMaxGapMs = Math.max(ctx.entry.audio.egressMaxGapMs, now - ctx.entry.audio.egressLastAt);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compressQuickLz } from "../testing/quickLzCompressor.js";
 import { forSeeds } from "../testing/fuzz.js";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { decompressQuickLz } from "./quickLz.js";
 
 const ITERATIONS = 4000;
@@ -16,7 +16,7 @@ describe("QuickLZ fuzzing", () => {
         const out = decompressQuickLz(fuzz.randomBytes(200), MAX_BYTES);
         expect(out.length).toBeLessThanOrEqual(MAX_BYTES);
       } catch (error) {
-        expect(error).toBeInstanceOf(TeamSpeakTransportError);
+        expect(error).toBeInstanceOf(TSTransportError);
       }
     });
   });
@@ -28,7 +28,7 @@ describe("QuickLZ fuzzing", () => {
         const out = decompressQuickLz(fuzz.mutate(seed), MAX_BYTES);
         expect(out.length).toBeLessThanOrEqual(MAX_BYTES);
       } catch (error) {
-        expect(error).toBeInstanceOf(TeamSpeakTransportError);
+        expect(error).toBeInstanceOf(TSTransportError);
       }
     });
   });

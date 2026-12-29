@@ -10,7 +10,7 @@
 import {
   clientMove,
   generateIdentity,
-  TeamSpeakConnection,
+  TSConnection,
   type VersionProfileName,
   type VoiceEncryption,
   type VoiceEvent,
@@ -84,7 +84,7 @@ async function join(nickname: string, counts: Map<string, WireCount>) {
     socketFactory: tapped(counts),
     voiceEncryption: "never" as VoiceEncryption,
   };
-  const connection = new TeamSpeakConnection(options);
+  const connection = new TSConnection(options);
   connection.on("notification", (event) => log(`  ${nickname} <- ${event.command.name} (not applied)`));
   await connection.connect();
   return { connection, options };

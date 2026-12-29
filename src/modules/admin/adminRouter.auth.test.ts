@@ -3,7 +3,7 @@ import { BOOTSTRAP, stubLogger } from "../../../test/support/adminService.js";
 import { type Gateway, TEST_ADMIN_PASSWORD, useGateway } from "../../../test/support/gateway.js";
 import { createAdminRouter } from "./adminRouter.js";
 import { resetAdminAccount } from "./adminReset.js";
-import { AdminSessionStore } from "./adminSession.js";
+import { AdminLoginSessionStore } from "./adminSession.js";
 import { AdminLogin } from "./adminLogin.js";
 import { AdminLoginRateLimiter } from "./loginRateLimit.js";
 
@@ -266,7 +266,7 @@ describe("every mutating admin route needs the same origin, JSON and the CSRF to
     const router = createAdminRouter({
       service: gateway.adminService,
       records: gateway.adminRecords,
-      sessions: new AdminSessionStore(),
+      sessions: new AdminLoginSessionStore(),
       login: new AdminLogin(gateway.adminService, gateway.adminRecords, new AdminLoginRateLimiter(), logger),
       logger,
       getActiveSessions: () => 0,

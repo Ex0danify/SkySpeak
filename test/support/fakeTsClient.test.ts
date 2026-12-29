@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { TeamSpeakServerError } from "../../src/lib/teamspeak/index.js";
-import { clientConnectionFailureCode, normalizeTeamSpeakError } from "../../src/modules/teamspeak/index.js";
+import { TSServerError } from "../../src/lib/teamspeak/index.js";
+import { clientConnectionFailureCode, normalizeTSError } from "../../src/modules/teamspeak/index.js";
 import type { TSClientOptions } from "../../src/modules/teamspeak/teamSpeakClient.js";
-import { FakeTeamSpeakServer, type FakeServerOptions, type FakeTSClient } from "./fakeTsClient.js";
+import { FakeTSServer, type FakeServerOptions, type FakeTSClient } from "./fakeTsClient.js";
 
 const target = { host: "ts.test", port: 9987 };
 const logger = {} as never;
 
 function setup(serverOptions?: FakeServerOptions) {
-  const server = new FakeTeamSpeakServer(serverOptions);
+  const server = new FakeTSServer(serverOptions);
   const make = (nickname: string, options: Partial<TSClientOptions> = {}): FakeTSClient =>
     server.createClient({ target, nickname, ...options }, logger) as unknown as FakeTSClient;
   return { server, make };
@@ -20,7 +20,7 @@ async function failureOf(promise: Promise<unknown>, serverPassword = ""): Promis
     (caught: unknown) => caught,
   );
   expect(error, "the call must fail").not.toBeNull();
-  return clientConnectionFailureCode(normalizeTeamSpeakError(error), serverPassword);
+  return clientConnectionFailureCode(normalizeTSError(error), serverPassword);
 }
 
 describe("connect", () => {
@@ -212,7 +212,7 @@ describe("channel rules", () => {
     const alice = make("alice");
     await alice.connect();
     const moves: bigint[] = [];
-    alice.on("clientMoved", (info) => moves.push(info.targetChannelID));
+    alice.on("clientMoved", (info) => moves.push(info.targetChannelId));
     await alice.switchChannel(2n);
     expect(alice.getChannelId()).toBe(2n);
     expect(moves).toEqual([2n]);
@@ -228,7 +228,7 @@ describe("channel rules", () => {
     });
     const alice = make("alice");
     await alice.connect();
-    expect(normalizeTeamSpeakError(await alice.switchChannel(2n).catch((e: unknown) => e)).code).toBe("channel_password_required");
+    expect(normalizeTSError(await alice.switchChannel(2n).catch((e: unknown) => e)).code).toBe("channel_password_required");
     await expect(alice.switchChannel(2n, "wrong")).rejects.toMatchObject({ id: 781 });
     await alice.switchChannel(2n, "open");
     expect(alice.getChannelId()).toBe(2n);
@@ -238,7 +238,7 @@ describe("channel rules", () => {
     const { make } = setup();
     const alice = make("alice");
     await alice.connect();
-    await expect(alice.switchChannel(99n)).rejects.toBeInstanceOf(TeamSpeakServerError);
+    await expect(alice.switchChannel(99n)).rejects.toBeInstanceOf(TSServerError);
   });
 });
 
@@ -250,10 +250,10 @@ describe("move permission", () => {
     await guest.connect();
     await bob.connect();
     const error = await guest.moveClient(bob.getClientId(), 2n).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(TeamSpeakServerError);
-    expect((error as TeamSpeakServerError).id).toBe(2568);
+    expect(error).toBeInstanceOf(TSServerError);
+    expect((error as TSServerError).id).toBe(2568);
     expect(bob.getChannelId()).toBe(1n);
-    expect(server.members.get(bob.getClientId())!.channelID).toBe(1n);
+    expect(server.members.get(bob.getClientId())!.channelId).toBe(1n);
   });
 
   it("lets an admin move another client, tells the moved client, and ignores the channel password", async () => {
@@ -269,7 +269,7 @@ describe("move permission", () => {
     await admin.connect();
     await bob.connect();
     const moves: { id: number; channel: bigint; by: number }[] = [];
-    bob.on("clientMoved", (info) => moves.push({ id: info.id, channel: info.targetChannelID, by: info.invokerID }));
+    bob.on("clientMoved", (info) => moves.push({ id: info.id, channel: info.targetChannelId, by: info.invokerId }));
     await admin.moveClient(bob.getClientId(), 2n);
     expect(bob.getChannelId()).toBe(2n);
     expect(moves).toEqual([{ id: bob.getClientId(), channel: 2n, by: admin.getClientId() }]);

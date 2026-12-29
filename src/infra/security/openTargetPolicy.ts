@@ -1,22 +1,22 @@
 import { isIP } from "node:net";
 import { lookup } from "node:dns/promises";
-import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 
-export class UnsafeTeamSpeakTargetError extends Error {
+export class UnsafeTSTargetError extends Error {
   constructor(message = "This TeamSpeak target is not allowed in open mode") {
     super(message);
-    this.name = "UnsafeTeamSpeakTargetError";
+    this.name = "UnsafeTSTargetError";
   }
 }
 
 /** Resolve and reject addresses that could turn a public gateway into an internal network probe. */
-export async function resolveSafeOpenTarget(target: TeamSpeakTarget): Promise<TeamSpeakTarget> {
+export async function resolveSafeOpenTarget(target: TSTarget): Promise<TSTarget> {
   const literalVersion = isIP(target.host);
   const addresses = literalVersion
     ? [{ address: target.host, family: literalVersion }]
     : await lookup(target.host, { all: true, verbatim: true });
   if (!addresses.length || addresses.some(({ address }) => isRestrictedAddress(address))) {
-    throw new UnsafeTeamSpeakTargetError();
+    throw new UnsafeTSTargetError();
   }
   // Use the validated address so a second DNS lookup cannot rebind us to a private network.
   return { host: addresses[0]!.address, port: target.port };
