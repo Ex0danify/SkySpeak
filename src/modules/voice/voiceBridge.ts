@@ -3,7 +3,7 @@ import type { IncomingMessage, Server } from "node:http";
 import { TSClient, type IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../infra/logging/logger.js";
 import { JoinTicketStore, type GatewayPolicy, type JoinTicketPayload } from "../join/index.js";
-import { SessionManager, type SessionTeardownReason } from "./session/voiceSessionManager.js";
+import { VoiceSessionManager, type SessionTeardownReason } from "./session/voiceSessionManager.js";
 import type { AdminSessionSummary, WebClientEntry } from "./voiceTypes.js";
 import { type VoiceDirectoryDeps } from "./directory/voiceDirectory.js";
 import { sendInitialState } from "./session/voiceConnection.js";
@@ -43,7 +43,7 @@ export interface VoiceBridgeOptions {
 const DIRECTORY_SYNC_TIMEOUT_MS = 15_000;
 
 export class VoiceBridge {
-  private readonly sessionManager = new SessionManager();
+  private readonly sessionManager = new VoiceSessionManager();
   private readonly entries = new Map<string, WebClientEntry>();
   private readonly screenHub: ScreenShareHub;
   private readonly identityLeases: IdentityLeaseStore;

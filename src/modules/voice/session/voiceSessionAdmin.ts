@@ -3,7 +3,7 @@ import type { IdentityLeaseStore } from "../../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
 import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import { CLOSE_REASON, GATEWAY_CLOSE } from "../../../protocol/index.js";
-import type { SessionManager, SessionTeardownReason } from "./voiceSessionManager.js";
+import type { VoiceSessionManager, SessionTeardownReason } from "./voiceSessionManager.js";
 import type { SessionRecorder } from "./voiceSessionRecorder.js";
 import type { AdminSessionSummary, WebClientEntry } from "../voiceTypes.js";
 import { snapshotAudioStats, summarizeAudioStats } from "../audio/audioStats.js";
@@ -55,7 +55,7 @@ export function getSessionSummaries(entries: Map<string, WebClientEntry>): Admin
 
 export async function terminateSession(
   entries: Map<string, WebClientEntry>,
-  sessionManager: SessionManager,
+  sessionManager: VoiceSessionManager,
   entryId: string,
 ): Promise<boolean> {
   if (!entries.has(entryId)) return false;

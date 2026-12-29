@@ -2,7 +2,7 @@ import { IdentityLeaseStore } from "../../src/modules/teamspeak/index.js";
 import {
   AdminLogin,
   AdminLoginRateLimiter,
-  AdminSessionStore,
+  AdminLoginSessionStore,
   type AdminRecordsService,
   type AdminService,
   type GatewayEvents,
@@ -41,7 +41,7 @@ export interface GatewayParts {
 }
 
 /** Builds the parts of the web server the way `src/index.ts` does, so a test can swap one of them. */
-export function webServerOptionsFor(parts: GatewayParts): { options: WebServerOptions; adminSessions: AdminSessionStore } {
+export function webServerOptionsFor(parts: GatewayParts): { options: WebServerOptions; adminLoginSessions: AdminLoginSessionStore } {
   const { adminService, adminRecords, database, gatewayEvents, logger, joinTickets } = parts;
   const webLogger = logger.child({ component: "web" });
   const identityLeases = new IdentityLeaseStore();
@@ -57,11 +57,11 @@ export function webServerOptionsFor(parts: GatewayParts): { options: WebServerOp
     },
     webLogger,
   );
-  const adminSessions = new AdminSessionStore(() => adminRecords.sessionEpoch());
+  const adminLoginSessions = new AdminLoginSessionStore(() => adminRecords.sessionEpoch());
   const adminRouter = createAdminRouter({
     service: adminService,
     records: adminRecords,
-    sessions: adminSessions,
+    sessions: adminLoginSessions,
     login: new AdminLogin(adminService, adminRecords, new AdminLoginRateLimiter(), webLogger.child({ component: "admin-api" })),
     logger: webLogger,
     getActiveSessions: () => voiceBridge.getActiveCount(),
@@ -98,5 +98,5 @@ export function webServerOptionsFor(parts: GatewayParts): { options: WebServerOp
     nextVisitorNumber: () => database.nextVisitorNumber(),
     visitorCount: () => database.getVisitorCount(),
   };
-  return { options, adminSessions };
+  return { options, adminLoginSessions };
 }

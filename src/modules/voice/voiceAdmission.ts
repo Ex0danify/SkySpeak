@@ -9,7 +9,7 @@ import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 import { handleRawScreenNotification, type ScreenShareHub } from "../screenShare/index.js";
 import type { WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
 import type { TsClientVersion } from "../../config/env.js";
-import type { SessionManager, SessionTeardownReason } from "./session/voiceSessionManager.js";
+import type { VoiceSessionManager, SessionTeardownReason } from "./session/voiceSessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "./voiceTypes.js";
 import { createAudioFlowStats } from "./audio/audioStats.js";
 import { handleVoiceData } from "./audio/audioDownlink.js";
@@ -48,7 +48,7 @@ export interface ConnectionHooks {
 
 export interface AdmissionDeps {
   logger: LoggerType;
-  sessionManager: SessionManager;
+  sessionManager: VoiceSessionManager;
   entries: Map<string, WebClientEntry>;
   identityLeases: IdentityLeaseStore;
   screenHub: ScreenShareHub;

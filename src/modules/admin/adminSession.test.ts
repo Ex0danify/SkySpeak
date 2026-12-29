@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { describe, expect, it } from "vitest";
-import { AdminSessionStore } from "./adminSession.js";
+import { AdminLoginSessionStore } from "./adminSession.js";
 
 function cookieJar() {
   const cookies: string[] = [];
@@ -9,10 +9,10 @@ function cookieJar() {
   return { response, request };
 }
 
-describe("AdminSessionStore", () => {
+describe("AdminLoginSessionStore", () => {
   it("serves a session until it expires", () => {
     const jar = cookieJar();
-    const store = new AdminSessionStore();
+    const store = new AdminLoginSessionStore();
     const { expiresAt } = store.create(jar.response, false, 0);
     expect(store.get(jar.request(0), expiresAt - 1)).not.toBeNull();
     expect(store.get(jar.request(0), expiresAt)).toBeNull();
@@ -20,7 +20,7 @@ describe("AdminSessionStore", () => {
 
   it("drops expired sessions when a new one is created", () => {
     const jar = cookieJar();
-    const store = new AdminSessionStore();
+    const store = new AdminLoginSessionStore();
     const { expiresAt } = store.create(jar.response, false, 0);
     store.create(jar.response, false, expiresAt + 1);
     expect(store.get(jar.request(0), 0)).toBeNull();
@@ -30,7 +30,7 @@ describe("AdminSessionStore", () => {
   it("ends every session when the epoch changes", () => {
     const jar = cookieJar();
     let epoch = "a";
-    const store = new AdminSessionStore(() => epoch);
+    const store = new AdminLoginSessionStore(() => epoch);
     store.create(jar.response, false, 0);
     expect(store.get(jar.request(0), 1)).not.toBeNull();
     epoch = "b";

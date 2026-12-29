@@ -121,7 +121,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
   const adminRecords = new AdminRecordsService(database);
   const joinTickets = new JoinTicketStore();
   const gatewayEvents = new GatewayEvents(database);
-  const { options: serverOptions, adminSessions } = webServerOptionsFor({
+  const { options: serverOptions, adminLoginSessions } = webServerOptionsFor({
     adminService,
     adminRecords,
     database,
@@ -190,7 +190,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     adminSession: () => (session ??= gateway.adminLogin()),
     stop: async () => {
       await webServer.stop();
-      adminSessions.clear();
+      adminLoginSessions.clear();
     },
     close() {
       closing ??= (async () => {

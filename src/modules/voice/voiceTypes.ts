@@ -5,7 +5,7 @@ import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
-import type { ManagedSession } from "./session/voiceSessionManager.js";
+import type { VoiceSession } from "./session/voiceSessionManager.js";
 import type { WebRtcAudioSession } from "./webrtc/webrtcAudioSession.js";
 import type { WebRtcIceInfo } from "./iceInfo.js";
 import type { OpusCodec } from "./voiceOpus.js";
@@ -93,7 +93,7 @@ export interface ChannelMember {
 
 export interface WebClientEntry {
   id: string;
-  session: ManagedSession;
+  session: VoiceSession;
   tsClient: TSClient;
   ws: WebSocket;
   nickname: string;
@@ -161,7 +161,7 @@ export interface VoiceConnectionState {
 /** Everything one connection's handlers share, created once the TS client exists. */
 export interface VoiceConnection {
   entry: WebClientEntry;
-  session: ManagedSession;
+  session: VoiceSession;
   ws: WebSocket;
   tsClient: TSClient;
   logger: Logger;
