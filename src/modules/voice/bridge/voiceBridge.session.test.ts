@@ -9,7 +9,7 @@ const gateways = useGateway();
 
 type ChannelNode = {
   id: string;
-  parentID: string;
+  parentId: string;
   name: string;
   members: { id: number; nickname: string; away?: boolean; awayMessage?: string; inputMuted?: boolean }[];
 };
@@ -87,10 +87,10 @@ describe("the initial state", () => {
     const gateway = await gateways.start({ ts });
     const { socket } = await joinVoice(gateway, { nickname: "alice" });
     const list = socket.messagesOfType("channelList")[0]!;
-    expect(channelsOf(list).map(({ id, parentID, name }) => ({ id, parentID, name }))).toEqual([
-      { id: "1", parentID: "0", name: "Lobby" },
-      { id: "2", parentID: "0", name: "Games" },
-      { id: "3", parentID: "2", name: "Chess" },
+    expect(channelsOf(list).map(({ id, parentId, name }) => ({ id, parentId, name }))).toEqual([
+      { id: "1", parentId: "0", name: "Lobby" },
+      { id: "2", parentId: "0", name: "Games" },
+      { id: "3", parentId: "2", name: "Chess" },
     ]);
     expect(memberNames(list, "Lobby")).toEqual(["alice"]);
     expect(memberNames(list, "Chess")).toEqual(["bob"]);

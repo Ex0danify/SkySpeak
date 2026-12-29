@@ -115,7 +115,7 @@ describe("command errors (voiceCommands)", () => {
 describe("names the gateway fills in (voiceDirectoryView)", () => {
   it("an unnamed channel and a nameless client", () => {
     const tree = mapChannelTree({
-      channels: [{ id: 1n, parentID: 0n, order: 0n, name: "", description: "" }],
+      channels: [{ id: 1n, parentId: 0n, order: 0n, name: "", topic: "" }],
       clients: [
         {
           id: 5,

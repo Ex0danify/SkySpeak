@@ -5,10 +5,10 @@ import type { TSClientInfo, TSClientStatus, TSDirectoryChannel, TSDirectorySnaps
 
 const directoryChannel = (channel: SessionChannel): TSDirectoryChannel => ({
   id: channel.id,
-  parentID: channel.parentId,
+  parentId: channel.parentId,
   order: channel.order,
   name: channel.name,
-  description: channel.topic,
+  topic: channel.topic,
   hasPassword: channel.hasPassword,
   isDefault: channel.isDefault,
 });

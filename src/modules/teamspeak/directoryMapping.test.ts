@@ -19,10 +19,10 @@ describe("directorySnapshot", () => {
     const snapshot = directorySnapshot(session);
     expect(snapshot.channels).toContainEqual({
       id: 2n,
-      parentID: 1n,
+      parentId: 1n,
       order: 0n,
       name: "Talk",
-      description: "Topic",
+      topic: "Topic",
       hasPassword: false,
       isDefault: false,
     });

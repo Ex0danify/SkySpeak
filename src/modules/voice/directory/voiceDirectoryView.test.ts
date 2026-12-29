@@ -26,8 +26,8 @@ describe("avatarDataUrl", () => {
 describe("mapChannelTree", () => {
   const snap = snapshot(
     [
-      { id: 1n, parentID: 0n, order: 0n, name: "", description: "" },
-      { id: 2n, parentID: 1n, order: 1n, name: "Two", description: "d" },
+      { id: 1n, parentId: 0n, order: 0n, name: "", topic: "" },
+      { id: 2n, parentId: 1n, order: 1n, name: "Two", topic: "d" },
     ],
     [
       {
@@ -59,7 +59,7 @@ describe("mapChannelTree", () => {
 
   it("stringifies ids, groups members and applies fallbacks", () => {
     const tree = mapChannelTree(snap, new Map([["u7", "data:x"]]));
-    expect(tree.map((c) => [c.id, c.parentID, c.order, c.name])).toEqual([
+    expect(tree.map((c) => [c.id, c.parentId, c.order, c.name])).toEqual([
       ["1", "0", "0", ""],
       ["2", "1", "1", "Two"],
     ]);
@@ -86,8 +86,8 @@ describe("mapChannelTree", () => {
     const tree = mapChannelTree(
       snapshot(
         [
-          { id: 1n, parentID: 0n, order: 0n, name: "Open", description: "", hasPassword: false, isDefault: true },
-          { id: 2n, parentID: 0n, order: 1n, name: "Locked", description: "", hasPassword: true, isDefault: false },
+          { id: 1n, parentId: 0n, order: 0n, name: "Open", topic: "", hasPassword: false, isDefault: true },
+          { id: 2n, parentId: 0n, order: 1n, name: "Locked", topic: "", hasPassword: true, isDefault: false },
         ],
         [],
       ),

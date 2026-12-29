@@ -60,12 +60,12 @@ export type TSDirectoryClient = TSClientInfo & Partial<TSClientStatus>;
 
 export interface TSDirectoryChannel {
   id: bigint;
-  parentID: bigint;
+  parentId: bigint;
   /** The sibling this channel sits below. */
   order: bigint;
   name: string;
   /** The channel topic. */
-  description: string;
+  topic: string;
   hasPassword: boolean;
   /** Where the server puts whoever asks for no channel. It cannot be deleted. */
   isDefault: boolean;

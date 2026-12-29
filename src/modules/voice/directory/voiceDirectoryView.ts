@@ -17,13 +17,13 @@ export function memberGroups(client: { serverGroups: readonly string[]; channelG
 export function mapChannelTree(snapshot: TSDirectorySnapshot, avatarCache = new Map<string, string | null>()): WireChannel[] {
   return snapshot.channels.map((channel) => ({
     id: String(channel.id),
-    parentID: String(channel.parentID),
+    parentId: String(channel.parentId),
     order: String(channel.order),
     name: channel.name,
     ...(channel.name ? {} : { unnamed: true }),
     ...(channel.hasPassword ? { hasPassword: true } : {}),
     ...(channel.isDefault ? { isDefault: true } : {}),
-    description: channel.description || "",
+    topic: channel.topic || "",
     members: snapshot.clients
       .filter((client) => client.channelId === channel.id)
       .map((client) => {

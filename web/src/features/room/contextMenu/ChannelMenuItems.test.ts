@@ -9,10 +9,10 @@ import type { TreeChannel } from "@/features/room/roomTypes";
 
 const talk = {
   id: "2",
-  parentID: "0",
+  parentId: "0",
   order: "0",
   name: "Talk",
-  description: "",
+  topic: "",
   depth: 0,
   members: [],
   rootId: "2",

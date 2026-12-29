@@ -103,8 +103,8 @@ describe("NativeBackend on the loopback server", () => {
     expect(snapshots).toHaveLength(1);
     expect(snapshots[0]!.payload).toMatchObject({
       channels: [
-        { id: 1n, parentID: 0n, name: "Lobby" },
-        { id: 2n, parentID: 0n, order: 1n, name: "Talk" },
+        { id: 1n, parentId: 0n, name: "Lobby" },
+        { id: 2n, parentId: 0n, order: 1n, name: "Talk" },
       ],
       clients: [
         { id: 3, nickname: "Native Tester", channelId: 1n, away: false },

@@ -56,17 +56,17 @@ export const DEFAULT_FAKE_CHANNELS: FakeChannel[] = [
 export function directoryChannels(server: { channels: ReadonlyMap<bigint, FakeChannel>; defaultChannelId: bigint }): ChannelInfo[] {
   const lastByParent = new Map<bigint, bigint>();
   return [...server.channels.values()].map((channel) => {
-    const parentID = channel.parentId ?? 0n;
+    const parentId = channel.parentId ?? 0n;
     const info: ChannelInfo = {
       name: channel.name,
-      description: "",
+      topic: "",
       hasPassword: false,
       isDefault: channel.id === server.defaultChannelId,
       id: channel.id,
-      parentID,
-      order: lastByParent.get(parentID) ?? 0n,
+      parentId,
+      order: lastByParent.get(parentId) ?? 0n,
     };
-    lastByParent.set(parentID, channel.id);
+    lastByParent.set(parentId, channel.id);
     return info;
   });
 }
