@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Identity } from "../crypto/identity.js";
 import type { RsaPuzzleOptions } from "../crypto/rsaPuzzle.js";
 import { abortReason } from "../errors/abortReason.js";
-import { HandshakeError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { HandshakeError, TSTransportError } from "../errors/teamSpeakErrors.js";
 import { systemClock, type TransportClock } from "../transport/clock.js";
 import type { TransportLogger } from "../transport/logger.js";
 import { type CommandMessage, PacketHandler, type PacketHandlerOptions, type VoicePacket } from "../transport/packetHandler.js";
@@ -55,7 +55,7 @@ export interface ConnectionEvents {
   established?(connection: HandshakeConnection): void;
   command(message: CommandMessage): void;
   voice?(packet: VoicePacket): void;
-  closed(error: TeamSpeakTransportError | undefined): void;
+  closed(error: TSTransportError | undefined): void;
 }
 
 export interface HandshakeConnection {
@@ -107,7 +107,7 @@ class HandshakeRun {
     this.#clientInitIv = Buffer.from(buildClientInitIv(this.#alpha, options.identity, this.#flavor.asksForTs6));
     this.#init1Random = this.#random(INIT1_RANDOM_BYTES);
     this.#timer = this.#clock.setTimer(
-      () => this.#fail(new TeamSpeakTransportError("timeout", `TeamSpeak handshake did not finish in time (at ${this.#step})`)),
+      () => this.#fail(new TSTransportError("timeout", `TeamSpeak handshake did not finish in time (at ${this.#step})`)),
       options.timeoutMs ?? CONNECT_TIMEOUT_MS,
     );
     this.#handler = new PacketHandler(
@@ -235,9 +235,9 @@ class HandshakeRun {
     this.#settle.resolve(connection);
   }
 
-  #onClosed(error: TeamSpeakTransportError | undefined): void {
+  #onClosed(error: TSTransportError | undefined): void {
     if (this.#state === "connected") return this.#events.closed(error);
-    this.#fail(error ?? new TeamSpeakTransportError("closedByServer", "TeamSpeak connection closed during the handshake"));
+    this.#fail(error ?? new TSTransportError("closedByServer", "TeamSpeak connection closed during the handshake"));
   }
 }
 

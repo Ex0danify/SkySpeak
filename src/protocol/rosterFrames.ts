@@ -22,7 +22,7 @@ export interface WireMember {
 
 export interface WireChannel {
   id: string;
-  parentID: string;
+  parentId: string;
   order: string;
   name: string;
   /** Sent with an empty `name`, the browser shows its own word for an unnamed channel. */
@@ -31,7 +31,7 @@ export interface WireChannel {
   hasPassword?: boolean;
   /** Where the server puts whoever asks for no channel. It cannot be deleted. */
   isDefault?: boolean;
-  description: string;
+  topic: string;
   members: WireMember[];
 }
 

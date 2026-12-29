@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { TeamSpeakServerError } from "../../../lib/teamspeak/index.js";
+import { TSServerError } from "../../../lib/teamspeak/index.js";
 import { channelLog } from "../../../../test/support/fakeTsFiles.js";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { ask, errorOf, joinVoice } from "../../../../test/support/voice.js";
 
 const gateways = useGateway();
 
 const newServer = () =>
-  new FakeTeamSpeakServer({
+  new FakeTSServer({
     channels: [
       { id: 1n, name: "Lobby" },
       { id: 2n, name: "Games" },
@@ -166,7 +166,7 @@ describe("changing the channel tree", () => {
       [1541, "CHANNEL_NAME_TOO_LONG"],
     ];
     for (const [id, code] of refusals) {
-      gateway.ts.failNext("channels", new TeamSpeakServerError({ id, serverMessage: "refused" }));
+      gateway.ts.failNext("channels", new TSServerError({ id, serverMessage: "refused" }));
       expect(errorOf(await ask(session, "editChannel", { channelId: "5", codec: 5 })), code).toMatchObject({ code });
     }
   });
@@ -177,7 +177,7 @@ describe("changing the channel tree", () => {
     expect(errorOf(await ask(session, "deleteChannel", { channelId: "5" }))).toMatchObject({ code: "PERMISSION_DENIED" });
     gateway.ts.failNext(
       "channels",
-      new TeamSpeakServerError({ id: 2568, serverMessage: "insufficient client permissions", failedPermissionId: 143 }),
+      new TSServerError({ id: 2568, serverMessage: "insufficient client permissions", failedPermissionId: 143 }),
     );
     expect(errorOf(await ask(session, "editChannel", { channelId: "5", name: "x" }))).toMatchObject({
       code: "PERMISSION_DENIED",

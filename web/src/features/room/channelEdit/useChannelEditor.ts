@@ -53,7 +53,7 @@ export function useChannelEditor({ actions, tree }: UseChannelEditorOptions) {
   const find = (id: string): TreeChannel | undefined => tree.value.find((candidate) => candidate.id === id);
   const named = (info: ChannelInfo | undefined) => (info ? shownName(channelNameText(info, t)) : "");
   const channel = computed(() => (dialog.mode === "create" ? undefined : find(dialog.channelId)));
-  const parentId = computed(() => channel.value?.parentID ?? dialog.parentId);
+  const parentId = computed(() => channel.value?.parentId ?? dialog.parentId);
 
   const subject = computed<FormSubject>(() => ({
     mode: dialog.mode,

@@ -1,23 +1,23 @@
 import { spawn } from "node:child_process";
-import type { TeamSpeakPingErrorCode } from "../../protocol/index.js";
+import type { TSPingErrorCode } from "../../protocol/index.js";
 
-export interface TeamSpeakPingAttempt {
+export interface TSPingAttempt {
   ok: boolean;
   latencyMs: number | null;
-  errorCode?: TeamSpeakPingErrorCode;
+  errorCode?: TSPingErrorCode;
 }
 
-export interface TeamSpeakPingResult {
+export interface TSPingResult {
   ok: boolean;
   latencyMs: number | null;
   packetLossPercent: number;
   attempts: number;
   successfulAttempts: number;
   samples: number[];
-  errorCode?: TeamSpeakPingErrorCode;
+  errorCode?: TSPingErrorCode;
 }
 
-export type TeamSpeakCommandExecutor = (command: string, timeoutMs?: number) => Promise<unknown>;
+export type TSCommandExecutor = (command: string, timeoutMs?: number) => Promise<unknown>;
 
 export type HostPingExecutor = (host: string, timeoutMs: number) => Promise<number>;
 
@@ -25,7 +25,7 @@ export type HostPingExecutor = (host: string, timeoutMs: number) => Promise<numb
  * Measure a connected TeamSpeak session over the protocol's own command channel.
  * Voice is UDP, so a TCP connect to 9987 is no reachability test and shows fake packet loss.
  */
-export async function pingTeamSpeakSession(execute: TeamSpeakCommandExecutor, timeoutMs = 1_500): Promise<TeamSpeakPingAttempt> {
+export async function pingTSSession(execute: TSCommandExecutor, timeoutMs = 1_500): Promise<TSPingAttempt> {
   const startedAt = Date.now();
   try {
     // read-only and works on TS3 and TS6
@@ -40,30 +40,27 @@ export async function pingTeamSpeakSession(execute: TeamSpeakCommandExecutor, ti
   }
 }
 
-export async function collectTeamSpeakPings(
-  probe: () => Promise<TeamSpeakPingAttempt>,
-  options: { attempts?: number } = {},
-): Promise<TeamSpeakPingResult> {
+export async function collectTSPings(probe: () => Promise<TSPingAttempt>, options: { attempts?: number } = {}): Promise<TSPingResult> {
   const attempts = Math.max(1, Math.min(8, Math.floor(options.attempts ?? 4)));
-  const results: TeamSpeakPingAttempt[] = [];
+  const results: TSPingAttempt[] = [];
   // Sequential, so we measure the real path without several temporary sessions.
   for (let index = 0; index < attempts; index += 1) {
     results.push(await probe());
   }
-  return summarizeTeamSpeakPings(results, attempts);
+  return summarizeTSPings(results, attempts);
 }
 
 /**
  * Ping the TeamSpeak host from this machine without a TS client. Host diagnostic only,
- * it says nothing about the voice port (probeTeamSpeak decides that).
+ * it says nothing about the voice port (probeTS decides that).
  */
-export async function pingTeamSpeakHost(
+export async function pingTSHost(
   host: string,
   options: { attempts?: number; timeoutMs?: number; execute?: HostPingExecutor } = {},
-): Promise<TeamSpeakPingResult> {
+): Promise<TSPingResult> {
   const timeoutMs = Math.max(250, Math.min(5_000, Math.floor(options.timeoutMs ?? 1_000)));
   const execute = options.execute ?? pingHostOnce;
-  return collectTeamSpeakPings(
+  return collectTSPings(
     async () => {
       try {
         return { ok: true, latencyMs: await execute(host, timeoutMs) };
@@ -75,10 +72,10 @@ export async function pingTeamSpeakHost(
   );
 }
 
-export function summarizeTeamSpeakPings(results: TeamSpeakPingAttempt[], attempts = results.length): TeamSpeakPingResult {
+export function summarizeTSPings(results: TSPingAttempt[], attempts = results.length): TSPingResult {
   const normalizedAttempts = Math.max(1, attempts);
   const samples = results
-    .filter((result): result is TeamSpeakPingAttempt & { latencyMs: number } => result.ok && result.latencyMs !== null)
+    .filter((result): result is TSPingAttempt & { latencyMs: number } => result.ok && result.latencyMs !== null)
     .map((result) => result.latencyMs)
     .sort((left, right) => left - right);
   const errorCode = results.find((result) => result.errorCode)?.errorCode;
@@ -94,7 +91,7 @@ export function summarizeTeamSpeakPings(results: TeamSpeakPingAttempt[], attempt
   };
 }
 
-function classifyProbeError(error: unknown): TeamSpeakPingErrorCode {
+function classifyProbeError(error: unknown): TSPingErrorCode {
   const text = error instanceof Error ? error.message : String(error);
   const lower = text.toLowerCase();
   if (/enoent|spawn\s+(?:ping(?:\.exe)?|ping)\s+.*not found|command not found/.test(lower)) return "PING_UNAVAILABLE";

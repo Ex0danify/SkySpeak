@@ -1,5 +1,5 @@
 import { abortReason } from "../errors/abortReason.js";
-import { FileTransferError, TeamSpeakServerError } from "../errors/teamSpeakErrors.js";
+import { FileTransferError, TSServerError } from "../errors/teamSpeakErrors.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import type { CommandValue } from "../wire/commandText.js";
 import { parseU16, parseU32, parseU64 } from "../wire/commandValues.js";
@@ -109,7 +109,7 @@ export class FileTransferTickets {
         entry.result = error as FileTransferError;
       }
     } else {
-      entry.result = new TeamSpeakServerError({ id: parseU32(row!.status) ?? 0, serverMessage: row!.msg ?? "" });
+      entry.result = new TSServerError({ id: parseU32(row!.status) ?? 0, serverMessage: row!.msg ?? "" });
     }
     entry.wake?.();
     return true;

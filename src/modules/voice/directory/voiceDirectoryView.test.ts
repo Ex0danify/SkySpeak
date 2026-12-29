@@ -26,8 +26,8 @@ describe("avatarDataUrl", () => {
 describe("mapChannelTree", () => {
   const snap = snapshot(
     [
-      { id: 1n, parentID: 0n, order: 0n, name: "", description: "" },
-      { id: 2n, parentID: 1n, order: 1n, name: "Two", description: "d" },
+      { id: 1n, parentId: 0n, order: 0n, name: "", topic: "" },
+      { id: 2n, parentId: 1n, order: 1n, name: "Two", topic: "d" },
     ],
     [
       {
@@ -35,7 +35,7 @@ describe("mapChannelTree", () => {
         nickname: "",
         uid: "u7",
         serverGroups: ["6", "8"],
-        channelID: 1n,
+        channelId: 1n,
         away: false,
         awayMessage: "",
         inputMuted: false,
@@ -47,7 +47,7 @@ describe("mapChannelTree", () => {
         nickname: "Bob",
         uid: "",
         serverGroups: [],
-        channelID: 2n,
+        channelId: 2n,
         away: true,
         awayMessage: "brb",
         inputMuted: true,
@@ -59,7 +59,7 @@ describe("mapChannelTree", () => {
 
   it("stringifies ids, groups members and applies fallbacks", () => {
     const tree = mapChannelTree(snap, new Map([["u7", "data:x"]]));
-    expect(tree.map((c) => [c.id, c.parentID, c.order, c.name])).toEqual([
+    expect(tree.map((c) => [c.id, c.parentId, c.order, c.name])).toEqual([
       ["1", "0", "0", ""],
       ["2", "1", "1", "Two"],
     ]);
@@ -86,8 +86,8 @@ describe("mapChannelTree", () => {
     const tree = mapChannelTree(
       snapshot(
         [
-          { id: 1n, parentID: 0n, order: 0n, name: "Open", description: "", hasPassword: false, isDefault: true },
-          { id: 2n, parentID: 0n, order: 1n, name: "Locked", description: "", hasPassword: true, isDefault: false },
+          { id: 1n, parentId: 0n, order: 0n, name: "Open", topic: "", hasPassword: false, isDefault: true },
+          { id: 2n, parentId: 0n, order: 1n, name: "Locked", topic: "", hasPassword: true, isDefault: false },
         ],
         [],
       ),
@@ -129,22 +129,22 @@ describe("normalizeDirectorySnapshot", () => {
 
   it("adds self to the requested channel by case-insensitive name", () => {
     const out = normalizeDirectorySnapshot(snapshot(channels, []), 5, 0n, "me", " GAME ");
-    expect(out.clients).toEqual([{ id: 5, nickname: "me", uid: "", channelID: 2n, serverGroups: [] }]);
+    expect(out.clients).toEqual([{ id: 5, nickname: "me", uid: "", channelId: 2n, serverGroups: [] }]);
   });
 
   it("falls back to the first channel", () => {
-    expect(normalizeDirectorySnapshot(snapshot(channels, []), 5, 0n, "me").clients[0]!.channelID).toBe(1n);
+    expect(normalizeDirectorySnapshot(snapshot(channels, []), 5, 0n, "me").clients[0]!.channelId).toBe(1n);
   });
 
   it("prefers the known self channel over the snapshot's", () => {
-    const snap = snapshot(channels, [{ id: 5, nickname: "me", uid: "", channelID: 1n }]);
+    const snap = snapshot(channels, [{ id: 5, nickname: "me", uid: "", channelId: 1n }]);
     const out = normalizeDirectorySnapshot(snap, 5, 2n, "me");
-    expect(out.clients[0]!.channelID).toBe(2n);
-    expect(snap.clients[0]!.channelID).toBe(1n);
+    expect(out.clients[0]!.channelId).toBe(2n);
+    expect(snap.clients[0]!.channelId).toBe(1n);
   });
 
   it("keeps the snapshot channel when self is already placed", () => {
-    const snap = snapshot(channels, [{ id: 5, nickname: "me", uid: "", channelID: 2n }]);
-    expect(normalizeDirectorySnapshot(snap, 5, 0n, "me").clients[0]!.channelID).toBe(2n);
+    const snap = snapshot(channels, [{ id: 5, nickname: "me", uid: "", channelId: 2n }]);
+    expect(normalizeDirectorySnapshot(snap, 5, 0n, "me").clients[0]!.channelId).toBe(2n);
   });
 });

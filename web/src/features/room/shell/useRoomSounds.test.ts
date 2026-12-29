@@ -31,10 +31,10 @@ function setup(channels: ChannelInfo[], groups: { server?: ServerGroup[]; channe
 const member = (id: number) => ({ id, nickname: `user${id}`, uid: "" });
 const channel = (id: string, ids: number[]): ChannelInfo => ({
   id,
-  parentID: "0",
+  parentId: "0",
   order: "0",
   name: id,
-  description: "",
+  topic: "",
   members: ids.map(member),
 });
 

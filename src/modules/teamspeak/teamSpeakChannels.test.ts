@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { buildCommand, type CommandRequest, TeamSpeakServerError } from "../../lib/teamspeak/index.js";
-import type { TeamSpeakBackend } from "./teamSpeakBackend.js";
-import { TeamSpeakChannels } from "./teamSpeakChannels.js";
+import { buildCommand, type CommandRequest, TSServerError } from "../../lib/teamspeak/index.js";
+import type { TSBackend } from "./teamSpeakBackend.js";
+import { TSChannels } from "./teamSpeakChannels.js";
 
 type Answer = (text: string, backend: EventEmitter) => Record<string, string>[];
 
@@ -17,7 +17,7 @@ function setup(answer: Answer = () => []) {
       return answer(text, backend);
     },
   });
-  return { sent, backend, channels: new TeamSpeakChannels(backend as unknown as TeamSpeakBackend) };
+  return { sent, backend, channels: new TSChannels(backend as unknown as TSBackend) };
 }
 
 const INFO = {
@@ -35,7 +35,7 @@ const INFO = {
 const permission = (backend: EventEmitter, params: Record<string, string>) =>
   backend.emit("rawNotification", { name: "notifychannelpermlist", params });
 
-describe("TeamSpeakChannels", () => {
+describe("TSChannels", () => {
   it("sends one command per action, a reorder as an edit of the order", async () => {
     const { sent, channels } = setup();
     await channels.create({ name: "Raid", type: "permanent" }, 4n);
@@ -96,7 +96,7 @@ describe("TeamSpeakChannels", () => {
   it("leaves the join power unknown when the server refuses the permission list", async () => {
     const { backend, channels } = setup((text) => {
       if (text.startsWith("channelinfo")) return [{}];
-      throw new TeamSpeakServerError({ id: 2568, serverMessage: "insufficient client permissions" });
+      throw new TSServerError({ id: 2568, serverMessage: "insufficient client permissions" });
     });
     expect(await channels.details(7n)).toMatchObject({ type: "temporary", codec: 4, codecQuality: 5, neededJoinPower: null });
     expect(backend.listenerCount("rawNotification")).toBe(0);

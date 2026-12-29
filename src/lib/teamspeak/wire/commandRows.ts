@@ -1,4 +1,4 @@
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 
 export type CommandRow = Readonly<Record<string, string>>;
 
@@ -10,7 +10,7 @@ export function splitCommandRows(text: string, maxRows = DEFAULT_MAX_COMMAND_ROW
   for (const segment of text.split("|")) {
     if (!segment.trim()) continue;
     if (rows.length === maxRows) {
-      throw new TeamSpeakTransportError("malformedData", `TeamSpeak command has more than ${maxRows} rows`);
+      throw new TSTransportError("malformedData", `TeamSpeak command has more than ${maxRows} rows`);
     }
     rows.push(segment);
   }

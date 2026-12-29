@@ -1,5 +1,5 @@
 /** What a failure carries that is worth logging, gathered along its `cause` chain. */
-export interface TeamSpeakErrorDiagnostics {
+export interface TSErrorDiagnostics {
   name?: string;
   code?: string;
   id?: string;
@@ -34,8 +34,8 @@ export function diagnosticText(error: unknown): string {
   return values.join(" ");
 }
 
-export function collectDiagnostics(error: unknown): TeamSpeakErrorDiagnostics {
-  const result: TeamSpeakErrorDiagnostics = {};
+export function collectDiagnostics(error: unknown): TSErrorDiagnostics {
+  const result: TSErrorDiagnostics = {};
   let current: unknown = error;
   const seen = new Set<unknown>();
   for (let depth = 0; depth < 4 && current && !seen.has(current); depth += 1) {

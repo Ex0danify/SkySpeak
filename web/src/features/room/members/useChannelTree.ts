@@ -70,7 +70,7 @@ export function useChannelTree(options: UseChannelTreeOptions) {
     () => channelTree.value.find((item) => item.members.some((member) => member.id === voiceState.tsClientId))?.id ?? "",
   );
   const currentChannelName = computed(() => (currentChannel.value?.name ?? channel.value) || t("voiceLobby"));
-  const currentChannelDescription = computed(() => currentChannel.value?.description ?? "");
+  const currentChannelTopic = computed(() => currentChannel.value?.topic ?? "");
   const currentMembers = computed<ChannelMember[]>(() => {
     const source = currentChannel.value ? currentChannel.value.members : members;
     return source.map((member) => ({ ...member, isSelf: member.isSelf || member.id === voiceState.tsClientId }));
@@ -80,10 +80,10 @@ export function useChannelTree(options: UseChannelTreeOptions) {
     return [
       {
         id: "__current__",
-        parentID: "0",
+        parentId: "0",
         order: "0",
         name: currentChannelName.value,
-        description: currentChannelDescription.value,
+        topic: currentChannelTopic.value,
         members: currentMembers.value,
         depth: 0,
         rootId: "__current__",
@@ -365,7 +365,7 @@ export function useChannelTree(options: UseChannelTreeOptions) {
     currentChannel,
     ownChannelId,
     currentChannelName,
-    currentChannelDescription,
+    currentChannelTopic,
     currentMembers,
     memberChannels,
     filteredMemberChannels,

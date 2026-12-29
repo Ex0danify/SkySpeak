@@ -5,7 +5,7 @@ export interface LatencySummary {
   gatewayLatencyMs: number | null;
   gatewayLossPercent: number | null;
   teamSpeakLatencyMs: number | null;
-  teamSpeakLossPercent: number | null;
+  tsLossPercent: number | null;
   ready: boolean;
 }
 
@@ -13,14 +13,14 @@ export interface LatencySummary {
 export function summarizeLatency(results: ReadonlyArray<LatencyProbeResult | null>): LatencySummary {
   const attempts = results.length;
   const samples = results.filter((result): result is LatencyProbeResult => result !== null);
-  const teamSpeakSamples = samples
+  const tsSamples = samples
     .filter((sample) => sample.teamSpeakReachable && sample.teamSpeakLatencyMs != null)
     .map((sample) => sample.teamSpeakLatencyMs as number);
   return {
     gatewayLatencyMs: median(samples.map((sample) => sample.browserRttMs)),
     gatewayLossPercent: attempts > 0 ? Math.round(((attempts - samples.length) / attempts) * 100) : null,
-    teamSpeakLatencyMs: median(teamSpeakSamples),
-    teamSpeakLossPercent: attempts > 0 ? Math.round(((attempts - teamSpeakSamples.length) / attempts) * 100) : null,
+    teamSpeakLatencyMs: median(tsSamples),
+    tsLossPercent: attempts > 0 ? Math.round(((attempts - tsSamples.length) / attempts) * 100) : null,
     ready: attempts > 0,
   };
 }

@@ -1,5 +1,5 @@
 import { isRecord } from "../../shared/typeGuards.js";
-import { formatTeamSpeakTarget, teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
+import { formatTSTarget, tsTargetKey } from "../../shared/teamSpeakTarget.js";
 import type { TSRawNotification } from "../teamspeak/index.js";
 import type { ScreenSharePeerSignal } from "../../protocol/index.js";
 import { ScreenShareHub, screenStreamKey, type ScreenStreamRecord } from "./screenShareHub.js";
@@ -67,8 +67,8 @@ export function toBrowserScreenSignal(payload: { cmd: string; args: Record<strin
  * A session can connect after a native stream started, and TS6 does not replay it in the welcome
  * snapshot. Ask each visible client once per target and let the raw notification path announce it.
  */
-export async function discoverExistingTeamSpeakStreams(hub: ScreenShareHub, entry: ScreenShareParticipant): Promise<void> {
-  const targetKey = teamSpeakTargetKey(entry.target);
+export async function discoverExistingTSStreams(hub: ScreenShareHub, entry: ScreenShareParticipant): Promise<void> {
+  const targetKey = tsTargetKey(entry.target);
   if (hub.screenStreamDiscoveryTargets.has(targetKey)) return;
   hub.screenStreamDiscoveryTargets.add(targetKey);
   // A scan cut short by this session going away must not count as done for the target.
@@ -90,7 +90,7 @@ async function queryStreamInfo(hub: ScreenShareHub, entry: ScreenShareParticipan
     } catch (error: unknown) {
       hub.host.logger.debug(
         {
-          target: formatTeamSpeakTarget(entry.target),
+          target: formatTSTarget(entry.target),
           clientId,
           err: error,
         },
@@ -107,13 +107,13 @@ export function handleRawScreenNotification(hub: ScreenShareHub, entry: ScreenSh
     const streamId = params.id || params.stream_id;
     const viewerClientId = parseNumber(params.clid);
     if (!streamId || !viewerClientId) return;
-    const targetKey = teamSpeakTargetKey(entry.target);
+    const targetKey = tsTargetKey(entry.target);
     const stream = [...hub.screenStreams.values()].find(
       (candidate) =>
         candidate.targetKey === targetKey &&
         candidate.source === "browser" &&
-        candidate.teamSpeakPublisherEntryId === entry.id &&
-        candidate.teamSpeakStreamId === streamId,
+        candidate.tsPublisherEntryId === entry.id &&
+        candidate.tsStreamId === streamId,
     );
     if (!stream) return;
     stream.nativeViewerClids.add(viewerClientId);
@@ -131,23 +131,20 @@ export function handleRawScreenNotification(hub: ScreenShareHub, entry: ScreenSh
     const streamId = params.id || params.stream_id;
     const sourceClientId = parseNumber(params.clid);
     if (!streamId || !sourceClientId) return;
-    const targetKey = teamSpeakTargetKey(entry.target);
+    const targetKey = tsTargetKey(entry.target);
     const publisherEntry = [...hub.host.participants()].find(
-      (candidate) =>
-        candidate.target && teamSpeakTargetKey(candidate.target) === targetKey && candidate.tsClient.getClientId() === sourceClientId,
+      (candidate) => candidate.target && tsTargetKey(candidate.target) === targetKey && candidate.tsClient.getClientId() === sourceClientId,
     );
     // Every session on the target gets this notification. If it is the browser share of its source
     // client it must not be announced again as a native stream, pairing twice is harmless.
     const browserStream = publisherEntry
       ? [...hub.screenStreams.values()].find(
           (candidate) =>
-            candidate.targetKey === targetKey &&
-            candidate.source === "browser" &&
-            candidate.teamSpeakPublisherEntryId === publisherEntry.id,
+            candidate.targetKey === targetKey && candidate.source === "browser" && candidate.tsPublisherEntryId === publisherEntry.id,
         )
       : undefined;
     if (browserStream) {
-      browserStream.teamSpeakStreamId ??= streamId;
+      browserStream.tsStreamId ??= streamId;
       return;
     }
     const sourceEntry = [...hub.host.participants()].find((candidate) => candidate.tsClient.getClientId() === sourceClientId);
@@ -155,7 +152,7 @@ export function handleRawScreenNotification(hub: ScreenShareHub, entry: ScreenSh
     const sourceChannelId = sourceEntry?.tsClient.getChannelId() ?? hub.channelOfClient(targetKey, sourceClientId);
     if (sourceChannelId === undefined) {
       hub.host.logger.debug(
-        { target: formatTeamSpeakTarget(entry.target), clientId: sourceClientId },
+        { target: formatTSTarget(entry.target), clientId: sourceClientId },
         "Skipped TeamSpeak screen stream, its channel is unknown",
       );
       return;
@@ -197,17 +194,17 @@ export function handleRawScreenNotification(hub: ScreenShareHub, entry: ScreenSh
   if (notification.name === "notifystreamstopped") {
     const streamId = params.id || params.stream_id;
     if (!streamId) return;
-    const targetKey = teamSpeakTargetKey(entry.target);
+    const targetKey = tsTargetKey(entry.target);
     const stream = hub.screenStreams.get(screenStreamKey(targetKey, streamId));
     if (stream) {
       hub.stopScreenStream(stream, "source-stopped");
       return;
     }
     const browserStream = [...hub.screenStreams.values()].find(
-      (candidate) => candidate.targetKey === targetKey && candidate.source === "browser" && candidate.teamSpeakStreamId === streamId,
+      (candidate) => candidate.targetKey === targetKey && candidate.source === "browser" && candidate.tsStreamId === streamId,
     );
     if (browserStream) {
-      browserStream.teamSpeakStreamId = undefined;
+      browserStream.tsStreamId = undefined;
       browserStream.nativeViewerClids.clear();
       browserStream.viewerCount = hub.screenShareViewerCount(browserStream);
       hub.sendToEntry(browserStream.ownerEntryId, {
@@ -223,12 +220,12 @@ export function handleRawScreenNotification(hub: ScreenShareHub, entry: ScreenSh
     const streamId = params.id || params.stream_id;
     const viewerClientId = parseNumber(params.clid);
     if (!streamId || !viewerClientId) return;
-    const targetKey = teamSpeakTargetKey(entry.target);
+    const targetKey = tsTargetKey(entry.target);
     const stream = [...hub.screenStreams.values()].find(
       (candidate) =>
         candidate.targetKey === targetKey &&
         candidate.source === "browser" &&
-        candidate.teamSpeakStreamId === streamId &&
+        candidate.tsStreamId === streamId &&
         candidate.nativeViewerClids.has(viewerClientId),
     );
     if (!stream) return;
@@ -245,15 +242,15 @@ export function handleRawScreenNotification(hub: ScreenShareHub, entry: ScreenSh
   if (notification.name === "notifyrespondjoinstreamrequest" || notification.name === "notifystreamsignaling") {
     const streamId = params.id || params.stream_id;
     if (!streamId) return;
-    const targetKey = teamSpeakTargetKey(entry.target);
+    const targetKey = tsTargetKey(entry.target);
     const browserStream =
       notification.name === "notifystreamsignaling"
         ? [...hub.screenStreams.values()].find(
             (candidate) =>
               candidate.targetKey === targetKey &&
               candidate.source === "browser" &&
-              candidate.teamSpeakPublisherEntryId === entry.id &&
-              candidate.teamSpeakStreamId === streamId,
+              candidate.tsPublisherEntryId === entry.id &&
+              candidate.tsStreamId === streamId,
           )
         : undefined;
     if (browserStream) {

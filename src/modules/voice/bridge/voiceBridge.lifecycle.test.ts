@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { generateIdentity } from "../../../lib/teamspeak/index.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubLogger } from "../../../../test/support/adminService.js";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway, voiceQuery } from "../../../../test/support/gateway.js";
 import { joinVoice, quietPolicy } from "../../../../test/support/voice.js";
 import { WsClient } from "../../../../test/support/wsClient.js";
@@ -52,7 +52,7 @@ describe("a session ends and lets go of everything it held", () => {
   });
 
   it("a join that TeamSpeak refuses does not keep the identity: the retry with the right password is accepted", async () => {
-    const gateway = await gateways.start({ ts: new FakeTeamSpeakServer({ serverPassword: "sekret" }) });
+    const gateway = await gateways.start({ ts: new FakeTSServer({ serverPassword: "sekret" }) });
     const identity = withIdentity();
     const refused = await gateway.openVoice(gateway.ticket({ nickname: "first", serverPassword: "wrong", ...identity }));
     expect(await refused.waitForClose()).toMatchObject({ code: 4003, reason: "INVALID_SERVER_PASSWORD" });
@@ -121,7 +121,7 @@ describe("stopping the gateway", () => {
 /** A `VoiceBridge` on its own HTTP server, so the tests can look at what it keeps between sessions. */
 interface BridgeContext {
   bridge: VoiceBridge;
-  ts: FakeTeamSpeakServer;
+  ts: FakeTSServer;
   joinTickets: JoinTicketStore;
   sockets: WsClient[];
   open(payload: Partial<JoinTicketPayload> & { nickname: string }): Promise<WsClient>;
@@ -134,7 +134,7 @@ afterEach(async () => {
 });
 
 async function startBridge(): Promise<BridgeContext> {
-  const ts = new FakeTeamSpeakServer();
+  const ts = new FakeTSServer();
   const joinTickets = new JoinTicketStore();
   const bridge = new VoiceBridge(
     { joinTickets, identityLeases: new IdentityLeaseStore(), policy: quietPolicy, trustProxy: false, createClient: ts.createClient },

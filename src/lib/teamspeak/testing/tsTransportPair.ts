@@ -1,6 +1,6 @@
 // A client and a server PacketHandler over a simulated link.
 import { Ts3PacketKeys } from "../crypto/packetKeys.js";
-import type { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import type { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { type CommandMessage, PacketHandler, type PacketHandlerOptions, type VoicePacket } from "../transport/packetHandler.js";
 import { createLink, type LinkImpairment, ManualClock } from "./tsLinkSimulator.js";
 
@@ -9,7 +9,7 @@ export interface Endpoint {
   commands: CommandMessage[];
   voice: VoicePacket[];
   init1: Buffer[];
-  closed: (TeamSpeakTransportError | undefined)[];
+  closed: (TSTransportError | undefined)[];
 }
 
 export const TEST_FAKE_MAC = Buffer.from("f00dfeedc0ffee11", "hex");

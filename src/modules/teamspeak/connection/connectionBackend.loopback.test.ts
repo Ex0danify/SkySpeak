@@ -1,12 +1,12 @@
 import type { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { cmd, createLink, createLoopbackServer, ManualClock, type LoopbackServerOptions } from "../../lib/teamspeak/testing/index.js";
-import { silentLogger } from "../../../test/support/fakeTsBackend.js";
-import { generateIdentity, TeamSpeakConnection, TeamSpeakServerError } from "../../lib/teamspeak/index.js";
-import { PacketFlag, PacketType } from "../../lib/teamspeak/transport/packetTypes.js";
-import { GatewayError } from "./errors/errors.js";
-import { NativeBackend } from "./nativeBackend.js";
-import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
+import { cmd, createLink, createLoopbackServer, ManualClock, type LoopbackServerOptions } from "../../../lib/teamspeak/testing/index.js";
+import { silentLogger } from "../../../../test/support/fakeTsBackend.js";
+import { generateIdentity, TSConnection, TSServerError } from "../../../lib/teamspeak/index.js";
+import { PacketFlag, PacketType } from "../../../lib/teamspeak/transport/packetTypes.js";
+import { GatewayError } from "../errors/errors.js";
+import { ConnectionBackend } from "./connectionBackend.js";
+import type { TSBackendEvents } from "../teamSpeakBackend.js";
 
 const identity = generateIdentity(0);
 const OPUS = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -28,7 +28,7 @@ const answerAll: LoopbackServerOptions["answer"] = (command) => {
   return [...rows, `error id=0 msg=ok return_code=${returnCode}`];
 };
 
-type Recorded = { [K in keyof TeamSpeakBackendEvents]: { type: K; payload: TeamSpeakBackendEvents[K][0] } }[keyof TeamSpeakBackendEvents];
+type Recorded = { [K in keyof TSBackendEvents]: { type: K; payload: TSBackendEvents[K][0] } }[keyof TSBackendEvents];
 
 async function connected(serverOptions: LoopbackServerOptions = {}) {
   const clock = new ManualClock();
@@ -49,18 +49,18 @@ async function connected(serverOptions: LoopbackServerOptions = {}) {
     ],
     ...serverOptions,
   });
-  const backend = new NativeBackend(
+  const backend = new ConnectionBackend(
     {
       transportTarget: { host: "127.0.0.1", port: 9987 },
       serverHost: "ts.example",
-      nickname: "Native Tester",
+      nickname: "Backend Tester",
       identity,
     },
     silentLogger,
     {
       resolve: async (host, port) => ({ host, port }),
       connection: (options) =>
-        new TeamSpeakConnection({
+        new TSConnection({
           ...options,
           transport: { ...options.transport, clock },
           testSeams: { deriveServerKey: server.deriveServerKey },
@@ -93,7 +93,7 @@ async function connected(serverOptions: LoopbackServerOptions = {}) {
   return { clock, server, backend, events, push };
 }
 
-describe("NativeBackend on the loopback server", () => {
+describe("ConnectionBackend on the loopback server", () => {
   it("hands the welcome on as one snapshot, with the status fields of everyone in it", async () => {
     const { backend, events } = await connected();
     expect(backend.clientId()).toBe(3);
@@ -103,12 +103,12 @@ describe("NativeBackend on the loopback server", () => {
     expect(snapshots).toHaveLength(1);
     expect(snapshots[0]!.payload).toMatchObject({
       channels: [
-        { id: 1n, parentID: 0n, name: "Lobby" },
-        { id: 2n, parentID: 0n, order: 1n, name: "Talk" },
+        { id: 1n, parentId: 0n, name: "Lobby" },
+        { id: 2n, parentId: 0n, order: 1n, name: "Talk" },
       ],
       clients: [
-        { id: 3, nickname: "Native Tester", channelID: 1n, away: false },
-        { id: 7, nickname: "Other", channelID: 1n, away: true },
+        { id: 3, nickname: "Backend Tester", channelId: 1n, away: false },
+        { id: 7, nickname: "Other", channelId: 1n, away: true },
       ],
     });
   });
@@ -164,24 +164,24 @@ describe("NativeBackend on the loopback server", () => {
     const refused = expect(move).rejects.toMatchObject({ id: 768 });
     await run(clock, 50);
     await refused;
-    await expect(move).rejects.toBeInstanceOf(TeamSpeakServerError);
+    await expect(move).rejects.toBeInstanceOf(TSServerError);
   });
 
   it("forwards moves, updates and leaves in the old event shapes", async () => {
     const { events, push } = await connected();
     events.length = 0;
     await push(
-      cmd("notifyclientmoved", { ctid: 2, reasonid: 1, clid: 7, invokerid: 3, invokername: "Native Tester", invokeruid: "u" }),
+      cmd("notifyclientmoved", { ctid: 2, reasonid: 1, clid: 7, invokerid: 3, invokername: "Backend Tester", invokeruid: "u" }),
       cmd("notifyclientupdated", { clid: 7, client_input_muted: 1 }),
       cmd("notifyclientleftview", { cfid: 2, ctid: 0, reasonid: 8, reasonmsg: "gone", clid: 7 }),
     );
     expect(events).toEqual([
       {
         type: "clientMoved",
-        payload: { id: 7, targetChannelID: 2n, reasonID: 1, invokerID: 3, invokerName: "Native Tester", invokerUID: "u" },
+        payload: { id: 7, targetChannelId: 2n, reasonId: 1, invokerId: 3, invokerName: "Backend Tester", invokerUid: "u" },
       },
       { type: "clientUpdated", payload: expect.objectContaining({ id: 7, inputMuted: true, away: true }) },
-      { type: "clientLeave", payload: { id: 7, reasonID: 8, reasonMsg: "gone", targetID: 0 } },
+      { type: "clientLeave", payload: { id: 7, reasonId: 8, reasonMsg: "gone", targetId: 0 } },
     ]);
   });
 
@@ -238,7 +238,7 @@ describe("NativeBackend on the loopback server", () => {
         type: "textMessage",
         payload: { invokerName: "Other", invokerId: 7, invokerUid: "o", message: "hi there", targetMode: 1, targetId: 3n },
       },
-      { type: "poked", payload: { invokerID: 7, invokerName: "Other", invokerUID: "o", message: "hey" } },
+      { type: "poked", payload: { invokerId: 7, invokerName: "Other", invokerUid: "o", message: "hey" } },
       { type: "rawNotification", payload: { name: "notifystreamstarted", params: { id: "1", clid: "7" } } },
       { type: "rawNotification", payload: { name: "notifystreamstarted", params: { id: "2", clid: "8" } } },
     ]);
@@ -282,13 +282,13 @@ describe("NativeBackend on the loopback server", () => {
     const clock = new ManualClock();
     const link = createLink(clock);
     const server = createLoopbackServer(link.b, { transport: { clock }, refuseClientInit: { id: 1028, msg: "invalid server password" } });
-    const backend = new NativeBackend(
+    const backend = new ConnectionBackend(
       { transportTarget: { host: "127.0.0.1", port: 9987 }, serverHost: "127.0.0.1", nickname: "Refused", identity },
       silentLogger,
       {
         resolve: async (host, port) => ({ host, port }),
         connection: (options) =>
-          new TeamSpeakConnection({
+          new TSConnection({
             ...options,
             transport: { ...options.transport, clock },
             testSeams: { deriveServerKey: server.deriveServerKey },

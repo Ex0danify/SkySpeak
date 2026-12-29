@@ -16,7 +16,7 @@ import {
   generateIdentity,
   identityFromString,
   type SessionView,
-  TeamSpeakConnection,
+  TSConnection,
   version,
   type VersionProfileName,
 } from "../src/lib/teamspeak/index.js";
@@ -59,7 +59,7 @@ function printSession(session: SessionView) {
   log(`groups: ${session.serverGroups.size} server, ${session.channelGroups.size} channel`);
 }
 
-const connection = new TeamSpeakConnection({
+const connection = new TSConnection({
   address: { host, port },
   identity,
   nickname: option("nickname") ?? "SkySpeak lib check",

@@ -11,17 +11,17 @@ export {
   type TSRawNotification,
   type TSVoiceData,
 } from "./teamSpeakClient.js";
-export { TeamSpeakProbeError, probeTeamSpeak } from "./teamSpeakProbe.js";
-export { buildTeamSpeakCommand } from "./teamSpeakCommand.js";
+export { TSProbeError, probeTS } from "./teamSpeakProbe.js";
+export { buildTSCommand } from "./teamSpeakCommand.js";
 export { identityFromString, VoiceCodec, type Identity } from "../../lib/teamspeak/index.js";
 export { generateIdentityAsync, type IdentitySearchOptions } from "../../lib/teamspeak/index.js";
 export {
   GATEWAY_ERROR_MESSAGES,
   GatewayError,
   clientConnectionFailureCode,
-  describeTeamSpeakError,
-  normalizeTeamSpeakError,
-  normalizeTeamSpeakKickedReason,
-  teamSpeakServerErrorCode,
+  describeTSError,
+  normalizeTSError,
+  normalizeTSKickedReason,
+  tsServerErrorCode,
 } from "./errors/errors.js";
-export type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
+export type { TSProtocol } from "./teamSpeakProtocol.js";

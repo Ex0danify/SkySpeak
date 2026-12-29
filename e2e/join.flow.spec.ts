@@ -18,7 +18,7 @@ test.describe("invite link", () => {
     await page.getByRole("button", { name: "Enter voice space" }).click();
     await expectInRoom(page, "invite-channel");
     const self = [...gateway.ts.members.values()].find((member) => member.nickname === "invite-channel")!;
-    expect(gateway.ts.channels.get(self.channelID)?.name).toBe("Room B");
+    expect(gateway.ts.channels.get(self.channelId)?.name).toBe("Room B");
   });
 
   test("a single-use invite is spent by the first join and the next visitor is told it is invalid", async ({

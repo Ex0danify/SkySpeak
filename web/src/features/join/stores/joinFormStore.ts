@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { readStorage } from "@/shared/services/safeStorage";
-import { combineTeamSpeakTarget, DEFAULT_TEAM_SPEAK_PORT, splitTeamSpeakTarget } from "@/shared/lib/teamspeakTarget";
+import { combineTSTarget, DEFAULT_TEAM_SPEAK_PORT, splitTSTarget } from "@/shared/lib/teamspeakTarget";
 
 export interface PublicServer {
   id: string;
@@ -10,10 +10,10 @@ export interface PublicServer {
 
 function initialServerTarget(query: URLSearchParams) {
   const explicit = query.get("server") ?? query.get("target");
-  if (explicit?.trim()) return splitTeamSpeakTarget(explicit);
+  if (explicit?.trim()) return splitTSTarget(explicit);
   const host = (query.get("tsHost") ?? location.hostname).trim();
   const port = (query.get("tsPort") ?? DEFAULT_TEAM_SPEAK_PORT).trim();
-  return splitTeamSpeakTarget(host, port || DEFAULT_TEAM_SPEAK_PORT);
+  return splitTSTarget(host, port || DEFAULT_TEAM_SPEAK_PORT);
 }
 
 /** The join fields that outlive the join page. `ClientLayout` reads them to record the server visit when `connected` flips, and
@@ -33,7 +33,7 @@ export const useJoinFormStore = defineStore("joinForm", () => {
   const servers = ref<PublicServer[]>([]);
   /** From the gateway's public config; the room's invite link needs it after the join page is gone. */
   const accessMode = ref<"fixed" | "open">("fixed");
-  const serverTarget = computed(() => combineTeamSpeakTarget(serverHost.value, serverPort.value));
+  const serverTarget = computed(() => combineTSTarget(serverHost.value, serverPort.value));
 
   return { nickname, channel, serverHost, serverPort, serverId, servers, rememberIdentity, accessMode, serverTarget };
 });

@@ -1,5 +1,5 @@
 import type { Logger } from "../../infra/logging/logger.js";
-import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { ScreenShareIceServer } from "../../protocol/index.js";
 
 /** Mirrors the scheduler options of the TS client, `bulk` commands wait for interactive ones. */
@@ -9,7 +9,7 @@ export interface ScreenShareSendOptions {
 }
 
 /** What screen share needs from a TS client. Structural, so voice's TSClient fits without importing teamspeak. */
-export interface ScreenShareTeamSpeakClient {
+export interface ScreenShareTSClient {
   getClientId(): number;
   getChannelId(): bigint;
   isConnected(): boolean;
@@ -26,8 +26,8 @@ export interface ScreenShareParticipant {
   readonly id: string;
   readonly nickname: string;
   readonly screenPeerId: string;
-  readonly target: TeamSpeakTarget;
-  readonly tsClient: ScreenShareTeamSpeakClient;
+  readonly target: TSTarget;
+  readonly tsClient: ScreenShareTSClient;
   readonly ws: ScreenShareSocket;
   /** Only the client ids are read, the values are the session's own member records. */
   readonly members: ReadonlyMap<number, { streaming?: boolean }>;

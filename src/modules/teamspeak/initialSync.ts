@@ -1,6 +1,6 @@
-import { channelSubscribeAll, clientMove, TeamSpeakServerError } from "../../lib/teamspeak/index.js";
+import { channelSubscribeAll, clientMove, TSServerError } from "../../lib/teamspeak/index.js";
 import type { Logger } from "../../infra/logging/logger.js";
-import type { TeamSpeakBackend } from "./teamSpeakBackend.js";
+import type { TSBackend } from "./teamSpeakBackend.js";
 
 export interface InitialSyncOptions {
   clientId: number;
@@ -14,13 +14,13 @@ export interface InitialSyncOptions {
  * to the preferred channel. A failed step is logged and does not fail the connect.
  * Resolves with the channel to prefer from now on.
  */
-export async function runInitialSync(backend: TeamSpeakBackend, options: InitialSyncOptions): Promise<bigint> {
+export async function runInitialSync(backend: TSBackend, options: InitialSyncOptions): Promise<bigint> {
   await subscribeAll(backend, options.logger);
   await syncDirectory(backend, options.logger);
   return restorePreferredChannel(backend, options);
 }
 
-async function subscribeAll(backend: TeamSpeakBackend, logger: Logger): Promise<void> {
+async function subscribeAll(backend: TSBackend, logger: Logger): Promise<void> {
   try {
     // Native clients subscribe to the whole channel tree after welcome. Without it members
     // vanish from the list as soon as they leave our channel.
@@ -30,7 +30,7 @@ async function subscribeAll(backend: TeamSpeakBackend, logger: Logger): Promise<
   }
 }
 
-async function syncDirectory(backend: TeamSpeakBackend, logger: Logger): Promise<void> {
+async function syncDirectory(backend: TSBackend, logger: Logger): Promise<void> {
   try {
     await backend.syncDirectory();
   } catch (error: unknown) {
@@ -38,14 +38,14 @@ async function syncDirectory(backend: TeamSpeakBackend, logger: Logger): Promise
       {
         failureCode: "DIRECTORY_SNAPSHOT_UNAVAILABLE",
         err: error,
-        failedPermissionId: error instanceof TeamSpeakServerError ? error.failedPermissionId : undefined,
+        failedPermissionId: error instanceof TSServerError ? error.failedPermissionId : undefined,
       },
       "TeamSpeak directory snapshot unavailable",
     );
   }
 }
 
-async function restorePreferredChannel(backend: TeamSpeakBackend, options: InitialSyncOptions): Promise<bigint> {
+async function restorePreferredChannel(backend: TSBackend, options: InitialSyncOptions): Promise<bigint> {
   const preferred = options.preferredChannelId();
   const connected = backend.channelId();
   if (preferred === 0n) return connected;

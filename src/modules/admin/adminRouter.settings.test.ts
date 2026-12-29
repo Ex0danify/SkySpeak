@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_SERVER_ID, serverInput, settingsInput } from "../../../test/support/adminService.js";
 import { type AdminApi, type Gateway, useGateway } from "../../../test/support/gateway.js";
-import { TeamSpeakProbeError } from "../teamspeak/teamSpeakProbe.js";
+import { TSProbeError } from "../teamspeak/teamSpeakProbe.js";
 
 const gateways = useGateway();
 
@@ -234,7 +234,7 @@ describe("POST /server/test", () => {
 
   it("answers a silent port with ok false and its code, and still reports the host ping (a live host, a dead server)", async () => {
     const { gateway, admin } = await start();
-    gateway.probe.mockRejectedValueOnce(new TeamSpeakProbeError("NO_ANSWER", "silent"));
+    gateway.probe.mockRejectedValueOnce(new TSProbeError("NO_ANSWER", "silent"));
     expect(await post(admin).then(async (r) => [r.status, await json(r)])).toEqual([
       200,
       { ok: false, latencyMs: null, errorCode: "NO_ANSWER", hostPing },

@@ -1,7 +1,7 @@
 import { createSocket, type RemoteInfo, type Socket } from "node:dgram";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INIT_VERSION } from "../../lib/teamspeak/index.js";
-import { buildInitPacket, probeTeamSpeak, readInitAnswer, TeamSpeakProbeError } from "./teamSpeakProbe.js";
+import { buildInitPacket, probeTS, readInitAnswer, TSProbeError } from "./teamSpeakProbe.js";
 
 // Probe against a real loopback UDP socket playing the TS server: answers the first packet,
 // stays silent, or answers with something else.
@@ -73,10 +73,10 @@ describe("the handshake packet", () => {
   });
 });
 
-describe("probeTeamSpeak", () => {
+describe("probeTS", () => {
   it("succeeds when the port answers the first packet, with the round trip, after sending exactly one packet", async () => {
     const server = await udpServer(answering);
-    const result = await probeTeamSpeak({ host: "127.0.0.1", port: server.port }, patient);
+    const result = await probeTS({ host: "127.0.0.1", port: server.port }, patient);
     expect(result.ok).toBe(true);
     expect(result.latencyMs).toBeGreaterThanOrEqual(0);
     expect(result.latencyMs).toBeLessThan(patient.attemptTimeoutMs);
@@ -88,8 +88,8 @@ describe("probeTeamSpeak", () => {
   it("fails with NO_ANSWER when the port is silent, after sending every attempt", async () => {
     const server = await udpServer(() => undefined);
     const started = Date.now();
-    const error = await probeTeamSpeak({ host: "127.0.0.1", port: server.port }, silent).catch((thrown: unknown) => thrown);
-    expect(error).toBeInstanceOf(TeamSpeakProbeError);
+    const error = await probeTS({ host: "127.0.0.1", port: server.port }, silent).catch((thrown: unknown) => thrown);
+    expect(error).toBeInstanceOf(TSProbeError);
     expect(error).toMatchObject({ code: "NO_ANSWER" });
     expect(Date.now() - started).toBeGreaterThanOrEqual(3 * 80 - 10);
     // The probe's timers can all fire before a busy loop reads the datagrams.
@@ -102,7 +102,7 @@ describe("probeTeamSpeak", () => {
     const server = await udpServer((packet, reply, count) => {
       if (count === 2) reply(step1For(packet));
     });
-    await expect(probeTeamSpeak({ host: "127.0.0.1", port: server.port }, lossy)).resolves.toMatchObject({ ok: true });
+    await expect(probeTS({ host: "127.0.0.1", port: server.port }, lossy)).resolves.toMatchObject({ ok: true });
     expect(server.received).toHaveLength(2);
   });
 
@@ -110,19 +110,19 @@ describe("probeTeamSpeak", () => {
     const server = await udpServer((_packet, reply, count) => {
       if (count === 2) reply(step1For(server.received[0]));
     });
-    await expect(probeTeamSpeak({ host: "127.0.0.1", port: server.port }, lossy)).resolves.toMatchObject({ ok: true });
+    await expect(probeTS({ host: "127.0.0.1", port: server.port }, lossy)).resolves.toMatchObject({ ok: true });
   });
 
   it("fails with PROTOCOL_NEGOTIATION_FAILED when another service answers on the port", async () => {
     const server = await udpServer((_packet, reply) => reply(Buffer.from("HTTP/1.1 400 Bad Request\r\n\r\n")));
-    await expect(probeTeamSpeak({ host: "127.0.0.1", port: server.port }, lossy)).rejects.toMatchObject({
+    await expect(probeTS({ host: "127.0.0.1", port: server.port }, lossy)).rejects.toMatchObject({
       code: "PROTOCOL_NEGOTIATION_FAILED",
     });
   });
 
   it("does not take an answer that echoes other random bytes for its own", async () => {
     const server = await udpServer((packet, reply) => reply(step1For(packet, { echo: Buffer.from([9, 9, 9, 9]) })));
-    await expect(probeTeamSpeak({ host: "127.0.0.1", port: server.port }, lossy)).rejects.toMatchObject({
+    await expect(probeTS({ host: "127.0.0.1", port: server.port }, lossy)).rejects.toMatchObject({
       code: "PROTOCOL_NEGOTIATION_FAILED",
     });
   });
@@ -134,23 +134,23 @@ describe("probeTeamSpeak", () => {
       const closed = await udpServer(() => undefined);
       const port = closed.port;
       sockets.pop()!.close();
-      await expect(probeTeamSpeak({ host: "127.0.0.1", port }, patient)).rejects.toMatchObject({ code: "CONNECTION_REFUSED" });
+      await expect(probeTS({ host: "127.0.0.1", port }, patient)).rejects.toMatchObject({ code: "CONNECTION_REFUSED" });
     },
   );
 
   it("fails with HOST_NOT_FOUND for a name that does not resolve", async () => {
-    await expect(probeTeamSpeak({ host: "no-such-host.invalid", port: 9987 }, patient)).rejects.toMatchObject({ code: "HOST_NOT_FOUND" });
+    await expect(probeTS({ host: "no-such-host.invalid", port: 9987 }, patient)).rejects.toMatchObject({ code: "HOST_NOT_FOUND" });
   });
 
   it("reaches an IPv6 address", async () => {
     const server = await udpServer(answering, "::1").catch(() => null);
     if (!server) return; // no IPv6 loopback on this machine
-    await expect(probeTeamSpeak({ host: "::1", port: server.port }, patient)).resolves.toMatchObject({ ok: true });
+    await expect(probeTS({ host: "::1", port: server.port }, patient)).resolves.toMatchObject({ ok: true });
   });
 
   it("resolves a host name", async () => {
     const server = await udpServer(answering, "::").catch(() => null); // "localhost" may resolve to either family
     if (!server) return; // no IPv6 on this machine
-    await expect(probeTeamSpeak({ host: "localhost", port: server.port }, patient)).resolves.toMatchObject({ ok: true });
+    await expect(probeTS({ host: "localhost", port: server.port }, patient)).resolves.toMatchObject({ ok: true });
   });
 });

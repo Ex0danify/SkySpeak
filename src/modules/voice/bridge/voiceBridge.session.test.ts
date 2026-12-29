@@ -1,6 +1,6 @@
 import { generateIdentity } from "../../../lib/teamspeak/index.js";
 import { describe, expect, it, vi } from "vitest";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { useGateway } from "../../../../test/support/gateway.js";
 import { joinVoice } from "../../../../test/support/voice.js";
 import type { JsonMessage } from "../../../../test/support/wsClient.js";
@@ -9,7 +9,7 @@ const gateways = useGateway();
 
 type ChannelNode = {
   id: string;
-  parentID: string;
+  parentId: string;
   name: string;
   members: { id: number; nickname: string; away?: boolean; awayMessage?: string; inputMuted?: boolean }[];
 };
@@ -33,7 +33,7 @@ describe("the initial state", () => {
   });
 
   it("puts the session's own client id, every member and one connection event into `connected`", async () => {
-    const ts = new FakeTeamSpeakServer();
+    const ts = new FakeTSServer();
     ts.addMember("bob", 2n);
     const gateway = await gateways.start({ ts });
     const { socket, client, id } = await joinVoice(gateway, { nickname: "alice" });
@@ -76,7 +76,7 @@ describe("the initial state", () => {
   });
 
   it("sends the channel tree with string ids, parents, and each member under their channel", async () => {
-    const ts = new FakeTeamSpeakServer({
+    const ts = new FakeTSServer({
       channels: [
         { id: 1n, name: "Lobby" },
         { id: 2n, name: "Games" },
@@ -87,10 +87,10 @@ describe("the initial state", () => {
     const gateway = await gateways.start({ ts });
     const { socket } = await joinVoice(gateway, { nickname: "alice" });
     const list = socket.messagesOfType("channelList")[0]!;
-    expect(channelsOf(list).map(({ id, parentID, name }) => ({ id, parentID, name }))).toEqual([
-      { id: "1", parentID: "0", name: "Lobby" },
-      { id: "2", parentID: "0", name: "Games" },
-      { id: "3", parentID: "2", name: "Chess" },
+    expect(channelsOf(list).map(({ id, parentId, name }) => ({ id, parentId, name }))).toEqual([
+      { id: "1", parentId: "0", name: "Lobby" },
+      { id: "2", parentId: "0", name: "Games" },
+      { id: "3", parentId: "2", name: "Chess" },
     ]);
     expect(memberNames(list, "Lobby")).toEqual(["alice"]);
     expect(memberNames(list, "Chess")).toEqual(["bob"]);
@@ -260,7 +260,7 @@ describe("members after the initial state", () => {
 
 describe("the handshake", () => {
   it("applies a member who entered before the snapshot on top of it (handlers exist before connect)", async () => {
-    const gateway = await gateways.start({ ts: new FakeTeamSpeakServer({ withholdSnapshot: true }) });
+    const gateway = await gateways.start({ ts: new FakeTSServer({ withholdSnapshot: true }) });
     gateway.ts.addMember("bob", 2n);
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));
     const client = await vi.waitFor(() => {
@@ -268,14 +268,14 @@ describe("the handshake", () => {
       if (!created?.isConnected()) throw new Error("the fake client is not connected yet");
       return created;
     });
-    client.emit("clientEnter", { nickname: "carol", uid: "remote-carol", serverGroups: [], channelID: 3n, type: 0, id: 99 });
+    client.emit("clientEnter", { nickname: "carol", uid: "remote-carol", serverGroups: [], channelId: 3n, type: 0, id: 99 });
     client.emit("directorySnapshot", gateway.ts.snapshot());
     const connected = await socket.waitForMessage("connected");
     expect((connected.members as { nickname: string }[]).map((member) => member.nickname).sort()).toEqual(["alice", "bob", "carol"]);
   });
 
   it("a snapshot that arrives in time completes the join, and commands answer SESSION_NOT_READY until it does", async () => {
-    const gateway = await gateways.start({ ts: new FakeTeamSpeakServer({ withholdSnapshot: true }) });
+    const gateway = await gateways.start({ ts: new FakeTSServer({ withholdSnapshot: true }) });
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));
     const client = await vi.waitFor(() => {
       const created = gateway.ts.created[0];
@@ -293,7 +293,7 @@ describe("the handshake", () => {
 
   it("without a directory snapshot the session fails with TIMEOUT after the bounded wait and is closed", async () => {
     const gateway = await gateways.start({
-      ts: new FakeTeamSpeakServer({ withholdSnapshot: true }),
+      ts: new FakeTSServer({ withholdSnapshot: true }),
       voiceBridgeOptions: { directorySyncTimeoutMs: 100 },
     });
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));

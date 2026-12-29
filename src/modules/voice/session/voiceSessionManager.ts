@@ -46,7 +46,7 @@ export class ConnectionStateMachine {
 
 export type SessionCleanup = (reason: SessionTeardownReason) => Promise<void>;
 
-export class ManagedSession {
+export class VoiceSession {
   readonly createdAt = Date.now();
   private readonly stateMachine = new ConnectionStateMachine();
   private teardownPromise: Promise<void> | null = null;
@@ -85,23 +85,23 @@ export class ManagedSession {
   }
 }
 
-export class SessionManager {
-  private readonly sessions = new Map<string, ManagedSession>();
+export class VoiceSessionManager {
+  private readonly sessions = new Map<string, VoiceSession>();
   private accepting = true;
   private peak = 0;
   private created = 0;
 
-  admit(id: string, cleanup: SessionCleanup): ManagedSession | null {
+  admit(id: string, cleanup: SessionCleanup): VoiceSession | null {
     if (!this.accepting || !canAcceptSession(this.sessions.size)) return null;
     if (this.sessions.has(id)) throw new Error(`Session already exists: ${id}`);
-    const session = new ManagedSession(id, cleanup);
+    const session = new VoiceSession(id, cleanup);
     this.sessions.set(id, session);
     this.created++;
     this.peak = Math.max(this.peak, this.sessions.size);
     return session;
   }
 
-  get(id: string): ManagedSession | undefined {
+  get(id: string): VoiceSession | undefined {
     return this.sessions.get(id);
   }
 

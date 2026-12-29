@@ -1,13 +1,13 @@
-import { teamSpeakErrorIdName } from "./errorIds.js";
+import { tsErrorIdName } from "./errorIds.js";
 
-export class TeamSpeakError extends Error {
+export class TSError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
-    this.name = "TeamSpeakError";
+    this.name = "TSError";
   }
 }
 
-export interface TeamSpeakServerErrorFields {
+export interface TSServerErrorFields {
   id: number;
   serverMessage: string;
   extraMessage?: string;
@@ -19,17 +19,17 @@ export interface TeamSpeakServerErrorFields {
  * An `error id=… msg=…` answer with a non-zero id. The server text lives in `serverMessage`
  * because `message` is the composed text every Error has.
  */
-export class TeamSpeakServerError extends TeamSpeakError {
+export class TSServerError extends TSError {
   readonly id: number;
   readonly serverMessage: string;
   readonly extraMessage: string | undefined;
   readonly failedPermissionId: number | undefined;
   readonly returnCode: string | undefined;
 
-  constructor(fields: TeamSpeakServerErrorFields) {
+  constructor(fields: TSServerErrorFields) {
     const extra = fields.extraMessage ? `, ${fields.extraMessage}` : "";
     super(`TeamSpeak server error: ${fields.serverMessage}${extra} (id=${fields.id})`);
-    this.name = "TeamSpeakServerError";
+    this.name = "TSServerError";
     this.id = fields.id;
     this.serverMessage = fields.serverMessage;
     this.extraMessage = fields.extraMessage;
@@ -39,24 +39,24 @@ export class TeamSpeakServerError extends TeamSpeakError {
 
   /** The camelCase name from errorIds.ts, undefined for ids we do not name. */
   get idName(): string | undefined {
-    return teamSpeakErrorIdName(this.id);
+    return tsErrorIdName(this.id);
   }
 }
 
 /** `closed` is a close we asked for, with commands still waiting for their answer. */
-export type TeamSpeakTransportErrorCode = "timeout" | "ackTimeout" | "socketError" | "closedByServer" | "closed" | "malformedData";
+export type TSTransportErrorCode = "timeout" | "ackTimeout" | "socketError" | "closedByServer" | "closed" | "malformedData";
 
-export class TeamSpeakTransportError extends TeamSpeakError {
-  readonly code: TeamSpeakTransportErrorCode;
+export class TSTransportError extends TSError {
+  readonly code: TSTransportErrorCode;
 
-  constructor(code: TeamSpeakTransportErrorCode, message: string, options?: ErrorOptions) {
+  constructor(code: TSTransportErrorCode, message: string, options?: ErrorOptions) {
     super(message, options);
-    this.name = "TeamSpeakTransportError";
+    this.name = "TSTransportError";
     this.code = code;
   }
 }
 
-export class CommandTimeoutError extends TeamSpeakError {
+export class CommandTimeoutError extends TSError {
   readonly command: string;
   readonly timeoutMs: number;
 
@@ -70,11 +70,11 @@ export class CommandTimeoutError extends TeamSpeakError {
 
 /**
  * A download that failed outside the command channel. A refusal by the server comes as a
- * TeamSpeakServerError with the transfer status as id instead.
+ * TSServerError with the transfer status as id instead.
  */
 export type FileTransferErrorCode = "tooLarge" | "sizeMismatch" | "malformedTicket" | "socketError" | "timeout";
 
-export class FileTransferError extends TeamSpeakError {
+export class FileTransferError extends TSError {
   readonly code: FileTransferErrorCode;
 
   constructor(code: FileTransferErrorCode, message: string, options?: ErrorOptions) {
@@ -85,15 +85,15 @@ export class FileTransferError extends TeamSpeakError {
 }
 
 /** An identity string that does not hold a usable P-256 key and offset. */
-export class InvalidIdentityError extends TeamSpeakError {
+export class InvalidIdentityError extends TSError {
   constructor(reason: string, options?: ErrorOptions) {
     super(`Invalid TeamSpeak identity: ${reason}`, options);
     this.name = "InvalidIdentityError";
   }
 }
 
-/** A failed connection setup. A refusal by the server keeps the TeamSpeakServerError as `cause`. */
-export class HandshakeError extends TeamSpeakError {
+/** A failed connection setup. A refusal by the server keeps the TSServerError as `cause`. */
+export class HandshakeError extends TSError {
   readonly step: string;
 
   constructor(step: string, message: string, options?: ErrorOptions) {

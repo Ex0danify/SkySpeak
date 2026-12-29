@@ -12,7 +12,7 @@ import {
   type AdminLoginRequest,
   type AdminLoginResult,
   type AdminPasswordChangeRequest,
-  type AdminSessionState,
+  type AdminLoginSessionState,
 } from "@protocol/http";
 
 export type AdminScreen = "login" | "change-password" | "admin";
@@ -58,7 +58,7 @@ export const useAdminSessionStore = defineStore("adminSession", () => {
   async function loadAdminView() {
     loading.value = true;
     try {
-      const session = await getJson<AdminSessionState>(adminUrl(ADMIN_PATHS.session));
+      const session = await getJson<AdminLoginSessionState>(adminUrl(ADMIN_PATHS.session));
       if (!session.authenticated) {
         screen.value = "login";
         if (route.path !== "/admin/login") await router.replace("/admin/login");

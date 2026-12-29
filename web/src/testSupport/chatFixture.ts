@@ -46,7 +46,7 @@ export function makeVoiceState(overrides: Partial<VoiceState> = {}): VoiceState 
 }
 
 export function channel(id: string, name: string): TreeChannel {
-  return { id, parentID: "0", order: "0", name, description: "", depth: 0, members: [], rootId: id, isLastChild: true, ancestorLines: [] };
+  return { id, parentId: "0", order: "0", name, topic: "", depth: 0, members: [], rootId: id, isLastChild: true, ancestorLines: [] };
 }
 
 export async function mountUseChat(overrides: Record<string, unknown> = {}) {

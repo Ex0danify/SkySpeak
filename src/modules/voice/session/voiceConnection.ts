@@ -2,12 +2,12 @@ import type { SessionRecorder } from "./voiceSessionRecorder.js";
 import { WebSocket } from "ws";
 import {
   clientConnectionFailureCode,
-  describeTeamSpeakError,
-  normalizeTeamSpeakError,
+  describeTSError,
+  normalizeTSError,
   GATEWAY_ERROR_MESSAGES,
   GatewayError,
 } from "../../teamspeak/index.js";
-import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
+import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../../protocol/index.js";
 import { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "../../teamspeak/index.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
@@ -23,7 +23,7 @@ export interface VoiceConnectionDeps {
   getWebRtcOptions(): WebRtcAudioOptions | undefined;
   getScreenShareIceServers(): ScreenShareIceServer[];
   directorySyncTimeoutMs(): number;
-  discoverExistingTeamSpeakStreams(entry: WebClientEntry): Promise<void>;
+  discoverExistingTSStreams(entry: WebClientEntry): Promise<void>;
   sessionRecorder?: SessionRecorder;
 }
 
@@ -47,9 +47,9 @@ export function registerVoiceConnection(ctx: VoiceConnection, hooks: VoiceConnec
     const failureCode = clientConnectionFailureCode(kick, ctx.serverPassword);
     const failureDetail = publicFailureDetail(kick);
     ctx.entry.connectionFailureCode = failureCode;
-    ctx.entry.connectionFailureDetail = describeTeamSpeakError(kick);
+    ctx.entry.connectionFailureDetail = describeTSError(kick);
     ctx.logger.warn(
-      { entryId: ctx.entry.id, code: failureCode, normalizedCode: kick.code, failureDetail: describeTeamSpeakError(kick) },
+      { entryId: ctx.entry.id, code: failureCode, normalizedCode: kick.code, failureDetail: describeTSError(kick) },
       "TeamSpeak session ended by kick/ban",
     );
     ctx.send({ type: "connectionFailed", code: failureCode, ...(failureDetail ? { detail: failureDetail } : {}), ...banFields(kick) });
@@ -64,7 +64,7 @@ export function registerVoiceConnection(ctx: VoiceConnection, hooks: VoiceConnec
     if (!ctx.state.hasConnectedOnce || ctx.session.state !== "connected") return;
     resetDirectoryForReconnect(ctx);
     // Prefer a kick reason over the generic transport error, whichever event comes first.
-    const normalized = ctx.state.pendingKickReason ?? (error ? normalizeTeamSpeakError(error) : null);
+    const normalized = ctx.state.pendingKickReason ?? (error ? normalizeTSError(error) : null);
     ctx.state.pendingKickReason = null;
     ctx.send({ type: "disconnected", recoverable: isRecoverable(normalized) });
     scheduleReconnect(ctx, hooks, normalized);
@@ -90,7 +90,7 @@ function handleSettlingDrop(ctx: VoiceConnection, hooks: VoiceConnectionDeps, er
   clearDirectoryTimer(ctx);
   resetDirectoryForReconnect(ctx);
   // Same as an established session: a drop without an error is a plain transport loss and stays recoverable.
-  const normalized = ctx.state.pendingKickReason ?? (error ? normalizeTeamSpeakError(error) : null);
+  const normalized = ctx.state.pendingKickReason ?? (error ? normalizeTSError(error) : null);
   ctx.state.pendingKickReason = null;
   if (!ctx.state.hasConnectedOnce) {
     // A drop during the very first connect is a connect failure, not an interruption.
@@ -102,21 +102,17 @@ function handleSettlingDrop(ctx: VoiceConnection, hooks: VoiceConnectionDeps, er
   scheduleReconnect(ctx, hooks, normalized);
 }
 
-function scheduleReconnect(
-  ctx: VoiceConnection,
-  hooks: VoiceConnectionDeps,
-  normalized: ReturnType<typeof normalizeTeamSpeakError> | null,
-) {
+function scheduleReconnect(ctx: VoiceConnection, hooks: VoiceConnectionDeps, normalized: ReturnType<typeof normalizeTSError> | null) {
   if (ctx.session.state === "disconnecting" || ctx.session.state === "idle" || ctx.session.state === "failed") return;
   if (!isRecoverable(normalized)) {
-    failReconnect(ctx, hooks, normalized ?? normalizeTeamSpeakError(new Error("TeamSpeak connection failed")));
+    failReconnect(ctx, hooks, normalized ?? normalizeTSError(new Error("TeamSpeak connection failed")));
     return;
   }
   const now = Date.now();
   if (!ctx.state.reconnectStartedAt) ctx.state.reconnectStartedAt = now;
   ctx.state.reconnectAttempt += 1;
   if (!reconnectWindowOpen(ctx.state.reconnectStartedAt, now)) {
-    failReconnect(ctx, hooks, normalized ?? normalizeTeamSpeakError(new Error("Reconnect window expired")));
+    failReconnect(ctx, hooks, normalized ?? normalizeTSError(new Error("Reconnect window expired")));
     return;
   }
   if (ctx.session.state === "connected") ctx.session.transition("interrupted");
@@ -131,10 +127,10 @@ function scheduleReconnect(
       ctx.session.transition("connecting");
       ctx.session.transition("authenticating");
     } catch {
-      failReconnect(ctx, hooks, normalizeTeamSpeakError(new Error("Reconnect state initialization failed")));
+      failReconnect(ctx, hooks, normalizeTSError(new Error("Reconnect state initialization failed")));
       return;
     }
-    void connectTeamSpeak(ctx, hooks, true);
+    void connectTS(ctx, hooks, true);
   }, delayMs);
   ctx.entry.reconnectTimer.unref?.();
 }
@@ -143,17 +139,17 @@ function handleConnectFailure(ctx: VoiceConnection, hooks: VoiceConnectionDeps, 
   // A transport that reports itself twice (a "disconnected" event plus a rejected connect()) fails once.
   const state = ctx.session.state;
   if (state === "failed" || state === "disconnecting" || state === "idle") return;
-  const normalized = normalizeTeamSpeakError(error);
+  const normalized = normalizeTSError(error);
   const failureCode = clientConnectionFailureCode(normalized, ctx.serverPassword);
   const failureDetail = publicFailureDetail(normalized);
   ctx.entry.connectionFailureCode = failureCode;
-  ctx.entry.connectionFailureDetail = describeTeamSpeakError(normalized);
+  ctx.entry.connectionFailureDetail = describeTSError(normalized);
   if (failureCode === "INVALID_SERVER_PASSWORD") ctx.reportPasswordOutcome?.(false);
   ctx.logger.warn(
     {
       code: failureCode,
       normalizedCode: normalized.code,
-      failureDetail: describeTeamSpeakError(normalized),
+      failureDetail: describeTSError(normalized),
       ...(Object.keys(normalized.diagnostics).length ? { failureDiagnostics: normalized.diagnostics } : {}),
       entryId: ctx.entry.id,
       reconnect: isReconnect,
@@ -192,7 +188,7 @@ function handleConnectFailure(ctx: VoiceConnection, hooks: VoiceConnectionDeps, 
   failReconnect(ctx, hooks, normalized);
 }
 
-export async function connectTeamSpeak(ctx: VoiceConnection, hooks: VoiceConnectionDeps, isReconnect: boolean): Promise<void> {
+export async function connectTS(ctx: VoiceConnection, hooks: VoiceConnectionDeps, isReconnect: boolean): Promise<void> {
   try {
     await ctx.tsClient.connect();
     if (ctx.session.state !== "authenticating") return;
@@ -206,7 +202,7 @@ export async function connectTeamSpeak(ctx: VoiceConnection, hooks: VoiceConnect
       ctx.directory.applyClientEnter({
         id: ctx.state.selfId,
         nickname: ctx.entry.nickname,
-        channelID: ctx.state.selfChannelId,
+        channelId: ctx.state.selfChannelId,
         uid: "",
         serverGroups: [],
       });
@@ -230,7 +226,7 @@ export async function connectTeamSpeak(ctx: VoiceConnection, hooks: VoiceConnect
       }, hooks.directorySyncTimeoutMs());
       ctx.state.directoryTimer.unref?.();
     }
-    void hooks.discoverExistingTeamSpeakStreams(ctx.entry);
+    void hooks.discoverExistingTSStreams(ctx.entry);
   } catch (error: unknown) {
     handleConnectFailure(ctx, hooks, error, isReconnect);
   }
@@ -268,7 +264,7 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
         entryId: ctx.entry.id,
         nickname: ctx.entry.nickname,
         clientIp: ctx.entry.clientIp,
-        target: formatTeamSpeakTarget(ctx.entry.target),
+        target: formatTSTarget(ctx.entry.target),
         ...(ctx.entry.accelerationRelay
           ? { relayName: ctx.entry.accelerationRelay.name, relayTarget: ctx.entry.accelerationRelay.target }
           : {}),
@@ -318,7 +314,7 @@ function resetDirectoryForReconnect(ctx: VoiceConnection) {
   ctx.entry.groupsSent = { serverGroups: "", channelGroups: "" };
 }
 
-function failReconnect(ctx: VoiceConnection, hooks: VoiceConnectionDeps, normalized: ReturnType<typeof normalizeTeamSpeakError>) {
+function failReconnect(ctx: VoiceConnection, hooks: VoiceConnectionDeps, normalized: ReturnType<typeof normalizeTSError>) {
   if (ctx.entry.reconnectTimer) {
     clearTimeout(ctx.entry.reconnectTimer);
     ctx.entry.reconnectTimer = null;
@@ -331,7 +327,7 @@ function failReconnect(ctx: VoiceConnection, hooks: VoiceConnectionDeps, normali
   const failureCode = clientConnectionFailureCode(normalized, ctx.serverPassword);
   const failureDetail = publicFailureDetail(normalized);
   ctx.entry.connectionFailureCode = failureCode;
-  ctx.entry.connectionFailureDetail = describeTeamSpeakError(normalized);
+  ctx.entry.connectionFailureDetail = describeTSError(normalized);
   ctx.send({ type: "reconnectFailed", code: failureCode, ...(failureDetail ? { detail: failureDetail } : {}) });
   void hooks.teardown(ctx.entry.id, "teamSpeak-connect-failed");
 }

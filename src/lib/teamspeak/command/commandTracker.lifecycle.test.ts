@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ok, setupTracker } from "../testing/tsCommandHarness.js";
-import { CommandTimeoutError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { CommandTimeoutError, TSTransportError } from "../errors/teamSpeakErrors.js";
 
 describe("CommandTracker timeouts, aborts and close", () => {
   it("times a command out without giving its late answer to the next one", async () => {
@@ -76,7 +76,7 @@ describe("CommandTracker timeouts, aborts and close", () => {
     const second = tracker.command("clientlist");
     tracker.close();
     await expect(first).rejects.toMatchObject({ code: "closed" });
-    await expect(second).rejects.toBeInstanceOf(TeamSpeakTransportError);
+    await expect(second).rejects.toBeInstanceOf(TSTransportError);
     await expect(tracker.command("version")).rejects.toMatchObject({ code: "closed" });
     tracker.send("clientupdate client_away=1");
     expect(sent).toHaveLength(2);
@@ -87,7 +87,7 @@ describe("CommandTracker timeouts, aborts and close", () => {
   it("hands the transport error to every waiting command", async () => {
     const { tracker } = setupTracker();
     const pending = tracker.command("version");
-    const error = new TeamSpeakTransportError("ackTimeout", "commands are not acknowledged");
+    const error = new TSTransportError("ackTimeout", "commands are not acknowledged");
     tracker.close(error);
     tracker.close();
     await expect(pending).rejects.toBe(error);

@@ -63,7 +63,7 @@ let counter = 0;
 async function startRealGateway(server: RealServer, options: { webRtc?: boolean; target?: string } = {}): Promise<Gateway> {
   assertFreshBuild();
   // Joins are paced below, so the gateway's own limit has nothing to add.
-  const gateway = await startGateway({ staticDir, realTeamSpeak: true, joinRateLimit: noJoinRateLimit });
+  const gateway = await startGateway({ staticDir, realTS: true, joinRateLimit: noJoinRateLimit });
   gateway.adminService.updateSettings({
     accessMode: "fixed",
     siteName: "SkySpeak real-server test",

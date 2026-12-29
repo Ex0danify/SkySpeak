@@ -18,8 +18,8 @@ export function buildChannelTree(channels: readonly ChannelInfo[], selfClientId:
 
   function depthOf(item: ChannelInfo, visiting = new Set<string>()): number {
     if (depthCache.has(item.id)) return depthCache.get(item.id)!;
-    if (!item.parentID || item.parentID === "0" || visiting.has(item.id)) return 0;
-    const parent = byId.get(item.parentID);
+    if (!item.parentId || item.parentId === "0" || visiting.has(item.id)) return 0;
+    const parent = byId.get(item.parentId);
     const depth = parent ? depthOf(parent, new Set(visiting).add(item.id)) + 1 : 0;
     depthCache.set(item.id, depth);
     return depth;
@@ -29,9 +29,9 @@ export function buildChannelTree(channels: readonly ChannelInfo[], selfClientId:
   for (const item of enriched) {
     const spacer = parseSpacer(item.name);
     const channel = { ...item, depth: depthOf(item), ...(spacer && { spacer }) };
-    const siblings = childrenByParent.get(channel.parentID) ?? [];
+    const siblings = childrenByParent.get(channel.parentId) ?? [];
     siblings.push(channel);
-    childrenByParent.set(channel.parentID, siblings);
+    childrenByParent.set(channel.parentId, siblings);
   }
 
   function orderSiblings(siblings: Placed[]): Placed[] {
@@ -66,8 +66,8 @@ export function buildChannelTree(channels: readonly ChannelInfo[], selfClientId:
   const orderedTree: Placed[] = [];
   // The channel each one hangs under, null for roots. Spacers are always roots and never parents.
   const parentOf = new Map<string, string | null>();
-  const visit = (parentID: string, parent: Placed | null) => {
-    for (const channel of orderSiblings(childrenByParent.get(parentID) ?? [])) {
+  const visit = (parentId: string, parent: Placed | null) => {
+    for (const channel of orderSiblings(childrenByParent.get(parentId) ?? [])) {
       if (parentOf.has(channel.id)) continue;
       parentOf.set(channel.id, channel.spacer ? null : (parent?.id ?? null));
       orderedTree.push(channel);

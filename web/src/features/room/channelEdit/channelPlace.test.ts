@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { TreeChannel } from "@/features/room/roomTypes";
 import { dropPlace, lastPlace, parentChoices, placeOf, siblingsOf, subtreeIds } from "@/features/room/channelEdit/channelPlace";
 
-const row = (id: string, parentID: string, depth = 0, extra: Partial<TreeChannel> = {}): TreeChannel => ({
+const row = (id: string, parentId: string, depth = 0, extra: Partial<TreeChannel> = {}): TreeChannel => ({
   id,
-  parentID,
+  parentId,
   order: "0",
-  description: "",
+  topic: "",
   name: `channel ${id}`,
   depth,
   members: [],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SERVER_ID, serverInput, settingsInput } from "../../../test/support/adminService.js";
 import { type AdminApi, type Gateway, useGateway } from "../../../test/support/gateway.js";
-import { TeamSpeakProbeError } from "../teamspeak/teamSpeakProbe.js";
+import { TSProbeError } from "../teamspeak/teamSpeakProbe.js";
 
 const gateways = useGateway();
 
@@ -162,7 +162,7 @@ describe("POST /servers/:id/test", () => {
     expect(await json(await admin.post(`servers/${DEFAULT_SERVER_ID}/test`, {}))).toEqual({ ok: true, latencyMs: 12, hostPing });
     expect(gateway.probe).toHaveBeenCalledWith({ host: "ts.example.org", port: 9988 });
     expect((await json(await admin.get("servers"))).servers[0]).toMatchObject({ lastTestLatencyMs: 12, lastTestError: null });
-    gateway.probe.mockRejectedValueOnce(new TeamSpeakProbeError("NO_ANSWER", "silent"));
+    gateway.probe.mockRejectedValueOnce(new TSProbeError("NO_ANSWER", "silent"));
     expect(await json(await admin.post(`servers/${DEFAULT_SERVER_ID}/test`, {}))).toMatchObject({ ok: false, errorCode: "NO_ANSWER" });
     expect((await json(await admin.get("servers"))).servers[0]).toMatchObject({ lastTestLatencyMs: null, lastTestError: "NO_ANSWER" });
     expect(audit(gateway).slice(0, 2)).toEqual(["SERVER_UNAVAILABLE", "SERVER_UPDATED"]);

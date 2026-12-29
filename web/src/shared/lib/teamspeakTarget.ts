@@ -1,12 +1,12 @@
 export const DEFAULT_TEAM_SPEAK_PORT = "9987";
 
-export interface TeamSpeakTargetFields {
+export interface TSTargetFields {
   address: string;
   port: string;
 }
 
 /** Split a target of the form host:port or [ipv6]:port into the two form fields. */
-export function splitTeamSpeakTarget(value: unknown, fallbackPort = DEFAULT_TEAM_SPEAK_PORT): TeamSpeakTargetFields {
+export function splitTSTarget(value: unknown, fallbackPort = DEFAULT_TEAM_SPEAK_PORT): TSTargetFields {
   const input = typeof value === "string" ? value.trim() : "";
   if (!input) return { address: "", port: fallbackPort };
 
@@ -29,14 +29,14 @@ export function splitTeamSpeakTarget(value: unknown, fallbackPort = DEFAULT_TEAM
 }
 
 /** Build the canonical API value from the two user-facing fields. */
-export function combineTeamSpeakTarget(address: string, port: string): string {
+export function combineTSTarget(address: string, port: string): string {
   const normalizedAddress = stripBrackets(address.trim());
   const normalizedPort = port.trim() || DEFAULT_TEAM_SPEAK_PORT;
   if (!normalizedAddress) return "";
   return normalizedAddress.includes(":") ? `[${normalizedAddress}]:${normalizedPort}` : `${normalizedAddress}:${normalizedPort}`;
 }
 
-export function isValidTeamSpeakPort(value: string): boolean {
+export function isValidTSPort(value: string): boolean {
   return isPort(value.trim());
 }
 

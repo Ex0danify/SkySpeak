@@ -3,7 +3,7 @@ import type { IncomingMessage, Server } from "node:http";
 import { TSClient, type IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../infra/logging/logger.js";
 import { JoinTicketStore, type GatewayPolicy, type JoinTicketPayload } from "../join/index.js";
-import { SessionManager, type SessionTeardownReason } from "./session/voiceSessionManager.js";
+import { VoiceSessionManager, type SessionTeardownReason } from "./session/voiceSessionManager.js";
 import type { AdminSessionSummary, WebClientEntry } from "./voiceTypes.js";
 import { type VoiceDirectoryDeps } from "./directory/voiceDirectory.js";
 import { sendInitialState } from "./session/voiceConnection.js";
@@ -14,7 +14,7 @@ import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { cleanupEntry, getSessionSummaries, terminateSession, type SessionCleanupDeps } from "./session/voiceSessionAdmin.js";
 import type { LinkPreviewService } from "../linkPreview/index.js";
 import { isSameOrigin } from "../../infra/http/sameOrigin.js";
-import { ScreenShareHub, discoverExistingTeamSpeakStreams, handleScreenShareMessage } from "../screenShare/index.js";
+import { ScreenShareHub, discoverExistingTSStreams, handleScreenShareMessage } from "../screenShare/index.js";
 import { normalizeScreenShareIceServers, type ScreenShareIceServer } from "../../protocol/index.js";
 import { VOICE_SOCKET_PATH } from "../../protocol/http/index.js";
 
@@ -43,7 +43,7 @@ export interface VoiceBridgeOptions {
 const DIRECTORY_SYNC_TIMEOUT_MS = 15_000;
 
 export class VoiceBridge {
-  private readonly sessionManager = new SessionManager();
+  private readonly sessionManager = new VoiceSessionManager();
   private readonly entries = new Map<string, WebClientEntry>();
   private readonly screenHub: ScreenShareHub;
   private readonly identityLeases: IdentityLeaseStore;
@@ -75,7 +75,7 @@ export class VoiceBridge {
       handleScreenShareMessage: (entry, message, send) => handleScreenShareMessage(this.screenHub, entry, message, send),
       getScreenShareIceServers: () => this.screenShareIceServers,
       directorySyncTimeoutMs: () => this.options.directorySyncTimeoutMs ?? DIRECTORY_SYNC_TIMEOUT_MS,
-      discoverExistingTeamSpeakStreams: (entry) => discoverExistingTeamSpeakStreams(this.screenHub, entry),
+      discoverExistingTSStreams: (entry) => discoverExistingTSStreams(this.screenHub, entry),
       sessionRecorder: this.options.sessionRecorder,
       linkPreviews: this.options.linkPreviews,
     };

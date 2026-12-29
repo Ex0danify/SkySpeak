@@ -64,7 +64,7 @@ test.describe("invites", () => {
     const guest = await guestJoins(page, gateway, "ops-invited", link);
     await expect(guest.getByRole("textbox", { name: "Search members" })).toBeVisible();
     const member = [...gateway.ts.members.values()].find((candidate) => candidate.nickname === "ops-invited")!;
-    expect(gateway.ts.channels.get(member.channelID)?.name).toBe("Room A");
+    expect(gateway.ts.channels.get(member.channelId)?.name).toBe("Room A");
     await page.getByRole("button", { name: "Refresh" }).click();
     await expect(page.locator(".invite-row").filter({ hasText: "Room A" })).toContainText("1 used");
   });

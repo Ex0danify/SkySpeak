@@ -10,7 +10,7 @@ import type { CommandRequest } from "../../src/lib/teamspeak/command/commandTrac
 import { buildCommand } from "../../src/lib/teamspeak/wire/commandText.js";
 import type { TSClient } from "../../src/modules/teamspeak/teamSpeakClient";
 import { MAX_MODERATION_REASON_LENGTH } from "../../src/protocol";
-import { normalizeTeamSpeakError } from "../../src/modules/teamspeak/index.js";
+import { normalizeTSError } from "../../src/modules/teamspeak/index.js";
 import { poll } from "../support/poll";
 import { expect, test } from "./fixtures";
 import { GUEST_IDENTITY, identities } from "./identities";
@@ -160,7 +160,7 @@ test("the refusal of a banned identity says how long the ban lasts, timed, long 
         open.push(client);
         return undefined;
       },
-      (error: unknown) => normalizeTeamSpeakError(error),
+      (error: unknown) => normalizeTSError(error),
     );
     await query.call("bandelall");
     return { left: refusal?.diagnostics.banSeconds, said: JSON.stringify(refusal?.diagnostics.extraMessage) };
@@ -244,7 +244,7 @@ test("the powers of the welcome decide the channel groups an admin may give or t
   const [info] = await send(admin, clientInfo(admin.getClientId()));
   const refused = await send(guest, setClientChannelGroup(Number(regular.id), BigInt(room.id), BigInt(info!.client_database_id!))).then(
     () => null,
-    (error: unknown) => normalizeTeamSpeakError(error),
+    (error: unknown) => normalizeTSError(error),
   );
   expect(refused).not.toBeNull();
 });

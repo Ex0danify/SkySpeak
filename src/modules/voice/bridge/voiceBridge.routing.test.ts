@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { useGateway } from "../../../../test/support/gateway.js";
 import { ask, enableWebRtc, errorOf, joinVoice } from "../../../../test/support/voice.js";
 import type { WsClient } from "../../../../test/support/wsClient.js";
@@ -81,7 +81,7 @@ describe("a text frame goes to the first handler that claims it", () => {
   });
 
   it("a ready session claims screen share, command and unknown frames in that order without closing the socket", async () => {
-    const gateway = await gateways.start({ ts: new FakeTeamSpeakServer() });
+    const gateway = await gateways.start({ ts: new FakeTSServer() });
     const alice = await joinVoice(gateway, { nickname: "alice" });
     expect(await errorFor(alice.socket, { type: "screenShareJoin" })).toMatchObject({
       code: expect.stringMatching(/^INVALID_SCREEN_SHARE/),
