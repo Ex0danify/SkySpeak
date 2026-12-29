@@ -206,7 +206,7 @@ export async function connectTeamSpeak(ctx: VoiceConnection, hooks: VoiceConnect
       ctx.directory.applyClientEnter({
         id: ctx.state.selfId,
         nickname: ctx.entry.nickname,
-        channelID: ctx.state.selfChannelId,
+        channelId: ctx.state.selfChannelId,
         uid: "",
         serverGroups: [],
       });

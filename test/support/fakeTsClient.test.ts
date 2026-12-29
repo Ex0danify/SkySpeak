@@ -212,7 +212,7 @@ describe("channel rules", () => {
     const alice = make("alice");
     await alice.connect();
     const moves: bigint[] = [];
-    alice.on("clientMoved", (info) => moves.push(info.targetChannelID));
+    alice.on("clientMoved", (info) => moves.push(info.targetChannelId));
     await alice.switchChannel(2n);
     expect(alice.getChannelId()).toBe(2n);
     expect(moves).toEqual([2n]);
@@ -253,7 +253,7 @@ describe("move permission", () => {
     expect(error).toBeInstanceOf(TeamSpeakServerError);
     expect((error as TeamSpeakServerError).id).toBe(2568);
     expect(bob.getChannelId()).toBe(1n);
-    expect(server.members.get(bob.getClientId())!.channelID).toBe(1n);
+    expect(server.members.get(bob.getClientId())!.channelId).toBe(1n);
   });
 
   it("lets an admin move another client, tells the moved client, and ignores the channel password", async () => {
@@ -269,7 +269,7 @@ describe("move permission", () => {
     await admin.connect();
     await bob.connect();
     const moves: { id: number; channel: bigint; by: number }[] = [];
-    bob.on("clientMoved", (info) => moves.push({ id: info.id, channel: info.targetChannelID, by: info.invokerID }));
+    bob.on("clientMoved", (info) => moves.push({ id: info.id, channel: info.targetChannelId, by: info.invokerId }));
     await admin.moveClient(bob.getClientId(), 2n);
     expect(bob.getChannelId()).toBe(2n);
     expect(moves).toEqual([{ id: bob.getClientId(), channel: 2n, by: admin.getClientId() }]);

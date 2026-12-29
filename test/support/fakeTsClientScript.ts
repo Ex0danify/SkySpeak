@@ -87,7 +87,7 @@ export class FakeRemoteMember {
     this.server.deliverVoice(this.id, data, codec);
   }
   poke(target: FakeTSClient, message: string): void {
-    target.emit("poked", { invokerName: this.member.nickname, invokerUID: this.member.uid, invokerID: this.id, message });
+    target.emit("poked", { invokerName: this.member.nickname, invokerUid: this.member.uid, invokerId: this.id, message });
   }
   moveTo(channelId: bigint): void {
     this.server.moveMember(this.id, channelId);

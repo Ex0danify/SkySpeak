@@ -30,7 +30,7 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     const candidateSelfId = ctx.tsClient.getClientId();
     if (candidateSelfId > 0 && info.id === candidateSelfId) {
       ctx.state.selfId = candidateSelfId;
-      if (info.channelID !== undefined && info.channelID !== 0n) ctx.state.selfChannelId = info.channelID;
+      if (info.channelId !== undefined && info.channelId !== 0n) ctx.state.selfChannelId = info.channelId;
     }
     const wasKnown = ctx.entry.members.has(info.id);
     ctx.directory.applyClientEnter(info);
@@ -42,7 +42,7 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
       if (!wasKnown && info.id !== ctx.state.selfId)
         addServerEvent(ctx, "joined", `${info.nickname || "Unknown user"} joined the server`, {
           nickname: info.nickname,
-          ...channelRef(info.channelID),
+          ...channelRef(info.channelId),
         });
       scheduleMemberAvatarRefresh(ctx);
     }
@@ -68,25 +68,25 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
   });
 
   ctx.tsClient.on("clientMoved", (info) => {
-    if (info.targetChannelID === undefined || info.targetChannelID === 0n) return;
-    deps.reconcileScreenShareAfterClientMove(ctx.entry, info.id, info.targetChannelID);
+    if (info.targetChannelId === undefined || info.targetChannelId === 0n) return;
+    deps.reconcileScreenShareAfterClientMove(ctx.entry, info.id, info.targetChannelId);
     const movedMember = ctx.entry.members.get(info.id);
     const movedFrom = ctx.directory.getClientChannelId(info.id);
-    if (info.id === ctx.state.selfId) ctx.state.selfChannelId = info.targetChannelID;
-    ctx.directory.applyClientMoved(info.id, info.targetChannelID);
+    if (info.id === ctx.state.selfId) ctx.state.selfChannelId = info.targetChannelId;
+    ctx.directory.applyClientMoved(info.id, info.targetChannelId);
     refreshDirectory(ctx);
     if (ctx.state.tsReady && ctx.state.initialStateSent) {
       ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
-      const channelName = channelNameOf(ctx, info.targetChannelID);
+      const channelName = channelNameOf(ctx, info.targetChannelId);
       if (info.id === ctx.state.selfId) {
         addServerEvent(ctx, "selfMoved", `You moved to ${channelName || "another channel"}`, {
-          ...channelRef(info.targetChannelID),
+          ...channelRef(info.targetChannelId),
           ...(channelName === undefined ? {} : { channelName }),
         });
       } else {
         addServerEvent(ctx, "moved", `${movedMember?.nickname || "A user"} moved to another channel`, {
           nickname: movedMember?.nickname,
-          ...channelRef(info.targetChannelID),
+          ...channelRef(info.targetChannelId),
           ...(movedFrom === undefined ? {} : { fromChannelId: String(movedFrom) }),
           ...(channelName === undefined ? {} : { channelName }),
         });

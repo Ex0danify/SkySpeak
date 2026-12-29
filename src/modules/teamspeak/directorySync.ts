@@ -3,7 +3,7 @@ import type { TSClientInfo as ClientInfo, TSDirectoryClient as DirectoryClientIn
 type DirectoryDelta =
   | { type: "clientEnter"; info: ClientInfo }
   | { type: "clientLeave"; id: number }
-  | { type: "clientMoved"; id: number; channelID: bigint }
+  | { type: "clientMoved"; id: number; channelId: bigint }
   | { type: "clientUpdated"; info: DirectoryClientInfo };
 
 /**
@@ -40,8 +40,8 @@ export class DirectorySynchronizer {
     this.applyOrQueue({ type: "clientLeave", id });
   }
 
-  applyClientMoved(id: number, channelID: bigint): void {
-    this.applyOrQueue({ type: "clientMoved", id, channelID });
+  applyClientMoved(id: number, channelId: bigint): void {
+    this.applyOrQueue({ type: "clientMoved", id, channelId });
   }
 
   applyClientUpdated(info: DirectoryClientInfo): void {
@@ -50,7 +50,7 @@ export class DirectorySynchronizer {
 
   /** The channel a client is in, or undefined for a client the directory does not know (yet, or any more). */
   getClientChannelId(id: number): bigint | undefined {
-    return this.clients.get(id)?.channelID;
+    return this.clients.get(id)?.channelId;
   }
 
   /** What group commands address a client by. Undefined while the server has not said (it sends 0 then). */
@@ -99,6 +99,6 @@ export class DirectorySynchronizer {
       return;
     }
     const current = this.clients.get(delta.id);
-    if (current) this.clients.set(delta.id, { ...current, channelID: delta.channelID });
+    if (current) this.clients.set(delta.id, { ...current, channelId: delta.channelId });
   }
 }

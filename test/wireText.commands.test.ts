@@ -119,7 +119,7 @@ describe("names the gateway fills in (voiceDirectoryView)", () => {
       clients: [
         {
           id: 5,
-          channelID: 1n,
+          channelId: 1n,
           nickname: "",
           uid: "",
           serverGroups: [],

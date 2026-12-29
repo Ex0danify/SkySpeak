@@ -268,7 +268,7 @@ describe("the handshake", () => {
       if (!created?.isConnected()) throw new Error("the fake client is not connected yet");
       return created;
     });
-    client.emit("clientEnter", { nickname: "carol", uid: "remote-carol", serverGroups: [], channelID: 3n, type: 0, id: 99 });
+    client.emit("clientEnter", { nickname: "carol", uid: "remote-carol", serverGroups: [], channelId: 3n, type: 0, id: 99 });
     client.emit("directorySnapshot", gateway.ts.snapshot());
     const connected = await socket.waitForMessage("connected");
     expect((connected.members as { nickname: string }[]).map((member) => member.nickname).sort()).toEqual(["alice", "bob", "carol"]);

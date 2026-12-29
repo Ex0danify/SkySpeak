@@ -172,7 +172,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
     backend.on("groupChanged", (change) => this.emit("groupChanged", change));
 
     backend.on("clientMoved", (info) => {
-      if (info.id === this.clientId && info.targetChannelID !== 0n) this.preferredChannelId = info.targetChannelID;
+      if (info.id === this.clientId && info.targetChannelId !== 0n) this.preferredChannelId = info.targetChannelId;
       this.emit("clientMoved", info);
     });
 

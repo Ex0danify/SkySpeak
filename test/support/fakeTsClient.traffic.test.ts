@@ -124,9 +124,9 @@ describe("poke, away and mute", () => {
     const { join } = setup();
     const alice = await join("alice");
     const bob = await join("bob");
-    const pokes = collect<{ invokerName: string; invokerID: number; message: string }>(bob, "poked");
+    const pokes = collect<{ invokerName: string; invokerId: number; message: string }>(bob, "poked");
     await alice.poke(bob.getClientId(), "wake up");
-    expect(pokes).toMatchObject([{ invokerName: "alice", invokerID: alice.getClientId(), message: "wake up" }]);
+    expect(pokes).toMatchObject([{ invokerName: "alice", invokerId: alice.getClientId(), message: "wake up" }]);
     await expect(alice.poke(999, "x")).rejects.toMatchObject({ id: 512 });
   });
 
@@ -161,7 +161,7 @@ describe("scripted members", () => {
     const alice = await join("alice");
     const events: string[] = [];
     alice.on("clientEnter", (info) => events.push(`enter ${info.nickname}`));
-    alice.on("clientMoved", (info) => events.push(`moved ${info.targetChannelID}`));
+    alice.on("clientMoved", (info) => events.push(`moved ${info.targetChannelId}`));
     alice.on("clientUpdated", (info) => events.push(`updated ${info.away}`));
     alice.on("clientLeave", (info) => events.push(`leave ${info.id}`));
     const remote = server.addMember("remote", 2n);

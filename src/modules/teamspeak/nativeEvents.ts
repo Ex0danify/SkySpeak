@@ -18,7 +18,7 @@ const KICK_REASONS: ReadonlySet<number> = new Set([ReasonId.kickedFromChannel, R
 export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TeamSpeakBackendEvents>): void {
   const snapshot = () => target.emit("directorySnapshot", directorySnapshot(source.session));
   const leaveOutOfView = (clients: readonly SessionClient[]) => {
-    for (const client of clients) target.emit("clientLeave", { id: client.id, reasonID: 0, reasonMsg: "", targetID: 0 });
+    for (const client of clients) target.emit("clientLeave", { id: client.id, reasonId: 0, reasonMsg: "", targetId: 0 });
   };
 
   source.on("welcomeComplete", snapshot);
@@ -38,19 +38,19 @@ export function forwardConnectionEvents(source: EventSource, target: EventEmitte
   source.on("clientLeave", (event) =>
     target.emit("clientLeave", {
       id: event.client.id,
-      reasonID: event.reasonId,
+      reasonId: event.reasonId,
       reasonMsg: event.reasonMessage,
-      targetID: Number(event.toChannelId),
+      targetId: Number(event.toChannelId),
     }),
   );
   source.on("clientMoved", (event) =>
     target.emit("clientMoved", {
       id: event.client.id,
-      targetChannelID: event.client.channelId,
-      reasonID: event.reasonId,
-      invokerID: event.invoker?.id ?? 0,
+      targetChannelId: event.client.channelId,
+      reasonId: event.reasonId,
+      invokerId: event.invoker?.id ?? 0,
       invokerName: event.invoker?.name ?? "",
-      invokerUID: event.invoker?.uid ?? "",
+      invokerUid: event.invoker?.uid ?? "",
     }),
   );
   source.on("clientUpdated", (event) => target.emit("clientUpdated", directoryClient(event.client)));
@@ -83,9 +83,9 @@ export function forwardConnectionEvents(source: EventSource, target: EventEmitte
   );
   source.on("poked", (event) =>
     target.emit("poked", {
-      invokerID: event.invoker.id,
+      invokerId: event.invoker.id,
       invokerName: event.invoker.name,
-      invokerUID: event.invoker.uid,
+      invokerUid: event.invoker.uid,
       message: event.message,
     }),
   );

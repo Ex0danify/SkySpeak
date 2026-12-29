@@ -233,7 +233,7 @@ export function fakeChannels(client: FakeTSClient) {
       existing(id);
       const gone = new Set(below(id));
       for (const member of [...server.members.values()]) {
-        if (gone.has(member.channelID)) server.moveMember(member.id, server.defaultChannelId);
+        if (gone.has(member.channelId)) server.moveMember(member.id, server.defaultChannelId);
       }
       for (const channelId of gone) server.channels.delete(channelId);
       announce();

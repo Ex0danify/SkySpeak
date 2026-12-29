@@ -75,7 +75,7 @@ test.describe("join form", () => {
     await joinButton(page).click();
     await expectInRoom(page, "join-target");
     const self = [...gateway.ts.members.values()].find((member) => member.nickname === "join-target")!;
-    expect(gateway.ts.channels.get(self.channelID)?.name).toBe("Room B");
+    expect(gateway.ts.channels.get(self.channelId)?.name).toBe("Room B");
   });
 
   test("the channel of the link fills the form", async ({ page }) => {
@@ -87,7 +87,7 @@ test.describe("join form", () => {
     await submitJoin(page, "join-default");
     await expectInRoom(page, "join-default");
     const self = [...gateway.ts.members.values()].find((member) => member.nickname === "join-default")!;
-    expect(self.channelID).toBe(gateway.ts.defaultChannelId);
+    expect(self.channelId).toBe(gateway.ts.defaultChannelId);
   });
 
   test("a refused join shows the reason and its code, and the form stays usable", async ({ page, gateway }) => {

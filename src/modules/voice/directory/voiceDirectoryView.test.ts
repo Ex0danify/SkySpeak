@@ -35,7 +35,7 @@ describe("mapChannelTree", () => {
         nickname: "",
         uid: "u7",
         serverGroups: ["6", "8"],
-        channelID: 1n,
+        channelId: 1n,
         away: false,
         awayMessage: "",
         inputMuted: false,
@@ -47,7 +47,7 @@ describe("mapChannelTree", () => {
         nickname: "Bob",
         uid: "",
         serverGroups: [],
-        channelID: 2n,
+        channelId: 2n,
         away: true,
         awayMessage: "brb",
         inputMuted: true,
@@ -129,22 +129,22 @@ describe("normalizeDirectorySnapshot", () => {
 
   it("adds self to the requested channel by case-insensitive name", () => {
     const out = normalizeDirectorySnapshot(snapshot(channels, []), 5, 0n, "me", " GAME ");
-    expect(out.clients).toEqual([{ id: 5, nickname: "me", uid: "", channelID: 2n, serverGroups: [] }]);
+    expect(out.clients).toEqual([{ id: 5, nickname: "me", uid: "", channelId: 2n, serverGroups: [] }]);
   });
 
   it("falls back to the first channel", () => {
-    expect(normalizeDirectorySnapshot(snapshot(channels, []), 5, 0n, "me").clients[0]!.channelID).toBe(1n);
+    expect(normalizeDirectorySnapshot(snapshot(channels, []), 5, 0n, "me").clients[0]!.channelId).toBe(1n);
   });
 
   it("prefers the known self channel over the snapshot's", () => {
-    const snap = snapshot(channels, [{ id: 5, nickname: "me", uid: "", channelID: 1n }]);
+    const snap = snapshot(channels, [{ id: 5, nickname: "me", uid: "", channelId: 1n }]);
     const out = normalizeDirectorySnapshot(snap, 5, 2n, "me");
-    expect(out.clients[0]!.channelID).toBe(2n);
-    expect(snap.clients[0]!.channelID).toBe(1n);
+    expect(out.clients[0]!.channelId).toBe(2n);
+    expect(snap.clients[0]!.channelId).toBe(1n);
   });
 
   it("keeps the snapshot channel when self is already placed", () => {
-    const snap = snapshot(channels, [{ id: 5, nickname: "me", uid: "", channelID: 2n }]);
-    expect(normalizeDirectorySnapshot(snap, 5, 0n, "me").clients[0]!.channelID).toBe(2n);
+    const snap = snapshot(channels, [{ id: 5, nickname: "me", uid: "", channelId: 2n }]);
+    expect(normalizeDirectorySnapshot(snap, 5, 0n, "me").clients[0]!.channelId).toBe(2n);
   });
 });

@@ -12,7 +12,7 @@ function channel(id: number, name = `channel ${id}`): ChannelInfo {
 }
 
 function client(id: number, extra: Partial<DirectoryClientInfo> = {}): DirectoryClientInfo {
-  return { id, nickname: `user${id}`, uid: `uid${id}`, serverGroups: [], channelID: 1n, ...extra };
+  return { id, nickname: `user${id}`, uid: `uid${id}`, serverGroups: [], channelId: 1n, ...extra };
 }
 
 function snapshot(clients: DirectoryClientInfo[], channels: ChannelInfo[] = [channel(1)]): TSDirectorySnapshot {
@@ -59,8 +59,8 @@ describe("DirectorySynchronizer snapshots", () => {
   it("merges fields of a client seen twice, the later snapshot winning", () => {
     const sync = new DirectorySynchronizer();
     sync.applySnapshot(snapshot([client(1, { nickname: "old", away: true })]));
-    sync.applySnapshot(snapshot([client(1, { nickname: "new", channelID: 5n })]));
-    expect(sync.getSnapshot()!.clients).toEqual([client(1, { nickname: "new", channelID: 5n, away: true })]);
+    sync.applySnapshot(snapshot([client(1, { nickname: "new", channelId: 5n })]));
+    expect(sync.getSnapshot()!.clients).toEqual([client(1, { nickname: "new", channelId: 5n, away: true })]);
   });
 
   it("takes the channel list of the latest snapshot as is", () => {
@@ -79,7 +79,7 @@ describe("DirectorySynchronizer deltas", () => {
     sync.applyClientUpdated(client(2, { nickname: "renamed", inputMuted: true }));
     sync.applyClientMoved(2, 7n);
     expect(sync.getSnapshot()!.clients.find((entry) => entry.id === 2)).toEqual(
-      client(2, { nickname: "renamed", inputMuted: true, channelID: 7n }),
+      client(2, { nickname: "renamed", inputMuted: true, channelId: 7n }),
     );
     sync.applyClientLeave(1);
     expect(ids(sync)).toEqual([2]);
@@ -115,7 +115,7 @@ describe("DirectorySynchronizer deltas", () => {
     expect(sync.getSnapshot()).toBeNull();
     sync.applySnapshot(snapshot([client(3)]));
     // 3 was in the snapshot but its leave was queued earlier, so it is gone; 2 entered and moved.
-    expect(sync.getSnapshot()!.clients).toEqual([client(2, { channelID: 5n })]);
+    expect(sync.getSnapshot()!.clients).toEqual([client(2, { channelId: 5n })]);
   });
 
   it("lets a queued leave win over the same client in the snapshot, and a queued enter survive it", () => {

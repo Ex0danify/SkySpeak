@@ -114,7 +114,7 @@ describe("moving another member", () => {
       type: "commandCompleted",
       requestId: "mv",
     });
-    expect(gateway.ts.members.get(bob.id)!.channelID).toBe(3n);
+    expect(gateway.ts.members.get(bob.id)!.channelId).toBe(3n);
     await session.socket.waitForMessage(
       (message) =>
         message.type === "channelList" &&
@@ -130,7 +130,7 @@ describe("moving another member", () => {
     const session = await alice(gateway);
     gateway.ts.adminUids.add(session.client.uid);
     expect(await ask(session, "moveClient", { clientId: bob.id, channelId: "4" }, "mv")).toMatchObject({ type: "commandCompleted" });
-    expect(gateway.ts.members.get(bob.id)!.channelID).toBe(4n);
+    expect(gateway.ts.members.get(bob.id)!.channelId).toBe(4n);
   });
 
   it("reports PERMISSION_DENIED when TeamSpeak refuses a guest, and leaves the member where they are", async () => {
@@ -139,7 +139,7 @@ describe("moving another member", () => {
     const session = await alice(gateway);
     const answer = await ask(session, "moveClient", { clientId: bob.id, channelId: "3" }, "mv");
     expect(answer).toMatchObject({ type: "error", requestId: "mv", error: { code: "PERMISSION_DENIED", recoverable: false } });
-    expect(gateway.ts.members.get(bob.id)!.channelID).toBe(2n);
+    expect(gateway.ts.members.get(bob.id)!.channelId).toBe(2n);
   });
 
   it("answers from its own directory, without asking TeamSpeak, for yourself, a stranger or a missing channel", async () => {
@@ -150,7 +150,7 @@ describe("moving another member", () => {
     expect(errorOf(await ask(session, "moveClient", { clientId: session.id, channelId: "3" }))).toMatchObject({ code: "CANNOT_MOVE_SELF" });
     expect(errorOf(await ask(session, "moveClient", { clientId: 4242, channelId: "3" }))).toMatchObject({ code: "CLIENT_NOT_FOUND" });
     expect(errorOf(await ask(session, "moveClient", { clientId: bob.id, channelId: "999" }))).toMatchObject({ code: "CHANNEL_NOT_FOUND" });
-    expect(gateway.ts.members.get(bob.id)!.channelID).toBe(2n);
+    expect(gateway.ts.members.get(bob.id)!.channelId).toBe(2n);
   });
 });
 

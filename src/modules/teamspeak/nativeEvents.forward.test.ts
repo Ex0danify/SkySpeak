@@ -46,7 +46,7 @@ describe("forwardConnectionEvents", () => {
     const { source, seen } = forward();
     source.emit("channelsUnsubscribed", { type: "channelsUnsubscribed", channels: [channel], clients: [client] });
     expect(seen).toEqual([
-      ["clientLeave", { id: 7, reasonID: 0, reasonMsg: "", targetID: 0 }],
+      ["clientLeave", { id: 7, reasonId: 0, reasonMsg: "", targetId: 0 }],
       ["directorySnapshot", SNAPSHOT],
     ]);
   });

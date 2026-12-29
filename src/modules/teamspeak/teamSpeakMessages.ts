@@ -38,7 +38,7 @@ export interface TSClientInfo {
   nickname: string;
   uid: string;
   serverGroups: string[];
-  channelID: bigint;
+  channelId: bigint;
 }
 
 /** What the server reports about a client beyond `TSClientInfo`. */
@@ -78,24 +78,24 @@ export interface TSDirectorySnapshot {
 
 export interface TSClientLeave {
   id: number;
-  reasonID: number;
+  reasonId: number;
   reasonMsg: string;
-  targetID: number;
+  targetId: number;
 }
 
 export interface TSClientMoved {
   id: number;
-  targetChannelID: bigint;
-  reasonID: number;
-  invokerID: number;
+  targetChannelId: bigint;
+  reasonId: number;
+  invokerId: number;
   invokerName: string;
-  invokerUID: string;
+  invokerUid: string;
 }
 
 export interface TSPoke {
-  invokerID: number;
+  invokerId: number;
   invokerName: string;
-  invokerUID: string;
+  invokerUid: string;
   message: string;
 }
 

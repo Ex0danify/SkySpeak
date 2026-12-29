@@ -25,7 +25,7 @@ export function mapChannelTree(snapshot: TSDirectorySnapshot, avatarCache = new 
     ...(channel.isDefault ? { isDefault: true } : {}),
     description: channel.description || "",
     members: snapshot.clients
-      .filter((client) => client.channelID === channel.id)
+      .filter((client) => client.channelId === channel.id)
       .map((client) => {
         const avatar = client.uid ? avatarCache.get(client.uid) : undefined;
         return {
@@ -62,7 +62,7 @@ export function normalizeDirectorySnapshot(
 
   const clients = snapshot.clients.slice();
   const selfIndex = clients.findIndex((client) => client.id === selfId);
-  const snapshotChannelId = selfIndex >= 0 ? clients[selfIndex]!.channelID : 0n;
+  const snapshotChannelId = selfIndex >= 0 ? clients[selfIndex]!.channelId : 0n;
   const requestedName = requestedChannelName?.trim().toLocaleLowerCase();
   const requestedChannel = requestedName
     ? snapshot.channels.find((channel) => channel.name.trim().toLocaleLowerCase() === requestedName)
@@ -71,9 +71,9 @@ export function normalizeDirectorySnapshot(
   const resolvedChannelId = selfChannelId !== 0n ? selfChannelId : fallbackChannelId;
   if (selfIndex >= 0) {
     const current = clients[selfIndex]!;
-    if (resolvedChannelId !== 0n) clients[selfIndex] = { ...current, channelID: resolvedChannelId };
+    if (resolvedChannelId !== 0n) clients[selfIndex] = { ...current, channelId: resolvedChannelId };
   } else if (resolvedChannelId !== 0n) {
-    clients.push({ id: selfId, nickname, uid: "", channelID: resolvedChannelId, serverGroups: [] });
+    clients.push({ id: selfId, nickname, uid: "", channelId: resolvedChannelId, serverGroups: [] });
   }
 
   return { ...snapshot, clients };

@@ -107,8 +107,8 @@ describe("NativeBackend on the loopback server", () => {
         { id: 2n, parentID: 0n, order: 1n, name: "Talk" },
       ],
       clients: [
-        { id: 3, nickname: "Native Tester", channelID: 1n, away: false },
-        { id: 7, nickname: "Other", channelID: 1n, away: true },
+        { id: 3, nickname: "Native Tester", channelId: 1n, away: false },
+        { id: 7, nickname: "Other", channelId: 1n, away: true },
       ],
     });
   });
@@ -178,10 +178,10 @@ describe("NativeBackend on the loopback server", () => {
     expect(events).toEqual([
       {
         type: "clientMoved",
-        payload: { id: 7, targetChannelID: 2n, reasonID: 1, invokerID: 3, invokerName: "Native Tester", invokerUID: "u" },
+        payload: { id: 7, targetChannelId: 2n, reasonId: 1, invokerId: 3, invokerName: "Native Tester", invokerUid: "u" },
       },
       { type: "clientUpdated", payload: expect.objectContaining({ id: 7, inputMuted: true, away: true }) },
-      { type: "clientLeave", payload: { id: 7, reasonID: 8, reasonMsg: "gone", targetID: 0 } },
+      { type: "clientLeave", payload: { id: 7, reasonId: 8, reasonMsg: "gone", targetId: 0 } },
     ]);
   });
 
@@ -238,7 +238,7 @@ describe("NativeBackend on the loopback server", () => {
         type: "textMessage",
         payload: { invokerName: "Other", invokerId: 7, invokerUid: "o", message: "hi there", targetMode: 1, targetId: 3n },
       },
-      { type: "poked", payload: { invokerID: 7, invokerName: "Other", invokerUID: "o", message: "hey" } },
+      { type: "poked", payload: { invokerId: 7, invokerName: "Other", invokerUid: "o", message: "hey" } },
       { type: "rawNotification", payload: { name: "notifystreamstarted", params: { id: "1", clid: "7" } } },
       { type: "rawNotification", payload: { name: "notifystreamstarted", params: { id: "2", clid: "8" } } },
     ]);
