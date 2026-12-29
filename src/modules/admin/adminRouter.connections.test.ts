@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { TeamSpeakServerError } from "../../lib/teamspeak/index.js";
-import { FakeTeamSpeakServer } from "../../../test/support/fakeTsClient.js";
+import { TSServerError } from "../../lib/teamspeak/index.js";
+import { FakeTSServer } from "../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway } from "../../../test/support/gateway.js";
 import { settingsInput } from "../../../test/support/adminService.js";
 
@@ -57,7 +57,7 @@ describe("connection history", () => {
 
   it("records a refused join as failed, with the reason TeamSpeak gave and a warning in the event log", async () => {
     const { gateway, admin } = await start();
-    gateway.ts.failNext("connect", new TeamSpeakServerError({ id: 513, serverMessage: "nickname is already in use" }));
+    gateway.ts.failNext("connect", new TSServerError({ id: 513, serverMessage: "nickname is already in use" }));
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));
     await socket.waitForClose();
     await vi.waitFor(async () => expect((await json(await admin.get("connections"))).records[0].status).toBe("failed"));
@@ -71,7 +71,7 @@ describe("connection history", () => {
   });
 
   it("closes the record of a session whose TeamSpeak client could not be created", async () => {
-    class BrokenServer extends FakeTeamSpeakServer {
+    class BrokenServer extends FakeTSServer {
       override readonly createClient = () => {
         throw new Error("no native library");
       };

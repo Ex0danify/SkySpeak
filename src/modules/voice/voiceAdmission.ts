@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { DirectorySynchronizer, leaseKey, TSClient, type IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../infra/logging/logger.js";
-import { formatTeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import { formatTSTarget } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../relay/index.js";
 import { handleRawScreenNotification, type ScreenShareHub } from "../screenShare/index.js";
@@ -17,7 +17,7 @@ import { handleUplinkFrame } from "./audio/audioUplink.js";
 import { createUplinkOpusEncoder } from "./audio/opusEncoder.js";
 import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { registerVoiceDirectory, type VoiceDirectoryDeps } from "./directory/voiceDirectory.js";
-import { connectTeamSpeak, registerVoiceConnection } from "./session/voiceConnection.js";
+import { connectTS, registerVoiceConnection } from "./session/voiceConnection.js";
 import { registerVoiceChat } from "./messages/voiceChat.js";
 import { resolveClientIp } from "../../infra/http/clientIp.js";
 import { announceConnecting } from "./session/announceConnecting.js";
@@ -41,7 +41,7 @@ export interface ConnectionHooks {
   handleScreenShareMessage(entry: WebClientEntry, message: ScreenShareMessage, send: SendFrame): void;
   getScreenShareIceServers(): ScreenShareIceServer[];
   directorySyncTimeoutMs(): number;
-  discoverExistingTeamSpeakStreams(entry: WebClientEntry): Promise<void>;
+  discoverExistingTSStreams(entry: WebClientEntry): Promise<void>;
   sessionRecorder?: SessionRecorder;
   linkPreviews?: LinkPreviewService;
 }
@@ -112,7 +112,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
 
   const identityLeaseKey = identity ? leaseKey(target, identity) : "";
   if (identityLeaseKey && !deps.identityLeases.acquire(identityLeaseKey, entryId)) {
-    deps.logger.warn({ entryId, nickname, target: formatTeamSpeakTarget(target) }, "TeamSpeak identity already in use");
+    deps.logger.warn({ entryId, nickname, target: formatTSTarget(target) }, "TeamSpeak identity already in use");
     void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
     ws.close(GATEWAY_CLOSE.IDENTITY_IN_USE, "IDENTITY_IN_USE");
     return;
@@ -167,7 +167,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
       ? {
           accelerationRelay: {
             name: acceleration.name,
-            target: formatTeamSpeakTarget({ host: acceleration.relayHost, port: acceleration.relayPort }),
+            target: formatTSTarget({ host: acceleration.relayHost, port: acceleration.relayPort }),
           },
         }
       : {}),
@@ -296,5 +296,5 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     return;
   }
 
-  void connectTeamSpeak(ctx, deps.hooks, false);
+  void connectTS(ctx, deps.hooks, false);
 }

@@ -1,6 +1,6 @@
 import { generateIdentity } from "../../../lib/teamspeak/index.js";
 import { describe, expect, it, vi } from "vitest";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { useGateway } from "../../../../test/support/gateway.js";
 import { joinVoice } from "../../../../test/support/voice.js";
 import type { JsonMessage } from "../../../../test/support/wsClient.js";
@@ -33,7 +33,7 @@ describe("the initial state", () => {
   });
 
   it("puts the session's own client id, every member and one connection event into `connected`", async () => {
-    const ts = new FakeTeamSpeakServer();
+    const ts = new FakeTSServer();
     ts.addMember("bob", 2n);
     const gateway = await gateways.start({ ts });
     const { socket, client, id } = await joinVoice(gateway, { nickname: "alice" });
@@ -76,7 +76,7 @@ describe("the initial state", () => {
   });
 
   it("sends the channel tree with string ids, parents, and each member under their channel", async () => {
-    const ts = new FakeTeamSpeakServer({
+    const ts = new FakeTSServer({
       channels: [
         { id: 1n, name: "Lobby" },
         { id: 2n, name: "Games" },
@@ -260,7 +260,7 @@ describe("members after the initial state", () => {
 
 describe("the handshake", () => {
   it("applies a member who entered before the snapshot on top of it (handlers exist before connect)", async () => {
-    const gateway = await gateways.start({ ts: new FakeTeamSpeakServer({ withholdSnapshot: true }) });
+    const gateway = await gateways.start({ ts: new FakeTSServer({ withholdSnapshot: true }) });
     gateway.ts.addMember("bob", 2n);
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));
     const client = await vi.waitFor(() => {
@@ -275,7 +275,7 @@ describe("the handshake", () => {
   });
 
   it("a snapshot that arrives in time completes the join, and commands answer SESSION_NOT_READY until it does", async () => {
-    const gateway = await gateways.start({ ts: new FakeTeamSpeakServer({ withholdSnapshot: true }) });
+    const gateway = await gateways.start({ ts: new FakeTSServer({ withholdSnapshot: true }) });
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));
     const client = await vi.waitFor(() => {
       const created = gateway.ts.created[0];
@@ -293,7 +293,7 @@ describe("the handshake", () => {
 
   it("without a directory snapshot the session fails with TIMEOUT after the bounded wait and is closed", async () => {
     const gateway = await gateways.start({
-      ts: new FakeTeamSpeakServer({ withholdSnapshot: true }),
+      ts: new FakeTSServer({ withholdSnapshot: true }),
       voiceBridgeOptions: { directorySyncTimeoutMs: 100 },
     });
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));

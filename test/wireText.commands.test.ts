@@ -1,9 +1,9 @@
 // The wire text the gateway sends, pinned row by row (command errors and server events). The
 // message column is English and for logs only, optional fields ride beside it. Expected text in another
 // script uses escapes so the files stay English.
-import { TeamSpeakServerError } from "../src/lib/teamspeak/index.js";
+import { TSServerError } from "../src/lib/teamspeak/index.js";
 import { describe, expect, it, vi } from "vitest";
-import { FakeTeamSpeakServer } from "./support/fakeTsClient.js";
+import { FakeTSServer } from "./support/fakeTsClient.js";
 import { useGateway } from "./support/gateway.js";
 import { joinVoice } from "./support/voice.js";
 import { mapChannelTree } from "../src/modules/voice/directory/voiceDirectoryView.js";
@@ -82,7 +82,7 @@ describe("command errors (voiceCommands)", () => {
   it("a failing switch answers the classified code, or CHANNEL_SWITCH_FAILED", async () => {
     const full = entryWith({
       switchChannel: async () => {
-        throw new TeamSpeakServerError({ id: 515, serverMessage: "server is full" });
+        throw new TSServerError({ id: 515, serverMessage: "server is full" });
       },
     });
     expect(await run(full, "switchChannel", { channelId: "2" })).toEqual(failure("CHANNEL_FULL", "This channel is full"));
@@ -97,7 +97,7 @@ describe("command errors (voiceCommands)", () => {
   it("any other failing command answers the classified code, or OPERATION_FAILED", async () => {
     const denied = entryWith({
       moveClient: async () => {
-        throw new TeamSpeakServerError({ id: 2568, serverMessage: "insufficient client permissions" });
+        throw new TSServerError({ id: 2568, serverMessage: "insufficient client permissions" });
       },
     });
     expect(await run(denied, "moveClient", { clientId: 7, channelId: "2" })).toEqual(
@@ -140,7 +140,7 @@ describe("names the gateway fills in (voiceDirectoryView)", () => {
 describe("server events as the browser receives them", () => {
   const gateways = useGateway();
   const newServer = () =>
-    new FakeTeamSpeakServer({
+    new FakeTSServer({
       channels: [
         { id: 1n, name: "Lobby" },
         { id: 2n, name: "Room A" },

@@ -1,7 +1,7 @@
 import { createSocket, type Socket } from "node:dgram";
 import { once } from "node:events";
 import { afterEach, describe, expect, it } from "vitest";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { openUdpChannel } from "./udpChannel.js";
 
 const servers: Socket[] = [];
@@ -70,7 +70,7 @@ describe("openUdpChannel", () => {
   it("reports a send that throws as an error on a later turn and closes", async () => {
     const server = await udpServer("udp4", "127.0.0.1");
     const channel = await openUdpChannel({ host: "127.0.0.1", port: server.port });
-    const errors: TeamSpeakTransportError[] = [];
+    const errors: TSTransportError[] = [];
     channel.attach({ message: () => undefined, error: (error) => errors.push(error) });
     channel.send(42 as unknown as Uint8Array);
     expect(errors).toHaveLength(0);

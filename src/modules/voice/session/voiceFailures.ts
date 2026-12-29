@@ -1,8 +1,8 @@
-import { normalizeTeamSpeakError, teamSpeakServerErrorCode } from "../../teamspeak/index.js";
+import { normalizeTSError, tsServerErrorCode } from "../../teamspeak/index.js";
 import type { MessageCode, MessageParams, SendFrame } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 
-export function publicFailureDetail(error: ReturnType<typeof normalizeTeamSpeakError>): string | undefined {
+export function publicFailureDetail(error: ReturnType<typeof normalizeTSError>): string | undefined {
   const serverMessage = error.diagnostics.serverMessage?.trim();
   const serverId = error.diagnostics.id?.trim();
   const detail = [serverMessage, serverId ? `server error id=${serverId}` : ""].filter(Boolean).join("; ");
@@ -16,13 +16,13 @@ export function publicFailureDetail(error: ReturnType<typeof normalizeTeamSpeakE
 }
 
 /** How long a ban lasts, for the banner of someone it removed or refuses. Only a ban has it. */
-export function banFields(error: ReturnType<typeof normalizeTeamSpeakError>): { banSeconds?: number } {
+export function banFields(error: ReturnType<typeof normalizeTSError>): { banSeconds?: number } {
   const { banSeconds } = error.diagnostics;
   return banSeconds === undefined ? {} : { banSeconds };
 }
 
 /** The level a server asks of the identity it refused, so the browser can offer to raise it. */
-export function identityLevelFields(error: ReturnType<typeof normalizeTeamSpeakError>): { requiredLevel?: number } {
+export function identityLevelFields(error: ReturnType<typeof normalizeTSError>): { requiredLevel?: number } {
   const { requiredLevel } = error.diagnostics;
   return requiredLevel === undefined ? {} : { requiredLevel };
 }
@@ -46,8 +46,8 @@ function classifyCode(error: unknown, fallbackCode: MessageCode, fallbackMessage
   // A server error id is authoritative when the SDK kept it, so it goes before the keyword rules
   // (781 channel password, 2568 permissions, 515/2817 limits) instead of guessing from prose.
   const serverCode =
-    teamSpeakServerErrorCode(isRecord(error) ? (error.id ?? error.code) : undefined) ??
-    teamSpeakServerErrorCode(/\bid[\s=:]*(\d{3,5})\b/.exec(normalized)?.[1]);
+    tsServerErrorCode(isRecord(error) ? (error.id ?? error.code) : undefined) ??
+    tsServerErrorCode(/\bid[\s=:]*(\d{3,5})\b/.exec(normalized)?.[1]);
   if (serverCode) {
     if (serverCode === "identity_security_level_too_low")
       return { code: "PERMISSION_DENIED", message: "You do not have permission to do this" };

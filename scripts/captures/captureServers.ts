@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { poll } from "../../e2e/support/poll.js";
 import { LICENSE_VARIABLE, startServer, stopServer, WebQuery } from "../../e2e/real/server.js";
-import type { TeamSpeakConnection } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
-import { probeTeamSpeak } from "../../src/modules/teamspeak/index.js";
+import type { TSConnection } from "../../src/lib/teamspeak/client/teamSpeakConnection.js";
+import { probeTS } from "../../src/modules/teamspeak/index.js";
 import { fixtureFolder } from "../../src/lib/teamspeak/testing/index.js";
 import { requireConsent, terminal } from "./licenseConsent.js";
 import { type Administrator, queryParams } from "./serverAdmin.js";
@@ -42,7 +42,7 @@ export interface CaptureServer {
   host: string;
   port: number;
   /** How to run commands that take more rights than a guest has, like creating permanent channels or kicking. */
-  administrator(witness: TeamSpeakConnection): Promise<Administrator>;
+  administrator(witness: TSConnection): Promise<Administrator>;
   stop(): Promise<void>;
 }
 
@@ -66,7 +66,7 @@ function licenseText({ imageVariable, image, licensePath }: ServerImage): string
 async function waitForVoice(host: string, port: number): Promise<void> {
   await poll(
     () =>
-      probeTeamSpeak({ host, port }).then(
+      probeTS({ host, port }).then(
         () => true,
         () => false,
       ),
@@ -92,7 +92,7 @@ async function startTs6(): Promise<CaptureServer> {
 }
 
 /** A TS3 server prints a server admin key on its first start, which the witness redeems. */
-async function ts3Administrator(witness: TeamSpeakConnection): Promise<Administrator> {
+async function ts3Administrator(witness: TSConnection): Promise<Administrator> {
   const token = await poll(
     async () => /token=(\S+)/.exec(ts3Compose("logs", "tsserver"))?.[1],
     (found) => found !== undefined,

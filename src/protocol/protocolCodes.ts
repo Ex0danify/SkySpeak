@@ -182,7 +182,7 @@ export type AudioErrorCode = "AUDIO_ENCODER_UNAVAILABLE";
 export type WebRtcErrorCode = "WEBRTC_NEGOTIATION_FAILED";
 
 /** Why a latency probe got no answer from TeamSpeak. The browser shows no text for it. */
-export type TeamSpeakPingErrorCode =
+export type TSPingErrorCode =
   | "HOST_NOT_FOUND"
   | "UNREACHABLE"
   | "TIMEOUT"

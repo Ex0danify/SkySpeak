@@ -5,27 +5,27 @@ import {
   channelSubscribe,
   isBuiltinIconId,
   resolveAddress,
-  TeamSpeakConnection,
+  TSConnection,
   type CommandPriority,
   type CommandRequest,
   type PermissionEntry,
   type SessionGroup,
-  type TeamSpeakConnectionOptions,
+  type TSConnectionOptions,
   type UdpAddress,
 } from "../../lib/teamspeak/index.js";
 import type { Logger } from "../../infra/logging/logger.js";
-import { normalizeTeamSpeakError } from "./errors/errors.js";
-import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
-import { detectTeamSpeakProtocol } from "./teamSpeakAdapter.js";
+import { normalizeTSError } from "./errors/errors.js";
+import type { TSProtocol } from "./teamSpeakProtocol.js";
+import { detectTSProtocol } from "./teamSpeakAdapter.js";
 import { forwardConnectionEvents } from "./nativeEvents.js";
 import { directorySnapshot } from "./directoryMapping.js";
 import {
   MAX_CLIENT_AVATAR_BYTES,
   MAX_GROUP_ICON_BYTES,
   type SendOptions,
-  type TeamSpeakBackend,
-  type TeamSpeakBackendEvents,
-  type TeamSpeakBackendOptions,
+  type TSBackend,
+  type TSBackendEvents,
+  type TSBackendOptions,
   type TSClientAvatar,
 } from "./teamSpeakBackend.js";
 import type { TSGroup } from "./teamSpeakMessages.js";
@@ -33,7 +33,7 @@ import type { TSGroup } from "./teamSpeakMessages.js";
 const CONNECT_TIMEOUT_MS = 15_000;
 
 export interface NativeBackendSeams {
-  connection?: (options: TeamSpeakConnectionOptions) => TeamSpeakConnection;
+  connection?: (options: TSConnectionOptions) => TSConnection;
   /** Host name to the address the UDP socket connects to. */
   resolve?: (host: string, port: number) => Promise<UdpAddress>;
 }
@@ -67,20 +67,20 @@ function displayOrder(groups: ReadonlyMap<number, SessionGroup> | undefined, def
 }
 
 /** TSClient on the own TeamSpeak client in lib/teamspeak. */
-export class NativeBackend extends EventEmitter<TeamSpeakBackendEvents> implements TeamSpeakBackend {
-  private connection: TeamSpeakConnection | null = null;
+export class NativeBackend extends EventEmitter<TSBackendEvents> implements TSBackend {
+  private connection: TSConnection | null = null;
   private stopped = false;
 
   constructor(
-    private readonly options: TeamSpeakBackendOptions,
+    private readonly options: TSBackendOptions,
     private readonly logger: Logger,
     private readonly seams: NativeBackendSeams = {},
   ) {
     super();
   }
 
-  get protocol(): TeamSpeakProtocol | null {
-    return this.connection ? detectTeamSpeakProtocol(this.connection.session.server.version) : null;
+  get protocol(): TSProtocol | null {
+    return this.connection ? detectTSProtocol(this.connection.session.server.version) : null;
   }
 
   get serverName(): string {
@@ -91,7 +91,7 @@ export class NativeBackend extends EventEmitter<TeamSpeakBackendEvents> implemen
     const { transportTarget } = this.options;
     const address = await (this.seams.resolve ?? resolveTarget)(transportTarget.host, transportTarget.port);
     if (this.stopped) return;
-    const connectionOptions: TeamSpeakConnectionOptions = {
+    const connectionOptions: TSConnectionOptions = {
       address,
       identity: this.options.identity,
       nickname: this.options.nickname,
@@ -103,7 +103,7 @@ export class NativeBackend extends EventEmitter<TeamSpeakBackendEvents> implemen
       timeoutMs: CONNECT_TIMEOUT_MS,
       transport: { logger: this.logger },
     };
-    const connection = (this.seams.connection ?? ((options) => new TeamSpeakConnection(options)))(connectionOptions);
+    const connection = (this.seams.connection ?? ((options) => new TSConnection(options)))(connectionOptions);
     this.connection = connection;
     forwardConnectionEvents(connection, this);
     // The subscription to every channel covers those there when it was sent. Without one of its own, whoever goes into a
@@ -117,7 +117,7 @@ export class NativeBackend extends EventEmitter<TeamSpeakBackendEvents> implemen
     try {
       await connection.connect();
     } catch (error: unknown) {
-      throw normalizeTeamSpeakError(error);
+      throw normalizeTSError(error);
     }
   }
 
@@ -205,7 +205,7 @@ export class NativeBackend extends EventEmitter<TeamSpeakBackendEvents> implemen
     this.emit("directorySnapshot", directorySnapshot(this.live().session));
   }
 
-  private live(): TeamSpeakConnection {
+  private live(): TSConnection {
     if (!this.connection || this.connection.state !== "connected") throw new Error("TeamSpeak session is not ready");
     return this.connection;
   }

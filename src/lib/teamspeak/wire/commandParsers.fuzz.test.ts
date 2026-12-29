@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Fuzzer, forSeeds } from "../testing/fuzz.js";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { escapeCommandValue, unescapeCommandValue } from "./commandEscape.js";
 import { splitCommandRows } from "./commandRows.js";
 import { buildCommand, parseCommand } from "./commandText.js";
@@ -14,7 +14,7 @@ const parsingOnlyThrows = (run: () => unknown) => {
   try {
     run();
   } catch (error) {
-    expect(error, "parsers reject only with TeamSpeakTransportError").toBeInstanceOf(TeamSpeakTransportError);
+    expect(error, "parsers reject only with TSTransportError").toBeInstanceOf(TSTransportError);
   }
 };
 
@@ -35,7 +35,7 @@ describe("wire parser fuzzing", () => {
         const rows = splitCommandRows(fuzz.string(60), maxRows);
         expect(rows.length).toBeLessThanOrEqual(maxRows);
       } catch (error) {
-        expect(error).toBeInstanceOf(TeamSpeakTransportError);
+        expect(error).toBeInstanceOf(TSTransportError);
       }
     });
   });

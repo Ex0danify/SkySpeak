@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Logger } from "../../infra/logging/logger.js";
-import { formatTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import { formatTSTarget, type TSTarget } from "../../shared/teamSpeakTarget.js";
 import { type ManagedInviteRecord, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret } from "../../infra/security/secretCrypto.js";
 import type { ManagedInviteStatus } from "../../infra/persistence/managedInviteRepository.js";
@@ -110,7 +110,7 @@ export class AdminInviteService {
     return revoked;
   }
 
-  consume(token: string, ip?: string): { target: TeamSpeakTarget; serverPassword: string; channel: string } | null {
+  consume(token: string, ip?: string): { target: TSTarget; serverPassword: string; channel: string } | null {
     if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) return null;
     const record = this.database.consumeManagedInvite(hashInviteToken(token));
     if (!record) return null;
@@ -137,7 +137,7 @@ export function toInviteView(record: ManagedInviteRecord): ManagedInviteView {
   return {
     id: record.id,
     serverId: record.serverId,
-    target: formatTeamSpeakTarget({ host: record.targetHost, port: record.targetPort }),
+    target: formatTSTarget({ host: record.targetHost, port: record.targetPort }),
     channel: record.channel,
     expiresAt: record.expiresAt,
     maxUses: record.maxUses,

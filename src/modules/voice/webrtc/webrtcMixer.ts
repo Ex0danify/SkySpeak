@@ -61,7 +61,7 @@ export class WebRtcMixer {
     this.encoder = encoder;
   }
 
-  pushTeamSpeakVoice(data: TSVoiceData): void {
+  pushTSVoice(data: TSVoiceData): void {
     const decoder = this.decoderFor(data);
     if (!decoder) return;
     try {

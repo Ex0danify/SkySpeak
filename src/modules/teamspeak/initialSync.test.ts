@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { generateIdentity, TeamSpeakServerError } from "../../lib/teamspeak/index.js";
+import { generateIdentity, TSServerError } from "../../lib/teamspeak/index.js";
 import { FakeBackend, silentLogger } from "../../../test/support/fakeTsBackend.js";
 import { runInitialSync } from "./initialSync.js";
 
@@ -56,7 +56,7 @@ describe("runInitialSync", () => {
   it("stays where the server put it when the preferred channel is refused", async () => {
     const { backend, logger, run } = fixture(1n);
     backend.onCommand = async (text) => {
-      if (text.startsWith("clientmove")) throw new TeamSpeakServerError({ id: 768, serverMessage: "invalid channelID" });
+      if (text.startsWith("clientmove")) throw new TSServerError({ id: 768, serverMessage: "invalid channelID" });
       return [];
     };
     expect(await run(() => 7n)).toBe(1n);
@@ -73,7 +73,7 @@ describe("runInitialSync", () => {
       return [];
     };
     backend.syncDirectory = async () => {
-      throw new TeamSpeakServerError({ id: 2568, serverMessage: "insufficient client permissions", failedPermissionId: 143 });
+      throw new TSServerError({ id: 2568, serverMessage: "insufficient client permissions", failedPermissionId: 143 });
     };
     expect(await run(() => 7n)).toBe(7n);
     expect(logger.warn).toHaveBeenCalledWith(expect.anything(), "Could not subscribe to all TeamSpeak channels");

@@ -3,14 +3,14 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubLogger } from "../../../../test/support/adminService.js";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway, voiceQuery } from "../../../../test/support/gateway.js";
 import { pcmWireFrame, silentFrame } from "../../../../test/support/audio.js";
 import { JoinTicketStore } from "../../join/joinTicket.js";
 import { VoiceBridge } from "../voiceBridge.js";
 import { ask, joinVoice, quietPolicy } from "../../../../test/support/voice.js";
 import { WsClient } from "../../../../test/support/wsClient.js";
-import { IdentityLeaseStore, normalizeTeamSpeakKickedReason } from "../../teamspeak/index.js";
+import { IdentityLeaseStore, normalizeTSKickedReason } from "../../teamspeak/index.js";
 
 const gateways = useGateway();
 afterEach(() => vi.useRealTimers());
@@ -41,7 +41,7 @@ describe("kick and transport drop", () => {
     const gateway = await gateways.start();
     const { socket, client } = await joinVoice(gateway, { nickname: "alice" });
     client.emit("disconnected", new Error("read ECONNRESET"));
-    client.emit("kicked", normalizeTeamSpeakKickedReason("bye", 4));
+    client.emit("kicked", normalizeTSKickedReason("bye", 4));
     const closed = await socket.waitForClose(500);
     expect(closed).toEqual({ code: 1000, reason: "teamSpeak-kicked" });
     expect(socket.messagesOfType("connectionFailed")).toHaveLength(1);
@@ -165,7 +165,7 @@ describe("ending several sessions at once", () => {
 
 describe("an unavailable Opus encoder", () => {
   it("answers AUDIO_ENCODER_UNAVAILABLE once per 5 s window, counts the frames and sends nothing to TeamSpeak", async () => {
-    const ts = new FakeTeamSpeakServer();
+    const ts = new FakeTSServer();
     const joinTickets = new JoinTicketStore();
     const bridge = new VoiceBridge(
       { joinTickets, identityLeases: new IdentityLeaseStore(), policy: quietPolicy, trustProxy: false, createClient: ts.createClient },
@@ -214,7 +214,7 @@ describe("an unavailable Opus encoder", () => {
 
 describe("the TeamSpeak listener order", () => {
   it("attaches every listener, in the register* order, before connect() is called", async () => {
-    const ts = new FakeTeamSpeakServer();
+    const ts = new FakeTSServer();
     const calls: string[] = [];
     const createClient: typeof ts.createClient = (...args) => {
       const client = ts.createClient(...args);

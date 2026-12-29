@@ -1,10 +1,10 @@
 import { MAX_ACTIVE_SESSIONS } from "../../shared/constants.js";
 import type { Logger } from "../../infra/logging/logger.js";
-import { formatTeamSpeakTarget, parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import { formatTSTarget, parseTSTarget, type TSTarget } from "../../shared/teamSpeakTarget.js";
 import { type AccessMode, GatewayDatabase } from "../../infra/persistence/database.js";
 import { hashAdminPassword, validateAdminPassword, verifyAdminPassword } from "../../infra/security/adminPassword.js";
-import { probeTeamSpeak, TeamSpeakProbeError } from "../teamspeak/index.js";
-import { pingTeamSpeakHost, type ConfiguredAccelerationRelay, type TeamSpeakPingResult } from "../relay/index.js";
+import { probeTS, TSProbeError } from "../teamspeak/index.js";
+import { pingTSHost, type ConfiguredAccelerationRelay, type TSPingResult } from "../relay/index.js";
 import { type WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
 import { type IdentityMintPolicy } from "../../config/identityMintPolicy.js";
 import { type RetentionPolicy } from "../../config/retentionPolicy.js";
@@ -25,8 +25,8 @@ export type { ManagedInviteInput, ManagedInviteQuery, ManagedInviteView } from "
 export type { ServerInput, ServerView } from "./adminServerService.js";
 export type { AdminSettingsInput, RelayNodeInput } from "./adminSettingsNormalizer.js";
 
-type ProbeFunction = typeof probeTeamSpeak;
-type HostPingFunction = (host: string) => Promise<TeamSpeakPingResult>;
+type ProbeFunction = typeof probeTS;
+type HostPingFunction = (host: string) => Promise<TSPingResult>;
 
 /** What Test connection reports. ok is the voice port's answer, the host ping is just context. */
 export interface ConnectionTestResult {
@@ -54,9 +54,9 @@ export class AdminService implements GatewayPolicy {
     private readonly database: GatewayDatabase,
     private readonly masterSecret: Buffer,
     private readonly logger: Logger,
-    private readonly probe: ProbeFunction = probeTeamSpeak,
+    private readonly probe: ProbeFunction = probeTS,
     private readonly version = "0.1.0",
-    private readonly hostPing: HostPingFunction = (host) => pingTeamSpeakHost(host, { attempts: 4 }),
+    private readonly hostPing: HostPingFunction = (host) => pingTSHost(host, { attempts: 4 }),
     /** Told after a save with the retention now in force, for what lives outside the database (the log files). */
     private readonly onRetentionApplied?: (retention: RetentionPolicy) => void,
   ) {
@@ -245,24 +245,24 @@ export class AdminService implements GatewayPolicy {
    * The result is kept only when the test belongs to a saved server.
    */
   async testConnection(targetText: string, serverId?: string): Promise<ConnectionTestResult> {
-    let target: TeamSpeakTarget;
+    let target: TSTarget;
     try {
-      target = parseTeamSpeakTarget(targetText);
+      target = parseTSTarget(targetText);
     } catch {
       throw new AdminInputError("INVALID_TARGET", "TeamSpeak target is invalid");
     }
-    let handshake: { latencyMs: number } | { error: TeamSpeakProbeError };
-    let ping: TeamSpeakPingResult;
+    let handshake: { latencyMs: number } | { error: TSProbeError };
+    let ping: TSPingResult;
     try {
       [handshake, ping] = await Promise.all([
         this.probe(target).catch((error: unknown) => {
-          if (error instanceof TeamSpeakProbeError) return { error };
+          if (error instanceof TSProbeError) return { error };
           throw error;
         }),
         this.hostPing(target.host),
       ]);
     } catch (error: unknown) {
-      const unexpected = new TeamSpeakProbeError("INTERNAL_ERROR", "Connection test failed", error);
+      const unexpected = new TSProbeError("INTERNAL_ERROR", "Connection test failed", error);
       this.recordConnectionTest(serverId, null, unexpected.code, {});
       throw unexpected;
     }
@@ -285,7 +285,7 @@ export class AdminService implements GatewayPolicy {
 
   testServer(id: string): Promise<ConnectionTestResult> {
     const { host, port } = this.servers.target(id);
-    return this.testConnection(formatTeamSpeakTarget({ host, port }), id);
+    return this.testConnection(formatTSTarget({ host, port }), id);
   }
 
   private recordConnectionTest(
@@ -343,7 +343,7 @@ export class AdminService implements GatewayPolicy {
       id: node.id,
       name: node.name,
       enabled: node.enabled,
-      target: formatTeamSpeakTarget(node),
+      target: formatTSTarget(node),
       hasToken: Boolean(node.tokenEncrypted),
     }));
   }

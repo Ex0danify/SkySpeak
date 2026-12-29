@@ -1,4 +1,4 @@
-import { pingTeamSpeakSession } from "../../relay/index.js";
+import { pingTSSession } from "../../relay/index.js";
 import type { LinkPreviewService } from "../../linkPreview/index.js";
 import { handleLinkPreview } from "./voiceLinkPreview.js";
 import type { WebClientEntry } from "../voiceTypes.js";
@@ -23,7 +23,7 @@ export async function handleCommand(
     const now = Date.now();
     if (now - entry.lastLatencyProbeAt < 150) return;
     entry.lastLatencyProbeAt = now;
-    const result = await pingTeamSpeakSession((request, timeoutMs) => entry.tsClient.execCommandWithResponse(request, timeoutMs));
+    const result = await pingTSSession((request, timeoutMs) => entry.tsClient.execCommandWithResponse(request, timeoutMs));
     send({
       type: "latencyPong",
       sequence,

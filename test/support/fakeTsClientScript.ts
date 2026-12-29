@@ -1,10 +1,10 @@
-import type { TeamSpeakProtocol } from "../../src/modules/teamspeak/index.js";
+import type { TSProtocol } from "../../src/modules/teamspeak/index.js";
 import type {
   TSChatScope,
   TSDirectoryChannel as ChannelInfo,
   TSDirectoryClient as DirectoryClientInfo,
 } from "../../src/modules/teamspeak/teamSpeakClient.js";
-import type { FakeTeamSpeakServer, FakeTSClient } from "./fakeTsClient.js";
+import type { FakeTSServer, FakeTSClient } from "./fakeTsClient.js";
 
 /** Scripting pieces of the fake server: options, default channels and FakeRemoteMember (a member without a bridge session). */
 
@@ -39,7 +39,7 @@ export interface FakeServerOptions {
   defaultChannelId?: bigint;
   /** When true every client may move others, otherwise only `adminUids`. */
   guestsCanMove?: boolean;
-  protocol?: TeamSpeakProtocol;
+  protocol?: TSProtocol;
   /** Delay applied to every async client operation. Zero means no timer at all. */
   latencyMs?: number;
   /** Connect without emitting `directorySnapshot`, as when the directory is unavailable. */
@@ -73,7 +73,7 @@ export function directoryChannels(server: { channels: ReadonlyMap<bigint, FakeCh
 
 export class FakeRemoteMember {
   constructor(
-    private readonly server: FakeTeamSpeakServer,
+    private readonly server: FakeTSServer,
     readonly member: DirectoryClientInfo,
   ) {}
 

@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
-import { generateIdentity, TeamSpeakServerError, type Identity, type PermissionEntry } from "../../src/lib/teamspeak/index.js";
-import { normalizeTeamSpeakKickedReason } from "../../src/modules/teamspeak/index.js";
-import type { TeamSpeakProtocol } from "../../src/modules/teamspeak/index.js";
+import { generateIdentity, TSServerError, type Identity, type PermissionEntry } from "../../src/lib/teamspeak/index.js";
+import { normalizeTSKickedReason } from "../../src/modules/teamspeak/index.js";
+import type { TSProtocol } from "../../src/modules/teamspeak/index.js";
 import type {
   TSChatScope,
   TSClient,
@@ -24,13 +24,13 @@ import {
 import { deliverChat, deliverVoice } from "./fakeTsChat.js";
 import { FakeGroups, fakeAvatar, fakeChannels, fakeGroupIcon, fakeModeration, fakePowers } from "./fakeTsFiles.js";
 
-const refused = (id: number, serverMessage: string) => new TeamSpeakServerError({ id, serverMessage });
+const refused = (id: number, serverMessage: string) => new TSServerError({ id, serverMessage });
 export { DEFAULT_FAKE_CHANNELS, FakeRemoteMember, type FakeChannel, type FakeOperation, type FakeServerOptions };
 /**
  * In-memory TS server and clients for voice bridge tests, with the real event order and the server's errors.
  * Models passwords, bans, kicks and guest permissions. Unchecked against a real server (layer 5): senders get no copy of their own text.
  */
-export class FakeTeamSpeakServer {
+export class FakeTSServer {
   readonly channels = new Map<bigint, FakeChannel>();
   readonly members = new Map<number, DirectoryClientInfo>();
   readonly connected = new Map<number, FakeTSClient>();
@@ -42,7 +42,7 @@ export class FakeTeamSpeakServer {
   readonly groups = new FakeGroups();
   serverPassword: string;
   guestsCanMove: boolean;
-  protocol: TeamSpeakProtocol;
+  protocol: TSProtocol;
   latencyMs: number;
   withholdSnapshot: boolean;
   defaultChannelId: bigint;
@@ -188,7 +188,7 @@ export class FakeTeamSpeakServer {
   }
 }
 
-/** Public surface of `TSClient`, backed by a `FakeTeamSpeakServer`. */
+/** Public surface of `TSClient`, backed by a `FakeTSServer`. */
 export class FakeTSClient extends EventEmitter {
   readonly sentVoice: { data: Buffer; codec: number }[] = [];
   readonly sentWhispers: { data: Buffer; clientIds: number[]; codec: number }[] = [];
@@ -203,7 +203,7 @@ export class FakeTSClient extends EventEmitter {
   private preferredChannelId = 0n;
 
   constructor(
-    readonly server: FakeTeamSpeakServer,
+    readonly server: FakeTSServer,
     readonly options: TSClientOptions,
   ) {
     super();
@@ -330,7 +330,7 @@ export class FakeTSClient extends EventEmitter {
   getClientId = (): number => this.clientId;
   moderation = () => fakeModeration(this);
   channels = () => fakeChannels(this);
-  getProtocol(): TeamSpeakProtocol | null {
+  getProtocol(): TSProtocol | null {
     return this.isUp ? this.server.protocol : null;
   }
   getServerName = (): string => (this.isUp ? "Fake Server" : "");
@@ -371,15 +371,15 @@ export class FakeTSClient extends EventEmitter {
     this.clientId = 0;
   }
 
-  /** @internal Called by `FakeTeamSpeakServer.kick`. */
+  /** @internal Called by `FakeTSServer.kick`. */
   receiveKick(reason: string, ban: boolean, banSeconds?: number): void {
     const id = this.clientId;
     this.emit("clientLeave", { id, reasonId: ban ? 6 : 5, reasonMsg: reason, targetId: 0 });
-    this.emit("kicked", normalizeTeamSpeakKickedReason(reason, ban ? 6 : 5, banSeconds));
+    this.emit("kicked", normalizeTSKickedReason(reason, ban ? 6 : 5, banSeconds));
     this.receiveDrop();
   }
 
-  /** @internal Called by `FakeTeamSpeakServer.drop`. */
+  /** @internal Called by `FakeTSServer.drop`. */
   receiveDrop(error?: Error): void {
     if (this.clientId) this.server.removeMember(this.clientId, 3);
     this.isUp = false;

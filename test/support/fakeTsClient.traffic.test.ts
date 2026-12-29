@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { TeamSpeakServerError } from "../../src/lib/teamspeak/index.js";
+import { TSServerError } from "../../src/lib/teamspeak/index.js";
 import type { TSChatMessage, TSClientOptions, TSVoiceData } from "../../src/modules/teamspeak/teamSpeakClient.js";
-import { FakeTeamSpeakServer, type FakeTSClient } from "./fakeTsClient.js";
+import { FakeTSServer, type FakeTSClient } from "./fakeTsClient.js";
 
 const target = { host: "ts.test", port: 9987 };
 const logger = {} as never;
 
 function setup() {
-  const server = new FakeTeamSpeakServer();
+  const server = new FakeTSServer();
   const join = async (nickname: string, options: Partial<TSClientOptions> = {}): Promise<FakeTSClient> => {
     const client = server.createClient({ target, nickname, ...options }, logger) as unknown as FakeTSClient;
     await client.connect();
@@ -115,7 +115,7 @@ describe("text messages", () => {
     const inbox = collect<TSChatMessage>(alice, "textMessage");
     remote.say("channel", "hello");
     expect(inbox).toMatchObject([{ invokerName: "remote", message: "hello", targetMode: 2 }]);
-    await expect(alice.sendTextMessage("private", "hi", 999n)).rejects.toBeInstanceOf(TeamSpeakServerError);
+    await expect(alice.sendTextMessage("private", "hi", 999n)).rejects.toBeInstanceOf(TSServerError);
   });
 });
 

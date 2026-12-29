@@ -5,7 +5,7 @@ import { cmd } from "../testing/tsSessionScript.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { PacketFlag, PacketType } from "../transport/packetTypes.js";
 import { type VoiceEvent, WhisperGroupTarget, WhisperGroupType } from "./clientVoice.js";
-import { TeamSpeakConnection, type TeamSpeakConnectionOptions } from "./teamSpeakConnection.js";
+import { TSConnection, type TSConnectionOptions } from "./teamSpeakConnection.js";
 
 const identity = generateIdentity(0);
 const OPUS = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -26,11 +26,11 @@ const welcome =
     cmd("notifycliententerview", { cfid: 0, ctid: 1, reasonid: 2, clid: clientId, client_nickname: "Voice Tester" }),
   ];
 
-async function connected(serverOptions: LoopbackServerOptions = {}, options: Partial<TeamSpeakConnectionOptions> = {}) {
+async function connected(serverOptions: LoopbackServerOptions = {}, options: Partial<TSConnectionOptions> = {}) {
   const clock = new ManualClock();
   const link = createLink(clock);
   const server = createLoopbackServer(link.b, { transport: { clock }, welcome: welcome(), ...serverOptions });
-  const connection = new TeamSpeakConnection({
+  const connection = new TSConnection({
     address: { host: "127.0.0.1", port: 9987 },
     identity,
     nickname: "Voice Tester",
@@ -95,7 +95,7 @@ describe("sending voice", () => {
   it("drops voice while not connected, but still refuses bad whisper targets", async () => {
     const clock = new ManualClock();
     const link = createLink(clock);
-    const idle = new TeamSpeakConnection({
+    const idle = new TSConnection({
       address: { host: "127.0.0.1", port: 9987 },
       identity,
       nickname: "x",

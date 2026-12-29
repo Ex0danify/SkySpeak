@@ -2,11 +2,11 @@ import type { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
 import { cmd, createLink, createLoopbackServer, ManualClock, type LoopbackServerOptions } from "../../lib/teamspeak/testing/index.js";
 import { silentLogger } from "../../../test/support/fakeTsBackend.js";
-import { generateIdentity, TeamSpeakConnection, TeamSpeakServerError } from "../../lib/teamspeak/index.js";
+import { generateIdentity, TSConnection, TSServerError } from "../../lib/teamspeak/index.js";
 import { PacketFlag, PacketType } from "../../lib/teamspeak/transport/packetTypes.js";
 import { GatewayError } from "./errors/errors.js";
 import { NativeBackend } from "./nativeBackend.js";
-import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
+import type { TSBackendEvents } from "./teamSpeakBackend.js";
 
 const identity = generateIdentity(0);
 const OPUS = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -28,7 +28,7 @@ const answerAll: LoopbackServerOptions["answer"] = (command) => {
   return [...rows, `error id=0 msg=ok return_code=${returnCode}`];
 };
 
-type Recorded = { [K in keyof TeamSpeakBackendEvents]: { type: K; payload: TeamSpeakBackendEvents[K][0] } }[keyof TeamSpeakBackendEvents];
+type Recorded = { [K in keyof TSBackendEvents]: { type: K; payload: TSBackendEvents[K][0] } }[keyof TSBackendEvents];
 
 async function connected(serverOptions: LoopbackServerOptions = {}) {
   const clock = new ManualClock();
@@ -60,7 +60,7 @@ async function connected(serverOptions: LoopbackServerOptions = {}) {
     {
       resolve: async (host, port) => ({ host, port }),
       connection: (options) =>
-        new TeamSpeakConnection({
+        new TSConnection({
           ...options,
           transport: { ...options.transport, clock },
           testSeams: { deriveServerKey: server.deriveServerKey },
@@ -164,7 +164,7 @@ describe("NativeBackend on the loopback server", () => {
     const refused = expect(move).rejects.toMatchObject({ id: 768 });
     await run(clock, 50);
     await refused;
-    await expect(move).rejects.toBeInstanceOf(TeamSpeakServerError);
+    await expect(move).rejects.toBeInstanceOf(TSServerError);
   });
 
   it("forwards moves, updates and leaves in the old event shapes", async () => {
@@ -288,7 +288,7 @@ describe("NativeBackend on the loopback server", () => {
       {
         resolve: async (host, port) => ({ host, port }),
         connection: (options) =>
-          new TeamSpeakConnection({
+          new TSConnection({
             ...options,
             transport: { ...options.transport, clock },
             testSeams: { deriveServerKey: server.deriveServerKey },

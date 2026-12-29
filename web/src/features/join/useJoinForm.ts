@@ -16,7 +16,7 @@ import {
   type FavoriteServer,
   type RecentServer,
 } from "@/shared/services/localPersistence.js";
-import { isValidTeamSpeakPort, splitTeamSpeakTarget } from "@/shared/lib/teamspeakTarget.js";
+import { isValidTSPort, splitTSTarget } from "@/shared/lib/teamspeakTarget.js";
 import { API_PATHS, type PublicConfig } from "@protocol/http";
 import type { ThemeMode } from "@/shared/services/theme.js";
 import type { VoiceState } from "@/features/session";
@@ -105,14 +105,14 @@ export function useJoinForm(options: UseJoinFormOptions) {
       gatewayStatus.value !== "offline" &&
       initialized.value &&
       nickname.value.trim() &&
-      (serverId.value || (accessMode.value === "open" && serverHost.value.trim() && isValidTeamSpeakPort(serverPort.value))),
+      (serverId.value || (accessMode.value === "open" && serverHost.value.trim() && isValidTSPort(serverPort.value))),
     ),
   );
   const isFavorite = computed(() => favoriteServers.value.some((favorite) => favorite.id === serverKey(currentServerTarget())));
 
   function selectLocalServer(address: string, savedNickname?: string): void {
     serverId.value = "";
-    const target = splitTeamSpeakTarget(address);
+    const target = splitTSTarget(address);
     serverHost.value = target.address;
     serverPort.value = target.port;
     if (savedNickname && !nickname.value.trim()) nickname.value = savedNickname;

@@ -1,4 +1,4 @@
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 
 // QuickLZ 1.5 decompression, level 1 only: servers send level 1, and the client never
 // compresses.
@@ -16,7 +16,7 @@ const SENTINEL = 0x8000_0000;
 export const DEFAULT_MAX_DECOMPRESSED_BYTES = 1024 * 1024;
 
 function fail(reason: string): never {
-  throw new TeamSpeakTransportError("malformedData", `QuickLZ: ${reason}`);
+  throw new TSTransportError("malformedData", `QuickLZ: ${reason}`);
 }
 
 function readHeader(data: Uint8Array) {

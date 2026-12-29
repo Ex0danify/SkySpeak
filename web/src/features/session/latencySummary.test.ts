@@ -9,7 +9,7 @@ describe("summarizeLatency", () => {
       gatewayLatencyMs: null,
       gatewayLossPercent: null,
       teamSpeakLatencyMs: null,
-      teamSpeakLossPercent: null,
+      tsLossPercent: null,
       ready: false,
     });
   });
@@ -19,7 +19,7 @@ describe("summarizeLatency", () => {
     expect(summary.gatewayLatencyMs).toBe(20);
     expect(summary.gatewayLossPercent).toBe(25);
     expect(summary.teamSpeakLatencyMs).toBe(40);
-    expect(summary.teamSpeakLossPercent).toBe(50);
+    expect(summary.tsLossPercent).toBe(50);
     expect(summary.ready).toBe(true);
   });
 });

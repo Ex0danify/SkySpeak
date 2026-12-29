@@ -4,7 +4,7 @@ import type {
   ClientConnectionFailureCode,
   MessageCode,
   MessageParams,
-  TeamSpeakPingErrorCode,
+  TSPingErrorCode,
 } from "./protocolCodes.js";
 import type { WireMember } from "./rosterFrames.js";
 import type { ScreenShareIceServer } from "./screenShareFrames.js";
@@ -46,5 +46,5 @@ export type ConnectionFrame =
       sequence: string;
       teamSpeakLatencyMs: number | null;
       teamSpeakReachable: boolean;
-      teamSpeakErrorCode: TeamSpeakPingErrorCode | null;
+      teamSpeakErrorCode: TSPingErrorCode | null;
     };

@@ -227,9 +227,9 @@ export class WebRtcAudioSession {
     return { type: description.type, sdp: setOpusFmtpParameters(description.sdp, ANSWER_OPUS_PARAMETERS) };
   }
 
-  pushTeamSpeakVoice(data: TSVoiceData): void {
+  pushTSVoice(data: TSVoiceData): void {
     if (this.closed || (data.codec !== VoiceCodec.opusVoice && data.codec !== VoiceCodec.opusMusic)) return;
-    this.mixer.pushTeamSpeakVoice(data);
+    this.mixer.pushTSVoice(data);
   }
 
   async close(): Promise<void> {

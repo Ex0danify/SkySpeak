@@ -1,8 +1,8 @@
 import type { EventEmitter } from "node:events";
 import { ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../lib/teamspeak/index.js";
 import { directoryClient, directorySnapshot } from "./directoryMapping.js";
-import { normalizeTeamSpeakKickedReason } from "./errors/errors.js";
-import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
+import { normalizeTSKickedReason } from "./errors/errors.js";
+import type { TSBackendEvents } from "./teamSpeakBackend.js";
 
 export interface EventSource {
   readonly session: SessionView;
@@ -15,7 +15,7 @@ const KICK_REASONS: ReadonlySet<number> = new Set([ReasonId.kickedFromChannel, R
  * Hands the lib's session events on in TSClient's event shapes. The voice module only learns about
  * channel changes from full snapshots, so every channel event is followed by one.
  */
-export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TeamSpeakBackendEvents>): void {
+export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
   const snapshot = () => target.emit("directorySnapshot", directorySnapshot(source.session));
   const leaveOutOfView = (clients: readonly SessionClient[]) => {
     for (const client of clients) target.emit("clientLeave", { id: client.id, reasonId: 0, reasonMsg: "", targetId: 0 });
@@ -56,7 +56,7 @@ export function forwardConnectionEvents(source: EventSource, target: EventEmitte
   source.on("clientUpdated", (event) => target.emit("clientUpdated", directoryClient(event.client)));
   source.on("selfLeft", (event) => {
     if (KICK_REASONS.has(event.reasonId)) {
-      target.emit("kicked", normalizeTeamSpeakKickedReason(event.reasonMessage, event.reasonId, event.banTime));
+      target.emit("kicked", normalizeTSKickedReason(event.reasonMessage, event.reasonId, event.banTime));
     }
   });
   source.on("channelCreated", snapshot);

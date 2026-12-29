@@ -14,7 +14,7 @@ import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
 import { cleanupEntry, getSessionSummaries, terminateSession, type SessionCleanupDeps } from "./session/voiceSessionAdmin.js";
 import type { LinkPreviewService } from "../linkPreview/index.js";
 import { isSameOrigin } from "../../infra/http/sameOrigin.js";
-import { ScreenShareHub, discoverExistingTeamSpeakStreams, handleScreenShareMessage } from "../screenShare/index.js";
+import { ScreenShareHub, discoverExistingTSStreams, handleScreenShareMessage } from "../screenShare/index.js";
 import { normalizeScreenShareIceServers, type ScreenShareIceServer } from "../../protocol/index.js";
 import { VOICE_SOCKET_PATH } from "../../protocol/http/index.js";
 
@@ -75,7 +75,7 @@ export class VoiceBridge {
       handleScreenShareMessage: (entry, message, send) => handleScreenShareMessage(this.screenHub, entry, message, send),
       getScreenShareIceServers: () => this.screenShareIceServers,
       directorySyncTimeoutMs: () => this.options.directorySyncTimeoutMs ?? DIRECTORY_SYNC_TIMEOUT_MS,
-      discoverExistingTeamSpeakStreams: (entry) => discoverExistingTeamSpeakStreams(this.screenHub, entry),
+      discoverExistingTSStreams: (entry) => discoverExistingTSStreams(this.screenHub, entry),
       sessionRecorder: this.options.sessionRecorder,
       linkPreviews: this.options.linkPreviews,
     };

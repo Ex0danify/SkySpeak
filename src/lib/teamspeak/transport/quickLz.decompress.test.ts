@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compressQuickLz } from "../testing/quickLzCompressor.js";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { decompressQuickLz } from "./quickLz.js";
 
 // Fixed pseudo-random bytes (an LCG), so a failure can be reproduced.
@@ -53,7 +53,7 @@ describe("decompressQuickLz", () => {
   ];
   for (const [name, data] of malformed) {
     it(`rejects ${name}`, () => {
-      expect(() => decompressQuickLz(data)).toThrow(TeamSpeakTransportError);
+      expect(() => decompressQuickLz(data)).toThrow(TSTransportError);
     });
   }
 

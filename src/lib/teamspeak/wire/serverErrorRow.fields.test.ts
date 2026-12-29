@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSServerError, TSTransportError } from "../errors/teamSpeakErrors.js";
 import { parseCommand } from "./commandText.js";
 import { serverErrorFromRow } from "./serverErrorRow.js";
 
@@ -14,7 +14,7 @@ describe("serverErrorFromRow", () => {
     const error = serverErrorFromRow(
       row("error id=2568 msg=insufficient\\sclient\\spermissions failed_permid=4 extra_msg=x return_code=7"),
     );
-    expect(error).toBeInstanceOf(TeamSpeakServerError);
+    expect(error).toBeInstanceOf(TSServerError);
     expect(error).toMatchObject({
       id: 2568,
       serverMessage: "insufficient client permissions",
@@ -36,7 +36,7 @@ describe("serverErrorFromRow", () => {
 
   it("throws on a row without a valid id", () => {
     for (const text of ["error msg=ok", "error id=x"]) {
-      expect(() => serverErrorFromRow(row(text))).toThrow(TeamSpeakTransportError);
+      expect(() => serverErrorFromRow(row(text))).toThrow(TSTransportError);
     }
   });
 });

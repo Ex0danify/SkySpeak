@@ -1,6 +1,6 @@
-import { TeamSpeakServerError } from "../../../lib/teamspeak/index.js";
+import { TSServerError } from "../../../lib/teamspeak/index.js";
 import { describe, expect, it } from "vitest";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { ask, errorOf, joinVoice } from "../../../../test/support/voice.js";
 
@@ -8,7 +8,7 @@ const gateways = useGateway();
 
 const PROTECTED = { id: 4n, name: "Vault", password: "open-sesame" };
 const newServer = () =>
-  new FakeTeamSpeakServer({ channels: [{ id: 1n, name: "Lobby" }, { id: 2n, name: "Room A" }, { id: 3n, name: "Room B" }, PROTECTED] });
+  new FakeTSServer({ channels: [{ id: 1n, name: "Lobby" }, { id: 2n, name: "Room A" }, { id: 3n, name: "Room B" }, PROTECTED] });
 
 async function alice(gateway: Gateway) {
   return joinVoice(gateway, { nickname: "alice" });
@@ -63,7 +63,7 @@ describe("switching channels", () => {
     const gateway = await gateways.start({ ts: newServer() });
     const session = await alice(gateway);
     const refusal = { id: 2568, serverMessage: "insufficient client permissions", failedPermissionId: 143 };
-    session.client.switchChannel = () => Promise.reject(new TeamSpeakServerError(refusal));
+    session.client.switchChannel = () => Promise.reject(new TSServerError(refusal));
     expect(await ask(session, "switchChannel", { channelId: "3" }, "join")).toMatchObject({
       type: "error",
       error: { code: "PERMISSION_DENIED", params: { permission: "i_channel_join_power" } },
@@ -89,7 +89,7 @@ describe("switching channels", () => {
     // The tree still lists the channel, so the request reaches the server, which answers "invalid channelID".
     const stale = session.client as unknown as { switchChannel: (id: bigint, password?: string) => Promise<void> };
     stale.switchChannel = async () => {
-      throw new TeamSpeakServerError({ id: 768, serverMessage: "invalid channelID" });
+      throw new TSServerError({ id: 768, serverMessage: "invalid channelID" });
     };
     expect(errorOf(await ask(session, "switchChannel", { channelId: "2" }))).toMatchObject({ code: "CHANNEL_NOT_FOUND" });
   });
@@ -256,7 +256,7 @@ describe("away and mute", () => {
   it("maps a TeamSpeak refusal of an operation to its error code, and anything else to OPERATION_FAILED", async () => {
     const gateway = await gateways.start({ ts: newServer() });
     const session = await alice(gateway);
-    gateway.ts.failNext("setAway", new TeamSpeakServerError({ id: 2568, serverMessage: "insufficient client permissions" }));
+    gateway.ts.failNext("setAway", new TSServerError({ id: 2568, serverMessage: "insufficient client permissions" }));
     expect(errorOf(await ask(session, "setAway", { away: true }))).toMatchObject({ code: "PERMISSION_DENIED" });
     gateway.ts.failNext("setAway", new Error("the wire caught fire"));
     expect(errorOf(await ask(session, "setAway", { away: true }))).toMatchObject({ code: "OPERATION_FAILED", message: "Operation failed" });

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Logger } from "../../infra/logging/logger.js";
-import { formatTeamSpeakTarget, parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import { formatTSTarget, parseTSTarget, type TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { PersistedServer, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
 import type { ResolvedServer } from "../join/index.js";
@@ -109,7 +109,7 @@ export class AdminServerService {
     return { id: server.id, name: server.name, target: { host: server.host, port: server.port }, serverPassword };
   }
 
-  target(id: string): TeamSpeakTarget {
+  target(id: string): TSTarget {
     const server = this.require(id);
     return { host: server.host, port: server.port };
   }
@@ -120,7 +120,7 @@ export class AdminServerService {
     return server;
   }
 
-  private readInput(input: ServerInput, existing: PersistedServer[], ownId?: string): { name: string; target: TeamSpeakTarget } {
+  private readInput(input: ServerInput, existing: PersistedServer[], ownId?: string): { name: string; target: TSTarget } {
     const name = typeof input.name === "string" ? input.name.trim() : "";
     if (!name || name.length > TEXT_LIMITS.serverName) {
       throw new AdminInputError("INVALID_SERVER_NAME", `Server name must contain 1 to ${TEXT_LIMITS.serverName} characters`);
@@ -129,7 +129,7 @@ export class AdminServerService {
       throw new AdminInputError("SERVER_NAME_TAKEN", "Another server already uses this name");
     }
     try {
-      return { name, target: parseTeamSpeakTarget(input.target) };
+      return { name, target: parseTSTarget(input.target) };
     } catch {
       throw new AdminInputError("INVALID_TARGET", "TeamSpeak target is invalid");
     }
@@ -140,7 +140,7 @@ export function toServerView(server: PersistedServer): ServerView {
   return {
     id: server.id,
     name: server.name,
-    target: formatTeamSpeakTarget({ host: server.host, port: server.port }),
+    target: formatTSTarget({ host: server.host, port: server.port }),
     hasPassword: Boolean(server.passwordEncrypted),
     lastTestAt: server.lastTestAt,
     lastTestLatencyMs: server.lastTestLatencyMs,

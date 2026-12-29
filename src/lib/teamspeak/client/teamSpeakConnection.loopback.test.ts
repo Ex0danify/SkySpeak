@@ -6,7 +6,7 @@ import { version } from "../command/clientCommands.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { HandshakeError } from "../errors/teamSpeakErrors.js";
 import type { ConnectionEvent } from "./clientEvents.js";
-import { TeamSpeakConnection, type TeamSpeakConnectionOptions } from "./teamSpeakConnection.js";
+import { TSConnection, type TSConnectionOptions } from "./teamSpeakConnection.js";
 
 const identity = generateIdentity(0);
 
@@ -38,11 +38,11 @@ async function run(clock: ManualClock, ms: number) {
   }
 }
 
-function setup(serverOptions: LoopbackServerOptions = {}, options: Partial<TeamSpeakConnectionOptions> = {}) {
+function setup(serverOptions: LoopbackServerOptions = {}, options: Partial<TSConnectionOptions> = {}) {
   const clock = new ManualClock();
   const link = createLink(clock);
   const server = createLoopbackServer(link.b, { transport: { clock }, ...serverOptions });
-  const connection = new TeamSpeakConnection({
+  const connection = new TSConnection({
     address: { host: "127.0.0.1", port: 9987 },
     identity,
     nickname: "Loopback Tester",
