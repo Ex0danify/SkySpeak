@@ -1,5 +1,5 @@
-import type { SessionChannel, SessionClient, SessionView } from "../../lib/teamspeak/index.js";
-import type { TSClientInfo, TSClientStatus, TSDirectoryChannel, TSDirectorySnapshot } from "./teamSpeakMessages.js";
+import type { SessionChannel, SessionClient, SessionView } from "../../../lib/teamspeak/index.js";
+import type { TSClientInfo, TSClientStatus, TSDirectoryChannel, TSDirectorySnapshot } from "../teamSpeakMessages.js";
 
 // The lib's session model in the field names TSClient hands on.
 

@@ -17,7 +17,7 @@ import type { TSChatScope, TSGroup } from "./teamSpeakMessages.js";
 import { InputMuteSync } from "./inputMuteSync.js";
 import { OutputMuteSync } from "./outputMuteSync.js";
 import { sendStreamCommand } from "./teamSpeakStreamCommand.js";
-import { NativeBackend } from "./nativeBackend.js";
+import { ConnectionBackend } from "./connection/connectionBackend.js";
 import { TSModeration } from "./teamSpeakModeration.js";
 import { TSChannels } from "./teamSpeakChannels.js";
 import { resolveClientVersion } from "./clientVersion.js";
@@ -41,7 +41,7 @@ export interface TSClientOptions {
 export type { TSClientAvatar };
 export type * from "./teamSpeakMessages.js";
 
-const createDefaultBackend: TSBackendFactory = (options, logger) => new NativeBackend(options, logger);
+const createDefaultBackend: TSBackendFactory = (options, logger) => new ConnectionBackend(options, logger);
 
 type TSClientEvents = TSBackendEvents & { connected: [clientId: number] };
 

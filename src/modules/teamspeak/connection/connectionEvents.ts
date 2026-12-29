@@ -1,8 +1,8 @@
 import type { EventEmitter } from "node:events";
-import { ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../lib/teamspeak/index.js";
+import { ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../../lib/teamspeak/index.js";
 import { directoryClient, directorySnapshot } from "./directoryMapping.js";
-import { normalizeTSKickedReason } from "./errors/errors.js";
-import type { TSBackendEvents } from "./teamSpeakBackend.js";
+import { normalizeTSKickedReason } from "../errors/errors.js";
+import type { TSBackendEvents } from "../teamSpeakBackend.js";
 
 export interface EventSource {
   readonly session: SessionView;
@@ -11,17 +11,35 @@ export interface EventSource {
 
 const KICK_REASONS: ReadonlySet<number> = new Set([ReasonId.kickedFromChannel, ReasonId.kickedFromServer, ReasonId.banned]);
 
-/**
- * Hands the lib's session events on in TSClient's event shapes. The voice module only learns about
- * channel changes from full snapshots, so every channel event is followed by one.
- */
-export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
+/** Every change to the channels in view ends in a full snapshot. */
+function forwardChannelEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
   const snapshot = () => target.emit("directorySnapshot", directorySnapshot(source.session));
   const leaveOutOfView = (clients: readonly SessionClient[]) => {
     for (const client of clients) target.emit("clientLeave", { id: client.id, reasonId: 0, reasonMsg: "", targetId: 0 });
   };
 
   source.on("welcomeComplete", snapshot);
+  source.on("channelCreated", snapshot);
+  source.on("channelEdited", snapshot);
+  source.on("channelMoved", snapshot);
+  source.on("channelsSubscribed", snapshot);
+  source.on("channelDeleted", (event) => {
+    leaveOutOfView(event.clients);
+    snapshot();
+  });
+  source.on("channelsUnsubscribed", (event) => {
+    leaveOutOfView(event.clients);
+    snapshot();
+  });
+}
+
+/**
+ * Hands the lib's session events on in TSClient's event shapes. The voice module only learns about
+ * channel changes from full snapshots, so every channel event is followed by one.
+ */
+export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
+  forwardChannelEvents(source, target);
+
   source.on("permissionsUpdated", () => target.emit("permissionsChanged"));
   source.on("groupsUpdated", () => target.emit("groupsChanged"));
   source.on("groupChanged", (event) =>
@@ -58,18 +76,6 @@ export function forwardConnectionEvents(source: EventSource, target: EventEmitte
     if (KICK_REASONS.has(event.reasonId)) {
       target.emit("kicked", normalizeTSKickedReason(event.reasonMessage, event.reasonId, event.banTime));
     }
-  });
-  source.on("channelCreated", snapshot);
-  source.on("channelEdited", snapshot);
-  source.on("channelMoved", snapshot);
-  source.on("channelsSubscribed", snapshot);
-  source.on("channelDeleted", (event) => {
-    leaveOutOfView(event.clients);
-    snapshot();
-  });
-  source.on("channelsUnsubscribed", (event) => {
-    leaveOutOfView(event.clients);
-    snapshot();
   });
   source.on("textMessage", (event) =>
     target.emit("textMessage", {

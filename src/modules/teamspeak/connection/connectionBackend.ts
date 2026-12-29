@@ -12,12 +12,12 @@ import {
   type SessionGroup,
   type TSConnectionOptions,
   type UdpAddress,
-} from "../../lib/teamspeak/index.js";
-import type { Logger } from "../../infra/logging/logger.js";
-import { normalizeTSError } from "./errors/errors.js";
-import type { TSProtocol } from "./teamSpeakProtocol.js";
-import { detectTSProtocol } from "./teamSpeakAdapter.js";
-import { forwardConnectionEvents } from "./nativeEvents.js";
+} from "../../../lib/teamspeak/index.js";
+import type { Logger } from "../../../infra/logging/logger.js";
+import { normalizeTSError } from "../errors/errors.js";
+import type { TSProtocol } from "../teamSpeakProtocol.js";
+import { detectTSProtocol } from "../teamSpeakAdapter.js";
+import { forwardConnectionEvents } from "./connectionEvents.js";
 import { directorySnapshot } from "./directoryMapping.js";
 import {
   MAX_CLIENT_AVATAR_BYTES,
@@ -27,12 +27,12 @@ import {
   type TSBackendEvents,
   type TSBackendOptions,
   type TSClientAvatar,
-} from "./teamSpeakBackend.js";
-import type { TSGroup } from "./teamSpeakMessages.js";
+} from "../teamSpeakBackend.js";
+import type { TSGroup } from "../teamSpeakMessages.js";
 
 const CONNECT_TIMEOUT_MS = 15_000;
 
-export interface NativeBackendSeams {
+export interface ConnectionBackendSeams {
   connection?: (options: TSConnectionOptions) => TSConnection;
   /** Host name to the address the UDP socket connects to. */
   resolve?: (host: string, port: number) => Promise<UdpAddress>;
@@ -67,14 +67,14 @@ function displayOrder(groups: ReadonlyMap<number, SessionGroup> | undefined, def
 }
 
 /** TSClient on the own TeamSpeak client in lib/teamspeak. */
-export class NativeBackend extends EventEmitter<TSBackendEvents> implements TSBackend {
+export class ConnectionBackend extends EventEmitter<TSBackendEvents> implements TSBackend {
   private connection: TSConnection | null = null;
   private stopped = false;
 
   constructor(
     private readonly options: TSBackendOptions,
     private readonly logger: Logger,
-    private readonly seams: NativeBackendSeams = {},
+    private readonly seams: ConnectionBackendSeams = {},
   ) {
     super();
   }

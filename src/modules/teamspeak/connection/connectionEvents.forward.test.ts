@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { TSTransportError, type ConnectionEventMap, type SessionView } from "../../lib/teamspeak/index.js";
-import { forwardConnectionEvents } from "./nativeEvents.js";
-import type { TSBackendEvents } from "./teamSpeakBackend.js";
+import { TSTransportError, type ConnectionEventMap, type SessionView } from "../../../lib/teamspeak/index.js";
+import { forwardConnectionEvents } from "./connectionEvents.js";
+import type { TSBackendEvents } from "../teamSpeakBackend.js";
 
 const SNAPSHOT = { channels: [], clients: [] };
 

@@ -1,12 +1,12 @@
 import type { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { cmd, createLink, createLoopbackServer, ManualClock, type LoopbackServerOptions } from "../../lib/teamspeak/testing/index.js";
-import { silentLogger } from "../../../test/support/fakeTsBackend.js";
-import { generateIdentity, TSConnection, TSServerError } from "../../lib/teamspeak/index.js";
-import { PacketFlag, PacketType } from "../../lib/teamspeak/transport/packetTypes.js";
-import { GatewayError } from "./errors/errors.js";
-import { NativeBackend } from "./nativeBackend.js";
-import type { TSBackendEvents } from "./teamSpeakBackend.js";
+import { cmd, createLink, createLoopbackServer, ManualClock, type LoopbackServerOptions } from "../../../lib/teamspeak/testing/index.js";
+import { silentLogger } from "../../../../test/support/fakeTsBackend.js";
+import { generateIdentity, TSConnection, TSServerError } from "../../../lib/teamspeak/index.js";
+import { PacketFlag, PacketType } from "../../../lib/teamspeak/transport/packetTypes.js";
+import { GatewayError } from "../errors/errors.js";
+import { ConnectionBackend } from "./connectionBackend.js";
+import type { TSBackendEvents } from "../teamSpeakBackend.js";
 
 const identity = generateIdentity(0);
 const OPUS = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -49,11 +49,11 @@ async function connected(serverOptions: LoopbackServerOptions = {}) {
     ],
     ...serverOptions,
   });
-  const backend = new NativeBackend(
+  const backend = new ConnectionBackend(
     {
       transportTarget: { host: "127.0.0.1", port: 9987 },
       serverHost: "ts.example",
-      nickname: "Native Tester",
+      nickname: "Backend Tester",
       identity,
     },
     silentLogger,
@@ -93,7 +93,7 @@ async function connected(serverOptions: LoopbackServerOptions = {}) {
   return { clock, server, backend, events, push };
 }
 
-describe("NativeBackend on the loopback server", () => {
+describe("ConnectionBackend on the loopback server", () => {
   it("hands the welcome on as one snapshot, with the status fields of everyone in it", async () => {
     const { backend, events } = await connected();
     expect(backend.clientId()).toBe(3);
@@ -107,7 +107,7 @@ describe("NativeBackend on the loopback server", () => {
         { id: 2n, parentId: 0n, order: 1n, name: "Talk" },
       ],
       clients: [
-        { id: 3, nickname: "Native Tester", channelId: 1n, away: false },
+        { id: 3, nickname: "Backend Tester", channelId: 1n, away: false },
         { id: 7, nickname: "Other", channelId: 1n, away: true },
       ],
     });
@@ -171,14 +171,14 @@ describe("NativeBackend on the loopback server", () => {
     const { events, push } = await connected();
     events.length = 0;
     await push(
-      cmd("notifyclientmoved", { ctid: 2, reasonid: 1, clid: 7, invokerid: 3, invokername: "Native Tester", invokeruid: "u" }),
+      cmd("notifyclientmoved", { ctid: 2, reasonid: 1, clid: 7, invokerid: 3, invokername: "Backend Tester", invokeruid: "u" }),
       cmd("notifyclientupdated", { clid: 7, client_input_muted: 1 }),
       cmd("notifyclientleftview", { cfid: 2, ctid: 0, reasonid: 8, reasonmsg: "gone", clid: 7 }),
     );
     expect(events).toEqual([
       {
         type: "clientMoved",
-        payload: { id: 7, targetChannelId: 2n, reasonId: 1, invokerId: 3, invokerName: "Native Tester", invokerUid: "u" },
+        payload: { id: 7, targetChannelId: 2n, reasonId: 1, invokerId: 3, invokerName: "Backend Tester", invokerUid: "u" },
       },
       { type: "clientUpdated", payload: expect.objectContaining({ id: 7, inputMuted: true, away: true }) },
       { type: "clientLeave", payload: { id: 7, reasonId: 8, reasonMsg: "gone", targetId: 0 } },
@@ -282,7 +282,7 @@ describe("NativeBackend on the loopback server", () => {
     const clock = new ManualClock();
     const link = createLink(clock);
     const server = createLoopbackServer(link.b, { transport: { clock }, refuseClientInit: { id: 1028, msg: "invalid server password" } });
-    const backend = new NativeBackend(
+    const backend = new ConnectionBackend(
       { transportTarget: { host: "127.0.0.1", port: 9987 }, serverHost: "127.0.0.1", nickname: "Refused", identity },
       silentLogger,
       {
