@@ -51,11 +51,7 @@ function reportInvalidFrame(ctx: VoiceConnection): void {
 }
 
 function markIngress(ctx: VoiceConnection): void {
-  const now = Date.now();
-  if (ctx.entry.audio.ingressLastAt !== null)
-    ctx.entry.audio.ingressMaxGapMs = Math.max(ctx.entry.audio.ingressMaxGapMs, now - ctx.entry.audio.ingressLastAt);
-  ctx.entry.audio.ingressFirstAt ??= now;
-  ctx.entry.audio.ingressLastAt = now;
+  ctx.entry.audio.flows.ingress.touch(Date.now());
   ctx.entry.audio.ingressFrames++;
 }
 
@@ -84,11 +80,7 @@ function forwardVoice(ctx: VoiceConnection, encoded: Buffer): void {
     if (ctx.entry.whisperActive && ctx.entry.whisperTargetIds.size) {
       ctx.tsClient.sendWhisper(encoded, [...ctx.entry.whisperTargetIds], VoiceCodec.opusVoice);
     } else ctx.tsClient.sendVoice(encoded, VoiceCodec.opusVoice);
-    const sentAt = Date.now();
-    if (ctx.entry.audio.tsSendLastAt !== null)
-      ctx.entry.audio.tsSendMaxGapMs = Math.max(ctx.entry.audio.tsSendMaxGapMs, sentAt - ctx.entry.audio.tsSendLastAt);
-    ctx.entry.audio.tsSendFirstAt ??= sentAt;
-    ctx.entry.audio.tsSendLastAt = sentAt;
+    ctx.entry.audio.flows.tsSend.touch(Date.now());
     ctx.entry.audio.tsSendFrames++;
     reportSelfActivity(ctx);
   } catch {

@@ -1,5 +1,6 @@
 import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
 import { AUDIO_FRAME_SAMPLES, AUDIO_SAMPLE_RATE, opusChannelsForCodec } from "../../../protocol/index.js";
+import type { AdminAudioFlow } from "../../../protocol/http/index.js";
 import type { TSVoiceData } from "../../teamspeak/index.js";
 import { createOpusCodec, type OpusCodec } from "../voiceOpus.js";
 
@@ -18,14 +19,15 @@ const SPEAKER_IDLE_MS = 60_000;
 const SPEAKER_ACTIVITY_RMS = 160;
 
 /** Counters the mixer updates, owned and exposed by the session. */
-export interface WebRtcMixerStats {
-  webrtcQueuePeakFrames: number;
-  webrtcQueueDroppedFrames: number;
-  webrtcQueueUnderrunTicks: number;
-  webrtcDownlinkDecodedFrames: number;
-  webrtcDownlinkDecodeErrors: number;
-  webrtcDownlinkShortFrames: number;
-}
+export type WebRtcMixerStats = Pick<
+  AdminAudioFlow,
+  | "webrtcQueuePeakFrames"
+  | "webrtcQueueDroppedFrames"
+  | "webrtcQueueUnderrunTicks"
+  | "webrtcDownlinkDecodedFrames"
+  | "webrtcDownlinkDecodeErrors"
+  | "webrtcDownlinkShortFrames"
+>;
 
 interface PendingAudioFrame {
   pcm: Buffer;

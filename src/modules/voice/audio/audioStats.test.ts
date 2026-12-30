@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { createAudioFlowStats, snapshotAudioStats, summarizeAudioStats } from "./audioStats.js";
 import type { WebClientEntry } from "../voiceTypes.js";
 
+const reported = () => snapshotAudioStats({ audio: createAudioFlowStats(), webrtc: null } as unknown as WebClientEntry);
+
 describe("audioStats", () => {
   it("creates zeroed counters with null timestamps and an empty per-client map", () => {
     const stats = createAudioFlowStats();
     expect(stats.ingressFrames).toBe(0);
-    expect(stats.ingressFirstAt).toBeNull();
+    expect(stats.flows.ingress.firstAt).toBeNull();
     expect(stats.egressFramesByClient).toEqual({});
     expect(createAudioFlowStats().egressFramesByClient).not.toBe(stats.egressFramesByClient);
   });
@@ -15,8 +17,8 @@ describe("audioStats", () => {
     const entry = { audio: createAudioFlowStats(), webrtc: undefined } as unknown as WebClientEntry;
     entry.audio.ingressFrames = 3;
     const snap = snapshotAudioStats(entry);
-    expect(snap).toEqual(entry.audio);
-    expect(snap).not.toBe(entry.audio);
+    expect(snap).toMatchObject({ ingressFrames: 3, ingressFirstAt: null, egressSentMaxGapMs: 0 });
+    expect(snap).not.toHaveProperty("flows");
   });
 
   it("overlays the WebRTC session stats on the snapshot", () => {
@@ -30,11 +32,11 @@ describe("audioStats", () => {
   });
 
   it("has no summary for a session that carried no audio", () => {
-    expect(summarizeAudioStats(createAudioFlowStats())).toBeNull();
+    expect(summarizeAudioStats(reported())).toBeNull();
   });
 
   it("boils the counters down: a voice frame is 20 ms and every kind of drop adds up", () => {
-    const stats = createAudioFlowStats();
+    const stats = reported();
     Object.assign(stats, {
       tsSendFrames: 1510,
       tsReceiveFrames: 900,
@@ -54,7 +56,7 @@ describe("audioStats", () => {
   });
 
   it("reports the socket path with what the browser delivered and what went back", () => {
-    const stats = createAudioFlowStats();
+    const stats = reported();
     Object.assign(stats, { ingressFrames: 400, ingressMaxGapMs: 90, egressFrames: 800, egressMaxGapMs: 40 });
     expect(summarizeAudioStats(stats)?.path).toEqual({
       transport: "websocket",
@@ -70,7 +72,7 @@ describe("audioStats", () => {
   });
 
   it("reads a WebRTC session from its RTP counters and keeps the ICE result", () => {
-    const stats = createAudioFlowStats();
+    const stats = reported();
     const ice = { state: "connected", localType: "host", remoteType: "srflx", protocol: "udp", rttMs: 41, connectMs: 380 };
     Object.assign(stats, {
       ingressFrames: 5,
@@ -98,7 +100,7 @@ describe("audioStats", () => {
   });
 
   it("still reports a WebRTC session whose browser never sent a packet, that silence is the finding", () => {
-    const stats = createAudioFlowStats();
+    const stats = reported();
     stats.webrtcIce = { state: "failed", localType: null, remoteType: null, protocol: null, rttMs: null, connectMs: null };
     expect(summarizeAudioStats(stats)).toMatchObject({
       talkSeconds: 0,

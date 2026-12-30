@@ -7,6 +7,8 @@ import { AUDIO_CHANNELS, AUDIO_CLOCK_INTERVAL_MS, MAX_MIXER_PACER_LAG_MS, WebRtc
 import { setOpusFmtpParameters } from "./opusFmtp.js";
 import { DEFAULT_WEBRTC_UDP_PORT_RANGE } from "../../../config/webrtcAudioOptions.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
+import type { AdminAudioFlow } from "../../../protocol/http/index.js";
+import { FlowTimes } from "../flowTimes.js";
 import { readIceInfo } from "./webrtcIceInfo.js";
 import { webRtcPeerConfig } from "./webrtcPeerConfig.js";
 import { UplinkVoiceGate } from "./uplinkVoiceGate.js";
@@ -41,27 +43,8 @@ export interface WebRtcAudioSessionOptions {
   createEncoder?: () => OpusCodec;
 }
 
-export interface WebRtcAudioStats {
-  webrtcIngressRtpFrames: number;
-  webrtcIngressRtpFirstAt: number | null;
-  webrtcIngressRtpLastAt: number | null;
-  webrtcIngressRtpMaxGapMs: number;
-  webrtcEgressRtpFrames: number;
-  webrtcEgressRtpFirstAt: number | null;
-  webrtcEgressRtpLastAt: number | null;
-  webrtcEgressRtpMaxGapMs: number;
-  webrtcQueuePeakFrames: number;
-  webrtcQueueDroppedFrames: number;
-  webrtcQueueUnderrunTicks: number;
-  webrtcPacerLateTicks: number;
-  webrtcQueueCurrentFrames: number;
-  webrtcIngressQuietFrames: number;
-  webrtcIngressDecodeErrors: number;
-  webrtcDownlinkDecodedFrames: number;
-  webrtcDownlinkDecodeErrors: number;
-  webrtcDownlinkShortFrames: number;
-  webrtcIce: WebRtcIceInfo | null;
-}
+export type WebRtcAudioStats = Pick<AdminAudioFlow, Extract<keyof AdminAudioFlow, `webrtc${string}`>>;
+type RtpTimeField = `webrtc${"Ingress" | "Egress"}Rtp${"FirstAt" | "LastAt" | "MaxGapMs"}`;
 
 /**
  * One low-latency WebRTC audio session per browser connection. Mixes one 20 ms frame per active speaker
@@ -90,19 +73,13 @@ export class WebRtcAudioSession {
   private connectMs: number | null = null;
   private ice: WebRtcIceInfo | null = null;
   private nextAudioDeadline = 0;
-  private lastIngressRtpAt: number | null = null;
-  private lastEgressRtpAt: number | null = null;
+  private readonly ingressRtp = new FlowTimes();
+  private readonly egressRtp = new FlowTimes();
   private microphoneMuted: boolean;
   private accompanimentActive: boolean;
-  private readonly stats: WebRtcAudioStats = {
+  private readonly stats: Omit<WebRtcAudioStats, RtpTimeField> = {
     webrtcIngressRtpFrames: 0,
-    webrtcIngressRtpFirstAt: null,
-    webrtcIngressRtpLastAt: null,
-    webrtcIngressRtpMaxGapMs: 0,
     webrtcEgressRtpFrames: 0,
-    webrtcEgressRtpFirstAt: null,
-    webrtcEgressRtpLastAt: null,
-    webrtcEgressRtpMaxGapMs: 0,
     webrtcQueuePeakFrames: 0,
     webrtcQueueDroppedFrames: 0,
     webrtcQueueUnderrunTicks: 0,
@@ -168,15 +145,7 @@ export class WebRtcAudioSession {
     this.transceiver.onTrack.subscribe((track) => {
       track.onReceiveRtp.subscribe((rtp) => {
         if (this.closed) return;
-        const receivedAt = performance.now();
-        if (this.lastIngressRtpAt !== null)
-          this.stats.webrtcIngressRtpMaxGapMs = Math.max(
-            this.stats.webrtcIngressRtpMaxGapMs,
-            Math.round(receivedAt - this.lastIngressRtpAt),
-          );
-        this.lastIngressRtpAt = receivedAt;
-        this.stats.webrtcIngressRtpFirstAt ??= Date.now();
-        this.stats.webrtcIngressRtpLastAt = Date.now();
+        this.ingressRtp.touch(Date.now(), performance.now());
         this.stats.webrtcIngressRtpFrames++;
         if (!this.opusPayloadTypes.has(rtp.header.payloadType)) return;
         const payload = Buffer.from(rtp.payload);
@@ -205,7 +174,17 @@ export class WebRtcAudioSession {
   }
 
   getStats(): WebRtcAudioStats {
-    return { ...this.stats, webrtcQueueCurrentFrames: this.mixer.getQueueFrameCount(), webrtcIce: this.ice };
+    return {
+      ...this.stats,
+      webrtcIngressRtpFirstAt: this.ingressRtp.firstAt,
+      webrtcIngressRtpLastAt: this.ingressRtp.lastAt,
+      webrtcIngressRtpMaxGapMs: this.ingressRtp.maxGapMs,
+      webrtcEgressRtpFirstAt: this.egressRtp.firstAt,
+      webrtcEgressRtpLastAt: this.egressRtp.lastAt,
+      webrtcEgressRtpMaxGapMs: this.egressRtp.maxGapMs,
+      webrtcQueueCurrentFrames: this.mixer.getQueueFrameCount(),
+      webrtcIce: this.ice,
+    };
   }
 
   private captureIce(): void {
@@ -282,12 +261,7 @@ export class WebRtcAudioSession {
     this.sequenceNumber = (this.sequenceNumber + 1) & 0xffff;
     this.timestamp = (this.timestamp + AUDIO_FRAME_SAMPLES) >>> 0;
     this.outgoingTrack.writeRtp(packet);
-    const sentAt = performance.now();
-    if (this.lastEgressRtpAt !== null)
-      this.stats.webrtcEgressRtpMaxGapMs = Math.max(this.stats.webrtcEgressRtpMaxGapMs, Math.round(sentAt - this.lastEgressRtpAt));
-    this.lastEgressRtpAt = sentAt;
-    this.stats.webrtcEgressRtpFirstAt ??= Date.now();
-    this.stats.webrtcEgressRtpLastAt = Date.now();
+    this.egressRtp.touch(Date.now(), performance.now());
     this.stats.webrtcEgressRtpFrames++;
   }
 

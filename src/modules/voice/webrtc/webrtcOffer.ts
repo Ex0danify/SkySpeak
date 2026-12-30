@@ -23,17 +23,11 @@ function sendUplink(entry: VoiceConnection["entry"], data: Buffer, codec: VoiceC
 function forwardUplinkFrame(ctx: VoiceConnection, data: Buffer, codec: VoiceCodec): void {
   const { entry } = ctx;
   const audio = entry.audio;
-  const now = Date.now();
-  if (audio.ingressLastAt !== null) audio.ingressMaxGapMs = Math.max(audio.ingressMaxGapMs, now - audio.ingressLastAt);
-  audio.ingressFirstAt ??= now;
-  audio.ingressLastAt = now;
+  audio.flows.ingress.touch(Date.now());
   audio.ingressFrames++;
   try {
     sendUplink(entry, data, codec);
-    const sentAt = Date.now();
-    if (audio.tsSendLastAt !== null) audio.tsSendMaxGapMs = Math.max(audio.tsSendMaxGapMs, sentAt - audio.tsSendLastAt);
-    audio.tsSendFirstAt ??= sentAt;
-    audio.tsSendLastAt = sentAt;
+    audio.flows.tsSend.touch(Date.now());
     audio.tsSendFrames++;
     reportSelfActivity(ctx);
   } catch {

@@ -6,7 +6,7 @@ import { CLOSE_REASON, GATEWAY_CLOSE } from "../../../protocol/index.js";
 import type { VoiceSessionManager, SessionTeardownReason } from "./voiceSessionManager.js";
 import type { SessionRecorder } from "./voiceSessionRecorder.js";
 import type { AdminSessionSummary, WebClientEntry } from "../voiceTypes.js";
-import { snapshotAudioStats, summarizeAudioStats } from "../audio/audioStats.js";
+import { flattenAudioStats, snapshotAudioStats, summarizeAudioStats } from "../audio/audioStats.js";
 
 export interface SessionCleanupDeps {
   entries: Map<string, WebClientEntry>;
@@ -110,6 +110,7 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     else if (reason === "gateway-shutdown") entry.ws.close(GATEWAY_CLOSE.GOING_AWAY, reason);
     else entry.ws.close(reason === "protocol-error" ? GATEWAY_CLOSE.POLICY_VIOLATION : GATEWAY_CLOSE.NORMAL, reason);
   }
+  const audio = flattenAudioStats(entry.audio);
   logger.info(
     {
       entryId: entry.id,
@@ -120,7 +121,7 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
       reason,
       ...(entry.connectionFailureCode ? { failureCode: entry.connectionFailureCode } : {}),
       durationSeconds: Math.max(0, Math.floor((Date.now() - entry.session.createdAt) / 1000)),
-      audio: { ...entry.audio },
+      audio,
     },
     "Client session torn down",
   );
@@ -129,6 +130,6 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     ...(entry.connectionFailureCode ? { failureCode: entry.connectionFailureCode } : {}),
     ...(entry.connectionFailureDetail ? { failureDetail: entry.connectionFailureDetail } : {}),
     durationSeconds: Math.max(0, Math.floor((Date.now() - entry.session.createdAt) / 1000)),
-    audio: summarizeAudioStats(entry.audio),
+    audio: summarizeAudioStats(audio),
   });
 }
