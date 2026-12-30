@@ -59,6 +59,17 @@ export interface WhisperState {
   active: boolean;
 }
 
+/** What the server lets this client do, as last told to the browser. */
+export interface PermissionState {
+  /** Whether the channel we are in lets our voice through, see `syncTalkState`. */
+  canSpeak: boolean;
+  /** Whether the server lets us write to the channel and to the server, see `syncChatState`. */
+  canWriteChannel: boolean;
+  canWriteServer: boolean;
+  /** The permission list the browser got last, serialized, see `syncPermissions`. */
+  sent: string;
+}
+
 export interface WebClientEntry {
   id: string;
   session: VoiceSession;
@@ -88,13 +99,7 @@ export interface WebClientEntry {
   opusEncoderWarnedAt: number; // time of the last "Opus encoder unavailable" warning, used to rate-limit it
   invalidFrameWarnedAt: number; // time of the last INVALID_AUDIO_FRAME answer, used to rate-limit it
   whisper: WhisperState;
-  /** Whether the channel we are in lets our voice through, see `syncTalkState`. */
-  canSpeak: boolean;
-  /** Whether the server lets us write to the channel and to the server, see `syncChatState`. */
-  canWriteChannel: boolean;
-  canWriteServer: boolean;
-  /** The permission list the browser got last, serialized, see `syncPermissions`. */
-  permissionsSent: string;
+  permissions: PermissionState;
   selfActivityAt: number;
   isAlive: boolean;
   reconnectTimer: ReturnType<typeof setTimeout> | null;

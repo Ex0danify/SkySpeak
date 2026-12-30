@@ -282,9 +282,9 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
     serverEventLog: ctx.entry.eventLog,
     whisperTargetIds: [...ctx.entry.whisper.targetIds],
     whisperActive: ctx.entry.whisper.active,
-    canSpeak: ctx.entry.canSpeak,
-    canWriteChannel: ctx.entry.canWriteChannel,
-    canWriteServer: ctx.entry.canWriteServer,
+    canSpeak: ctx.entry.permissions.canSpeak,
+    canWriteChannel: ctx.entry.permissions.canWriteChannel,
+    canWriteServer: ctx.entry.permissions.canWriteServer,
     webrtcAvailable: hooks.getWebRtcOptions()?.enabled === true,
     screenShareIceServers: hooks.getScreenShareIceServers(),
     accelerated: Boolean(ctx.entry.acceleration),
@@ -307,10 +307,10 @@ function resetDirectoryForReconnect(ctx: VoiceConnection) {
   ctx.entry.members.clear();
   ctx.entry.whisper.targetIds.clear();
   ctx.entry.whisper.active = false;
-  ctx.entry.canSpeak = true;
-  ctx.entry.canWriteChannel = true;
-  ctx.entry.canWriteServer = true;
-  ctx.entry.permissionsSent = "";
+  ctx.entry.permissions.canSpeak = true;
+  ctx.entry.permissions.canWriteChannel = true;
+  ctx.entry.permissions.canWriteServer = true;
+  ctx.entry.permissions.sent = "";
   ctx.entry.groupsSent = { serverGroups: "", channelGroups: "" };
 }
 
