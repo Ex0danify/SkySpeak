@@ -1,32 +1,18 @@
 import type { AdminAudioFlow } from "../../../protocol/http/index.js";
-import type { WebClientEntry } from "../voiceTypes.js";
+import type { FlowTimeField, LiveAudioStats, WebClientEntry } from "../voiceTypes.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
+import { FlowTimes } from "../flowTimes.js";
 
-export function createAudioFlowStats(): AdminAudioFlow {
+export function createAudioFlowStats(): LiveAudioStats {
   return {
     ingressFrames: 0,
     ingressDroppedFrames: 0,
-    ingressFirstAt: null,
-    ingressLastAt: null,
-    ingressMaxGapMs: 0,
     tsSendFrames: 0,
     tsSendErrors: 0,
-    tsSendFirstAt: null,
-    tsSendLastAt: null,
-    tsSendMaxGapMs: 0,
     tsEncodeMaxMs: 0,
     tsReceiveFrames: 0,
-    tsReceiveFirstAt: null,
-    tsReceiveLastAt: null,
-    tsReceiveMaxGapMs: 0,
     egressFrames: 0,
     egressDroppedFrames: 0,
-    egressFirstAt: null,
-    egressLastAt: null,
-    egressMaxGapMs: 0,
-    egressSentFirstAt: null,
-    egressSentLastAt: null,
-    egressSentMaxGapMs: 0,
     egressPeakBufferedBytes: 0,
     egressFramesByClient: {},
     webrtcIngressRtpFrames: 0,
@@ -48,14 +34,47 @@ export function createAudioFlowStats(): AdminAudioFlow {
     webrtcDownlinkDecodeErrors: 0,
     webrtcDownlinkShortFrames: 0,
     webrtcIce: null,
+    flows: {
+      ingress: new FlowTimes(),
+      tsSend: new FlowTimes(),
+      tsReceive: new FlowTimes(),
+      egress: new FlowTimes(),
+      egressSent: new FlowTimes(),
+    },
   };
 }
 
+/** The counters in the flat shape the admin API and the logs use. */
+export function flattenAudioStats({ flows, ...counters }: LiveAudioStats): AdminAudioFlow {
+  return { ...counters, ...flowTimeFields(flows) };
+}
+
 export function snapshotAudioStats(entry: WebClientEntry): AdminAudioFlow {
-  const stats = { ...entry.audio };
+  const stats = flattenAudioStats(entry.audio);
   const webRtcStats = entry.webrtc?.getStats();
   if (webRtcStats) Object.assign(stats, webRtcStats);
   return stats;
+}
+
+function flowTimeFields(flows: LiveAudioStats["flows"]): Pick<AdminAudioFlow, FlowTimeField> {
+  const { ingress, tsSend, tsReceive, egress, egressSent } = flows;
+  return {
+    ingressFirstAt: ingress.firstAt,
+    ingressLastAt: ingress.lastAt,
+    ingressMaxGapMs: ingress.maxGapMs,
+    tsSendFirstAt: tsSend.firstAt,
+    tsSendLastAt: tsSend.lastAt,
+    tsSendMaxGapMs: tsSend.maxGapMs,
+    tsReceiveFirstAt: tsReceive.firstAt,
+    tsReceiveLastAt: tsReceive.lastAt,
+    tsReceiveMaxGapMs: tsReceive.maxGapMs,
+    egressFirstAt: egress.firstAt,
+    egressLastAt: egress.lastAt,
+    egressMaxGapMs: egress.maxGapMs,
+    egressSentFirstAt: egressSent.firstAt,
+    egressSentLastAt: egressSent.lastAt,
+    egressSentMaxGapMs: egressSent.maxGapMs,
+  };
 }
 
 /** Where audio stalled or got lost on its way between the browser, the gateway and TeamSpeak. */

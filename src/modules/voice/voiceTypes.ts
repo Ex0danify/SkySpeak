@@ -6,6 +6,7 @@ import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.j
 import type { AdminAudioFlow } from "../../protocol/http/index.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
+import type { FlowTimes } from "./flowTimes.js";
 import type { VoiceSession } from "./session/voiceSessionManager.js";
 import type { WebRtcAudioSession } from "./webrtc/webrtcAudioSession.js";
 import type { OpusCodec } from "./voiceOpus.js";
@@ -25,6 +26,14 @@ export interface AdminSessionSummary {
   channelId: string | null;
   memberCount: number;
   audio: AdminAudioFlow;
+}
+
+type LiveFlow = "ingress" | "tsSend" | "tsReceive" | "egress" | "egressSent";
+export type FlowTimeField = `${LiveFlow}${"FirstAt" | "LastAt" | "MaxGapMs"}`;
+
+/** The audio counters of a session while they are collected. A snapshot turns them into the admin's flat fields. */
+export interface LiveAudioStats extends Omit<AdminAudioFlow, FlowTimeField> {
+  flows: Record<LiveFlow, FlowTimes>;
 }
 
 export interface ChannelMember {
@@ -84,7 +93,7 @@ export interface WebClientEntry {
   selfActivityAt: number;
   isAlive: boolean;
   reconnectTimer: ReturnType<typeof setTimeout> | null;
-  audio: AdminAudioFlow;
+  audio: LiveAudioStats;
   webrtc: WebRtcAudioSession | null;
   lastLatencyProbeAt: number;
   linkPreviewBudget: LinkPreviewBudget;
