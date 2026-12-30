@@ -181,9 +181,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     groupIconRequests: new Set(),
     groupsSent: { serverGroups: "", channelGroups: "" },
     eventLog: [],
-    opusEncoder: null,
-    opusEncoderWarnedAt: 0,
-    invalidFrameWarnedAt: 0,
+    uplink: { opusEncoder: null, opusEncoderWarnedAt: 0, invalidFrameWarnedAt: 0 },
     whisper: { targetIds: new Set(), active: false },
     permissions: { canSpeak: true, canWriteChannel: true, canWriteServer: true, sent: "" },
     selfActivityAt: 0,
@@ -229,7 +227,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   admitted = ctx;
   deps.entries.set(entryId, ctx.entry);
   try {
-    ctx.entry.opusEncoder = createUplinkOpusEncoder();
+    ctx.entry.uplink.opusEncoder = createUplinkOpusEncoder();
   } catch (error: unknown) {
     deps.logger.error({ err: error, entryId }, "Could not create Opus encoder");
     void deps.teardown(entryId, "teamSpeak-connect-failed");

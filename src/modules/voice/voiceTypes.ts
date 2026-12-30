@@ -70,6 +70,13 @@ export interface PermissionState {
   sent: string;
 }
 
+/** What turning the browser's microphone frames into TeamSpeak packets needs to keep. */
+export interface UplinkState {
+  opusEncoder: OpusCodec | null;
+  opusEncoderWarnedAt: number; // time of the last "Opus encoder unavailable" warning, used to rate-limit it
+  invalidFrameWarnedAt: number; // time of the last INVALID_AUDIO_FRAME answer, used to rate-limit it
+}
+
 export interface WebClientEntry {
   id: string;
   session: VoiceSession;
@@ -95,9 +102,7 @@ export interface WebClientEntry {
   /** The group lists the browser got last, serialized, see `syncGroups`. */
   groupsSent: { serverGroups: string; channelGroups: string };
   eventLog: ServerEvent[];
-  opusEncoder: OpusCodec | null;
-  opusEncoderWarnedAt: number; // time of the last "Opus encoder unavailable" warning, used to rate-limit it
-  invalidFrameWarnedAt: number; // time of the last INVALID_AUDIO_FRAME answer, used to rate-limit it
+  uplink: UplinkState;
   whisper: WhisperState;
   permissions: PermissionState;
   selfActivityAt: number;
