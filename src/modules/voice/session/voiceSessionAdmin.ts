@@ -89,8 +89,8 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     }
     Object.assign(entry.audio, webRtc.getStats());
   }
-  entry.whisperTargetIds.clear();
-  entry.whisperActive = false;
+  entry.whisper.targetIds.clear();
+  entry.whisper.active = false;
   entry.channelTree = [];
   entry.members.clear();
   entry.tsClient.removeAllListeners();

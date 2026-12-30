@@ -77,8 +77,8 @@ function sendEncodedPcm(ctx: VoiceConnection, pcm: Buffer): void {
 
 function forwardVoice(ctx: VoiceConnection, encoded: Buffer): void {
   try {
-    if (ctx.entry.whisperActive && ctx.entry.whisperTargetIds.size) {
-      ctx.tsClient.sendWhisper(encoded, [...ctx.entry.whisperTargetIds], VoiceCodec.opusVoice);
+    if (ctx.entry.whisper.active && ctx.entry.whisper.targetIds.size) {
+      ctx.tsClient.sendWhisper(encoded, [...ctx.entry.whisper.targetIds], VoiceCodec.opusVoice);
     } else ctx.tsClient.sendVoice(encoded, VoiceCodec.opusVoice);
     ctx.entry.audio.flows.tsSend.touch(Date.now());
     ctx.entry.audio.tsSendFrames++;

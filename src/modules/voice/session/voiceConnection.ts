@@ -280,8 +280,8 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
     serverName: ctx.tsClient.getServerName(),
     members: Array.from(ctx.entry.members.values()),
     serverEventLog: ctx.entry.eventLog,
-    whisperTargetIds: [...ctx.entry.whisperTargetIds],
-    whisperActive: ctx.entry.whisperActive,
+    whisperTargetIds: [...ctx.entry.whisper.targetIds],
+    whisperActive: ctx.entry.whisper.active,
     canSpeak: ctx.entry.canSpeak,
     canWriteChannel: ctx.entry.canWriteChannel,
     canWriteServer: ctx.entry.canWriteServer,
@@ -305,8 +305,8 @@ function resetDirectoryForReconnect(ctx: VoiceConnection) {
   ctx.directory.clear();
   ctx.entry.channelTree = [];
   ctx.entry.members.clear();
-  ctx.entry.whisperTargetIds.clear();
-  ctx.entry.whisperActive = false;
+  ctx.entry.whisper.targetIds.clear();
+  ctx.entry.whisper.active = false;
   ctx.entry.canSpeak = true;
   ctx.entry.canWriteChannel = true;
   ctx.entry.canWriteServer = true;

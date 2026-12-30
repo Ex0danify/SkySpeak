@@ -53,6 +53,12 @@ export interface ChannelMember {
   channelGroupId?: number;
 }
 
+/** Who the visitor can whisper to, and whether the microphone goes there right now. */
+export interface WhisperState {
+  targetIds: Set<number>;
+  active: boolean;
+}
+
 export interface WebClientEntry {
   id: string;
   session: VoiceSession;
@@ -81,8 +87,7 @@ export interface WebClientEntry {
   opusEncoder: OpusCodec | null;
   opusEncoderWarnedAt: number; // time of the last "Opus encoder unavailable" warning, used to rate-limit it
   invalidFrameWarnedAt: number; // time of the last INVALID_AUDIO_FRAME answer, used to rate-limit it
-  whisperTargetIds: Set<number>;
-  whisperActive: boolean;
+  whisper: WhisperState;
   /** Whether the channel we are in lets our voice through, see `syncTalkState`. */
   canSpeak: boolean;
   /** Whether the server lets us write to the channel and to the server, see `syncChatState`. */

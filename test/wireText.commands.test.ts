@@ -16,8 +16,7 @@ describe("command errors (voiceCommands)", () => {
     return {
       channelTree: [{ id: "2", name: "Room" }],
       members: new Map([[7, {}]]),
-      whisperTargetIds: new Set<number>(),
-      whisperActive: false,
+      whisper: { targetIds: new Set<number>(), active: false },
       lastLatencyProbeAt: 0,
       webrtc: null,
       tsClient: {
