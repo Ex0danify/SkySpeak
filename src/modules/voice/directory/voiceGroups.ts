@@ -42,7 +42,7 @@ function changed(ctx: VoiceConnection, kind: "serverGroups" | "channelGroups", g
 
 /** Icons are shared between groups and keyed by content, so each id is fetched once per connection. */
 async function loadGroupIcons(ctx: VoiceConnection, iconIds: number[]): Promise<void> {
-  const { groupIconCache: cache, groupIconRequests: requests } = ctx.entry;
+  const { groups: cache, groupRequests: requests } = ctx.entry.icons;
   const wanted = [...new Set(iconIds)].filter((iconId) => iconId !== 0 && !cache.has(iconId) && !requests.has(iconId));
   for (const iconId of wanted) requests.add(iconId);
   try {

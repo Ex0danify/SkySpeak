@@ -77,6 +77,15 @@ export interface UplinkState {
   invalidFrameWarnedAt: number; // time of the last INVALID_AUDIO_FRAME answer, used to rate-limit it
 }
 
+/** Pictures already loaded for this client, null for one that could not be loaded. */
+export interface IconCache {
+  /** By the unique id of the client. */
+  avatars: Map<string, string | null>;
+  /** Server group icons by icon id. */
+  groups: Map<number, string | null>;
+  groupRequests: Set<number>;
+}
+
 export interface WebClientEntry {
   id: string;
   session: VoiceSession;
@@ -95,10 +104,7 @@ export interface WebClientEntry {
   clientChannelId?(clientId: number): bigint | undefined;
   /** The database id the directory knows a client by, kept here because the browser never gets it. */
   clientDatabaseId?(clientId: number): bigint | undefined;
-  avatarCache: Map<string, string | null>;
-  /** Server group icons by icon id, null for one that could not be loaded. */
-  groupIconCache: Map<number, string | null>;
-  groupIconRequests: Set<number>;
+  icons: IconCache;
   /** The group lists the browser got last, serialized, see `syncGroups`. */
   groupsSent: { serverGroups: string; channelGroups: string };
   eventLog: ServerEvent[];
