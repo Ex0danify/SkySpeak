@@ -7,6 +7,7 @@ import { AUDIO_CHANNELS, AUDIO_CLOCK_INTERVAL_MS, MAX_MIXER_PACER_LAG_MS, WebRtc
 import { setOpusFmtpParameters } from "./opusFmtp.js";
 import { DEFAULT_WEBRTC_UDP_PORT_RANGE } from "../../../config/webrtcAudioOptions.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
+import type { AdminAudioFlow } from "../../../protocol/http/index.js";
 import { readIceInfo } from "./webrtcIceInfo.js";
 import { webRtcPeerConfig } from "./webrtcPeerConfig.js";
 import { UplinkVoiceGate } from "./uplinkVoiceGate.js";
@@ -41,27 +42,7 @@ export interface WebRtcAudioSessionOptions {
   createEncoder?: () => OpusCodec;
 }
 
-export interface WebRtcAudioStats {
-  webrtcIngressRtpFrames: number;
-  webrtcIngressRtpFirstAt: number | null;
-  webrtcIngressRtpLastAt: number | null;
-  webrtcIngressRtpMaxGapMs: number;
-  webrtcEgressRtpFrames: number;
-  webrtcEgressRtpFirstAt: number | null;
-  webrtcEgressRtpLastAt: number | null;
-  webrtcEgressRtpMaxGapMs: number;
-  webrtcQueuePeakFrames: number;
-  webrtcQueueDroppedFrames: number;
-  webrtcQueueUnderrunTicks: number;
-  webrtcPacerLateTicks: number;
-  webrtcQueueCurrentFrames: number;
-  webrtcIngressQuietFrames: number;
-  webrtcIngressDecodeErrors: number;
-  webrtcDownlinkDecodedFrames: number;
-  webrtcDownlinkDecodeErrors: number;
-  webrtcDownlinkShortFrames: number;
-  webrtcIce: WebRtcIceInfo | null;
-}
+export type WebRtcAudioStats = Pick<AdminAudioFlow, Extract<keyof AdminAudioFlow, `webrtc${string}`>>;
 
 /**
  * One low-latency WebRTC audio session per browser connection. Mixes one 20 ms frame per active speaker

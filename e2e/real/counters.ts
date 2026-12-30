@@ -1,5 +1,5 @@
 import type { AdminApi, Gateway } from "../../test/support/gateway";
-import type { AudioFlowStats } from "../../src/modules/voice/index";
+import type { AdminAudioFlow } from "../../src/protocol/http/index";
 import { poll, type PollOptions } from "../support";
 
 /**
@@ -13,8 +13,8 @@ export class AudioCounters {
     return new AudioCounters(await gateway.adminLogin());
   }
 
-  async read(nickname: string): Promise<AudioFlowStats> {
-    const { sessions } = (await (await this.admin.get("sessions")).json()) as { sessions: { nickname: string; audio: AudioFlowStats }[] };
+  async read(nickname: string): Promise<AdminAudioFlow> {
+    const { sessions } = (await (await this.admin.get("sessions")).json()) as { sessions: { nickname: string; audio: AdminAudioFlow }[] };
     const session = sessions.find((candidate) => candidate.nickname === nickname);
     if (!session)
       throw new Error(`the gateway lists no session for "${nickname}": ${sessions.map((s) => s.nickname).join(", ") || "none"}`);
@@ -22,7 +22,7 @@ export class AudioCounters {
   }
 
   /** Waits until `pick` of the counters satisfies `accept`, and returns the counters. */
-  async until(nickname: string, accept: (audio: AudioFlowStats) => boolean, options: PollOptions = {}): Promise<AudioFlowStats> {
+  async until(nickname: string, accept: (audio: AdminAudioFlow) => boolean, options: PollOptions = {}): Promise<AdminAudioFlow> {
     return poll(() => this.read(nickname), accept, { message: `the audio counters of "${nickname}"`, ...options });
   }
 }

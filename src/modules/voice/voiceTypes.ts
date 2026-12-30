@@ -3,11 +3,11 @@ import type { DirectorySynchronizer, GatewayError, TSClient } from "../teamspeak
 import type { Logger } from "../../infra/logging/logger.js";
 import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.js";
+import type { AdminAudioFlow } from "../../protocol/http/index.js";
 import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
 import type { VoiceSession } from "./session/voiceSessionManager.js";
 import type { WebRtcAudioSession } from "./webrtc/webrtcAudioSession.js";
-import type { WebRtcIceInfo } from "./iceInfo.js";
 import type { OpusCodec } from "./voiceOpus.js";
 
 export interface AdminSessionSummary {
@@ -24,54 +24,7 @@ export interface AdminSessionSummary {
   tsClientId: number | null;
   channelId: string | null;
   memberCount: number;
-  audio: AudioFlowStats;
-}
-
-export interface AudioFlowStats {
-  ingressFrames: number;
-  ingressDroppedFrames: number;
-  ingressFirstAt: number | null;
-  ingressLastAt: number | null;
-  ingressMaxGapMs: number;
-  tsSendFrames: number;
-  tsSendErrors: number;
-  tsSendFirstAt: number | null;
-  tsSendLastAt: number | null;
-  tsSendMaxGapMs: number;
-  tsEncodeMaxMs: number;
-  tsReceiveFrames: number;
-  tsReceiveFirstAt: number | null;
-  tsReceiveLastAt: number | null;
-  tsReceiveMaxGapMs: number;
-  egressFrames: number;
-  egressDroppedFrames: number;
-  egressFirstAt: number | null;
-  egressLastAt: number | null;
-  egressMaxGapMs: number;
-  egressSentFirstAt: number | null;
-  egressSentLastAt: number | null;
-  egressSentMaxGapMs: number;
-  egressPeakBufferedBytes: number;
-  egressFramesByClient: Record<string, number>;
-  webrtcIngressRtpFrames: number;
-  webrtcIngressRtpFirstAt: number | null;
-  webrtcIngressRtpLastAt: number | null;
-  webrtcIngressRtpMaxGapMs: number;
-  webrtcEgressRtpFrames: number;
-  webrtcEgressRtpFirstAt: number | null;
-  webrtcEgressRtpLastAt: number | null;
-  webrtcEgressRtpMaxGapMs: number;
-  webrtcQueuePeakFrames: number;
-  webrtcQueueDroppedFrames: number;
-  webrtcQueueUnderrunTicks: number;
-  webrtcPacerLateTicks: number;
-  webrtcQueueCurrentFrames: number;
-  webrtcIngressQuietFrames: number;
-  webrtcIngressDecodeErrors: number;
-  webrtcDownlinkDecodedFrames: number;
-  webrtcDownlinkDecodeErrors: number;
-  webrtcDownlinkShortFrames: number;
-  webrtcIce: WebRtcIceInfo | null;
+  audio: AdminAudioFlow;
 }
 
 export interface ChannelMember {
@@ -131,7 +84,7 @@ export interface WebClientEntry {
   selfActivityAt: number;
   isAlive: boolean;
   reconnectTimer: ReturnType<typeof setTimeout> | null;
-  audio: AudioFlowStats;
+  audio: AdminAudioFlow;
   webrtc: WebRtcAudioSession | null;
   lastLatencyProbeAt: number;
   linkPreviewBudget: LinkPreviewBudget;

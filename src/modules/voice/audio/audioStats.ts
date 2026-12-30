@@ -1,7 +1,8 @@
-import type { AudioFlowStats, WebClientEntry } from "../voiceTypes.js";
+import type { AdminAudioFlow } from "../../../protocol/http/index.js";
+import type { WebClientEntry } from "../voiceTypes.js";
 import type { WebRtcIceInfo } from "../iceInfo.js";
 
-export function createAudioFlowStats(): AudioFlowStats {
+export function createAudioFlowStats(): AdminAudioFlow {
   return {
     ingressFrames: 0,
     ingressDroppedFrames: 0,
@@ -50,7 +51,7 @@ export function createAudioFlowStats(): AudioFlowStats {
   };
 }
 
-export function snapshotAudioStats(entry: WebClientEntry): AudioFlowStats {
+export function snapshotAudioStats(entry: WebClientEntry): AdminAudioFlow {
   const stats = { ...entry.audio };
   const webRtcStats = entry.webrtc?.getStats();
   if (webRtcStats) Object.assign(stats, webRtcStats);
@@ -81,7 +82,7 @@ export interface SessionAudioSummary {
   path: SessionAudioPath | null;
 }
 
-export function summarizeAudioStats(stats: AudioFlowStats): SessionAudioSummary | null {
+export function summarizeAudioStats(stats: AdminAudioFlow): SessionAudioSummary | null {
   const path = summarizeAudioPath(stats);
   if (stats.tsSendFrames === 0 && stats.tsReceiveFrames === 0 && !path) return null;
   return {
@@ -95,7 +96,7 @@ export function summarizeAudioStats(stats: AudioFlowStats): SessionAudioSummary 
 }
 
 // A session that never got audio moving has no path, but one that negotiated WebRTC always has: silence there is the finding.
-function summarizeAudioPath(stats: AudioFlowStats): SessionAudioPath | null {
+function summarizeAudioPath(stats: AdminAudioFlow): SessionAudioPath | null {
   const webrtc = stats.webrtcIce !== null;
   if (!webrtc && stats.ingressFrames === 0 && stats.egressFrames === 0) return null;
   return {
