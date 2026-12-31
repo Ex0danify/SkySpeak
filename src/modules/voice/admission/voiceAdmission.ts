@@ -1,39 +1,26 @@
-import { WebSocket } from "ws";
-import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { DirectorySynchronizer, leaseKey, TSClient, type IdentityLeaseStore, type TSClientOptions } from "../../teamspeak/index.js";
+import type { WebSocket } from "ws";
+import { leaseKey, type IdentityLeaseStore, type TSClient, type TSClientOptions } from "../../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
 import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../../relay/index.js";
-import { handleRawScreenNotification, type ScreenShareHub } from "../../screenShare/index.js";
+import type { ScreenShareHub } from "../../screenShare/index.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
 import type { TsClientVersion } from "../../../config/env.js";
-import type { VoiceSessionManager, SessionTeardownReason } from "../session/voiceSessionManager.js";
+import type { VoiceSessionManager, VoiceSession, SessionCleanup, SessionTeardownReason } from "../session/voiceSessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
-import { createAudioFlowStats } from "../audio/audioStats.js";
-import { handleVoiceData } from "../audio/audioDownlink.js";
-import { handleUplinkFrame } from "../audio/audioUplink.js";
 import { createUplinkOpusEncoder } from "../audio/opusEncoder.js";
 import type { SessionRecorder } from "../session/voiceSessionRecorder.js";
-import { registerVoiceDirectory, type VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
-import { connectTS, registerVoiceConnection } from "../session/voiceConnection.js";
-import { registerVoiceChat } from "../messages/voiceChat.js";
-import { resolveClientIp } from "../../../infra/http/clientIp.js";
+import type { VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
+import { connectTS } from "../session/voiceConnection.js";
 import { announceConnecting } from "../session/announceConnecting.js";
-import { sendProtocolError } from "../session/voiceFailures.js";
-import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "../session/voiceRateLimits.js";
-import { readUserAgent, resolveWebRtcPublicHost } from "../session/voiceRequestInfo.js";
-import { routeTextFrame } from "../messages/voiceMessageRouter.js";
-import { LinkPreviewBudget, type LinkPreviewService } from "../../linkPreview/index.js";
-import {
-  GATEWAY_CLOSE,
-  PROTOCOL_VERSION,
-  type ScreenShareIceServer,
-  type ScreenShareMessage,
-  type SendFrame,
-  type ServerFrame,
-} from "../../../protocol/index.js";
+import type { LinkPreviewService } from "../../linkPreview/index.js";
+import { GATEWAY_CLOSE, type ScreenShareIceServer, type ScreenShareMessage, type SendFrame } from "../../../protocol/index.js";
+import { readJoinRequest, type JoinRequest } from "./voiceAdmissionRequest.js";
+import { createClient } from "./voiceAdmissionClient.js";
+import { buildConnection } from "./voiceAdmissionEntry.js";
+import { registerListeners } from "./voiceAdmissionListeners.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
@@ -63,167 +50,36 @@ export interface AdmissionDeps {
   cleanupEntry(entry: WebClientEntry, reason: SessionTeardownReason): Promise<void>;
 }
 
-function sendFrame(ws: WebSocket, frame: ServerFrame): void {
-  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+/** Takes a session slot, or closes the socket and returns null when the gateway is full. */
+function checkCapacity(deps: AdmissionDeps, ws: WebSocket, entryId: string, cleanup: SessionCleanup): VoiceSession | null {
+  const session = deps.sessionManager.admit(entryId, cleanup);
+  if (session) return session;
+  deps.logger.warn({ max: deps.sessionManager.maxSessions }, "Max clients reached");
+  deps.hooks.sessionRecorder?.capacityReached(deps.sessionManager.maxSessions);
+  ws.close(GATEWAY_CLOSE.GATEWAY_FULL, "GATEWAY_FULL");
+  return null;
 }
 
-/** Resolves the join ticket, admits the session and wires one connection, or closes the socket. */
-export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: IncomingMessage): void {
-  const url = new URL(req.url ?? "/", `https://${req.headers.host ?? "localhost"}`);
-  // Before the ticket is spent and before TeamSpeak sees a client that would leave again on reload.
-  if (url.searchParams.get("protocol") !== PROTOCOL_VERSION) {
-    ws.close(GATEWAY_CLOSE.PROTOCOL_MISMATCH, "PROTOCOL_MISMATCH");
-    return;
-  }
-  const connection = deps.resolveConnection(url);
-  if (!connection) {
-    ws.close(GATEWAY_CLOSE.JOIN_TICKET_REQUIRED, "JOIN_TICKET_REQUIRED");
-    return;
-  }
+/** The lease key of the identity, empty without one, or null when another session holds it. */
+function leaseIdentity(deps: AdmissionDeps, ws: WebSocket, { entryId, connection }: JoinRequest): string | null {
+  const { identity, target, nickname } = connection;
+  if (!identity) return "";
+  const key = leaseKey(target, identity);
+  if (deps.identityLeases.acquire(key, entryId)) return key;
+  deps.logger.warn({ entryId, nickname, target: formatTSTarget(target) }, "TeamSpeak identity already in use");
+  void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
+  ws.close(GATEWAY_CLOSE.IDENTITY_IN_USE, "IDENTITY_IN_USE");
+  return null;
+}
 
-  const { target, serverPassword, nickname } = connection;
-  const channelName = connection.channel;
-  // The join already checked that a relay exists. This looks it up again for its host and token, and because the
-  // admin may have removed or disabled it since the ticket was issued.
-  const acceleration = connection.accelerated ? deps.getAccelerationOptions(connection.accelerationRelayId) : undefined;
-  if (connection.accelerated && !acceleration) {
-    ws.close(GATEWAY_CLOSE.ACCELERATION_UNAVAILABLE, "ACCELERATION_UNAVAILABLE");
-    return;
-  }
-  const clientIp = resolveClientIp(req, deps.trustProxy);
-  const webrtcPublicHost = resolveWebRtcPublicHost(req, deps.trustProxy);
-  const userAgent = readUserAgent(req);
-  const { identity } = connection;
-  const entryId = `w-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
-  let admitted: VoiceConnection | null = null;
-  const session = deps.sessionManager.admit(entryId, async (reason) => {
-    // No context yet while the identity lease or client creation is still failing.
-    if (!admitted) return;
-    if (admitted.state.directoryTimer) clearTimeout(admitted.state.directoryTimer);
-    admitted.state.directoryTimer = null;
-    await deps.cleanupEntry(admitted.entry, reason);
-  });
-  if (!session) {
-    deps.logger.warn({ max: deps.sessionManager.maxSessions }, "Max clients reached");
-    deps.hooks.sessionRecorder?.capacityReached(deps.sessionManager.maxSessions);
-    ws.close(GATEWAY_CLOSE.GATEWAY_FULL, "GATEWAY_FULL");
-    return;
-  }
+function announce(deps: AdmissionDeps, { connection, ...request }: JoinRequest): void {
+  const { nickname, channel, target } = connection;
+  announceConnecting(deps.logger, deps.hooks.sessionRecorder, { ...request, nickname, channel, target });
+}
 
-  const identityLeaseKey = identity ? leaseKey(target, identity) : "";
-  if (identityLeaseKey && !deps.identityLeases.acquire(identityLeaseKey, entryId)) {
-    deps.logger.warn({ entryId, nickname, target: formatTSTarget(target) }, "TeamSpeak identity already in use");
-    void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
-    ws.close(GATEWAY_CLOSE.IDENTITY_IN_USE, "IDENTITY_IN_USE");
-    return;
-  }
-
-  announceConnecting(deps.logger, deps.hooks.sessionRecorder, {
-    entryId,
-    nickname,
-    clientIp,
-    channel: channelName,
-    target,
-    userAgent,
-    acceleration,
-  });
-  let tsClient: TSClient;
-  try {
-    const clientOptions: TSClientOptions = {
-      target,
-      nickname,
-      serverPassword,
-      defaultChannel: channelName,
-      identity,
-      ...(acceleration ? { acceleration } : {}),
-      ...(deps.clientVersion ? { clientVersion: deps.clientVersion } : {}),
-    };
-    tsClient = deps.createClient ? deps.createClient(clientOptions, deps.logger) : new TSClient(clientOptions, deps.logger);
-  } catch (error: unknown) {
-    if (identityLeaseKey) deps.identityLeases.release(identityLeaseKey, entryId);
-    deps.logger.error({ err: error, entryId }, "Could not create TeamSpeak client");
-    // No cleanup runs for a session that never got a context, so its record is closed here.
-    deps.hooks.sessionRecorder?.ended(entryId, {
-      reason: "teamSpeak-connect-failed",
-      failureCode: "TEAM_SPEAK_CLIENT_UNAVAILABLE",
-      durationSeconds: 0,
-      audio: null,
-    });
-    void deps.sessionManager.teardown(entryId, "teamSpeak-connect-failed");
-    sendFrame(ws, { type: "connectionFailed", code: "TEAM_SPEAK_CLIENT_UNAVAILABLE", detail: "TeamSpeak client unavailable" });
-    ws.close(GATEWAY_CLOSE.CONNECT_FAILED, "TEAM_SPEAK_CLIENT_UNAVAILABLE");
-    return;
-  }
-  const entry: WebClientEntry = {
-    id: entryId,
-    session,
-    tsClient,
-    ws,
-    nickname,
-    rememberIdentity: connection.rememberIdentity === true,
-    clientIp,
-    target,
-    ...(acceleration
-      ? {
-          accelerationRelay: {
-            name: acceleration.name,
-            target: formatTSTarget({ host: acceleration.relayHost, port: acceleration.relayPort }),
-          },
-        }
-      : {}),
-    ...(acceleration ? { acceleration } : {}),
-    ...(identityLeaseKey ? { identityLeaseKey } : {}),
-    ...(webrtcPublicHost ? { webrtcPublicHost } : {}),
-    channelTree: [],
-    members: new Map(),
-    icons: { avatars: new Map(), groups: new Map(), groupRequests: new Set() },
-    groupsSent: { serverGroups: "", channelGroups: "" },
-    eventLog: [],
-    uplink: { opusEncoder: null, opusEncoderWarnedAt: 0, invalidFrameWarnedAt: 0 },
-    whisper: { targetIds: new Set(), active: false },
-    permissions: { canSpeak: true, canWriteChannel: true, canWriteServer: true, sent: "" },
-    selfActivityAt: 0,
-    isAlive: true,
-    reconnectTimer: null,
-    audio: createAudioFlowStats(),
-    webrtc: null,
-    lastLatencyProbeAt: 0,
-    linkPreviewBudget: new LinkPreviewBudget(),
-    screenPeerId: entryId,
-  };
-  const directory = new DirectorySynchronizer();
-  entry.clientChannelId = (clientId) => directory.getClientChannelId(clientId);
-  entry.clientDatabaseId = (clientId) => directory.getClientDatabaseId(clientId);
-  const ctx: VoiceConnection = {
-    entry,
-    session,
-    ws,
-    tsClient,
-    logger: deps.logger,
-    channelName,
-    serverPassword,
-    ...(connection.reportPasswordOutcome ? { reportPasswordOutcome: connection.reportPasswordOutcome } : {}),
-    directory,
-    avatarRequests: new Set<string>(),
-    send: (frame) => sendFrame(ws, frame),
-    state: {
-      tsReady: false,
-      selfId: 0,
-      selfChannelId: 0n,
-      initialStateSent: false,
-      audioReady: true,
-      realtimeReady: false,
-      hasConnectedOnce: false,
-      pendingKickReason: null,
-      reconnectStartedAt: 0,
-      reconnectAttempt: 0,
-      directoryTimer: null,
-      avatarRefreshTimer: null,
-      avatarRefreshRunning: false,
-    },
-  };
-  admitted = ctx;
-  deps.entries.set(entryId, ctx.entry);
+/** Creates the encoder and the listeners, then starts the TeamSpeak connection. */
+function startSession(deps: AdmissionDeps, ctx: VoiceConnection): void {
+  const entryId = ctx.entry.id;
   try {
     ctx.entry.uplink.opusEncoder = createUplinkOpusEncoder();
   } catch (error: unknown) {
@@ -232,52 +88,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     return;
   }
 
-  // Register every directory listener before connect().
-  ctx.state.realtimeReady = true;
-  registerVoiceDirectory(ctx, deps.directoryDeps);
-
-  ctx.tsClient.on("rawNotification", (notification) => {
-    handleRawScreenNotification(deps.screenHub, ctx.entry, notification);
-  });
-
-  ctx.tsClient.on("voiceData", (data) => handleVoiceData(ctx, data));
-
-  registerVoiceChat(ctx);
-
-  registerVoiceConnection(ctx, deps.hooks);
-
-  ctx.ws.on("pong", () => {
-    ctx.entry.isAlive = true;
-  });
-  const limits = new VoiceRateLimits();
-  ctx.ws.on("message", (data: Buffer | string, isBinary: boolean) => {
-    if (isBinary) {
-      const verdict = limits.audioFrame();
-      if (verdict === "accept") handleUplinkFrame(ctx, data);
-      else {
-        ctx.entry.audio.ingressDroppedFrames++;
-        if (verdict === "close") ctx.ws.close(GATEWAY_CLOSE.POLICY_VIOLATION, AUDIO_RATE_LIMIT_CLOSE_REASON);
-      }
-      return;
-    }
-
-    const text = limits.textFrame();
-    if (!text.allowed) {
-      if (text.reply) sendProtocolError(ctx.send, "FLOOD_PROTECTION", "Too many messages, slow down");
-      return;
-    }
-    routeTextFrame(ctx, data, deps.hooks);
-  });
-
-  ctx.ws.on("close", () => {
-    ctx.logger.info({ entryId }, "WebSocket closed");
-    void deps.teardown(entryId, "websocket-close");
-  });
-
-  ctx.ws.on("error", (error) => {
-    ctx.logger.error({ err: error, entryId }, "WebSocket error");
-    void deps.teardown(entryId, "websocket-error");
-  });
+  registerListeners(ctx, deps);
 
   try {
     ctx.session.transition("connecting");
@@ -289,4 +100,31 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   }
 
   void connectTS(ctx, deps.hooks, false);
+}
+
+/** Resolves the join ticket, admits the session and wires one connection, or closes the socket. */
+export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: IncomingMessage): void {
+  const request = readJoinRequest(deps, ws, req);
+  if (!request) return;
+
+  let admitted: VoiceConnection | null = null;
+  const session = checkCapacity(deps, ws, request.entryId, async (reason) => {
+    // No context yet while the identity lease or client creation is still failing.
+    if (!admitted) return;
+    if (admitted.state.directoryTimer) clearTimeout(admitted.state.directoryTimer);
+    admitted.state.directoryTimer = null;
+    await deps.cleanupEntry(admitted.entry, reason);
+  });
+  if (!session) return;
+
+  const identityLeaseKey = leaseIdentity(deps, ws, request);
+  if (identityLeaseKey === null) return;
+
+  announce(deps, request);
+  const tsClient = createClient(deps, ws, request, identityLeaseKey);
+  if (!tsClient) return;
+
+  admitted = buildConnection(deps.logger, { request, session, ws, tsClient, identityLeaseKey });
+  deps.entries.set(request.entryId, admitted.entry);
+  startSession(deps, admitted);
 }
