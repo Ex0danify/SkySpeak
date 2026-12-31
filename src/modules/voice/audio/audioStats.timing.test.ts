@@ -17,8 +17,8 @@ const connection = () => {
   const ctx = {
     entry,
     ws: { readyState: WebSocket.OPEN, bufferedAmount: 0, send: vi.fn() },
-    state: { tsReady: true, selfId: 0 },
-    tsClient: { sendVoice: vi.fn() },
+    state: { tsReady: true },
+    tsClient: { sendVoice: vi.fn(), getClientId: vi.fn(() => 0) },
   } as unknown as VoiceConnection;
   return { ctx, stats: () => snapshotAudioStats(entry as unknown as WebClientEntry) };
 };
