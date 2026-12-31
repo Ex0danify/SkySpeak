@@ -114,8 +114,8 @@ src/
   modules/                    # each imported only through its index.ts
     relay/  teamspeak/  identity/  linkPreview/  join/
     screenShare/              # protocol, hub, publish, native streams, types
-    voice/                    # voiceBridge, voiceAdmission, voiceTypes, voiceOpus, selfActivity, iceInfo, flowTimes, whisper
-      session/ directory/ messages/ audio/ webrtc/
+    voice/                    # voiceBridge, voiceTypes, voiceOpus, selfActivity, iceInfo, flowTimes, whisper
+      admission/ session/ directory/ messages/ audio/ webrtc/
       bridge/                 # holds only the voiceBridge tests
     admin/                    # router, routes/, diagnostics/, service, invites, servers, settings, sessions, sign-in and its rate limit, audit and connection records, site copy
   transport/
@@ -142,7 +142,7 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  
 - `infra/`, `config/` and `shared/` import no module; type imports count too.
 - Only `index.ts` and `relay.ts` import `transport/`, and `transport/` never imports them.
 - `index.ts` builds what the web server runs on (the voice bridge, the join service, the limiters, the admin router) and passes it in, so `transport/` wires routes and constructs no domain object. A module still builds its own internals, as the voice bridge does with its screen-share hub. A test builds the same parts in `test/support/gatewayParts.ts`, which is where it swaps a limiter.
-- `voiceBridge.ts` holds the `WebSocketServer`, the heartbeat, shutdown and hooks. `voiceAdmission.ts` admits a connection: it builds the per-connection `VoiceConnection` context and registers the listeners in a fixed order before `connect()`, because `clientEnter` and `clientLeave` fire during the handshake. Gateway state is plain TypeScript; there is no Pinia on the gateway.
+- `voiceBridge.ts` holds the `WebSocketServer`, the heartbeat, shutdown and hooks. `admission/` admits a connection: it builds the per-connection `VoiceConnection` context and registers the listeners in a fixed order before `connect()`, because `clientEnter` and `clientLeave` fire during the handshake. Gateway state is plain TypeScript; there is no Pinia on the gateway.
 - `lib/opus` is the Opus codec, built from upstream libopus to WebAssembly (`node:*` and itself only). Only `modules/voice/voiceOpus.ts` imports it, through its `index.ts`, and re-exports it.
 
 Gateway files are camelCase and prefixed by the module when they would otherwise be generic (`voiceCommands.ts`, not `commands.ts`). Tests are `name.aspect.test.ts` beside the file; cross-cutting tests live in `test/`, their helpers in `test/support/`. Browser specs are `name.aspect.spec.ts` in `e2e/`, camelCase like everything else, with their steps in `e2e/support/`.

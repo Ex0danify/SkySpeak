@@ -43,7 +43,7 @@ export type * from "./teamSpeakMessages.js";
 
 const createDefaultBackend: TSBackendFactory = (options, logger) => new ConnectionBackend(options, logger);
 
-type TSClientEvents = TSBackendEvents & { connected: [clientId: number] };
+export type TSClientEvents = TSBackendEvents & { connected: [clientId: number] };
 
 const TEXT_TARGET_MODES = { private: TextMessageTarget.client, channel: TextMessageTarget.channel, server: TextMessageTarget.server };
 

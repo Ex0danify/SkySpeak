@@ -34,7 +34,6 @@
     "src/modules/voice/bridge/voiceBridge.screenshare.test.ts": 362,
     "src/modules/voice/bridge/voiceBridge.screensharePublish.test.ts": 318,
     "src/modules/voice/session/voiceConnection.ts": 298,
-    "src/modules/voice/voiceAdmission.ts": 267,
     "src/modules/voice/webrtc/webrtcAudioSession.ts": 259,
     "test/support/fakeTsClient.ts": 331,
     "web/src/features/identity/useIdentityManager.test.ts": 304,
