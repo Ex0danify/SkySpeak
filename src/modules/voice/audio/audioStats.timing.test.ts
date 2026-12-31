@@ -8,7 +8,12 @@ import { createAudioFlowStats, snapshotAudioStats } from "./audioStats.js";
 import { handleUplinkFrame } from "./audioUplink.js";
 
 const connection = () => {
-  const entry = { audio: createAudioFlowStats(), webrtc: null, whisperActive: false, selfActivityAt: 0 };
+  const entry = {
+    audio: createAudioFlowStats(),
+    webrtc: null,
+    whisper: { targetIds: new Set<number>(), active: false },
+    selfActivityAt: 0,
+  };
   const ctx = {
     entry,
     ws: { readyState: WebSocket.OPEN, bufferedAmount: 0, send: vi.fn() },

@@ -44,8 +44,8 @@ export function handleUplinkFrame(ctx: VoiceConnection, data: Buffer | string): 
 function reportInvalidFrame(ctx: VoiceConnection): void {
   ctx.entry.audio.ingressDroppedFrames++;
   const now = Date.now();
-  if (now - ctx.entry.invalidFrameWarnedAt > INVALID_FRAME_WARN_INTERVAL_MS) {
-    ctx.entry.invalidFrameWarnedAt = now;
+  if (now - ctx.entry.uplink.invalidFrameWarnedAt > INVALID_FRAME_WARN_INTERVAL_MS) {
+    ctx.entry.uplink.invalidFrameWarnedAt = now;
     sendProtocolError(ctx.send, "INVALID_AUDIO_FRAME", "Audio frame format is invalid");
   }
 }
@@ -58,14 +58,14 @@ function markIngress(ctx: VoiceConnection): void {
 function sendEncodedPcm(ctx: VoiceConnection, pcm: Buffer): void {
   const encodeStartedAt = Date.now();
   try {
-    if (ctx.entry.opusEncoder) {
-      const encoded = ctx.entry.opusEncoder.encode(pcm);
+    if (ctx.entry.uplink.opusEncoder) {
+      const encoded = ctx.entry.uplink.opusEncoder.encode(pcm);
       ctx.entry.audio.tsEncodeMaxMs = Math.max(ctx.entry.audio.tsEncodeMaxMs, Date.now() - encodeStartedAt);
       forwardVoice(ctx, encoded);
     } else {
       // Encoder unavailable (init failed or torn down mid-flight), say so instead of dropping silently.
-      if (Date.now() - ctx.entry.opusEncoderWarnedAt > 5_000) {
-        ctx.entry.opusEncoderWarnedAt = Date.now();
+      if (Date.now() - ctx.entry.uplink.opusEncoderWarnedAt > 5_000) {
+        ctx.entry.uplink.opusEncoderWarnedAt = Date.now();
         ctx.send({ type: "audioError", code: "AUDIO_ENCODER_UNAVAILABLE", detail: "Opus encoder unavailable" });
       }
     }
@@ -77,8 +77,8 @@ function sendEncodedPcm(ctx: VoiceConnection, pcm: Buffer): void {
 
 function forwardVoice(ctx: VoiceConnection, encoded: Buffer): void {
   try {
-    if (ctx.entry.whisperActive && ctx.entry.whisperTargetIds.size) {
-      ctx.tsClient.sendWhisper(encoded, [...ctx.entry.whisperTargetIds], VoiceCodec.opusVoice);
+    if (ctx.entry.whisper.active && ctx.entry.whisper.targetIds.size) {
+      ctx.tsClient.sendWhisper(encoded, [...ctx.entry.whisper.targetIds], VoiceCodec.opusVoice);
     } else ctx.tsClient.sendVoice(encoded, VoiceCodec.opusVoice);
     ctx.entry.audio.flows.tsSend.touch(Date.now());
     ctx.entry.audio.tsSendFrames++;

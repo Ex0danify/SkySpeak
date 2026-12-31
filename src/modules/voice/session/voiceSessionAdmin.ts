@@ -77,8 +77,8 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     clearTimeout(entry.reconnectTimer);
     entry.reconnectTimer = null;
   }
-  entry.opusEncoder?.dispose();
-  entry.opusEncoder = null;
+  entry.uplink.opusEncoder?.dispose();
+  entry.uplink.opusEncoder = null;
   const webRtc = entry.webrtc;
   entry.webrtc = null;
   if (webRtc) {
@@ -89,8 +89,8 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     }
     Object.assign(entry.audio, webRtc.getStats());
   }
-  entry.whisperTargetIds.clear();
-  entry.whisperActive = false;
+  entry.whisper.targetIds.clear();
+  entry.whisper.active = false;
   entry.channelTree = [];
   entry.members.clear();
   entry.tsClient.removeAllListeners();

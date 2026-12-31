@@ -178,8 +178,8 @@ describe("an unavailable Opus encoder", () => {
       const ticket = joinTickets.create({ target: { host: "ts.test", port: 9987 }, serverPassword: "", nickname: "alice" });
       const socket = await WsClient.open(`ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws/voice${voiceQuery(ticket)}`);
       await socket.waitForMessage("channelList");
-      for (const entry of (bridge as unknown as { entries: Map<string, { opusEncoder: unknown }> }).entries.values())
-        entry.opusEncoder = null;
+      for (const entry of (bridge as unknown as { entries: Map<string, { uplink: { opusEncoder: unknown } }> }).entries.values())
+        entry.uplink.opusEncoder = null;
       const frames = () => {
         for (let i = 0; i < 3; i++) socket.sendRaw(pcmWireFrame(silentFrame()));
       };

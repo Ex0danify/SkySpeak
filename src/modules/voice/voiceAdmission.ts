@@ -176,20 +176,12 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
     ...(webrtcPublicHost ? { webrtcPublicHost } : {}),
     channelTree: [],
     members: new Map(),
-    avatarCache: new Map(),
-    groupIconCache: new Map(),
-    groupIconRequests: new Set(),
+    icons: { avatars: new Map(), groups: new Map(), groupRequests: new Set() },
     groupsSent: { serverGroups: "", channelGroups: "" },
     eventLog: [],
-    opusEncoder: null,
-    opusEncoderWarnedAt: 0,
-    invalidFrameWarnedAt: 0,
-    whisperTargetIds: new Set(),
-    whisperActive: false,
-    canSpeak: true,
-    canWriteChannel: true,
-    canWriteServer: true,
-    permissionsSent: "",
+    uplink: { opusEncoder: null, opusEncoderWarnedAt: 0, invalidFrameWarnedAt: 0 },
+    whisper: { targetIds: new Set(), active: false },
+    permissions: { canSpeak: true, canWriteChannel: true, canWriteServer: true, sent: "" },
     selfActivityAt: 0,
     isAlive: true,
     reconnectTimer: null,
@@ -233,7 +225,7 @@ export function admitConnection(deps: AdmissionDeps, ws: WebSocket, req: Incomin
   admitted = ctx;
   deps.entries.set(entryId, ctx.entry);
   try {
-    ctx.entry.opusEncoder = createUplinkOpusEncoder();
+    ctx.entry.uplink.opusEncoder = createUplinkOpusEncoder();
   } catch (error: unknown) {
     deps.logger.error({ err: error, entryId }, "Could not create Opus encoder");
     void deps.teardown(entryId, "teamSpeak-connect-failed");

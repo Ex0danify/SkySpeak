@@ -16,7 +16,7 @@ const bumpGeneration = (entry: object): number => {
 
 /** An empty payload is how TeamSpeak learns the speaker stopped. */
 function sendUplink(entry: VoiceConnection["entry"], data: Buffer, codec: VoiceCodec): void {
-  if (entry.whisperActive && entry.whisperTargetIds.size) entry.tsClient.sendWhisper(data, [...entry.whisperTargetIds], codec);
+  if (entry.whisper.active && entry.whisper.targetIds.size) entry.tsClient.sendWhisper(data, [...entry.whisper.targetIds], codec);
   else entry.tsClient.sendVoice(data, codec);
 }
 

@@ -170,7 +170,7 @@ export function addServerEvent(ctx: VoiceConnection, kind: ServerEvent["kind"], 
 export function refreshDirectory(ctx: VoiceConnection) {
   const snapshot = ctx.directory.getSnapshot();
   if (!snapshot) return;
-  const previousWhisperTargets = [...ctx.entry.whisperTargetIds].sort((a, b) => a - b);
+  const previousWhisperTargets = [...ctx.entry.whisper.targetIds].sort((a, b) => a - b);
   const effectiveSelfId = ctx.state.selfId || ctx.tsClient.getClientId();
   const sdkChannelId = ctx.tsClient.getChannelId();
   if (ctx.state.selfChannelId === 0n && sdkChannelId !== 0n) ctx.state.selfChannelId = sdkChannelId;
@@ -181,10 +181,10 @@ export function refreshDirectory(ctx: VoiceConnection) {
     ctx.entry.nickname,
     ctx.channelName,
   );
-  ctx.entry.channelTree = mapChannelTree(normalizedSnapshot, ctx.entry.avatarCache);
+  ctx.entry.channelTree = mapChannelTree(normalizedSnapshot, ctx.entry.icons.avatars);
   ctx.entry.members.clear();
   for (const client of normalizedSnapshot.clients) {
-    const avatar = client.uid ? ctx.entry.avatarCache.get(client.uid) : undefined;
+    const avatar = client.uid ? ctx.entry.icons.avatars.get(client.uid) : undefined;
     ctx.entry.members.set(client.id, {
       id: client.id,
       nickname: client.nickname,
@@ -199,17 +199,17 @@ export function refreshDirectory(ctx: VoiceConnection) {
       ...memberGroups(client),
     });
   }
-  for (const clientId of ctx.entry.whisperTargetIds) {
-    if (!ctx.entry.members.has(clientId) || clientId === effectiveSelfId) ctx.entry.whisperTargetIds.delete(clientId);
+  for (const clientId of ctx.entry.whisper.targetIds) {
+    if (!ctx.entry.members.has(clientId) || clientId === effectiveSelfId) ctx.entry.whisper.targetIds.delete(clientId);
   }
-  if (!ctx.entry.whisperTargetIds.size) ctx.entry.whisperActive = false;
-  const nextWhisperTargets = [...ctx.entry.whisperTargetIds].sort((a, b) => a - b);
+  if (!ctx.entry.whisper.targetIds.size) ctx.entry.whisper.active = false;
+  const nextWhisperTargets = [...ctx.entry.whisper.targetIds].sort((a, b) => a - b);
   if (
     ctx.state.initialStateSent &&
     (previousWhisperTargets.length !== nextWhisperTargets.length ||
       previousWhisperTargets.some((clientId, index) => clientId !== nextWhisperTargets[index]))
   ) {
-    ctx.send({ type: "whisperTargets", targetIds: nextWhisperTargets, active: ctx.entry.whisperActive });
+    ctx.send({ type: "whisperTargets", targetIds: nextWhisperTargets, active: ctx.entry.whisper.active });
   }
   syncTalkState(ctx);
 }
@@ -228,7 +228,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
   ctx.state.avatarRefreshRunning = true;
   try {
     const candidates = [...ctx.entry.members.values()]
-      .filter((member) => member.uid && !ctx.entry.avatarCache.has(member.uid) && !ctx.avatarRequests.has(member.uid))
+      .filter((member) => member.uid && !ctx.entry.icons.avatars.has(member.uid) && !ctx.avatarRequests.has(member.uid))
       .slice(0, 50);
     for (const member of candidates) {
       if (!ctx.entry.isAlive || !member.uid) return;
@@ -236,7 +236,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
       try {
         const loaded = await ctx.tsClient.getClientAvatar(member.id, member.uid);
         const avatar = loaded ? avatarDataUrl(loaded.data) : null;
-        ctx.entry.avatarCache.set(member.uid, avatar);
+        ctx.entry.icons.avatars.set(member.uid, avatar);
         const current = ctx.entry.members.get(member.id);
         if (current && current.uid === member.uid && avatar) {
           current.avatar = avatar;
@@ -244,7 +244,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
         }
       } catch (error: unknown) {
         // Avatars are optional, a permission or file-transfer failure must never affect joining, updates or voice.
-        ctx.entry.avatarCache.set(member.uid, null);
+        ctx.entry.icons.avatars.set(member.uid, null);
         ctx.logger.debug(
           {
             entryId: ctx.entry.id,
@@ -264,7 +264,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
       ctx.entry.isAlive &&
       ctx.state.tsReady &&
       ctx.session.state === "connected" &&
-      [...ctx.entry.members.values()].some((member) => member.uid && !ctx.entry.avatarCache.has(member.uid))
+      [...ctx.entry.members.values()].some((member) => member.uid && !ctx.entry.icons.avatars.has(member.uid))
     ) {
       scheduleMemberAvatarRefresh(ctx, 250);
     }

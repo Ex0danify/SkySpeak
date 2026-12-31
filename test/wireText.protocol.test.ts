@@ -255,7 +255,7 @@ describe("router and uplink protocol errors", () => {
     const ctx = {
       send,
       state: { tsReady: true },
-      entry: { audio: { ingressDroppedFrames: 0 }, invalidFrameWarnedAt: 0 },
+      entry: { audio: { ingressDroppedFrames: 0 }, uplink: { invalidFrameWarnedAt: 0 } },
     } as unknown as VoiceConnection;
     handleUplinkFrame(ctx, Buffer.alloc(10));
     expect(sent(send)).toEqual([error("INVALID_AUDIO_FRAME", "Audio frame format is invalid")]);
