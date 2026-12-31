@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearWhisper, pruneWhisperTargets, whisperRecipients } from "./whisper.js";
+import { clearWhisper, createWhisperState, pruneWhisperTargets, whisperRecipients } from "./whisper.js";
 
 const whisperingTo = (targetIds: number[], active = true) => ({ targetIds: new Set(targetIds), active });
 
@@ -7,7 +7,7 @@ describe("whisper state", () => {
   it("is cleared to no targets and switched off", () => {
     const whisper = whisperingTo([1, 2]);
     clearWhisper(whisper);
-    expect(whisper).toEqual(whisperingTo([], false));
+    expect(whisper).toEqual(createWhisperState());
   });
 
   it("names recipients only while active with targets", () => {

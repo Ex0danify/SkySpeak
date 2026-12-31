@@ -6,6 +6,8 @@ export interface WhisperState {
   active: boolean;
 }
 
+export const createWhisperState = (): WhisperState => ({ targetIds: new Set(), active: false });
+
 export function clearWhisper(whisper: WhisperState): void {
   whisper.targetIds.clear();
   whisper.active = false;

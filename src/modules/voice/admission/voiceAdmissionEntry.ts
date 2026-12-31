@@ -6,6 +6,7 @@ import { LinkPreviewBudget } from "../../linkPreview/index.js";
 import type { VoiceSession } from "../session/voiceSessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { createAudioFlowStats } from "../audio/audioStats.js";
+import { createWhisperState } from "../whisper.js";
 import type { JoinRequest } from "./voiceAdmissionRequest.js";
 import { sendFrame } from "./sendFrame.js";
 
@@ -44,7 +45,7 @@ function buildEntry({ request, session, ws, tsClient, identityLeaseKey }: Sessio
     groupsSent: { serverGroups: "", channelGroups: "" },
     eventLog: [],
     uplink: { opusEncoder: null, opusEncoderWarnedAt: 0, invalidFrameWarnedAt: 0 },
-    whisper: { targetIds: new Set(), active: false },
+    whisper: createWhisperState(),
     permissions: { canSpeak: true, canWriteChannel: true, canWriteServer: true, sent: "" },
     selfActivityAt: 0,
     isAlive: true,
