@@ -14,6 +14,7 @@ For most changes `npm test` is enough. If the browser can see what you changed, 
 | `npm run test:a11y`                                               | axe scans, keyboard, touch targets, overflow, theme flash                                                        | Chromium, a fresh web build                   |
 | `npm run test:full`                                               | build the web app once, then unit, e2e, visual and a11y (not `test:real`)                                        | Chromium                                      |
 | `npx tsx scripts/bench-voice-frames.ts`, `bench-webrtc-frames.ts` | manual benchmarks of the audio paths; not in CI, judge on a median of 5                                          | nothing                                       |
+| `npx tsx scripts/bench-voice-sessions.ts`                         | manual: adds sessions until the event loop lags, `--transport webrtc` (default) or `ws`                          | free UDP ports 40000-49999                    |
 
 Before any layer that serves the frontend, run `npm run build:web`. It writes `web/dist/.build-stamp`, and the browser layers refuse to run against a bundle that no longer matches the sources. `npm run test:real` runs `npm run compile:web` first, so it needs no separate build.
 

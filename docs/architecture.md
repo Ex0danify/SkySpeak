@@ -148,6 +148,10 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  
 
 Gateway files are camelCase and prefixed by the module when they would otherwise be generic (`voiceCommands.ts`, not `commands.ts`). Tests are `name.aspect.test.ts` beside the file; cross-cutting tests live in `test/`, their helpers in `test/support/`. Browser specs are `name.aspect.spec.ts` in `e2e/`, camelCase like everything else, with their steps in `e2e/support/`.
 
+### How many sessions one gateway carries
+
+All audio work runs on one event loop. With WebSocket audio the session cap (`MAX_ACTIVE_SESSIONS`) is reached first. With WebRTC the gateway mixes and encodes audio for every session, so the loop can fall behind well below the cap, at a few dozen sessions even on a fast desktop CPU. Measure your own hardware with `scripts/bench-voice-sessions.ts`.
+
 ## Browser protocol (`src/protocol/`)
 
 Gateway and web ship in the same image, so the declared type is the contract between them, and both compilers check it.
