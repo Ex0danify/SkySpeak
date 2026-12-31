@@ -10,6 +10,7 @@ import type { FlowTimes } from "./flowTimes.js";
 import type { VoiceSession } from "./session/voiceSessionManager.js";
 import type { WebRtcAudioSession } from "./webrtc/webrtcAudioSession.js";
 import type { OpusCodec } from "./voiceOpus.js";
+import type { WhisperState } from "./whisper.js";
 
 export interface AdminSessionSummary {
   id: string;
@@ -51,12 +52,6 @@ export interface ChannelMember {
   serverGroups?: number[];
   /** The client's channel group in its current channel. */
   channelGroupId?: number;
-}
-
-/** Who the visitor can whisper to, and whether the microphone goes there right now. */
-export interface WhisperState {
-  targetIds: Set<number>;
-  active: boolean;
 }
 
 /** What the server lets this client do, as last told to the browser. */

@@ -5,6 +5,7 @@ import type { WebClientEntry } from "../voiceTypes.js";
 import { classifyOperationError } from "../session/voiceFailures.js";
 import { isChannelCommand, runChannelCommand } from "./voiceChannels.js";
 import { isModerationCommand, runModeration } from "./voiceModeration.js";
+import { isWhisperCommand, runWhisperCommand } from "../whisper.js";
 import type { ClientCommand, SendFrame } from "../../../protocol/index.js";
 
 export async function handleCommand(
@@ -150,32 +151,8 @@ export async function handleCommand(
       const nickname = command.payload.nickname.trim();
       await entry.tsClient.setNickname(nickname);
       entry.nickname = nickname;
-    } else if (command.type === "setWhisperTargets") {
-      const { targetIds } = command.payload;
-      const selfId = entry.tsClient.getClientId();
-      if (targetIds.some((clientId) => clientId === selfId || !entry.members.has(clientId))) {
-        send({
-          type: "error",
-          requestId: command.requestId,
-          error: { code: "CLIENT_NOT_FOUND", message: "Client is offline or not visible", recoverable: false },
-        });
-        return;
-      }
-      entry.whisper.targetIds = new Set(targetIds);
-      if (!entry.whisper.targetIds.size) entry.whisper.active = false;
-      send({ type: "whisperTargets", targetIds: [...entry.whisper.targetIds], active: entry.whisper.active });
-    } else if (command.type === "setWhisperActive") {
-      const { active } = command.payload;
-      if (active && !entry.whisper.targetIds.size) {
-        send({
-          type: "error",
-          requestId: command.requestId,
-          error: { code: "NO_WHISPER_TARGETS", message: "Select whisper targets first", recoverable: false },
-        });
-        return;
-      }
-      entry.whisper.active = active;
-      send({ type: "whisperTargets", targetIds: [...entry.whisper.targetIds], active: entry.whisper.active });
+    } else if (isWhisperCommand(command)) {
+      if (!runWhisperCommand(entry, command, send)) return;
     } else if (command.type === "setMicrophoneMuted") {
       const { muted } = command.payload;
       await entry.tsClient.setInputMuted(muted);

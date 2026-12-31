@@ -4,6 +4,7 @@ import { MESSAGE_CODES } from "./protocolCodes.js";
 
 // Every file that puts a user-visible code on the wire.
 const SEND_SITES = [
+  "../modules/voice/whisper.ts",
   "../modules/voice/messages/voiceProtocol.ts",
   "../modules/voice/messages/voiceCommands.ts",
   "../modules/voice/messages/voiceModeration.ts",

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { MessageParams, ServerEvent, WireChannel } from "../../../protocol/index.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { syncTalkState } from "../selfActivity.js";
+import { pruneWhisperTargets, whisperTargetsFrame } from "../whisper.js";
 import { avatarDataUrl, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
 
 export interface VoiceDirectoryDeps {
@@ -170,7 +171,6 @@ export function addServerEvent(ctx: VoiceConnection, kind: ServerEvent["kind"], 
 export function refreshDirectory(ctx: VoiceConnection) {
   const snapshot = ctx.directory.getSnapshot();
   if (!snapshot) return;
-  const previousWhisperTargets = [...ctx.entry.whisper.targetIds].sort((a, b) => a - b);
   const effectiveSelfId = ctx.state.selfId || ctx.tsClient.getClientId();
   const sdkChannelId = ctx.tsClient.getChannelId();
   if (ctx.state.selfChannelId === 0n && sdkChannelId !== 0n) ctx.state.selfChannelId = sdkChannelId;
@@ -199,17 +199,11 @@ export function refreshDirectory(ctx: VoiceConnection) {
       ...memberGroups(client),
     });
   }
-  for (const clientId of ctx.entry.whisper.targetIds) {
-    if (!ctx.entry.members.has(clientId) || clientId === effectiveSelfId) ctx.entry.whisper.targetIds.delete(clientId);
-  }
-  if (!ctx.entry.whisper.targetIds.size) ctx.entry.whisper.active = false;
-  const nextWhisperTargets = [...ctx.entry.whisper.targetIds].sort((a, b) => a - b);
-  if (
-    ctx.state.initialStateSent &&
-    (previousWhisperTargets.length !== nextWhisperTargets.length ||
-      previousWhisperTargets.some((clientId, index) => clientId !== nextWhisperTargets[index]))
-  ) {
-    ctx.send({ type: "whisperTargets", targetIds: nextWhisperTargets, active: ctx.entry.whisper.active });
+  const { whisper, members } = ctx.entry;
+  const lostTargets = pruneWhisperTargets(whisper, (clientId) => clientId !== effectiveSelfId && members.has(clientId));
+  if (lostTargets && ctx.state.initialStateSent) {
+    const sorted = [...whisper.targetIds].sort((a, b) => a - b);
+    ctx.send(whisperTargetsFrame(whisper, sorted));
   }
   syncTalkState(ctx);
 }

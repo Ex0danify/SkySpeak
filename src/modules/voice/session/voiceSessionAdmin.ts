@@ -7,6 +7,7 @@ import type { VoiceSessionManager, SessionTeardownReason } from "./voiceSessionM
 import type { SessionRecorder } from "./voiceSessionRecorder.js";
 import type { AdminSessionSummary, WebClientEntry } from "../voiceTypes.js";
 import { flattenAudioStats, snapshotAudioStats, summarizeAudioStats } from "../audio/audioStats.js";
+import { clearWhisper } from "../whisper.js";
 
 export interface SessionCleanupDeps {
   entries: Map<string, WebClientEntry>;
@@ -89,8 +90,7 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     }
     Object.assign(entry.audio, webRtc.getStats());
   }
-  entry.whisper.targetIds.clear();
-  entry.whisper.active = false;
+  clearWhisper(entry.whisper);
   entry.channelTree = [];
   entry.members.clear();
   entry.tsClient.removeAllListeners();

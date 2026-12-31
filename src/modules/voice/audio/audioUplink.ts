@@ -2,6 +2,7 @@ import { MAX_UPLINK_OPUS_BYTES, UPLINK_PCM_BYTES, UPLINK_TAG_OPUS_VOICE, UPLINK_
 import { VoiceCodec } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { reportSelfActivity } from "../selfActivity.js";
+import { whisperRecipients } from "../whisper.js";
 import { sendProtocolError } from "../session/voiceFailures.js";
 
 const INVALID_FRAME_WARN_INTERVAL_MS = 5_000;
@@ -77,9 +78,9 @@ function sendEncodedPcm(ctx: VoiceConnection, pcm: Buffer): void {
 
 function forwardVoice(ctx: VoiceConnection, encoded: Buffer): void {
   try {
-    if (ctx.entry.whisper.active && ctx.entry.whisper.targetIds.size) {
-      ctx.tsClient.sendWhisper(encoded, [...ctx.entry.whisper.targetIds], VoiceCodec.opusVoice);
-    } else ctx.tsClient.sendVoice(encoded, VoiceCodec.opusVoice);
+    const recipients = whisperRecipients(ctx.entry.whisper);
+    if (recipients) ctx.tsClient.sendWhisper(encoded, recipients, VoiceCodec.opusVoice);
+    else ctx.tsClient.sendVoice(encoded, VoiceCodec.opusVoice);
     ctx.entry.audio.flows.tsSend.touch(Date.now());
     ctx.entry.audio.tsSendFrames++;
     reportSelfActivity(ctx);
