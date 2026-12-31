@@ -1,6 +1,7 @@
-interface OutputMuteTarget {
-  execCommand(command: string): Promise<unknown>;
-}
+import { clientUpdate } from "../../lib/teamspeak/index.js";
+import type { TSBackend } from "./teamSpeakBackend.js";
+
+type OutputMuteTarget = Pick<TSBackend, "command">;
 
 /**
  * Keeps TeamSpeak's output mute (the "deafened" flag other clients see) in step with the browser. The flag is only a label for
@@ -23,7 +24,7 @@ export class OutputMuteSync {
       if (!isCurrent()) return;
       const muted = this.wanted;
       if (muted === this.sent) return;
-      await target.execCommand(`clientupdate client_output_muted=${muted ? 1 : 0}`);
+      await target.command(clientUpdate({ outputMuted: muted }), undefined, "background");
       if (isCurrent()) this.sent = muted;
     });
     this.tail = run.catch(() => undefined);
