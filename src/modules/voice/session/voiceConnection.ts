@@ -288,7 +288,7 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
     canWriteServer: ctx.entry.permissions.canWriteServer,
     webrtcAvailable: hooks.getWebRtcOptions()?.enabled === true,
     screenShareIceServers: hooks.getScreenShareIceServers(),
-    accelerated: Boolean(ctx.entry.acceleration),
+    accelerated: Boolean(ctx.entry.accelerationRelay),
     ...(ctx.entry.rememberIdentity ? { identity: ctx.tsClient.getIdentityString() } : {}),
   });
   ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
