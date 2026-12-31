@@ -15,7 +15,8 @@ import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../../protocol/inde
 import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
 import type { SessionTeardownReason } from "./voiceSessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
-import { refreshDirectory, scheduleMemberAvatarRefresh } from "../directory/voiceDirectory.js";
+import { refreshDirectory } from "../directory/voiceDirectory.js";
+import { scheduleMemberAvatarRefresh } from "../directory/voiceMemberAvatars.js";
 import { banFields, identityLevelFields, publicFailureDetail } from "./voiceFailures.js";
 import { syncPermissions } from "../selfActivity.js";
 import { clearWhisper } from "../whisper.js";

@@ -1,7 +1,8 @@
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { syncTalkState } from "../selfActivity.js";
 import { pruneWhisperTargets, whisperTargetsFrame } from "../whisper.js";
-import { avatarDataUrl, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
+import { mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
+import { scheduleMemberAvatarRefresh } from "./voiceMemberAvatars.js";
 import { trackChannelEvents } from "./voiceServerEvents.js";
 
 export interface VoiceDirectoryDeps {
@@ -57,61 +58,4 @@ export function refreshDirectory(ctx: VoiceConnection) {
     ctx.send(whisperTargetsFrame(whisper, sorted));
   }
   syncTalkState(ctx);
-}
-
-export function scheduleMemberAvatarRefresh(ctx: VoiceConnection, delayMs = 0): void {
-  if (!ctx.entry.isAlive || ctx.state.avatarRefreshTimer) return;
-  ctx.state.avatarRefreshTimer = setTimeout(() => {
-    ctx.state.avatarRefreshTimer = null;
-    void refreshMemberAvatars(ctx);
-  }, delayMs);
-  ctx.state.avatarRefreshTimer.unref?.();
-}
-
-async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
-  if (!ctx.entry.isAlive || !ctx.state.tsReady || ctx.session.state !== "connected" || ctx.state.avatarRefreshRunning) return;
-  ctx.state.avatarRefreshRunning = true;
-  try {
-    const candidates = [...ctx.entry.members.values()]
-      .filter((member) => member.uid && !ctx.entry.icons.avatars.has(member.uid) && !ctx.avatarRequests.has(member.uid))
-      .slice(0, 50);
-    for (const member of candidates) {
-      if (!ctx.entry.isAlive || !member.uid) return;
-      ctx.avatarRequests.add(member.uid);
-      try {
-        const loaded = await ctx.tsClient.getClientAvatar(member.id, member.uid);
-        const avatar = loaded ? avatarDataUrl(loaded.data) : null;
-        ctx.entry.icons.avatars.set(member.uid, avatar);
-        const current = ctx.entry.members.get(member.id);
-        if (current && current.uid === member.uid && avatar) {
-          current.avatar = avatar;
-          ctx.send({ type: "memberAvatar", id: member.id, uid: member.uid, avatar });
-        }
-      } catch (error: unknown) {
-        // Avatars are optional, a permission or file-transfer failure must never affect joining, updates or voice.
-        ctx.entry.icons.avatars.set(member.uid, null);
-        ctx.logger.debug(
-          {
-            entryId: ctx.entry.id,
-            clientId: member.id,
-            uid: member.uid,
-            err: error,
-          },
-          "TeamSpeak client avatar unavailable",
-        );
-      } finally {
-        ctx.avatarRequests.delete(member.uid);
-      }
-    }
-  } finally {
-    ctx.state.avatarRefreshRunning = false;
-    if (
-      ctx.entry.isAlive &&
-      ctx.state.tsReady &&
-      ctx.session.state === "connected" &&
-      [...ctx.entry.members.values()].some((member) => member.uid && !ctx.entry.icons.avatars.has(member.uid))
-    ) {
-      scheduleMemberAvatarRefresh(ctx, 250);
-    }
-  }
 }
