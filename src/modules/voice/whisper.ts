@@ -1,4 +1,4 @@
-import type { ClientCommand, CommandOf, MessageCode, SendFrame } from "../../protocol/index.js";
+import type { CommandOf, MessageCode, SendFrame } from "../../protocol/index.js";
 
 /** Who the visitor can whisper to, and whether the microphone goes there right now. Never active without a target. */
 export interface WhisperState {
@@ -29,10 +29,6 @@ export function pruneWhisperTargets(whisper: WhisperState, isReachable: (clientI
 }
 
 type WhisperCommand = CommandOf<"setWhisperTargets" | "setWhisperActive">;
-
-const WHISPER_TYPES: ReadonlySet<ClientCommand["type"]> = new Set<WhisperCommand["type"]>(["setWhisperTargets", "setWhisperActive"]);
-
-export const isWhisperCommand = (command: ClientCommand): command is WhisperCommand => WHISPER_TYPES.has(command.type);
 
 /** The part of a web client the whisper commands need. */
 interface Whisperer {
