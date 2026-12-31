@@ -1,13 +1,13 @@
 import { LinkPreviewError, PREVIEW_ERROR_CODES, type LinkPreviewService } from "../../linkPreview/index.js";
 import type { CommandOf, LinkPreviewErrorCode, SendFrame } from "../../../protocol/index.js";
-import type { WebClientEntry } from "../voiceTypes.js";
+import type { RoomSession } from "../roomSession.js";
 
 /**
  * Answers `getLinkPreview` with a `linkPreview` frame, or a `linkPreviewError` frame that carries only a code. The text of
  * a failure lives in the browser, and it is shown under the link, not as a notice for the whole session.
  */
 export async function handleLinkPreview(
-  entry: WebClientEntry,
+  session: RoomSession,
   command: CommandOf<"getLinkPreview">,
   send: SendFrame,
   service: LinkPreviewService | undefined,
@@ -18,14 +18,14 @@ export async function handleLinkPreview(
     fail(PREVIEW_ERROR_CODES.failed);
     return;
   }
-  if (!entry.linkPreviewBudget.allowRequest()) {
+  if (!session.linkPreviewBudget.allowRequest()) {
     fail("LINK_PREVIEW_RATE_LIMITED");
     return;
   }
   try {
     const preview = await service.preview(url, command.payload.full === true);
     const bytes = JSON.stringify(preview).length;
-    if (!entry.linkPreviewBudget.spendBytes(bytes)) {
+    if (!session.linkPreviewBudget.spendBytes(bytes)) {
       fail("LINK_PREVIEW_RATE_LIMITED");
       return;
     }

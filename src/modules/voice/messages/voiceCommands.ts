@@ -1,11 +1,11 @@
 import { pingTSSession } from "../../relay/index.js";
 import type { LinkPreviewService } from "../../linkPreview/index.js";
+import { ROOM_HANDLERS } from "../../room/index.js";
 import type { ClientCommandType, CommandOf, SendFrame, ClientCommand } from "../../../protocol/index.js";
 import { classifyOperationError } from "../session/voiceFailures.js";
 import type { WebClientEntry } from "../voiceTypes.js";
 import { runWhisperCommand } from "../whisper.js";
 import { runChannelCommand } from "./voiceChannels.js";
-import { handleLinkPreview } from "./voiceLinkPreview.js";
 import { pokeClient, sendChannelMessage, sendPrivateMessage, sendServerMessage } from "./voiceMessaging.js";
 import { runModeration } from "./voiceModeration.js";
 import { moveOtherClient, switchOwnChannel } from "./voiceMoves.js";
@@ -35,10 +35,7 @@ async function probeLatency(entry: WebClientEntry, command: CommandOf<"latencyPr
 }
 
 const HANDLERS = {
-  getLinkPreview: async (entry, command, send, linkPreviews) => {
-    await handleLinkPreview(entry, command, send, linkPreviews);
-    return false;
-  },
+  ...ROOM_HANDLERS,
   latencyProbe: async (entry, command, send) => {
     await probeLatency(entry, command, send);
     return false;

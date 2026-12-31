@@ -6,7 +6,7 @@
       "order": ["errors", "wire", "crypto", "transport", "handshake", "command", "session", "client", "testing"],
       "leaves": ["discovery", "fileTransfer"]
     },
-    "modules": ["relay", "teamspeak", "identity", "linkPreview", "join", "screenShare", "voice", "admin"]
+    "modules": ["relay", "teamspeak", "identity", "linkPreview", "join", "screenShare", "room", "voice", "admin"]
   },
   "web": {
     "src": ["features", "shared", "views", "testSupport"],

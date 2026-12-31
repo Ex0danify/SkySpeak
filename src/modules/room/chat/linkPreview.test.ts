@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { LinkPreviewBudget, LinkPreviewError, type LinkPreviewService } from "../../linkPreview/index.js";
 import type { ClientCommandPayloads, CommandOf, LinkPreviewData } from "../../../protocol/index.js";
-import type { WebClientEntry } from "../voiceTypes.js";
-import { handleLinkPreview } from "./voiceLinkPreview.js";
+import type { RoomSession } from "../roomSession.js";
+import { handleLinkPreview } from "./linkPreview.js";
 
 const command = (payload: ClientCommandPayloads["getLinkPreview"] = { url: "https://example.com/a" }): CommandOf<"getLinkPreview"> => ({
   type: "getLinkPreview",
@@ -12,10 +12,10 @@ const command = (payload: ClientCommandPayloads["getLinkPreview"] = { url: "http
 
 function setup(service: (url: string, full: boolean) => Promise<LinkPreviewData>) {
   const frames: Array<Record<string, unknown>> = [];
-  const entry = { linkPreviewBudget: new LinkPreviewBudget(0) } as unknown as WebClientEntry;
+  const session = { linkPreviewBudget: new LinkPreviewBudget(0) } as unknown as RoomSession;
   const fake = { preview: service } as unknown as LinkPreviewService;
-  const run = (cmd = command()) => handleLinkPreview(entry, cmd, (frame) => frames.push(frame), fake);
-  return { frames, run, entry };
+  const run = (cmd = command()) => handleLinkPreview(session, cmd, (frame) => frames.push(frame), fake);
+  return { frames, run, session };
 }
 
 const page: LinkPreviewData = { kind: "page", url: "https://example.com/a", siteName: "Example", title: "T", description: "D" };
@@ -63,19 +63,19 @@ describe("handleLinkPreview", () => {
 
   it("answers failed when the gateway has no preview service", async () => {
     const frames: Array<Record<string, unknown>> = [];
-    const entry = { linkPreviewBudget: new LinkPreviewBudget(0) } as unknown as WebClientEntry;
-    await handleLinkPreview(entry, command(), (frame) => frames.push(frame), undefined);
+    const session = { linkPreviewBudget: new LinkPreviewBudget(0) } as unknown as RoomSession;
+    await handleLinkPreview(session, command(), (frame) => frames.push(frame), undefined);
     expect(frames[0]).toMatchObject({ type: "linkPreviewError", code: "LINK_PREVIEW_FAILED" });
   });
 
   it("limits the requests of one session", async () => {
     let calls = 0;
-    const { frames, run, entry } = setup(async () => {
+    const { frames, run, session } = setup(async () => {
       calls++;
       return page;
     });
     // A bucket made at time 0 is full for the first eight requests, whatever the clock says now.
-    entry.linkPreviewBudget = new LinkPreviewBudget(Date.now());
+    session.linkPreviewBudget = new LinkPreviewBudget(Date.now());
     for (let index = 0; index < 10; index++) await run();
     expect(calls).toBe(8);
     expect(frames.filter((frame) => frame.code === "LINK_PREVIEW_RATE_LIMITED")).toHaveLength(2);
