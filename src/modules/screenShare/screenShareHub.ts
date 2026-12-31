@@ -61,6 +61,14 @@ export class ScreenShareHub {
     }
   }
 
+  /** With nobody connected a native stream can end unseen, so the next session has to ask for streams again. */
+  reset(): void {
+    for (const queued of this.#queuedSignals.values()) queued.abort.abort();
+    this.#queuedSignals.clear();
+    this.screenStreams.clear();
+    this.screenStreamDiscoveryTargets.clear();
+  }
+
   /** The channel of a client on `targetKey`, from whichever session of this gateway can see it. */
   channelOfClient(targetKey: string, clientId: number): bigint | undefined {
     for (const participant of this.host.participants()) {
