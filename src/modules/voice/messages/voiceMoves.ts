@@ -1,7 +1,6 @@
 import type { CommandOf, SendFrame } from "../../../protocol/index.js";
-import { classifyOperationError } from "../session/voiceFailures.js";
+import { classifyOperationError, commandRefusal, sendOperationFailure } from "../../room/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
-import { commandRefusal, sendOperationFailure } from "./voiceRefusal.js";
 
 /** Answers with `channelSwitched` instead of `commandCompleted`, so it always returns false. */
 export async function switchOwnChannel(entry: WebClientEntry, command: CommandOf<"switchChannel">, send: SendFrame): Promise<boolean> {

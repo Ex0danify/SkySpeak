@@ -16,7 +16,7 @@ const SEND_SITES = [
   "../modules/room/chat/chatChecks.ts",
   "../modules/room/chat/linkPreview.ts",
   "../modules/linkPreview/previewErrorCode.ts",
-  "../modules/voice/session/voiceFailures.ts",
+  "../modules/room/operationError.ts",
   "../modules/voice/audio/audioUplink.ts",
   "../modules/screenShare/screenShareProtocol.ts",
   "../modules/screenShare/screenSharePublish.ts",

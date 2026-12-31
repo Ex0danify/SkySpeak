@@ -1,6 +1,6 @@
 import type { CommandOf, SendFrame } from "../../../protocol/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
-import { commandRefusal } from "./voiceRefusal.js";
+import { commandRefusal } from "../../room/index.js";
 
 export async function sendChannelMessage(entry: WebClientEntry, command: CommandOf<"sendTextMessage">): Promise<boolean> {
   const message = command.payload.message.trim();
