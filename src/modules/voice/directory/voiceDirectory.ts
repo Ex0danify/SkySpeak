@@ -1,9 +1,8 @@
-import { randomBytes } from "node:crypto";
-import type { MessageParams, ServerEvent, WireChannel } from "../../../protocol/index.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { syncTalkState } from "../selfActivity.js";
 import { pruneWhisperTargets, whisperTargetsFrame } from "../whisper.js";
 import { avatarDataUrl, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
+import { trackChannelEvents } from "./voiceServerEvents.js";
 
 export interface VoiceDirectoryDeps {
   sendInitialState(ctx: VoiceConnection): void;
@@ -13,7 +12,7 @@ export interface VoiceDirectoryDeps {
 }
 
 /**
- * Registers the directory listeners, call it before connect(). Welcome-flow events are queued by
+ * Registers the snapshot listener, call it before connect(). Welcome-flow events are queued by
  * DirectorySynchronizer until its snapshot sets the baseline.
  */
 export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirectoryDeps): void {
@@ -26,141 +25,6 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     if (ctx.state.tsReady && ctx.state.initialStateSent) ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
     scheduleMemberAvatarRefresh(ctx);
   });
-
-  ctx.tsClient.on("clientEnter", (info) => {
-    const selfId = ctx.tsClient.getClientId();
-    const wasKnown = ctx.entry.members.has(info.id);
-    ctx.directory.applyClientEnter(info);
-    refreshDirectory(ctx);
-    if (ctx.state.tsReady && ctx.state.initialStateSent) {
-      ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
-      if (!wasKnown) ctx.send({ type: "memberEnter", id: info.id, nickname: info.nickname, uid: info.uid, isSelf: info.id === selfId });
-      if (!wasKnown && info.id !== selfId)
-        addServerEvent(ctx, "joined", `${info.nickname || "Unknown user"} joined the server`, {
-          nickname: info.nickname,
-          ...channelRef(info.channelId),
-        });
-      scheduleMemberAvatarRefresh(ctx);
-    }
-  });
-
-  ctx.tsClient.on("clientLeave", (info) => {
-    deps.reconcileNativeScreenShareAfterClientLeave(ctx.entry, info.id);
-    const wasKnown = ctx.entry.members.has(info.id);
-    const leavingMember = ctx.entry.members.get(info.id);
-    const leftFrom = ctx.directory.getClientChannelId(info.id);
-    ctx.entry.webrtc?.mixer.removeSpeaker(info.id);
-    ctx.directory.applyClientLeave(info.id);
-    refreshDirectory(ctx);
-    if (ctx.state.tsReady && ctx.state.initialStateSent && wasKnown) {
-      ctx.send({ type: "memberLeave", id: info.id });
-      ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
-      if (info.id !== ctx.tsClient.getClientId())
-        addServerEvent(ctx, "left", `${leavingMember?.nickname || "A user"} left the server`, {
-          nickname: leavingMember?.nickname,
-          ...channelRef(leftFrom),
-        });
-    }
-  });
-
-  ctx.tsClient.on("clientMoved", (info) => {
-    if (info.targetChannelId === undefined || info.targetChannelId === 0n) return;
-    deps.reconcileScreenShareAfterClientMove(ctx.entry, info.id, info.targetChannelId);
-    const movedMember = ctx.entry.members.get(info.id);
-    const movedFrom = ctx.directory.getClientChannelId(info.id);
-    ctx.directory.applyClientMoved(info.id, info.targetChannelId);
-    refreshDirectory(ctx);
-    if (ctx.state.tsReady && ctx.state.initialStateSent) {
-      ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
-      const channelName = channelNameOf(ctx, info.targetChannelId);
-      if (info.id === ctx.tsClient.getClientId()) {
-        addServerEvent(ctx, "selfMoved", `You moved to ${channelName || "another channel"}`, {
-          ...channelRef(info.targetChannelId),
-          ...(channelName === undefined ? {} : { channelName }),
-        });
-      } else {
-        addServerEvent(ctx, "moved", `${movedMember?.nickname || "A user"} moved to another channel`, {
-          nickname: movedMember?.nickname,
-          ...channelRef(info.targetChannelId),
-          ...(movedFrom === undefined ? {} : { fromChannelId: String(movedFrom) }),
-          ...(channelName === undefined ? {} : { channelName }),
-        });
-      }
-    }
-  });
-
-  ctx.tsClient.on("clientUpdated", (info) => {
-    const selfId = ctx.tsClient.getClientId();
-    const previousNickname = ctx.entry.members.get(info.id)?.nickname;
-    const wasStreaming = ctx.entry.members.get(info.id)?.streaming === true;
-    ctx.directory.applyClientUpdated(info);
-    refreshDirectory(ctx);
-    const member = ctx.entry.members.get(info.id);
-    if (wasStreaming && member?.streaming !== true) deps.reconcileNativeScreenShareAfterStreamingEnded(ctx.entry, info.id);
-    const renamed = previousNickname !== undefined && member !== undefined && member.nickname !== previousNickname;
-    // Also covers a rename by someone else, which would otherwise leave the name stale after a reconnect.
-    if (renamed && info.id === selfId) ctx.entry.nickname = member.nickname;
-    if (!ctx.state.tsReady || !ctx.state.initialStateSent) return;
-    ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
-    if (!renamed) return;
-    ctx.send({
-      type: "memberUpdate",
-      id: member.id,
-      uid: member.uid,
-      nickname: member.nickname,
-      ...(member.nickname ? {} : { unnamed: true }),
-    });
-    if (info.id !== selfId)
-      addServerEvent(ctx, "renamed", `${previousNickname || "A user"} is now called ${member.nickname || "an unnamed user"}`, {
-        nickname: member.nickname,
-        previousNickname,
-      });
-  });
-}
-
-function trackChannelEvents(ctx: VoiceConnection, previous: WireChannel[], next: WireChannel[]) {
-  if (!ctx.state.initialStateSent) return;
-  const before = new Map(previous.map((channel) => [channel.id, channel]));
-  const after = new Map(next.map((channel) => [channel.id, channel]));
-  for (const channel of after.values()) {
-    if (!before.has(channel.id))
-      addServerEvent(ctx, "channelCreated", `Channel "${channel.name}" was created`, { channelName: channel.name });
-    else if (before.get(channel.id)?.name !== channel.name)
-      addServerEvent(ctx, "channelRenamed", `Channel was renamed to "${channel.name}"`, { channelName: channel.name });
-  }
-  for (const channel of before.values())
-    if (!after.has(channel.id))
-      addServerEvent(ctx, "channelDeleted", `Channel "${channel.name}" was deleted`, { channelName: channel.name });
-}
-
-type EventExtra = Partial<Pick<ServerEvent, "nickname" | "previousNickname" | "channelName" | "channelId" | "fromChannelId">>;
-
-const channelRef = (id: bigint | undefined): { channelId?: string } => (id === undefined || id === 0n ? {} : { channelId: String(id) });
-
-function channelNameOf(ctx: VoiceConnection, id: bigint): string | undefined {
-  return ctx.entry.channelTree.find((channel) => channel.id === String(id))?.name;
-}
-
-function eventParams(extra: EventExtra): { params?: MessageParams } {
-  const params: MessageParams = {};
-  if (extra.nickname) params.nickname = extra.nickname;
-  if (extra.previousNickname) params.previousNickname = extra.previousNickname;
-  if (extra.channelName !== undefined) params.channelName = extra.channelName;
-  return Object.keys(params).length ? { params } : {};
-}
-
-export function addServerEvent(ctx: VoiceConnection, kind: ServerEvent["kind"], message: string, extra: EventExtra = {}) {
-  const event: ServerEvent = {
-    id: `event-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`,
-    kind,
-    message,
-    ...extra,
-    ...eventParams(extra),
-    timestamp: Date.now(),
-  };
-  ctx.entry.eventLog.push(event);
-  if (ctx.entry.eventLog.length > 200) ctx.entry.eventLog.splice(0, ctx.entry.eventLog.length - 200);
-  if (ctx.state.initialStateSent) ctx.send({ type: "serverEvent", event });
 }
 
 export function refreshDirectory(ctx: VoiceConnection) {

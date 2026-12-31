@@ -3,7 +3,9 @@ import type { SessionTeardownReason } from "../session/voiceSessionManager.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { handleVoiceData } from "../audio/audioDownlink.js";
 import { handleUplinkFrame } from "../audio/audioUplink.js";
-import { addServerEvent, registerVoiceDirectory, type VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
+import { registerVoiceDirectory, type VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
+import { registerMemberChanges } from "../directory/voiceMemberChanges.js";
+import { addServerEvent } from "../directory/voiceServerEvents.js";
 import { registerVoiceConnection, type VoiceConnectionDeps } from "../session/voiceConnection.js";
 import { registerChatListeners } from "../../room/index.js";
 import { registerServerChanges } from "../directory/voiceServerChanges.js";
@@ -62,6 +64,7 @@ function registerSocket(ctx: VoiceConnection, deps: ListenerDeps): void {
 export function registerListeners(ctx: VoiceConnection, deps: ListenerDeps): void {
   ctx.state.realtimeReady = true;
   registerVoiceDirectory(ctx, deps.directoryDeps);
+  registerMemberChanges(ctx, deps.directoryDeps);
   ctx.tsClient.on("rawNotification", (notification) => {
     handleRawScreenNotification(deps.screenHub, ctx.entry, notification);
   });

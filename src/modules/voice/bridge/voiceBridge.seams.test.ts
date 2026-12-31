@@ -245,6 +245,7 @@ describe("the TeamSpeak listener order", () => {
       expect(calls).toEqual([
         // registerVoiceDirectory
         "on:directorySnapshot",
+        // registerMemberChanges
         "on:clientEnter",
         "on:clientLeave",
         "on:clientMoved",
