@@ -29,17 +29,3 @@ export async function switchOwnChannel(entry: WebClientEntry, command: CommandOf
   send({ type: "channelList", channels: entry.channelTree });
   return false;
 }
-
-export async function moveOtherClient(entry: WebClientEntry, command: CommandOf<"moveClient">, send: SendFrame): Promise<boolean> {
-  const refuse = commandRefusal(command, send);
-  const { clientId, channelId } = command.payload;
-  if (clientId === entry.tsClient.getClientId()) return refuse("CANNOT_MOVE_SELF", "You cannot move your own client");
-  if (!entry.members.has(clientId)) return refuse("CLIENT_NOT_FOUND", "Client is offline or not visible");
-  if (!entry.channelTree.some((channel) => channel.id === channelId)) {
-    return refuse("CHANNEL_NOT_FOUND", "Target channel is unavailable");
-  }
-  // TS checks i_client_move_power against the target's needed power inside clientmove, so forward the
-  // command and don't duplicate that policy. Moving another client is an admin op, no channel password.
-  await entry.tsClient.moveClient(clientId, BigInt(channelId));
-  return true;
-}
