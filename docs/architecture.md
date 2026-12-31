@@ -114,7 +114,7 @@ src/
   modules/                    # each imported only through its index.ts
     relay/  teamspeak/  identity/  linkPreview/  join/
     screenShare/              # protocol, hub, publish, native streams, types
-    room/                     # the room commands behind the session port: chat/ (link preview so far)
+    room/                     # the room commands behind the session port: chat/ (messages, poke, link preview, their listeners)
     voice/                    # voiceBridge, voiceTypes, voiceOpus, selfActivity, iceInfo, flowTimes, whisper
       admission/ session/ directory/ messages/ audio/ webrtc/
       bridge/                 # holds only the voiceBridge tests

@@ -5,7 +5,6 @@ import type { ClientCommandType, CommandOf, SendFrame, ClientCommand } from "../
 import type { WebClientEntry } from "../voiceTypes.js";
 import { runWhisperCommand } from "../whisper.js";
 import { runChannelCommand } from "./voiceChannels.js";
-import { pokeClient, sendChannelMessage, sendPrivateMessage, sendServerMessage } from "./voiceMessaging.js";
 import { runModeration } from "./voiceModeration.js";
 import { moveOtherClient, switchOwnChannel } from "./voiceMoves.js";
 
@@ -45,10 +44,6 @@ const HANDLERS = {
   },
   switchChannel: switchOwnChannel,
   moveClient: moveOtherClient,
-  sendTextMessage: sendChannelMessage,
-  sendServerMessage,
-  sendPrivateMessage,
-  poke: pokeClient,
   kickClient: runModeration,
   banClient: runModeration,
   setServerGroup: runModeration,

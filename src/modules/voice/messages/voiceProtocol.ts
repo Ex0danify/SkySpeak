@@ -3,21 +3,27 @@ import {
   MAX_CHANNEL_PASSWORD_LENGTH,
   MAX_MODERATION_REASON_LENGTH,
   MAX_NICKNAME_LENGTH,
-  MAX_POKE_MESSAGE_LENGTH,
-  MAX_TEXT_MESSAGE_LENGTH,
   MAX_U32,
   MIN_NICKNAME_LENGTH,
   type ClientCommand,
   type ClientCommandType,
 } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
-import { isText, refusal, unless, type Check, type Payload, type ProtocolError } from "../../../shared/payloadChecks.js";
+import {
+  INVALID_CLIENT_ID,
+  isClientId,
+  isText,
+  refusal,
+  unless,
+  type Check,
+  type Payload,
+  type ProtocolError,
+} from "../../../shared/payloadChecks.js";
 import { CHAT_CHECKS } from "../../room/index.js";
 import { CHANNEL_COMMAND_CHECKS } from "./voiceChannelProtocol.js";
 
 export type ClientCommandResult = ClientCommand | { error: ProtocolError };
 
-const isClientId = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 65535;
 const isU32 = (value: unknown, min: number): boolean =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= MAX_U32;
 const isReason = (value: unknown): boolean =>
@@ -25,10 +31,8 @@ const isReason = (value: unknown): boolean =>
 const isChannelId = (value: unknown): boolean => typeof value === "string" && /^\d{1,20}$/.test(value);
 const isPassword = (value: unknown): boolean => value === undefined || isText(value, MAX_CHANNEL_PASSWORD_LENGTH);
 
-const INVALID_CLIENT_ID = refusal("INVALID_CLIENT_ID", "Member id is invalid");
 const INVALID_CHANNEL_ID = refusal("INVALID_CHANNEL_ID", "Channel id is invalid");
 const INVALID_CHANNEL_PASSWORD = refusal("INVALID_CHANNEL_PASSWORD", "Channel password is invalid");
-const INVALID_TEXT_MESSAGE = refusal("INVALID_TEXT_MESSAGE", "Text message is invalid");
 const INVALID_MODERATION_REQUEST = refusal("INVALID_MODERATION_REQUEST", "Moderation request is invalid");
 
 /** A moderation command names the member first, so a malformed one never reaches the roster lookup. */
@@ -44,13 +48,6 @@ const CHECKS = {
     unless(isClientId(p.clientId), INVALID_CLIENT_ID) ??
     unless(isChannelId(p.channelId), INVALID_CHANNEL_ID) ??
     unless(isPassword(p.password), INVALID_CHANNEL_PASSWORD),
-  sendTextMessage: (p) => unless(isText(p.message, MAX_TEXT_MESSAGE_LENGTH), INVALID_TEXT_MESSAGE),
-  sendServerMessage: (p) => unless(isText(p.message, MAX_TEXT_MESSAGE_LENGTH), INVALID_TEXT_MESSAGE),
-  sendPrivateMessage: (p) =>
-    unless(isText(p.message, MAX_TEXT_MESSAGE_LENGTH), INVALID_TEXT_MESSAGE) ?? unless(isClientId(p.clientId), INVALID_CLIENT_ID),
-  poke: (p) =>
-    unless(isClientId(p.clientId), INVALID_CLIENT_ID) ??
-    unless(isText(p.message, MAX_POKE_MESSAGE_LENGTH), refusal("INVALID_POKE_MESSAGE", "Poke message is invalid")),
   kickClient: moderation((p) => (p.scope === "channel" || p.scope === "server") && isReason(p.message)),
   banClient: moderation((p) => isU32(p.seconds, 0) && isReason(p.message)),
   setServerGroup: moderation((p) => isU32(p.groupId, 1) && typeof p.assigned === "boolean"),
