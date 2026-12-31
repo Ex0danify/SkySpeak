@@ -104,7 +104,7 @@ src/
     teamspeak/                # own TeamSpeak client, public API in index.ts
     opus/                     # Opus codec built from libopus to WebAssembly, public API in index.ts
   protocol/                   # the browser protocol: socket and audio frames, commands, codes, limits, ICE servers, the HTTP routes in http/; the web compiles it as @protocol
-  shared/                     # constants, brand, teamSpeakTarget, typeGuards, tokenBucket, peerWindowCounter, rasterImage: pure helpers with no imports from the gateway
+  shared/                     # constants, brand, teamSpeakTarget, typeGuards, tokenBucket, peerWindowCounter, rasterImage, payloadChecks: pure helpers with no imports from the gateway
   config/                     # env (all settings from .env), databasePath, and the shapes and defaults of the admin-set policies
   infra/
     persistence/              # database, migrations and the schema of a new database, one repository per table group
@@ -114,6 +114,7 @@ src/
   modules/                    # each imported only through its index.ts
     relay/  teamspeak/  identity/  linkPreview/  join/
     screenShare/              # protocol, hub, publish, native streams, types
+    room/                     # the room commands behind the session port: chat/ (link preview so far)
     voice/                    # voiceBridge, voiceTypes, voiceOpus, selfActivity, iceInfo, flowTimes, whisper
       admission/ session/ directory/ messages/ audio/ webrtc/
       bridge/                 # holds only the voiceBridge tests
@@ -135,7 +136,7 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  
 
 - `lib/` holds self-contained libraries that could become npm packages. A `lib/` folder imports nothing else from `src/`. `lib/teamspeak` uses `node:*` and `@noble/curves` only, and only `modules/teamspeak` imports it, through its `index.ts`. Each library has its own rules in its `AGENTS.md`, and `npm run test:lib-extraction` type-checks and tests each one in a folder of its own with only the packages it may use. Its `index.exports.test.ts` pins its public API.
 - Inside `lib/teamspeak/` the order is `errors < wire < crypto < transport < handshake < command < session < client < testing`: a folder imports only folders to its left, so only tests import the harness in `testing/`. `discovery/` and `fileTransfer/` import `errors` and `wire` only, and only `client/` imports them.
-- Inside `modules/` the order is `relay < teamspeak < identity < linkPreview < join < screenShare < voice < admin`: a module imports only modules to its left, through their `index.ts`.
+- Inside `modules/` the order is `relay < teamspeak < identity < linkPreview < join < screenShare < room < voice < admin`: a module imports only modules to its left, through their `index.ts`.
 - A new folder in `src/`, `lib/`, `lib/teamspeak/` or `modules/` needs a place in the lists of `scripts/architecture.json`. `check:gateway-deps` fails and names the list until it has one. `npm run new:module -- <name> --after <module>` makes a module and places it.
 - `screenShare` never imports `voice`. `voice/audio/` and `voice/webrtc/` never import each other. `voice/session/` never imports `voice/messages/`.
 - `voice/directory/` is a leaf: it imports no other voice subfolder. No voice subfolder imports `voiceBridge.ts`; the bridge assembles them, not the reverse.

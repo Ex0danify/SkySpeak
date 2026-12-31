@@ -1,7 +1,6 @@
 import {
   MAX_AWAY_MESSAGE_LENGTH,
   MAX_CHANNEL_PASSWORD_LENGTH,
-  MAX_LINK_PREVIEW_URL_LENGTH,
   MAX_MODERATION_REASON_LENGTH,
   MAX_NICKNAME_LENGTH,
   MAX_POKE_MESSAGE_LENGTH,
@@ -10,15 +9,11 @@ import {
   MIN_NICKNAME_LENGTH,
   type ClientCommand,
   type ClientCommandType,
-  type ProtocolCode,
 } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
+import { isText, refusal, unless, type Check, type Payload, type ProtocolError } from "../../../shared/payloadChecks.js";
+import { CHAT_CHECKS } from "../../room/index.js";
 import { CHANNEL_COMMAND_CHECKS } from "./voiceChannelProtocol.js";
-
-type Payload = Record<string, unknown>;
-type ProtocolError = { code: ProtocolCode; message: string };
-/** A command's payload check, undefined for a well-formed payload. */
-type Check = (payload: Payload) => ProtocolError | undefined;
 
 export type ClientCommandResult = ClientCommand | { error: ProtocolError };
 
@@ -27,12 +22,8 @@ const isU32 = (value: unknown, min: number): boolean =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= MAX_U32;
 const isReason = (value: unknown): boolean =>
   value === undefined || (typeof value === "string" && value.length <= MAX_MODERATION_REASON_LENGTH);
-const isText = (value: unknown, maxLength: number): boolean => typeof value === "string" && value.length <= maxLength;
 const isChannelId = (value: unknown): boolean => typeof value === "string" && /^\d{1,20}$/.test(value);
 const isPassword = (value: unknown): boolean => value === undefined || isText(value, MAX_CHANNEL_PASSWORD_LENGTH);
-
-const refusal = (code: ProtocolCode, message: string): ProtocolError => ({ code, message });
-const unless = (valid: boolean, error: ProtocolError): ProtocolError | undefined => (valid ? undefined : error);
 
 const INVALID_CLIENT_ID = refusal("INVALID_CLIENT_ID", "Member id is invalid");
 const INVALID_CHANNEL_ID = refusal("INVALID_CHANNEL_ID", "Channel id is invalid");
@@ -96,11 +87,7 @@ const CHECKS = {
       refusal("INVALID_MEMBER_VOLUME", "Member volume is invalid"),
     ),
   latencyProbe: (p) => unless(isText(p.sequence, 64), refusal("INVALID_LATENCY_PROBE", "Latency probe id is invalid")),
-  getLinkPreview: (p) =>
-    unless(
-      isText(p.url, MAX_LINK_PREVIEW_URL_LENGTH) && (p.full === undefined || typeof p.full === "boolean"),
-      refusal("INVALID_LINK_PREVIEW_REQUEST", "Link preview request is invalid"),
-    ),
+  ...CHAT_CHECKS,
   getIdentity: () => undefined,
 } satisfies Record<ClientCommandType, Check>;
 
