@@ -1,12 +1,10 @@
-import type { ChannelSettings, ClientCommand, ClientCommandPayloads, CommandOf, MessageCode, SendFrame } from "../../../protocol/index.js";
+import type { ChannelSettings, ClientCommandPayloads, CommandOf, MessageCode, SendFrame } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import type { TSChannelSettings, TSChannelType } from "../../teamspeak/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
-import { CHANNEL_COMMAND_CHECKS, type ChannelCommandType } from "./voiceChannelProtocol.js";
+import type { ChannelCommandType } from "./voiceChannelProtocol.js";
 
 type ChannelCommand = CommandOf<ChannelCommandType>;
-
-export const isChannelCommand = (command: ClientCommand): command is ChannelCommand => Object.hasOwn(CHANNEL_COMMAND_CHECKS, command.type);
 
 type Refusal = { code: MessageCode; message: string };
 

@@ -1,16 +1,7 @@
-import type { ClientCommand, CommandOf, MessageCode, SendFrame } from "../../../protocol/index.js";
+import type { CommandOf, MessageCode, SendFrame } from "../../../protocol/index.js";
 import type { ChannelMember, WebClientEntry } from "../voiceTypes.js";
 
 type ModerationCommand = CommandOf<"kickClient" | "banClient" | "setServerGroup" | "setChannelGroup">;
-
-const MODERATION_TYPES: ReadonlySet<ClientCommand["type"]> = new Set<ModerationCommand["type"]>([
-  "kickClient",
-  "banClient",
-  "setServerGroup",
-  "setChannelGroup",
-]);
-
-export const isModerationCommand = (command: ClientCommand): command is ModerationCommand => MODERATION_TYPES.has(command.type);
 
 type Refuse = (code: MessageCode, message: string) => false;
 
