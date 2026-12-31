@@ -102,11 +102,6 @@
       "count": 1
     }
   },
-  "src/modules/voice/directory/voiceDirectory.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/modules/voice/session/voiceConnection.ts": {
     "complexity": {
       "count": 2
