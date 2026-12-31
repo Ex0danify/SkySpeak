@@ -4,6 +4,7 @@ export { IdentityLeaseStore, leaseKey } from "./identityLease.js";
 export { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "./reconnectPolicy.js";
 export {
   TSClient,
+  type TSClientEvents,
   type TSClientOptions,
   type TSDirectorySnapshot,
   type TSGroup,

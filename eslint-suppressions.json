@@ -104,9 +104,6 @@
   },
   "src/modules/voice/directory/voiceDirectory.ts": {
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },
