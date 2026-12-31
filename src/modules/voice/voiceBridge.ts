@@ -7,7 +7,7 @@ import { VoiceSessionManager, type SessionTeardownReason } from "./session/voice
 import type { AdminSessionSummary, WebClientEntry } from "./voiceTypes.js";
 import { type VoiceDirectoryDeps } from "./directory/voiceDirectory.js";
 import { sendInitialState } from "./session/voiceConnection.js";
-import { admitConnection, type AdmissionDeps, type ConnectionHooks } from "./voiceAdmission.js";
+import { admitConnection, type AdmissionDeps, type ConnectionHooks } from "./admission/voiceAdmission.js";
 import type { WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { SessionRecorder } from "./session/voiceSessionRecorder.js";

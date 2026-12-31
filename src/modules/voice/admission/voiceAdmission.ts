@@ -1,31 +1,31 @@
 import { WebSocket } from "ws";
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { DirectorySynchronizer, leaseKey, TSClient, type IdentityLeaseStore, type TSClientOptions } from "../teamspeak/index.js";
-import type { Logger as LoggerType } from "../../infra/logging/logger.js";
-import { formatTSTarget } from "../../shared/teamSpeakTarget.js";
-import type { JoinTicketPayload } from "../join/index.js";
-import type { ConfiguredAccelerationRelay } from "../relay/index.js";
-import { handleRawScreenNotification, type ScreenShareHub } from "../screenShare/index.js";
-import type { WebRtcAudioOptions } from "../../config/webrtcAudioOptions.js";
-import type { TsClientVersion } from "../../config/env.js";
-import type { VoiceSessionManager, SessionTeardownReason } from "./session/voiceSessionManager.js";
-import type { VoiceConnection, WebClientEntry } from "./voiceTypes.js";
-import { createAudioFlowStats } from "./audio/audioStats.js";
-import { handleVoiceData } from "./audio/audioDownlink.js";
-import { handleUplinkFrame } from "./audio/audioUplink.js";
-import { createUplinkOpusEncoder } from "./audio/opusEncoder.js";
-import type { SessionRecorder } from "./session/voiceSessionRecorder.js";
-import { registerVoiceDirectory, type VoiceDirectoryDeps } from "./directory/voiceDirectory.js";
-import { connectTS, registerVoiceConnection } from "./session/voiceConnection.js";
-import { registerVoiceChat } from "./messages/voiceChat.js";
-import { resolveClientIp } from "../../infra/http/clientIp.js";
-import { announceConnecting } from "./session/announceConnecting.js";
-import { sendProtocolError } from "./session/voiceFailures.js";
-import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "./session/voiceRateLimits.js";
-import { readUserAgent, resolveWebRtcPublicHost } from "./session/voiceRequestInfo.js";
-import { routeTextFrame } from "./messages/voiceMessageRouter.js";
-import { LinkPreviewBudget, type LinkPreviewService } from "../linkPreview/index.js";
+import { DirectorySynchronizer, leaseKey, TSClient, type IdentityLeaseStore, type TSClientOptions } from "../../teamspeak/index.js";
+import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
+import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
+import type { JoinTicketPayload } from "../../join/index.js";
+import type { ConfiguredAccelerationRelay } from "../../relay/index.js";
+import { handleRawScreenNotification, type ScreenShareHub } from "../../screenShare/index.js";
+import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
+import type { TsClientVersion } from "../../../config/env.js";
+import type { VoiceSessionManager, SessionTeardownReason } from "../session/voiceSessionManager.js";
+import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
+import { createAudioFlowStats } from "../audio/audioStats.js";
+import { handleVoiceData } from "../audio/audioDownlink.js";
+import { handleUplinkFrame } from "../audio/audioUplink.js";
+import { createUplinkOpusEncoder } from "../audio/opusEncoder.js";
+import type { SessionRecorder } from "../session/voiceSessionRecorder.js";
+import { registerVoiceDirectory, type VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
+import { connectTS, registerVoiceConnection } from "../session/voiceConnection.js";
+import { registerVoiceChat } from "../messages/voiceChat.js";
+import { resolveClientIp } from "../../../infra/http/clientIp.js";
+import { announceConnecting } from "../session/announceConnecting.js";
+import { sendProtocolError } from "../session/voiceFailures.js";
+import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "../session/voiceRateLimits.js";
+import { readUserAgent, resolveWebRtcPublicHost } from "../session/voiceRequestInfo.js";
+import { routeTextFrame } from "../messages/voiceMessageRouter.js";
+import { LinkPreviewBudget, type LinkPreviewService } from "../../linkPreview/index.js";
 import {
   GATEWAY_CLOSE,
   PROTOCOL_VERSION,
@@ -33,7 +33,7 @@ import {
   type ScreenShareMessage,
   type SendFrame,
   type ServerFrame,
-} from "../../protocol/index.js";
+} from "../../../protocol/index.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;

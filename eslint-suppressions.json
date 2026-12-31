@@ -125,7 +125,7 @@
       "count": 1
     }
   },
-  "src/modules/voice/voiceAdmission.ts": {
+  "src/modules/voice/admission/voiceAdmission.ts": {
     "complexity": {
       "count": 1
     },

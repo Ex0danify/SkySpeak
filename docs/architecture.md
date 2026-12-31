@@ -114,8 +114,8 @@ src/
   modules/                    # each imported only through its index.ts
     relay/  teamspeak/  identity/  linkPreview/  join/
     screenShare/              # protocol, hub, publish, native streams, types
-    voice/                    # voiceBridge, voiceAdmission, voiceTypes, voiceOpus, selfActivity, iceInfo, flowTimes, whisper
-      session/ directory/ messages/ audio/ webrtc/
+    voice/                    # voiceBridge, voiceTypes, voiceOpus, selfActivity, iceInfo, flowTimes, whisper
+      admission/ session/ directory/ messages/ audio/ webrtc/
       bridge/                 # holds only the voiceBridge tests
     admin/                    # router, routes/, diagnostics/, service, invites, servers, settings, sessions, sign-in and its rate limit, audit and connection records, site copy
   transport/
