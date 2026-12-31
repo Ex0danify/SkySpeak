@@ -35,8 +35,8 @@ export function registerVoiceChat(ctx: VoiceConnection): void {
   ctx.tsClient.on("poked", (event) => {
     ctx.send({
       type: "pokeReceived",
-      invokerId: event.invokerID,
-      invokerUid: event.invokerUID,
+      invokerId: event.invokerId,
+      invokerUid: event.invokerUid,
       invokerName: event.invokerName,
       message: event.message,
       timestamp: Date.now(),

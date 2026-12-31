@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ManualClock } from "../testing/tsLinkSimulator.js";
-import { FileTransferError, TeamSpeakServerError } from "../errors/teamSpeakErrors.js";
+import { FileTransferError, TSServerError } from "../errors/teamSpeakErrors.js";
 import { buildCommand } from "../wire/commandText.js";
 import { FileTransferTickets, ftInitDownload } from "./fileTransferTickets.js";
 
@@ -39,7 +39,7 @@ describe("FileTransferTickets", () => {
     expect(tickets.receive("notifystatusfiletransfer", status(1))).toBe(true);
     await expect(second.ticket(1000)).resolves.toEqual({ serverTransferId: 9, key: START.ftkey, port: 30034, size: 3000n });
     const error = await first.ticket(1000).catch((reason: unknown) => reason);
-    expect(error).toBeInstanceOf(TeamSpeakServerError);
+    expect(error).toBeInstanceOf(TSServerError);
     expect(error).toMatchObject({ id: 2051, serverMessage: "file not found" });
   });
 

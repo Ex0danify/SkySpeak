@@ -11,21 +11,21 @@ type Tree = readonly TreeChannel[];
 
 /** The channels below one parent in the order shown, without `exceptId`. */
 export function siblingsOf(tree: Tree, parentId: string, exceptId = ""): TreeChannel[] {
-  return tree.filter((candidate) => candidate.parentID === parentId && candidate.id !== exceptId);
+  return tree.filter((candidate) => candidate.parentId === parentId && candidate.id !== exceptId);
 }
 
 /** The channel and everything below it. */
 export function subtreeIds(tree: Tree, id: string): Set<string> {
   const ids = new Set([id]);
   // The tree lists a parent ahead of its children, so one pass reaches every depth.
-  for (const candidate of tree) if (ids.has(candidate.parentID)) ids.add(candidate.id);
+  for (const candidate of tree) if (ids.has(candidate.parentId)) ids.add(candidate.id);
   return ids;
 }
 
 export function placeOf(tree: Tree, channel: TreeChannel): ChannelPlace {
-  const siblings = siblingsOf(tree, channel.parentID);
+  const siblings = siblingsOf(tree, channel.parentId);
   const index = siblings.findIndex((sibling) => sibling.id === channel.id);
-  return { parentId: channel.parentID, order: siblings[index - 1]?.id ?? "0" };
+  return { parentId: channel.parentId, order: siblings[index - 1]?.id ?? "0" };
 }
 
 export const samePlace = (a: ChannelPlace, b: ChannelPlace): boolean => a.parentId === b.parentId && a.order === b.order;
@@ -50,10 +50,10 @@ export const lastPlace = (tree: Tree, parentId: string, exceptId = ""): ChannelP
 export function dropPlace(tree: Tree, channel: TreeChannel, target: TreeChannel, zone: ChannelDropZone): ChannelPlace | null {
   if (subtreeIds(tree, channel.id).has(target.id)) return null;
   if (zone === "into" && target.spacer) return null;
-  const siblings = siblingsOf(tree, target.parentID, channel.id);
+  const siblings = siblingsOf(tree, target.parentId, channel.id);
   const above = siblings[siblings.findIndex((sibling) => sibling.id === target.id) - 1]?.id ?? "0";
   const place =
-    zone === "into" ? lastPlace(tree, target.id, channel.id) : { parentId: target.parentID, order: zone === "after" ? target.id : above };
+    zone === "into" ? lastPlace(tree, target.id, channel.id) : { parentId: target.parentId, order: zone === "after" ? target.id : above };
   if (channel.spacer && place.parentId !== "0") return null;
   return samePlace(place, placeOf(tree, channel)) ? null : place;
 }

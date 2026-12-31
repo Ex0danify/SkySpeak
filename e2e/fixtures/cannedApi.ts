@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { AdminSessionState, PublicConfig } from "../../src/protocol/http";
+import type { AdminLoginSessionState, PublicConfig } from "../../src/protocol/http";
 import {
   audit,
   connections,
@@ -59,7 +59,7 @@ export function adminApi(pathname: string): [number, unknown] | null {
   if (pathname === "/api/admin/session")
     return [
       200,
-      { initialized: true, authenticated: true, mustChangePassword: false, csrfToken: "snapshot-csrf" } satisfies AdminSessionState,
+      { initialized: true, authenticated: true, mustChangePassword: false, csrfToken: "snapshot-csrf" } satisfies AdminLoginSessionState,
     ];
   if (pathname === "/api/admin/overview") return [200, overview];
   if (pathname === "/api/admin/server") return [200, server];
@@ -99,7 +99,7 @@ export async function useCannedApi(page: Page, { lang, theme, admin }: { lang: s
     const authenticated = admin ? adminApi(pathname) : null;
     if (authenticated) return json(authenticated[0], authenticated[1]);
     if (pathname === "/api/admin/session")
-      return json(200, { initialized: true, authenticated: false, mustChangePassword: false } satisfies AdminSessionState);
+      return json(200, { initialized: true, authenticated: false, mustChangePassword: false } satisfies AdminLoginSessionState);
     return json(404, { error: "NOT_MOCKED" });
   });
 }

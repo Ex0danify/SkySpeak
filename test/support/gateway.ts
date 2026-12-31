@@ -12,10 +12,10 @@ import type { JoinRateLimit } from "../../src/modules/join/joinRateLimit.js";
 import type { PasswordBackoff } from "../../src/modules/join/serverPasswordBackoff.js";
 import { type GatewayParts, webServerOptionsFor } from "./gatewayParts.js";
 import { createWebServer, type WebServer } from "../../src/transport/http/httpServer.js";
-import { probeTeamSpeak, type TeamSpeakProbeResult } from "../../src/modules/teamspeak/teamSpeakProbe.js";
-import type { TeamSpeakPingResult } from "../../src/modules/relay/networkProbe.js";
+import { probeTS, type TSProbeResult } from "../../src/modules/teamspeak/teamSpeakProbe.js";
+import type { TSPingResult } from "../../src/modules/relay/networkProbe.js";
 import { BOOTSTRAP, MASTER_SECRET, stubLogger, type StubLogger } from "./adminService.js";
-import { FakeTeamSpeakServer } from "./fakeTsClient.js";
+import { FakeTSServer } from "./fakeTsClient.js";
 import { WsClient } from "./wsClient.js";
 import { PROTOCOL_VERSION } from "../../src/protocol/index.js";
 
@@ -28,21 +28,21 @@ export const TEST_ADMIN_PASSWORD = "correct horse battery staple 42";
 
 export interface GatewayOptions {
   /** The fake TeamSpeak server the gateway's sessions talk to. A fresh one by default. */
-  ts?: FakeTeamSpeakServer;
+  ts?: FakeTSServer;
   /**
    * Sessions use the bridge's own TSClient instead of the fake (layer 5), ts stays an unused fake.
    * The target comes from the admin settings (adminService.updateSettings).
    */
-  realTeamSpeak?: boolean;
+  realTS?: boolean;
   /** Skip creating the administrator account, as on a database that was never set up. Default true. */
   initialize?: boolean;
   /**
-   * What admin test connection does instead of the handshake. Succeeds by default, except with realTeamSpeak,
+   * What admin test connection does instead of the handshake. Succeeds by default, except with realTS,
    * which gets the real probe and ping (gateway.probe and gateway.ping are not called).
    */
-  probe?: (...args: Parameters<ProbeFn>) => Promise<TeamSpeakProbeResult>;
+  probe?: (...args: Parameters<ProbeFn>) => Promise<TSProbeResult>;
   /** The host ping next to the probe. Succeeds by default (no ICMP from the tests). */
-  ping?: (host: string) => Promise<TeamSpeakPingResult>;
+  ping?: (host: string) => Promise<TSPingResult>;
   /** Leave the first-run account (the bootstrap account, password change required) as it is. */
   forcePasswordChange?: boolean;
   /** Overrides for the `VoiceBridgeOptions` the harness wires like `src/index.ts` does. */
@@ -70,7 +70,7 @@ export interface AdminApi {
 export interface Gateway {
   readonly url: string;
   readonly wsUrl: string;
-  readonly ts: FakeTeamSpeakServer;
+  readonly ts: FakeTSServer;
   readonly adminService: AdminService;
   readonly adminRecords: AdminRecordsService;
   readonly database: GatewayDatabase;
@@ -78,7 +78,7 @@ export interface Gateway {
   readonly logger: StubLogger;
   /** The stubs behind the admin connection test: the handshake probe and the host ping. */
   readonly probe: Mock<ProbeFn>;
-  readonly ping: Mock<(host: string) => Promise<TeamSpeakPingResult>>;
+  readonly ping: Mock<(host: string) => Promise<TSPingResult>>;
   readonly dataDir: string;
   /** A request that comes from the gateway's own origin, like the browser app's. */
   request(path: string, init?: RequestInit): Promise<Response>;
@@ -104,15 +104,15 @@ export interface Gateway {
 export async function startGateway(options: GatewayOptions = {}): Promise<Gateway> {
   const dataDir = mkdtempSync(join(tmpdir(), "skyspeak-gateway-"));
   const logger = stubLogger();
-  const ts = options.ts ?? new FakeTeamSpeakServer();
+  const ts = options.ts ?? new FakeTSServer();
   const database = new GatewayDatabase(databasePath(dataDir), { synchronous: "off" });
   const probe = vi.fn(options.probe ?? (async () => ({ ok: true as const, latencyMs: 12 })));
   const ping = vi.fn(
     options.ping ??
       (async () => ({ ok: true, latencyMs: 3, packetLossPercent: 0, attempts: 4, successfulAttempts: 4, samples: [3, 3, 3, 3] })),
   );
-  const adminProbe = options.realTeamSpeak && !options.probe ? probeTeamSpeak : probe;
-  const adminPing = options.realTeamSpeak && !options.ping ? undefined : ping;
+  const adminProbe = options.realTS && !options.probe ? probeTS : probe;
+  const adminPing = options.realTS && !options.ping ? undefined : ping;
   const adminService = new AdminService(database, MASTER_SECRET, logger, adminProbe as unknown as ProbeFn, "9.9.9", adminPing);
   if (options.initialize !== false) {
     await adminService.initialize(BOOTSTRAP);
@@ -121,7 +121,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
   const adminRecords = new AdminRecordsService(database);
   const joinTickets = new JoinTicketStore();
   const gatewayEvents = new GatewayEvents(database);
-  const { options: serverOptions, adminSessions } = webServerOptionsFor({
+  const { options: serverOptions, adminLoginSessions } = webServerOptionsFor({
     adminService,
     adminRecords,
     database,
@@ -129,7 +129,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     logger,
     joinTickets,
     staticDir: options.staticDir,
-    createClient: options.realTeamSpeak ? undefined : ts.createClient,
+    createClient: options.realTS ? undefined : ts.createClient,
     voiceBridgeOptions: options.voiceBridgeOptions,
     joinRateLimit: options.joinRateLimit,
     passwordBackoff: options.passwordBackoff,
@@ -190,7 +190,7 @@ export async function startGateway(options: GatewayOptions = {}): Promise<Gatewa
     adminSession: () => (session ??= gateway.adminLogin()),
     stop: async () => {
       await webServer.stop();
-      adminSessions.clear();
+      adminLoginSessions.clear();
     },
     close() {
       closing ??= (async () => {

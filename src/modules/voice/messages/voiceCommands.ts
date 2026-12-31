@@ -1,4 +1,4 @@
-import { pingTeamSpeakSession } from "../../relay/index.js";
+import { pingTSSession } from "../../relay/index.js";
 import type { LinkPreviewService } from "../../linkPreview/index.js";
 import { handleLinkPreview } from "./voiceLinkPreview.js";
 import type { WebClientEntry } from "../voiceTypes.js";
@@ -23,7 +23,7 @@ export async function handleCommand(
     const now = Date.now();
     if (now - entry.lastLatencyProbeAt < 150) return;
     entry.lastLatencyProbeAt = now;
-    const result = await pingTeamSpeakSession((request, timeoutMs) => entry.tsClient.execCommandWithResponse(request, timeoutMs));
+    const result = await pingTSSession((request, timeoutMs) => entry.tsClient.execCommandWithResponse(request, timeoutMs));
     send({
       type: "latencyPong",
       sequence,
@@ -161,12 +161,12 @@ export async function handleCommand(
         });
         return;
       }
-      entry.whisperTargetIds = new Set(targetIds);
-      if (!entry.whisperTargetIds.size) entry.whisperActive = false;
-      send({ type: "whisperTargets", targetIds: [...entry.whisperTargetIds], active: entry.whisperActive });
+      entry.whisper.targetIds = new Set(targetIds);
+      if (!entry.whisper.targetIds.size) entry.whisper.active = false;
+      send({ type: "whisperTargets", targetIds: [...entry.whisper.targetIds], active: entry.whisper.active });
     } else if (command.type === "setWhisperActive") {
       const { active } = command.payload;
-      if (active && !entry.whisperTargetIds.size) {
+      if (active && !entry.whisper.targetIds.size) {
         send({
           type: "error",
           requestId: command.requestId,
@@ -174,8 +174,8 @@ export async function handleCommand(
         });
         return;
       }
-      entry.whisperActive = active;
-      send({ type: "whisperTargets", targetIds: [...entry.whisperTargetIds], active: entry.whisperActive });
+      entry.whisper.active = active;
+      send({ type: "whisperTargets", targetIds: [...entry.whisper.targetIds], active: entry.whisper.active });
     } else if (command.type === "setMicrophoneMuted") {
       const { muted } = command.payload;
       await entry.tsClient.setInputMuted(muted);

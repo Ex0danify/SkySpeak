@@ -22,7 +22,7 @@ function channelItem(page: Page, menu: Locator, name: RegExp): Locator {
 /** Where the fake server has this member. */
 function channelOf(gateway: Gateway, nickname: string): string | undefined {
   const member = [...gateway.ts.members.values()].find((candidate) => candidate.nickname === nickname);
-  return member && gateway.ts.channels.get(member.channelID)?.name;
+  return member && gateway.ts.channels.get(member.channelId)?.name;
 }
 
 /** What the fake server was asked to poke, by whom. */

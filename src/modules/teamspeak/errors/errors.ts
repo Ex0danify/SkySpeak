@@ -1,8 +1,8 @@
 import { banSecondsFromNotice } from "./banNotice.js";
 import { requiredLevelFromNotice } from "./identityLevelNotice.js";
-import { collectDiagnostics, diagnosticText, type TeamSpeakErrorDiagnostics } from "./errorDiagnostics.js";
+import { collectDiagnostics, diagnosticText, type TSErrorDiagnostics } from "./errorDiagnostics.js";
 import type { ClientConnectionFailureCode } from "../../../protocol/index.js";
-import { TeamSpeakTransportError, type TeamSpeakTransportErrorCode } from "../../../lib/teamspeak/index.js";
+import { TSTransportError, type TSTransportErrorCode } from "../../../lib/teamspeak/index.js";
 
 export type GatewayErrorCode =
   | "invalid_target"
@@ -32,9 +32,9 @@ export class GatewayError extends Error {
   readonly code: GatewayErrorCode;
   readonly retryable: boolean;
   readonly cause?: unknown;
-  readonly diagnostics: TeamSpeakErrorDiagnostics;
+  readonly diagnostics: TSErrorDiagnostics;
 
-  constructor(code: GatewayErrorCode, message: string, retryable: boolean, cause?: unknown, diagnostics: TeamSpeakErrorDiagnostics = {}) {
+  constructor(code: GatewayErrorCode, message: string, retryable: boolean, cause?: unknown, diagnostics: TSErrorDiagnostics = {}) {
     super(message);
     this.name = "GatewayError";
     this.code = code;
@@ -48,7 +48,7 @@ export class GatewayError extends Error {
  * TeamSpeak server error ids (SDK public_errors.h, same for TS3 and TS6) we can name exactly.
  * Missing ids fall through to the text heuristics and end up as unknown with the raw detail.
  */
-export const TEAMSPEAK_SERVER_ERROR_IDS: Readonly<Record<string, GatewayErrorCode>> = {
+export const TS_SERVER_ERROR_IDS: Readonly<Record<string, GatewayErrorCode>> = {
   "513": "nickname_in_use",
   "515": "server_full",
   "519": "identity_security_level_too_low",
@@ -126,7 +126,7 @@ const NON_RETRYABLE_CODES: ReadonlySet<GatewayErrorCode> = new Set<GatewayErrorC
 ]);
 
 // socketError is left out, the socket error in its cause tells more.
-const LIB_TRANSPORT_ERROR_CODES: Readonly<Partial<Record<TeamSpeakTransportErrorCode, GatewayErrorCode>>> = {
+const LIB_TRANSPORT_ERROR_CODES: Readonly<Partial<Record<TSTransportErrorCode, GatewayErrorCode>>> = {
   timeout: "timeout",
   ackTimeout: "timeout",
   malformedData: "protocol_negotiation_failed",
@@ -134,7 +134,7 @@ const LIB_TRANSPORT_ERROR_CODES: Readonly<Partial<Record<TeamSpeakTransportError
   closed: "connection_reset",
 };
 
-function createTeamSpeakError(code: GatewayErrorCode, cause: unknown, diagnostics: TeamSpeakErrorDiagnostics): GatewayError {
+function createTSError(code: GatewayErrorCode, cause: unknown, diagnostics: TSErrorDiagnostics): GatewayError {
   if (code === "banned" && diagnostics.banSeconds === undefined) {
     const banSeconds = banSecondsFromNotice(diagnostics.extraMessage);
     if (banSeconds !== undefined) diagnostics.banSeconds = banSeconds;
@@ -147,17 +147,17 @@ function createTeamSpeakError(code: GatewayErrorCode, cause: unknown, diagnostic
 }
 
 /** Raw server error id to normalized code. Takes decimal (err.id, id=515) and hex (0x0203) because both show up in logs. */
-export function teamSpeakServerErrorCode(id: unknown): GatewayErrorCode | null {
+export function tsServerErrorCode(id: unknown): GatewayErrorCode | null {
   if (id === undefined || id === null) return null;
   const text = String(id).trim().toLowerCase();
-  if (/^\d{1,6}$/.test(text)) return TEAMSPEAK_SERVER_ERROR_IDS[String(Number(text))] ?? null;
+  if (/^\d{1,6}$/.test(text)) return TS_SERVER_ERROR_IDS[String(Number(text))] ?? null;
   const hexMatch = /^(?:0x)?([0-9a-f]{4,6})$/.exec(text);
-  if (hexMatch) return TEAMSPEAK_SERVER_ERROR_IDS[String(parseInt(hexMatch[1], 16))] ?? null;
+  if (hexMatch) return TS_SERVER_ERROR_IDS[String(parseInt(hexMatch[1], 16))] ?? null;
   return null;
 }
 
 // Tries the server error id first, then keywords, the exception class name and transport traits.
-export function normalizeTeamSpeakError(error: unknown): GatewayError {
+export function normalizeTSError(error: unknown): GatewayError {
   if (error instanceof GatewayError) return error;
   const diagnostics = collectDiagnostics(error);
   const text = diagnosticText(error).toLowerCase();
@@ -165,91 +165,90 @@ export function normalizeTeamSpeakError(error: unknown): GatewayError {
   // The server id names the exact reason so it beats every keyword heuristic.
   // The inline scan covers id=515 for when the SDK does not attach the id.
   const inlineId = /\bid[\s=:]*(\d{3,5})\b/.exec(text)?.[1];
-  const serverErrorCode =
-    teamSpeakServerErrorCode(diagnostics.id) ?? teamSpeakServerErrorCode(diagnostics.code) ?? teamSpeakServerErrorCode(inlineId);
-  if (serverErrorCode) return createTeamSpeakError(serverErrorCode, error, diagnostics);
+  const serverErrorCode = tsServerErrorCode(diagnostics.id) ?? tsServerErrorCode(diagnostics.code) ?? tsServerErrorCode(inlineId);
+  if (serverErrorCode) return createTSError(serverErrorCode, error, diagnostics);
 
   // Refusals without a stable id. Keep the patterns narrow, words like password or denied
   // show up in unrelated messages and used to steal the classification.
   if (/nickname.{0,20}(length|size)/.test(text)) {
-    return createTeamSpeakError("invalid_nickname", error, diagnostics);
+    return createTSError("invalid_nickname", error, diagnostics);
   }
   if (/invalid[\s_-]*parameter[\s_-]*size|parameter.{0,20}(size|out of range)/.test(text)) {
-    return createTeamSpeakError("invalid_parameter_size", error, diagnostics);
+    return createTSError("invalid_parameter_size", error, diagnostics);
   }
   if (/nickname.{0,30}(in use|already (in )?use|taken|exists)|nickname_in_use/.test(text)) {
-    return createTeamSpeakError("nickname_in_use", error, diagnostics);
+    return createTSError("nickname_in_use", error, diagnostics);
   }
   if (/channel.{0,30}password|password.{0,30}channel|i_channel_password/.test(text)) {
-    return createTeamSpeakError("channel_password_required", error, diagnostics);
+    return createTSError("channel_password_required", error, diagnostics);
   }
   if (/security ?level|insufficient security|could not validate identity/.test(text)) {
-    return createTeamSpeakError("identity_security_level_too_low", error, diagnostics);
+    return createTSError("identity_security_level_too_low", error, diagnostics);
   }
   if (/too many clones|clone.{0,20}(limit|connected)|identity.{0,20}(limit|maximum|max).{0,20}connection/.test(text)) {
-    return createTeamSpeakError("identity_limit_reached", error, diagnostics);
+    return createTSError("identity_limit_reached", error, diagnostics);
   }
   if (/version.{0,25}(outdated|out of date|too old|not allowed|unsupported)|outdated.{0,25}version/.test(text)) {
-    return createTeamSpeakError("client_version_outdated", error, diagnostics);
+    return createTSError("client_version_outdated", error, diagnostics);
   }
   if (/flood/.test(text)) {
-    return createTeamSpeakError("flooding", error, diagnostics);
+    return createTSError("flooding", error, diagnostics);
   }
   if (/\bban(ned)?\b|blacklist|you may retry in/.test(text)) {
-    return createTeamSpeakError("banned", error, diagnostics);
+    return createTSError("banned", error, diagnostics);
   }
   if (/kicked/.test(text)) {
-    return createTeamSpeakError("kicked", error, diagnostics);
+    return createTSError("kicked", error, diagnostics);
   }
   if (/server.{0,20}shut ?down|server_shutdown|server is shutting down/.test(text)) {
-    return createTeamSpeakError("server_shutting_down", error, diagnostics);
+    return createTSError("server_shutting_down", error, diagnostics);
   }
   if (
     /failed[\s_-]*connection[\s_-]*initiali[sz]ation|connection initiali[sz]ation failed|failed to (initialise|initialize) the connection/.test(
       text,
     )
   ) {
-    return createTeamSpeakError("connection_initialisation_failed", error, diagnostics);
+    return createTSError("connection_initialisation_failed", error, diagnostics);
   }
   if (/server.{0,25}full|server is full|maximum (number of )?(clients|slots)|slot limit|client protocol limit/.test(text)) {
-    return createTeamSpeakError("server_full", error, diagnostics);
+    return createTSError("server_full", error, diagnostics);
   }
   if (
     /invalid (server )?password|wrong (server )?password|password (is )?(invalid|incorrect|wrong)|password required|i_server_password|authentication failed|not authorized|invalid credential|login (failed|refused)/.test(
       text,
     )
   ) {
-    return createTeamSpeakError("authentication_failed", error, diagnostics);
+    return createTSError("authentication_failed", error, diagnostics);
   }
 
   // Handshake and crypto errors have no numeric id, so match the class name before the text.
   const errorName = (diagnostics.name ?? "").toLowerCase();
-  const transportCode = error instanceof TeamSpeakTransportError ? LIB_TRANSPORT_ERROR_CODES[error.code] : undefined;
-  if (transportCode) return createTeamSpeakError(transportCode, error, diagnostics);
-  if (/invalididentity/.test(errorName)) return createTeamSpeakError("protocol_negotiation_failed", error, diagnostics);
+  const transportCode = error instanceof TSTransportError ? LIB_TRANSPORT_ERROR_CODES[error.code] : undefined;
+  if (transportCode) return createTSError(transportCode, error, diagnostics);
+  if (/invalididentity/.test(errorName)) return createTSError("protocol_negotiation_failed", error, diagnostics);
   if (/timeout/.test(errorName)) {
-    return createTeamSpeakError("timeout", error, diagnostics);
+    return createTSError("timeout", error, diagnostics);
   }
 
   if (/enotfound|eai_again|host not found|name or service not known|getaddrinfo/.test(text)) {
-    return createTeamSpeakError("host_not_found", error, diagnostics);
+    return createTSError("host_not_found", error, diagnostics);
   }
   if (/econnrefused|connection refused/.test(text)) {
-    return createTeamSpeakError("connection_refused", error, diagnostics);
+    return createTSError("connection_refused", error, diagnostics);
   }
   if (/econnreset|econnaborted|connection reset|connection aborted|socket hang up/.test(text)) {
-    return createTeamSpeakError("connection_reset", error, diagnostics);
+    return createTSError("connection_reset", error, diagnostics);
   }
   if (/timeout|timed out|ack timeout|idle timeout|etimedout/.test(text)) {
-    return createTeamSpeakError("timeout", error, diagnostics);
+    return createTSError("timeout", error, diagnostics);
   }
   if (/ehostunreach|enetunreach|network is unreachable|no route to host|unable to connect|transport error|unexpected eof/.test(text)) {
-    return createTeamSpeakError("unreachable", error, diagnostics);
+    return createTSError("unreachable", error, diagnostics);
   }
   if (/handshake|protocol|eax|crypto ?(init|handshake|setup)|init1|signature|license/.test(text)) {
-    return createTeamSpeakError("protocol_negotiation_failed", error, diagnostics);
+    return createTSError("protocol_negotiation_failed", error, diagnostics);
   }
-  return createTeamSpeakError("unknown", error, diagnostics);
+  return createTSError("unknown", error, diagnostics);
 }
 
 export function clientConnectionFailureCode(error: GatewayError, serverPassword = ""): ClientConnectionFailureCode {
@@ -288,20 +287,20 @@ export function clientConnectionFailureCode(error: GatewayError, serverPassword 
  * A kick from the server arrives as our own clientleftview with reason id 5, a ban with 6, both with the admin's message.
  * A ban text (a retry time) also counts as a ban.
  */
-export function normalizeTeamSpeakKickedReason(reasonMsg: unknown, reasonId?: unknown, banSeconds?: number): GatewayError {
+export function normalizeTSKickedReason(reasonMsg: unknown, reasonId?: unknown, banSeconds?: number): GatewayError {
   const text = typeof reasonMsg === "string" ? reasonMsg.trim() : "";
   const hasReasonId = reasonId !== null && reasonId !== undefined && reasonId !== "";
   const numericReasonId = !hasReasonId ? Number.NaN : typeof reasonId === "number" ? reasonId : Number(reasonId);
   const isBan = /\bban(ned)?\b|blacklist|you may retry in/i.test(text) || numericReasonId === 6;
-  const diagnostics: TeamSpeakErrorDiagnostics = { name: isBan ? "TeamSpeakBan" : "TeamSpeakKick" };
+  const diagnostics: TSErrorDiagnostics = { name: isBan ? "TSBan" : "TSKick" };
   if (text) diagnostics.serverMessage = text;
   if (Number.isFinite(numericReasonId)) diagnostics.id = String(numericReasonId);
   if (isBan && banSeconds !== undefined && Number.isInteger(banSeconds) && banSeconds >= 0) diagnostics.banSeconds = banSeconds;
-  return createTeamSpeakError(isBan ? "banned" : "kicked", reasonMsg, diagnostics);
+  return createTSError(isBan ? "banned" : "kicked", reasonMsg, diagnostics);
 }
 
 /** Compact error detail for log fields. */
-export function describeTeamSpeakError(error: GatewayError): string {
+export function describeTSError(error: GatewayError): string {
   const details = error.diagnostics;
   const parts = [
     details.name,

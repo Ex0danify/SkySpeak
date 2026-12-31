@@ -80,7 +80,7 @@ test.describe("channel tree", () => {
     await expect(channelGroup(page, "tree-click").getByText("tree-click-self (You)")).toBeVisible();
     await expect(channelGroup(page, "Lobby").getByText("tree-click-self (You)")).toBeHidden();
     const self = [...gateway.ts.members.values()].find((member) => member.nickname === "tree-click-self")!;
-    expect(gateway.ts.channels.get(self.channelID)?.name).toBe("tree-click");
+    expect(gateway.ts.channels.get(self.channelId)?.name).toBe("tree-click");
     await expect(channelHeading(page, "tree-click")).toHaveAccessibleName("tree-click 1");
   });
 

@@ -1,8 +1,8 @@
 import type { EventEmitter } from "node:events";
-import { ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../lib/teamspeak/index.js";
+import { ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../../lib/teamspeak/index.js";
 import { directoryClient, directorySnapshot } from "./directoryMapping.js";
-import { normalizeTeamSpeakKickedReason } from "./errors/errors.js";
-import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
+import { normalizeTSKickedReason } from "../errors/errors.js";
+import type { TSBackendEvents } from "../teamSpeakBackend.js";
 
 export interface EventSource {
   readonly session: SessionView;
@@ -11,17 +11,35 @@ export interface EventSource {
 
 const KICK_REASONS: ReadonlySet<number> = new Set([ReasonId.kickedFromChannel, ReasonId.kickedFromServer, ReasonId.banned]);
 
+/** Every change to the channels in view ends in a full snapshot. */
+function forwardChannelEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
+  const snapshot = () => target.emit("directorySnapshot", directorySnapshot(source.session));
+  const leaveOutOfView = (clients: readonly SessionClient[]) => {
+    for (const client of clients) target.emit("clientLeave", { id: client.id, reasonId: 0, reasonMsg: "", targetId: 0 });
+  };
+
+  source.on("welcomeComplete", snapshot);
+  source.on("channelCreated", snapshot);
+  source.on("channelEdited", snapshot);
+  source.on("channelMoved", snapshot);
+  source.on("channelsSubscribed", snapshot);
+  source.on("channelDeleted", (event) => {
+    leaveOutOfView(event.clients);
+    snapshot();
+  });
+  source.on("channelsUnsubscribed", (event) => {
+    leaveOutOfView(event.clients);
+    snapshot();
+  });
+}
+
 /**
  * Hands the lib's session events on in TSClient's event shapes. The voice module only learns about
  * channel changes from full snapshots, so every channel event is followed by one.
  */
-export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TeamSpeakBackendEvents>): void {
-  const snapshot = () => target.emit("directorySnapshot", directorySnapshot(source.session));
-  const leaveOutOfView = (clients: readonly SessionClient[]) => {
-    for (const client of clients) target.emit("clientLeave", { id: client.id, reasonID: 0, reasonMsg: "", targetID: 0 });
-  };
+export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
+  forwardChannelEvents(source, target);
 
-  source.on("welcomeComplete", snapshot);
   source.on("permissionsUpdated", () => target.emit("permissionsChanged"));
   source.on("groupsUpdated", () => target.emit("groupsChanged"));
   source.on("groupChanged", (event) =>
@@ -38,38 +56,26 @@ export function forwardConnectionEvents(source: EventSource, target: EventEmitte
   source.on("clientLeave", (event) =>
     target.emit("clientLeave", {
       id: event.client.id,
-      reasonID: event.reasonId,
+      reasonId: event.reasonId,
       reasonMsg: event.reasonMessage,
-      targetID: Number(event.toChannelId),
+      targetId: Number(event.toChannelId),
     }),
   );
   source.on("clientMoved", (event) =>
     target.emit("clientMoved", {
       id: event.client.id,
-      targetChannelID: event.client.channelId,
-      reasonID: event.reasonId,
-      invokerID: event.invoker?.id ?? 0,
+      targetChannelId: event.client.channelId,
+      reasonId: event.reasonId,
+      invokerId: event.invoker?.id ?? 0,
       invokerName: event.invoker?.name ?? "",
-      invokerUID: event.invoker?.uid ?? "",
+      invokerUid: event.invoker?.uid ?? "",
     }),
   );
   source.on("clientUpdated", (event) => target.emit("clientUpdated", directoryClient(event.client)));
   source.on("selfLeft", (event) => {
     if (KICK_REASONS.has(event.reasonId)) {
-      target.emit("kicked", normalizeTeamSpeakKickedReason(event.reasonMessage, event.reasonId, event.banTime));
+      target.emit("kicked", normalizeTSKickedReason(event.reasonMessage, event.reasonId, event.banTime));
     }
-  });
-  source.on("channelCreated", snapshot);
-  source.on("channelEdited", snapshot);
-  source.on("channelMoved", snapshot);
-  source.on("channelsSubscribed", snapshot);
-  source.on("channelDeleted", (event) => {
-    leaveOutOfView(event.clients);
-    snapshot();
-  });
-  source.on("channelsUnsubscribed", (event) => {
-    leaveOutOfView(event.clients);
-    snapshot();
   });
   source.on("textMessage", (event) =>
     target.emit("textMessage", {
@@ -83,9 +89,9 @@ export function forwardConnectionEvents(source: EventSource, target: EventEmitte
   );
   source.on("poked", (event) =>
     target.emit("poked", {
-      invokerID: event.invoker.id,
+      invokerId: event.invoker.id,
       invokerName: event.invoker.name,
-      invokerUID: event.invoker.uid,
+      invokerUid: event.invoker.uid,
       message: event.message,
     }),
   );

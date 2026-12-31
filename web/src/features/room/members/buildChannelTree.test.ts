@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { ChannelInfo } from "@/features/session";
 import { buildChannelTree } from "@/features/room/members/buildChannelTree";
 
-const ch = (id: string, parentID = "0", extra: Partial<ChannelInfo> = {}): ChannelInfo => ({
+const ch = (id: string, parentId = "0", extra: Partial<ChannelInfo> = {}): ChannelInfo => ({
   id,
-  parentID,
+  parentId,
   order: "0",
   name: id,
-  description: "",
+  topic: "",
   members: [],
   ...extra,
 });

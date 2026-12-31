@@ -3,7 +3,7 @@ import { lookup } from "node:dns/promises";
 import { createSocket, type Socket } from "node:dgram";
 import { isIP } from "node:net";
 import { INIT_VERSION } from "../../lib/teamspeak/index.js";
-import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 
 /**
  * What the admin "Test connection" can tell about the voice port. NO_ANSWER is silence (nothing
@@ -12,26 +12,26 @@ import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
 export type ProbeErrorCode =
   "HOST_NOT_FOUND" | "UNREACHABLE" | "CONNECTION_REFUSED" | "NO_ANSWER" | "PROTOCOL_NEGOTIATION_FAILED" | "INTERNAL_ERROR";
 
-export interface TeamSpeakProbeResult {
+export interface TSProbeResult {
   ok: true;
   latencyMs: number;
 }
 
-export interface TeamSpeakProbeOptions {
+export interface TSProbeOptions {
   /** Packets sent before the port counts as silent. Default 3. */
   attempts?: number;
   /** How long each packet waits for its answer. Default 1000 ms. */
   attemptTimeoutMs?: number;
 }
 
-export class TeamSpeakProbeError extends Error {
+export class TSProbeError extends Error {
   constructor(
     readonly code: ProbeErrorCode,
     message: string,
     readonly cause?: unknown,
   ) {
     super(message);
-    this.name = "TeamSpeakProbeError";
+    this.name = "TSProbeError";
   }
 }
 
@@ -76,7 +76,7 @@ export function readInitAnswer(datagram: Buffer): string | null {
  * Checks that something speaks the TS protocol on the UDP voice port by sending the first handshake
  * packet. No login, so no client and no password check. Resolves with the round trip or throws.
  */
-export async function probeTeamSpeak(target: TeamSpeakTarget, options: TeamSpeakProbeOptions = {}): Promise<TeamSpeakProbeResult> {
+export async function probeTS(target: TSTarget, options: TSProbeOptions = {}): Promise<TSProbeResult> {
   const attempts = Math.max(1, Math.min(8, Math.floor(options.attempts ?? 3)));
   const attemptTimeoutMs = Math.max(50, Math.min(5_000, Math.floor(options.attemptTimeoutMs ?? 1_000)));
   const { address, family } = await resolveHost(target.host);
@@ -101,7 +101,7 @@ export async function probeTeamSpeak(target: TeamSpeakTarget, options: TeamSpeak
   }
 }
 
-function exchange(socket: Socket, attempts: number, attemptTimeoutMs: number): Promise<TeamSpeakProbeResult> {
+function exchange(socket: Socket, attempts: number, attemptTimeoutMs: number): Promise<TSProbeResult> {
   return new Promise((resolve, reject) => {
     const sentAt = new Map<string, number>();
     let sent = 0;
@@ -119,11 +119,11 @@ function exchange(socket: Socket, attempts: number, attemptTimeoutMs: number): P
         done(() =>
           reject(
             receivedOther
-              ? new TeamSpeakProbeError(
+              ? new TSProbeError(
                   "PROTOCOL_NEGOTIATION_FAILED",
                   "Something answered on the voice port, but not with the TeamSpeak handshake",
                 )
-              : new TeamSpeakProbeError("NO_ANSWER", "Nothing answered on the voice port"),
+              : new TSProbeError("NO_ANSWER", "Nothing answered on the voice port"),
           ),
         );
         return;
@@ -162,17 +162,17 @@ async function resolveHost(host: string): Promise<{ address: string; family: 4 |
   }
 }
 
-export function toProbeError(error: unknown): TeamSpeakProbeError {
-  if (error instanceof TeamSpeakProbeError) return error;
+export function toProbeError(error: unknown): TSProbeError {
+  if (error instanceof TSProbeError) return error;
   const code = typeof (error as { code?: unknown } | null)?.code === "string" ? (error as { code: string }).code : "";
   if (code === "ENOTFOUND" || code === "EAI_AGAIN" || code === "EAI_NONAME") {
-    return new TeamSpeakProbeError("HOST_NOT_FOUND", "TeamSpeak host was not found", error);
+    return new TSProbeError("HOST_NOT_FOUND", "TeamSpeak host was not found", error);
   }
   if (code === "ECONNREFUSED") {
-    return new TeamSpeakProbeError("CONNECTION_REFUSED", "The host refused the packet: nothing listens on the voice port", error);
+    return new TSProbeError("CONNECTION_REFUSED", "The host refused the packet: nothing listens on the voice port", error);
   }
   if (code === "EHOSTUNREACH" || code === "ENETUNREACH" || code === "ENETDOWN" || code === "EHOSTDOWN") {
-    return new TeamSpeakProbeError("UNREACHABLE", "TeamSpeak host is unreachable", error);
+    return new TSProbeError("UNREACHABLE", "TeamSpeak host is unreachable", error);
   }
-  return new TeamSpeakProbeError("INTERNAL_ERROR", "Connection test failed", error);
+  return new TSProbeError("INTERNAL_ERROR", "Connection test failed", error);
 }

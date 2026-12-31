@@ -1,4 +1,4 @@
-import { TeamSpeakServerError } from "../../src/lib/teamspeak/index.js";
+import { TSServerError } from "../../src/lib/teamspeak/index.js";
 import type { TSClientAvatar, TSGroup } from "../../src/modules/teamspeak/teamSpeakClient.js";
 import type { TSChannelDetails, TSChannelSettings } from "../../src/modules/teamspeak/index.js";
 import type { PermissionEntry } from "../../src/lib/teamspeak/index.js";
@@ -90,7 +90,7 @@ export function fakeModeration(client: FakeTSClient) {
   const act = async (entry: Record<string, unknown>) => {
     client.ready();
     await server.step("moderation");
-    if (!server.canMove(client.uid)) throw new TeamSpeakServerError({ id: 2568, serverMessage: "insufficient client permissions" });
+    if (!server.canMove(client.uid)) throw new TSServerError({ id: 2568, serverMessage: "insufficient client permissions" });
     moderationLog(client).push(entry);
   };
   // The server names the invoker ahead of the update of the member, like the real one.
@@ -148,7 +148,7 @@ export const channelLog = (client: FakeTSClient): Record<string, unknown>[] => {
   return channelLogs.get(client)!;
 };
 
-const refused = (id: number, serverMessage: string) => new TeamSpeakServerError({ id, serverMessage });
+const refused = (id: number, serverMessage: string) => new TSServerError({ id, serverMessage });
 
 /**
  * The channel tree of a fake client. Changing it takes the rights of moving others, so a guest is refused like on a
@@ -233,7 +233,7 @@ export function fakeChannels(client: FakeTSClient) {
       existing(id);
       const gone = new Set(below(id));
       for (const member of [...server.members.values()]) {
-        if (gone.has(member.channelID)) server.moveMember(member.id, server.defaultChannelId);
+        if (gone.has(member.channelId)) server.moveMember(member.id, server.defaultChannelId);
       }
       for (const channelId of gone) server.channels.delete(channelId);
       announce();

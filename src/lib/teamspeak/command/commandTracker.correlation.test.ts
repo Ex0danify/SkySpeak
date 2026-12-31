@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ok, setupTracker } from "../testing/tsCommandHarness.js";
-import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSServerError, TSTransportError } from "../errors/teamSpeakErrors.js";
 
 describe("CommandTracker correlation", () => {
   it("tags every command with its own return code", () => {
@@ -45,7 +45,7 @@ describe("CommandTracker correlation", () => {
 
     await expect(version).resolves.toEqual([{ version: "3.13.7", build: "1655727713", platform: "Linux" }]);
     const error = await missing.catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(TeamSpeakServerError);
+    expect(error).toBeInstanceOf(TSServerError);
     expect(error).toMatchObject({ id: 512, serverMessage: "invalid clientID", returnCode: "2" });
     await expect(self).resolves.toEqual([{ cid: "1", client_idle_time: "6922", client_nickname: "Test client" }]);
     await expect(mute).resolves.toEqual([]);
@@ -126,7 +126,7 @@ describe("CommandTracker correlation", () => {
     const pending = tracker.command("clientlist");
     pending.catch(() => undefined);
     receive("clid=1|clid=2");
-    expect(() => receive("clid=3")).toThrow(TeamSpeakTransportError);
+    expect(() => receive("clid=3")).toThrow(TSTransportError);
     expect(() => receive("error id=x msg=broken")).toThrow(/no valid id/);
   });
 

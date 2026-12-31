@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTransportPair, datagramId, datagramType, TEST_FAKE_MAC, texts } from "../testing/tsTransportPair.js";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { DUMMY_PACKET_KEY, Ts3PacketKeys } from "../crypto/packetKeys.js";
 import { encodePacket } from "./packetCodec.js";
 import { systemClock } from "./clock.js";
@@ -238,7 +238,7 @@ describe("PacketHandler close", () => {
 
   it("closes with the socket error of its channel", () => {
     const { client, link } = createTransportPair();
-    const error = new TeamSpeakTransportError("socketError", "gone");
+    const error = new TSTransportError("socketError", "gone");
     link.a.handlers!.error(error);
     expect(client.closed).toEqual([error]);
   });

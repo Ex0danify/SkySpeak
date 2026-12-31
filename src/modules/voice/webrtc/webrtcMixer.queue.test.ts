@@ -71,7 +71,7 @@ describe("WebRtcMixer", () => {
   it("encodes a lone 20 ms Opus frame at unit volume instead of forwarding the speaker's packet", () => {
     const { mixer } = newMixer();
     const [frame] = opusFrames(440, 1);
-    mixer.pushTeamSpeakVoice(voice(7, frame!));
+    mixer.pushTSVoice(voice(7, frame!));
     const packet = mixer.mixNextFrame();
     expect(packet?.equals(frame!)).toBe(false);
     expect(rms(decodeOpus([packet!]))).toBeGreaterThan(1000);
@@ -93,7 +93,7 @@ describe("WebRtcMixer", () => {
       const quiet: number[] = [];
       sineFrames(440, 50).forEach((pcm, frame) => {
         const speaker = scenario === "alternating speakers" ? frame % 2 : 0;
-        mixer.pushTeamSpeakVoice(voice(speaker + 2, sources[speaker]!.encode(pcm)));
+        mixer.pushTSVoice(voice(speaker + 2, sources[speaker]!.encode(pcm)));
         if (heard() <= 500) quiet.push(frame);
         if (scenario === "silence gaps") heard();
       });
@@ -107,7 +107,7 @@ describe("WebRtcMixer", () => {
     const { mixer } = newMixer();
     const [frame] = opusFrames(440, 3);
     mixer.setMemberVolume(7, 0);
-    mixer.pushTeamSpeakVoice(voice(7, frame!));
+    mixer.pushTSVoice(voice(7, frame!));
     const packet = mixer.mixNextFrame();
     expect(packet).not.toBeNull();
     expect(packet!.equals(frame!)).toBe(false);
@@ -116,8 +116,8 @@ describe("WebRtcMixer", () => {
 
   it("mixes two speakers into one packet", () => {
     const { mixer } = newMixer();
-    mixer.pushTeamSpeakVoice(voice(1, opusFrames(440, 1)[0]!));
-    mixer.pushTeamSpeakVoice(voice(2, opusFrames(880, 1)[0]!));
+    mixer.pushTSVoice(voice(1, opusFrames(440, 1)[0]!));
+    mixer.pushTSVoice(voice(2, opusFrames(880, 1)[0]!));
     const packet = mixer.mixNextFrame();
     expect(packet).not.toBeNull();
     expect(rms(decodeOpus([packet!]))).toBeGreaterThan(1000);
@@ -126,7 +126,7 @@ describe("WebRtcMixer", () => {
 
   it("caps each speaker queue at 4 frames and counts the drops", () => {
     const { mixer, stats } = newMixer();
-    for (const frame of opusFrames(440, 6)) mixer.pushTeamSpeakVoice(voice(1, frame));
+    for (const frame of opusFrames(440, 6)) mixer.pushTSVoice(voice(1, frame));
     expect(mixer.getQueueFrameCount()).toBe(4);
     expect(stats.webrtcQueueDroppedFrames).toBe(2);
     expect(stats.webrtcQueuePeakFrames).toBe(4);
@@ -134,7 +134,7 @@ describe("WebRtcMixer", () => {
 
   it("keeps one frame per speaker after a late tick", () => {
     const { mixer, stats } = newMixer();
-    for (const frame of opusFrames(440, 3)) mixer.pushTeamSpeakVoice(voice(1, frame));
+    for (const frame of opusFrames(440, 3)) mixer.pushTSVoice(voice(1, frame));
     mixer.trimQueuesAfterLateTick();
     expect(mixer.getQueueFrameCount()).toBe(1);
     expect(stats.webrtcQueueDroppedFrames).toBe(2);
@@ -142,7 +142,7 @@ describe("WebRtcMixer", () => {
 
   it("reports loud speakers once", () => {
     const { mixer } = newMixer();
-    mixer.pushTeamSpeakVoice(voice(3, opusFrames(440, 1)[0]!));
+    mixer.pushTSVoice(voice(3, opusFrames(440, 1)[0]!));
     expect(mixer.takeActiveSpeakers()).toEqual([3]);
     expect(mixer.takeActiveSpeakers()).toEqual([]);
   });
@@ -150,7 +150,7 @@ describe("WebRtcMixer", () => {
   it("keeps both channels of Opus Music apart", () => {
     const { mixer } = newMixer();
     const packets = stereoOpusFrames(440, 880, 10).map((frame) => {
-      mixer.pushTeamSpeakVoice(music(4, frame));
+      mixer.pushTSVoice(music(4, frame));
       return mixer.mixNextFrame()!;
     });
     const { left, right } = decodeStereo(packets);
@@ -161,7 +161,7 @@ describe("WebRtcMixer", () => {
   it("plays Opus Voice on both channels", () => {
     const { mixer } = newMixer();
     const packets = opusFrames(440, 10).map((frame) => {
-      mixer.pushTeamSpeakVoice(voice(4, frame));
+      mixer.pushTSVoice(voice(4, frame));
       return mixer.mixNextFrame()!;
     });
     const { left, right } = decodeStereo(packets);
@@ -171,9 +171,9 @@ describe("WebRtcMixer", () => {
 
   it("drops queued voice and decodes stereo when a speaker switches to music", () => {
     const { mixer } = newMixer();
-    for (const frame of opusFrames(440, 3)) mixer.pushTeamSpeakVoice(voice(4, frame));
+    for (const frame of opusFrames(440, 3)) mixer.pushTSVoice(voice(4, frame));
     const packets = stereoOpusFrames(440, 880, 10).map((frame, index) => {
-      mixer.pushTeamSpeakVoice(music(4, frame));
+      mixer.pushTSVoice(music(4, frame));
       if (index === 0) expect(mixer.getQueueFrameCount()).toBe(1);
       return mixer.mixNextFrame()!;
     });
@@ -184,7 +184,7 @@ describe("WebRtcMixer", () => {
 
   it("produces nothing after close", () => {
     const { mixer } = newMixer();
-    mixer.pushTeamSpeakVoice(voice(1, opusFrames(440, 1)[0]!));
+    mixer.pushTSVoice(voice(1, opusFrames(440, 1)[0]!));
     mixer.close();
     expect(mixer.mixNextFrame()).toBeNull();
     expect(mixer.getQueueFrameCount()).toBe(0);

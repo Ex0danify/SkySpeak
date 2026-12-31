@@ -1,10 +1,10 @@
-import type { TeamSpeakProtocol } from "../../src/modules/teamspeak/index.js";
+import type { TSProtocol } from "../../src/modules/teamspeak/index.js";
 import type {
   TSChatScope,
   TSDirectoryChannel as ChannelInfo,
   TSDirectoryClient as DirectoryClientInfo,
 } from "../../src/modules/teamspeak/teamSpeakClient.js";
-import type { FakeTeamSpeakServer, FakeTSClient } from "./fakeTsClient.js";
+import type { FakeTSServer, FakeTSClient } from "./fakeTsClient.js";
 
 /** Scripting pieces of the fake server: options, default channels and FakeRemoteMember (a member without a bridge session). */
 
@@ -39,7 +39,7 @@ export interface FakeServerOptions {
   defaultChannelId?: bigint;
   /** When true every client may move others, otherwise only `adminUids`. */
   guestsCanMove?: boolean;
-  protocol?: TeamSpeakProtocol;
+  protocol?: TSProtocol;
   /** Delay applied to every async client operation. Zero means no timer at all. */
   latencyMs?: number;
   /** Connect without emitting `directorySnapshot`, as when the directory is unavailable. */
@@ -56,24 +56,24 @@ export const DEFAULT_FAKE_CHANNELS: FakeChannel[] = [
 export function directoryChannels(server: { channels: ReadonlyMap<bigint, FakeChannel>; defaultChannelId: bigint }): ChannelInfo[] {
   const lastByParent = new Map<bigint, bigint>();
   return [...server.channels.values()].map((channel) => {
-    const parentID = channel.parentId ?? 0n;
+    const parentId = channel.parentId ?? 0n;
     const info: ChannelInfo = {
       name: channel.name,
-      description: "",
+      topic: "",
       hasPassword: false,
       isDefault: channel.id === server.defaultChannelId,
       id: channel.id,
-      parentID,
-      order: lastByParent.get(parentID) ?? 0n,
+      parentId,
+      order: lastByParent.get(parentId) ?? 0n,
     };
-    lastByParent.set(parentID, channel.id);
+    lastByParent.set(parentId, channel.id);
     return info;
   });
 }
 
 export class FakeRemoteMember {
   constructor(
-    private readonly server: FakeTeamSpeakServer,
+    private readonly server: FakeTSServer,
     readonly member: DirectoryClientInfo,
   ) {}
 
@@ -87,7 +87,7 @@ export class FakeRemoteMember {
     this.server.deliverVoice(this.id, data, codec);
   }
   poke(target: FakeTSClient, message: string): void {
-    target.emit("poked", { invokerName: this.member.nickname, invokerUID: this.member.uid, invokerID: this.id, message });
+    target.emit("poked", { invokerName: this.member.nickname, invokerUid: this.member.uid, invokerId: this.id, message });
   }
   moveTo(channelId: bigint): void {
     this.server.moveMember(this.id, channelId);

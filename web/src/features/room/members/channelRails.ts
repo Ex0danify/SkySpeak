@@ -15,7 +15,7 @@ export interface ChannelRailState {
 export function computeChannelRails(channels: readonly TreeChannel[], currentChannelId: string | undefined): Map<string, ChannelRailState> {
   const byId = new Map(channels.map((channel) => [channel.id, channel]));
   const isSub = (channel: TreeChannel) => !channel.spacer && channel.rootId !== channel.id;
-  const parentOf = (channel: TreeChannel) => (isSub(channel) ? byId.get(channel.parentID) : undefined);
+  const parentOf = (channel: TreeChannel) => (isSub(channel) ? byId.get(channel.parentId) : undefined);
 
   const onPath = new Set<string>();
   const strictAncestors = new Set<string>();
@@ -29,10 +29,10 @@ export function computeChannelRails(channels: readonly TreeChannel[], currentCha
   const parents = new Set<string>();
   for (const channel of channels) {
     if (!isSub(channel)) continue;
-    const previous = lastUnder.get(channel.parentID);
+    const previous = lastUnder.get(channel.parentId);
     if (previous) nextSibling.set(previous, channel.id);
-    lastUnder.set(channel.parentID, channel.id);
-    parents.add(channel.parentID);
+    lastUnder.set(channel.parentId, channel.id);
+    parents.add(channel.parentId);
   }
   const leadsToPath = (id: string) => {
     const next = nextSibling.get(id);

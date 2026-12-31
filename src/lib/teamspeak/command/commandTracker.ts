@@ -1,5 +1,5 @@
 import { abortReason } from "../errors/abortReason.js";
-import { CommandTimeoutError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { CommandTimeoutError, TSTransportError } from "../errors/teamSpeakErrors.js";
 import { systemClock, type TransportClock } from "../transport/clock.js";
 import type { TransportLogger } from "../transport/logger.js";
 import type { CommandMessage } from "../transport/packetHandler.js";
@@ -93,7 +93,7 @@ export class CommandTracker {
   #nextReturnCode = 1;
   #timer: unknown;
   #timerAt = Infinity;
-  #closedWith: TeamSpeakTransportError | undefined;
+  #closedWith: TSTransportError | undefined;
 
   constructor(sink: CommandSink, events: CommandTrackerEvents, options: CommandTrackerOptions = {}) {
     this.#sink = sink;
@@ -109,7 +109,7 @@ export class CommandTracker {
     return this.#queue.filter((entry) => entry.settle).length;
   }
 
-  /** Resolves with the answer rows, rejects with the TeamSpeakServerError for `error id≠0`. */
+  /** Resolves with the answer rows, rejects with the TSServerError for `error id≠0`. */
   command(input: CommandInput, options: CommandOptions = {}): Promise<CommandRow[]> {
     const { name, text } = requestText(input);
     if (/(^|\s)return_code=/.test(text)) throw new TypeError("TeamSpeak command text must not carry its own return_code");
@@ -158,9 +158,9 @@ export class CommandTracker {
   }
 
   /** Rejects every waiting command. Without an error the close was ours. */
-  close(error?: TeamSpeakTransportError): void {
+  close(error?: TSTransportError): void {
     if (this.#closedWith) return;
-    this.#closedWith = error ?? new TeamSpeakTransportError("closed", "TeamSpeak connection closed");
+    this.#closedWith = error ?? new TSTransportError("closed", "TeamSpeak connection closed");
     this.#clock.clearTimer(this.#timer);
     this.#timerAt = Infinity;
     for (const entry of this.#queue.splice(0)) this.#settle(entry, this.#closedWith);
@@ -184,7 +184,7 @@ export class CommandTracker {
     const skipped = this.#queue.splice(0, index);
     const entry = this.#queue.shift()!;
     for (const earlier of skipped) {
-      this.#settle(earlier, new TeamSpeakTransportError("malformedData", `TeamSpeak skipped the answer to ${earlier.name}`));
+      this.#settle(earlier, new TSTransportError("malformedData", `TeamSpeak skipped the answer to ${earlier.name}`));
     }
     this.#settle(entry, error, [...skipped.flatMap((earlier) => earlier.rows), ...entry.rows]);
     this.#schedule();
@@ -208,7 +208,7 @@ export class CommandTracker {
 
   #append(entry: Pending, rows: readonly CommandRow[]): void {
     if (entry.rows.length + rows.length > this.#maxRows) {
-      throw new TeamSpeakTransportError("malformedData", `TeamSpeak answer to ${entry.name} has more than ${this.#maxRows} rows`);
+      throw new TSTransportError("malformedData", `TeamSpeak answer to ${entry.name} has more than ${this.#maxRows} rows`);
     }
     entry.rows.push(...rows);
   }

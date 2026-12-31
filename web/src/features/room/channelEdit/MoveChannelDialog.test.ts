@@ -5,11 +5,11 @@ import { ListSelect } from "@/shared/ui/select";
 import type { TreeChannel } from "@/features/room/roomTypes";
 import MoveChannelDialog from "@/features/room/channelEdit/MoveChannelDialog.vue";
 
-const row = (id: string, parentID: string, name: string, depth = 0, extra: Partial<TreeChannel> = {}): TreeChannel => ({
+const row = (id: string, parentId: string, name: string, depth = 0, extra: Partial<TreeChannel> = {}): TreeChannel => ({
   id,
-  parentID,
+  parentId,
   order: "0",
-  description: "",
+  topic: "",
   name,
   depth,
   members: [],

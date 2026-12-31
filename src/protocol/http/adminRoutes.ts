@@ -17,7 +17,7 @@ export interface AdminStatus {
 }
 
 /** `GET /api/admin/session`. The token and its end come with a session only. */
-export interface AdminSessionState {
+export interface AdminLoginSessionState {
   initialized: boolean;
   authenticated: boolean;
   mustChangePassword: boolean;

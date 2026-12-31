@@ -1,12 +1,12 @@
 import { resolveSafeOpenTarget } from "../../infra/security/openTargetPolicy.js";
-import { parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import { parseTSTarget, type TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { ServerChoice, UntrustedBody } from "../../protocol/http/index.js";
 import type { GatewayPolicy } from "./gatewayPolicy.js";
 
 export class TargetNotAllowedError extends Error {}
 
 export interface VisitorTarget {
-  target: TeamSpeakTarget;
+  target: TSTarget;
   /** The saved password of a configured server, empty for a typed address. */
   serverPassword: string;
   /** Picked from the server list, which is the administrator's trust decision. A typed address is not. */
@@ -24,7 +24,7 @@ export async function resolveVisitorTarget(policy: GatewayPolicy, body: Untruste
     return { target: server.target, serverPassword: server.serverPassword, listed: true };
   }
   if (policy.getAccessMode() === "open" && typeof body.target === "string" && body.target.trim()) {
-    return { target: await resolveSafeOpenTarget(parseTeamSpeakTarget(body.target)), serverPassword: "", listed: false };
+    return { target: await resolveSafeOpenTarget(parseTSTarget(body.target)), serverPassword: "", listed: false };
   }
   throw new TargetNotAllowedError();
 }

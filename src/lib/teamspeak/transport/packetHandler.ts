@@ -1,5 +1,5 @@
 import type { PacketDirection } from "../crypto/packetKeys.js";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { splitPayload } from "./fragmenter.js";
 import { GenerationWindow, idOf, PacketIdCounter } from "./generationWindow.js";
 import { KeepAlive, type KeepAliveOptions } from "./keepAlive.js";
@@ -48,7 +48,7 @@ export interface PacketHandlerEvents {
   voice?(packet: VoicePacket): void;
   init1?(payload: Buffer): void;
   /** Once, after the socket is closed. Undefined for a close the owner asked for. */
-  closed(error: TeamSpeakTransportError | undefined): void;
+  closed(error: TSTransportError | undefined): void;
 }
 
 interface ReliableChannel {
@@ -198,7 +198,7 @@ export class PacketHandler {
     this.#schedule();
   }
 
-  close(error?: TeamSpeakTransportError): void {
+  close(error?: TSTransportError): void {
     if (this.#closed) return;
     this.#closed = true;
     if (this.#timer !== undefined) this.#clock.clearTimer(this.#timer);
@@ -306,7 +306,7 @@ export class PacketHandler {
       }
     } catch (error) {
       // A command that cannot be read breaks the stream for good, skipping it would lose state.
-      if (!(error instanceof TeamSpeakTransportError)) throw error;
+      if (!(error instanceof TSTransportError)) throw error;
       this.close(error);
     }
   }
@@ -337,13 +337,13 @@ export class PacketHandler {
     this.#timerAt = Infinity;
     if (this.#closed) return;
     const now = this.#clock.now();
-    if (this.#keepAlive.idle(now)) return this.close(new TeamSpeakTransportError("timeout", "no packet from the peer in time"));
+    if (this.#keepAlive.idle(now)) return this.close(new TSTransportError("timeout", "no packet from the peer in time"));
     for (const { sender } of Object.values(this.#reliable)) {
-      if (sender.stalled(now)) return this.close(new TeamSpeakTransportError("ackTimeout", "commands are not acknowledged"));
+      if (sender.stalled(now)) return this.close(new TSTransportError("ackTimeout", "commands are not acknowledged"));
       this.#write(sender.flush(now));
     }
     const init1 = this.#init1;
-    if (init1 && now - init1.firstSentAt >= this.#giveUpMs) return this.close(new TeamSpeakTransportError("timeout", "no answer to Init1"));
+    if (init1 && now - init1.firstSentAt >= this.#giveUpMs) return this.close(new TSTransportError("timeout", "no answer to Init1"));
     if (init1 && now >= init1.sentAt + init1.timeoutMs) {
       init1.sentAt = now;
       init1.timeoutMs = Math.min(init1.timeoutMs * 2, this.#maxRtoMs);

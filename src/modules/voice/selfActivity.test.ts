@@ -12,7 +12,7 @@ function connection(overrides: { canSpeak?: boolean; connected?: boolean; initia
     permissions: vi.fn(() => [{ name: "b_client_channel_textmessage_send", value: 1 }]),
   };
   const ctx = {
-    entry: { selfActivityAt: 0, canSpeak: true, canWriteChannel: true, canWriteServer: true, permissionsSent: "" },
+    entry: { selfActivityAt: 0, permissions: { canSpeak: true, canWriteChannel: true, canWriteServer: true, sent: "" } },
     state: { selfId: 9, initialStateSent: overrides.initialStateSent ?? true },
     tsClient,
     send,
@@ -68,7 +68,7 @@ describe("syncTalkState", () => {
     tsClient.canSpeak.mockReturnValue(false);
     syncTalkState(ctx);
     expect(send).not.toHaveBeenCalled();
-    expect(ctx.entry.canSpeak).toBe(false);
+    expect(ctx.entry.permissions.canSpeak).toBe(false);
   });
 });
 
@@ -101,7 +101,7 @@ describe("syncChatState", () => {
     allowed.server = false;
     syncChatState(ctx);
     expect(send).not.toHaveBeenCalled();
-    expect(ctx.entry).toMatchObject({ canWriteChannel: true, canWriteServer: false });
+    expect(ctx.entry.permissions).toMatchObject({ canWriteChannel: true, canWriteServer: false });
   });
 });
 

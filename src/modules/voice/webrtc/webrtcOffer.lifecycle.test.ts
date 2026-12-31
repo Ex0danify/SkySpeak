@@ -39,8 +39,7 @@ function fixture() {
     webrtc: null as WebRtcAudioSession | null,
     audio: {},
     ws: { readyState: 1 },
-    whisperActive: false,
-    whisperTargetIds: new Set<number>(),
+    whisper: { targetIds: new Set<number>(), active: false },
     tsClient: {
       setInputMuted: () => {
         const pending = deferred();

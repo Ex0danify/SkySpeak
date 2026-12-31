@@ -19,9 +19,9 @@ export function reportSelfActivity(ctx: VoiceConnection): void {
 export function syncChatState(ctx: VoiceConnection): void {
   const canWriteChannel = ctx.tsClient.canSendText("channel");
   const canWriteServer = ctx.tsClient.canSendText("server");
-  if (canWriteChannel === ctx.entry.canWriteChannel && canWriteServer === ctx.entry.canWriteServer) return;
-  ctx.entry.canWriteChannel = canWriteChannel;
-  ctx.entry.canWriteServer = canWriteServer;
+  if (canWriteChannel === ctx.entry.permissions.canWriteChannel && canWriteServer === ctx.entry.permissions.canWriteServer) return;
+  ctx.entry.permissions.canWriteChannel = canWriteChannel;
+  ctx.entry.permissions.canWriteServer = canWriteServer;
   if (ctx.state.initialStateSent) ctx.send({ type: "chatState", canWriteChannel, canWriteServer });
 }
 
@@ -30,15 +30,15 @@ export function syncPermissions(ctx: VoiceConnection): void {
   if (!ctx.state.initialStateSent) return;
   const entries = ctx.tsClient.permissions();
   const signature = JSON.stringify(entries);
-  if (signature === ctx.entry.permissionsSent) return;
-  ctx.entry.permissionsSent = signature;
+  if (signature === ctx.entry.permissions.sent) return;
+  ctx.entry.permissions.sent = signature;
   ctx.send({ type: "permissions", entries });
 }
 
 /** Tells the browser when our talk right in the current channel changes. Call it after the directory moved. */
 export function syncTalkState(ctx: VoiceConnection): void {
   const canSpeak = ctx.tsClient.canSpeak();
-  if (canSpeak === ctx.entry.canSpeak) return;
-  ctx.entry.canSpeak = canSpeak;
+  if (canSpeak === ctx.entry.permissions.canSpeak) return;
+  ctx.entry.permissions.canSpeak = canSpeak;
   if (ctx.state.initialStateSent) ctx.send({ type: "talkState", canSpeak });
 }

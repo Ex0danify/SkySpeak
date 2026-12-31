@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { openGatewayPage, reloadGatewayPage } from "./support/admin";
 import { serverOptions } from "./support";
-import { TeamSpeakProbeError } from "../src/modules/teamspeak/teamSpeakProbe";
+import { TSProbeError } from "../src/modules/teamspeak/teamSpeakProbe";
 
 // The server list of the admin console's Server page: adding, changing and removing servers, the status dot of each and the
 // connection test of the dialog. Each test has a gateway of its own (`ownGateway`), the console is asked for English.
@@ -35,7 +35,7 @@ test.describe("the list", () => {
     const gateway = await ownGateway();
     gateway.adminService.createServer({ name: "Clan", target: "clan.example.test:9988", serverPassword: "s3cret" });
     gateway.probe.mockImplementation(async (target) => {
-      if (target.host === "clan.example.test") throw new TeamSpeakProbeError("NO_ANSWER", "silent");
+      if (target.host === "clan.example.test") throw new TSProbeError("NO_ANSWER", "silent");
       return { ok: true, latencyMs: 12 };
     });
     await openGatewayPage(page, gateway);
@@ -92,7 +92,7 @@ test.describe("adding a server", () => {
 
   test("a silent address is reported in the dialog without blocking the save", async ({ page, ownGateway }) => {
     const gateway = await ownGateway();
-    gateway.probe.mockRejectedValue(new TeamSpeakProbeError("NO_ANSWER", "silent"));
+    gateway.probe.mockRejectedValue(new TSProbeError("NO_ANSWER", "silent"));
     await openGatewayPage(page, gateway);
     await page.getByRole("button", { name: "Add server" }).click();
     const add = dialog(page, "Add server");

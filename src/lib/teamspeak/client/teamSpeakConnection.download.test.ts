@@ -4,10 +4,10 @@ import { createLink, ManualClock } from "../testing/tsLinkSimulator.js";
 import { createLoopbackServer, type LoopbackServerOptions } from "../testing/tsLoopbackServer.js";
 import { cmd } from "../testing/tsSessionScript.js";
 import { generateIdentity } from "../crypto/identity.js";
-import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSServerError, TSTransportError } from "../errors/teamSpeakErrors.js";
 import type { ParsedCommand } from "../wire/commandText.js";
 import type { ConnectionEvent } from "./clientEvents.js";
-import { TeamSpeakConnection } from "./teamSpeakConnection.js";
+import { TSConnection } from "./teamSpeakConnection.js";
 
 const identity = generateIdentity(0);
 const KEY = "RRtaDY63M54IdJgpig54Loht3waKd29Y";
@@ -51,7 +51,7 @@ async function connected(reply: FtReply, serverOptions: LoopbackServerOptions = 
     return command.name === "ftinitdownload" ? reply(command, ok) : [];
   };
   const server = createLoopbackServer(link.b, { transport: { clock }, answer, ...serverOptions });
-  const connection = new TeamSpeakConnection({
+  const connection = new TSConnection({
     address: { host: "127.0.0.1", port: 9987 },
     identity,
     nickname: "Loopback Tester",
@@ -98,7 +98,7 @@ describe("downloadFile", () => {
       ok,
     ]);
     const error = await settle(connection.downloadFile(request, { maxBytes: 1000 }), clock).catch((reason: unknown) => reason);
-    expect(error).toBeInstanceOf(TeamSpeakServerError);
+    expect(error).toBeInstanceOf(TSServerError);
     expect(error).toMatchObject({ id: 2051, serverMessage: "file not found" });
     expect(notifications).toEqual([]);
   });
@@ -128,7 +128,7 @@ describe("downloadFile", () => {
     const waiting = connection.downloadFile(request, { maxBytes: 1000 }).catch((reason: unknown) => reason);
     await settle(connection.disconnect(), clock);
     const error = await waiting;
-    expect(error).toBeInstanceOf(TeamSpeakTransportError);
+    expect(error).toBeInstanceOf(TSTransportError);
     await expect(connection.downloadFile(request, { maxBytes: 1000 })).rejects.toThrow("not connected");
   });
 });

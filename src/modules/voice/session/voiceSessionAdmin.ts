@@ -1,12 +1,12 @@
 import { WebSocket } from "ws";
 import type { IdentityLeaseStore } from "../../teamspeak/index.js";
 import type { Logger as LoggerType } from "../../../infra/logging/logger.js";
-import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
+import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import { CLOSE_REASON, GATEWAY_CLOSE } from "../../../protocol/index.js";
-import type { SessionManager, SessionTeardownReason } from "./voiceSessionManager.js";
+import type { VoiceSessionManager, SessionTeardownReason } from "./voiceSessionManager.js";
 import type { SessionRecorder } from "./voiceSessionRecorder.js";
 import type { AdminSessionSummary, WebClientEntry } from "../voiceTypes.js";
-import { snapshotAudioStats, summarizeAudioStats } from "../audio/audioStats.js";
+import { flattenAudioStats, snapshotAudioStats, summarizeAudioStats } from "../audio/audioStats.js";
 
 export interface SessionCleanupDeps {
   entries: Map<string, WebClientEntry>;
@@ -38,7 +38,7 @@ export function getSessionSummaries(entries: Map<string, WebClientEntry>): Admin
       return {
         id: entry.id,
         nickname: entry.nickname,
-        target: formatTeamSpeakTarget(entry.target),
+        target: formatTSTarget(entry.target),
         clientIp: entry.clientIp,
         relayName: entry.accelerationRelay?.name ?? null,
         relayTarget: entry.accelerationRelay?.target ?? null,
@@ -55,7 +55,7 @@ export function getSessionSummaries(entries: Map<string, WebClientEntry>): Admin
 
 export async function terminateSession(
   entries: Map<string, WebClientEntry>,
-  sessionManager: SessionManager,
+  sessionManager: VoiceSessionManager,
   entryId: string,
 ): Promise<boolean> {
   if (!entries.has(entryId)) return false;
@@ -77,8 +77,8 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     clearTimeout(entry.reconnectTimer);
     entry.reconnectTimer = null;
   }
-  entry.opusEncoder?.dispose();
-  entry.opusEncoder = null;
+  entry.uplink.opusEncoder?.dispose();
+  entry.uplink.opusEncoder = null;
   const webRtc = entry.webrtc;
   entry.webrtc = null;
   if (webRtc) {
@@ -89,8 +89,8 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     }
     Object.assign(entry.audio, webRtc.getStats());
   }
-  entry.whisperTargetIds.clear();
-  entry.whisperActive = false;
+  entry.whisper.targetIds.clear();
+  entry.whisper.active = false;
   entry.channelTree = [];
   entry.members.clear();
   entry.tsClient.removeAllListeners();
@@ -110,17 +110,18 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     else if (reason === "gateway-shutdown") entry.ws.close(GATEWAY_CLOSE.GOING_AWAY, reason);
     else entry.ws.close(reason === "protocol-error" ? GATEWAY_CLOSE.POLICY_VIOLATION : GATEWAY_CLOSE.NORMAL, reason);
   }
+  const audio = flattenAudioStats(entry.audio);
   logger.info(
     {
       entryId: entry.id,
       nickname: entry.nickname,
       clientIp: entry.clientIp,
-      target: formatTeamSpeakTarget(entry.target),
+      target: formatTSTarget(entry.target),
       ...(entry.accelerationRelay ? { relayName: entry.accelerationRelay.name, relayTarget: entry.accelerationRelay.target } : {}),
       reason,
       ...(entry.connectionFailureCode ? { failureCode: entry.connectionFailureCode } : {}),
       durationSeconds: Math.max(0, Math.floor((Date.now() - entry.session.createdAt) / 1000)),
-      audio: { ...entry.audio },
+      audio,
     },
     "Client session torn down",
   );
@@ -129,6 +130,6 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
     ...(entry.connectionFailureCode ? { failureCode: entry.connectionFailureCode } : {}),
     ...(entry.connectionFailureDetail ? { failureDetail: entry.connectionFailureDetail } : {}),
     durationSeconds: Math.max(0, Math.floor((Date.now() - entry.session.createdAt) / 1000)),
-    audio: summarizeAudioStats(entry.audio),
+    audio: summarizeAudioStats(audio),
   });
 }

@@ -3,10 +3,10 @@ import { buildCommand, type CommandRequest, type PermissionEntry } from "../../s
 import type { Logger } from "../../src/infra/logging/logger.js";
 import type {
   SendOptions,
-  TeamSpeakBackend,
-  TeamSpeakBackendEvents,
-  TeamSpeakBackendFactory,
-  TeamSpeakBackendOptions,
+  TSBackend,
+  TSBackendEvents,
+  TSBackendFactory,
+  TSBackendOptions,
   TSClientAvatar,
 } from "../../src/modules/teamspeak/teamSpeakBackend.js";
 import type { TSGroup } from "../../src/modules/teamspeak/teamSpeakMessages.js";
@@ -22,7 +22,7 @@ export const silentLogger: Logger = {
 };
 
 /** A backend that records what TSClient asks of it, for the TSClient unit tests. */
-export class FakeBackend extends EventEmitter<TeamSpeakBackendEvents> implements TeamSpeakBackend {
+export class FakeBackend extends EventEmitter<TSBackendEvents> implements TSBackend {
   readonly commands: string[] = [];
   readonly sent: string[] = [];
   readonly sentOptions: (SendOptions | undefined)[] = [];
@@ -42,7 +42,7 @@ export class FakeBackend extends EventEmitter<TeamSpeakBackendEvents> implements
   onGroupIcon: (iconId: number) => Promise<Buffer | null> = async () => null;
   onAvatar: (clientId: number, expectedUid: string) => Promise<TSClientAvatar | null> = async () => null;
 
-  constructor(readonly options: TeamSpeakBackendOptions) {
+  constructor(readonly options: TSBackendOptions) {
     super();
   }
 
@@ -118,7 +118,7 @@ export class FakeBackend extends EventEmitter<TeamSpeakBackendEvents> implements
 }
 
 /** A factory that keeps every backend it made, in order. */
-export function fakeBackends(): { backends: FakeBackend[]; factory: (...args: Parameters<TeamSpeakBackendFactory>) => FakeBackend } {
+export function fakeBackends(): { backends: FakeBackend[]; factory: (...args: Parameters<TSBackendFactory>) => FakeBackend } {
   const backends: FakeBackend[] = [];
   return {
     backends,

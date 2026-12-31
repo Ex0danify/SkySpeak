@@ -47,7 +47,7 @@ afterEach(() => {
 describe("WebRtcMixer speakers", () => {
   it("frees the decoder and queued audio of each speaker who leaves", () => {
     const mixer = newMixer();
-    const [first, second, staying] = [1, 2, 3].map((id) => decoderOf(() => mixer.pushTeamSpeakVoice(voice(id))));
+    const [first, second, staying] = [1, 2, 3].map((id) => decoderOf(() => mixer.pushTSVoice(voice(id))));
 
     mixer.removeSpeaker(1);
     mixer.removeSpeaker(2);
@@ -63,10 +63,10 @@ describe("WebRtcMixer speakers", () => {
   it("starts over at unit volume when a later client gets the same id", () => {
     const mixer = newMixer();
     mixer.setMemberVolume(7, 0);
-    mixer.pushTeamSpeakVoice(voice(7));
+    mixer.pushTSVoice(voice(7));
 
     mixer.removeSpeaker(7);
-    mixer.pushTeamSpeakVoice(voice(7));
+    mixer.pushTSVoice(voice(7));
 
     expect(rms(mixer.mixNextFrame()!)).toBeGreaterThan(1000);
     mixer.close();
@@ -75,13 +75,13 @@ describe("WebRtcMixer speakers", () => {
   it("frees decoders that were quiet for a minute once a new speaker starts", () => {
     const clock = vi.spyOn(performance, "now").mockReturnValue(0);
     const mixer = newMixer();
-    const quiet = decoderOf(() => mixer.pushTeamSpeakVoice(voice(1)));
-    const talking = decoderOf(() => mixer.pushTeamSpeakVoice(voice(2)));
+    const quiet = decoderOf(() => mixer.pushTSVoice(voice(1)));
+    const talking = decoderOf(() => mixer.pushTSVoice(voice(2)));
     clock.mockReturnValue(30_000);
-    mixer.pushTeamSpeakVoice(voice(2));
+    mixer.pushTSVoice(voice(2));
 
     clock.mockReturnValue(60_001);
-    mixer.pushTeamSpeakVoice(voice(3));
+    mixer.pushTSVoice(voice(3));
 
     expect(quiet).toHaveBeenCalledOnce();
     expect(talking).not.toHaveBeenCalled();

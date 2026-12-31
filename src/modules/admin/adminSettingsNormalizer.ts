@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { parseTeamSpeakTarget, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import { parseTSTarget, type TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { AccessMode, PersistedRelayNode, SettingsUpdate, GatewayDatabase } from "../../infra/persistence/database.js";
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
 import { DEFAULT_ACCELERATION_RELAY_PORT } from "../relay/index.js";
@@ -222,9 +222,9 @@ export function normalizeRelayNodes(inputs: RelayNodeInput[], existing: Persiste
     }
     if (!targetText || targetText.length > TEXT_LIMITS.relayTarget)
       throw new AdminInputError("INVALID_RELAY_TARGET", "Relay target is invalid");
-    let target: TeamSpeakTarget;
+    let target: TSTarget;
     try {
-      target = parseTeamSpeakTarget(targetText, DEFAULT_ACCELERATION_RELAY_PORT);
+      target = parseTSTarget(targetText, DEFAULT_ACCELERATION_RELAY_PORT);
     } catch {
       throw new AdminInputError("INVALID_RELAY_TARGET", "Relay target is invalid");
     }

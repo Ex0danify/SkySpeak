@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { TeamSpeakTransportError, type ConnectionEventMap, type SessionView } from "../../lib/teamspeak/index.js";
-import { forwardConnectionEvents } from "./nativeEvents.js";
-import type { TeamSpeakBackendEvents } from "./teamSpeakBackend.js";
+import { TSTransportError, type ConnectionEventMap, type SessionView } from "../../../lib/teamspeak/index.js";
+import { forwardConnectionEvents } from "./connectionEvents.js";
+import type { TSBackendEvents } from "../teamSpeakBackend.js";
 
 const SNAPSHOT = { channels: [], clients: [] };
 
@@ -10,7 +10,7 @@ function forward() {
   const source = Object.assign(new EventEmitter<ConnectionEventMap>(), {
     session: { channels: () => [], clients: () => [] } as unknown as SessionView,
   });
-  const target = new EventEmitter<TeamSpeakBackendEvents>();
+  const target = new EventEmitter<TSBackendEvents>();
   const seen: [string, unknown][] = [];
   const types = [
     "directorySnapshot",
@@ -46,7 +46,7 @@ describe("forwardConnectionEvents", () => {
     const { source, seen } = forward();
     source.emit("channelsUnsubscribed", { type: "channelsUnsubscribed", channels: [channel], clients: [client] });
     expect(seen).toEqual([
-      ["clientLeave", { id: 7, reasonID: 0, reasonMsg: "", targetID: 0 }],
+      ["clientLeave", { id: 7, reasonId: 0, reasonMsg: "", targetId: 0 }],
       ["directorySnapshot", SNAPSHOT],
     ]);
   });
@@ -93,7 +93,7 @@ describe("forwardConnectionEvents", () => {
 
   it("passes the transport error of a lost connection on", () => {
     const { source, seen } = forward();
-    const error = new TeamSpeakTransportError("timeout", "server went quiet");
+    const error = new TSTransportError("timeout", "server went quiet");
     source.emit("closed", { type: "closed", error });
     expect(seen).toEqual([["disconnected", error]]);
   });

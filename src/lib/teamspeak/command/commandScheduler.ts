@@ -1,6 +1,6 @@
 import { abortReason } from "../errors/abortReason.js";
-import { TeamSpeakErrorId } from "../errors/errorIds.js";
-import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSErrorId } from "../errors/errorIds.js";
+import { TSServerError, TSTransportError } from "../errors/teamSpeakErrors.js";
 import { systemClock, type TransportClock } from "../transport/clock.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import type { CommandInput, CommandOptions, CommandTracker } from "./commandTracker.js";
@@ -38,7 +38,7 @@ interface Queued {
   detach(): void;
 }
 
-const isFlood = (error: unknown) => error instanceof TeamSpeakServerError && error.id === TeamSpeakErrorId.clientIsFlooding;
+const isFlood = (error: unknown) => error instanceof TSServerError && error.id === TSErrorId.clientIsFlooding;
 
 /** Sends commands through the tracker within the flood budget. */
 export class CommandScheduler {
@@ -53,7 +53,7 @@ export class CommandScheduler {
   #backgroundBusy = false;
   #timer: unknown;
   #timerAt = Infinity;
-  #closedWith: TeamSpeakTransportError | undefined;
+  #closedWith: TSTransportError | undefined;
 
   constructor(tracker: TrackerLike, options: CommandSchedulerOptions = {}) {
     this.#tracker = tracker;
@@ -78,9 +78,9 @@ export class CommandScheduler {
   }
 
   /** Rejects queued and sent commands. Without an error the close was ours. */
-  close(error?: TeamSpeakTransportError): void {
+  close(error?: TSTransportError): void {
     if (this.#closedWith) return;
-    this.#closedWith = error ?? new TeamSpeakTransportError("closed", "TeamSpeak connection closed");
+    this.#closedWith = error ?? new TSTransportError("closed", "TeamSpeak connection closed");
     this.#tracker.close(this.#closedWith);
     this.#clock.clearTimer(this.#timer);
     this.#timerAt = Infinity;

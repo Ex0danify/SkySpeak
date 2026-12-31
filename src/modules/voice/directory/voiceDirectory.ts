@@ -30,7 +30,7 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
     const candidateSelfId = ctx.tsClient.getClientId();
     if (candidateSelfId > 0 && info.id === candidateSelfId) {
       ctx.state.selfId = candidateSelfId;
-      if (info.channelID !== undefined && info.channelID !== 0n) ctx.state.selfChannelId = info.channelID;
+      if (info.channelId !== undefined && info.channelId !== 0n) ctx.state.selfChannelId = info.channelId;
     }
     const wasKnown = ctx.entry.members.has(info.id);
     ctx.directory.applyClientEnter(info);
@@ -42,7 +42,7 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
       if (!wasKnown && info.id !== ctx.state.selfId)
         addServerEvent(ctx, "joined", `${info.nickname || "Unknown user"} joined the server`, {
           nickname: info.nickname,
-          ...channelRef(info.channelID),
+          ...channelRef(info.channelId),
         });
       scheduleMemberAvatarRefresh(ctx);
     }
@@ -68,25 +68,25 @@ export function registerVoiceDirectory(ctx: VoiceConnection, deps: VoiceDirector
   });
 
   ctx.tsClient.on("clientMoved", (info) => {
-    if (info.targetChannelID === undefined || info.targetChannelID === 0n) return;
-    deps.reconcileScreenShareAfterClientMove(ctx.entry, info.id, info.targetChannelID);
+    if (info.targetChannelId === undefined || info.targetChannelId === 0n) return;
+    deps.reconcileScreenShareAfterClientMove(ctx.entry, info.id, info.targetChannelId);
     const movedMember = ctx.entry.members.get(info.id);
     const movedFrom = ctx.directory.getClientChannelId(info.id);
-    if (info.id === ctx.state.selfId) ctx.state.selfChannelId = info.targetChannelID;
-    ctx.directory.applyClientMoved(info.id, info.targetChannelID);
+    if (info.id === ctx.state.selfId) ctx.state.selfChannelId = info.targetChannelId;
+    ctx.directory.applyClientMoved(info.id, info.targetChannelId);
     refreshDirectory(ctx);
     if (ctx.state.tsReady && ctx.state.initialStateSent) {
       ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
-      const channelName = channelNameOf(ctx, info.targetChannelID);
+      const channelName = channelNameOf(ctx, info.targetChannelId);
       if (info.id === ctx.state.selfId) {
         addServerEvent(ctx, "selfMoved", `You moved to ${channelName || "another channel"}`, {
-          ...channelRef(info.targetChannelID),
+          ...channelRef(info.targetChannelId),
           ...(channelName === undefined ? {} : { channelName }),
         });
       } else {
         addServerEvent(ctx, "moved", `${movedMember?.nickname || "A user"} moved to another channel`, {
           nickname: movedMember?.nickname,
-          ...channelRef(info.targetChannelID),
+          ...channelRef(info.targetChannelId),
           ...(movedFrom === undefined ? {} : { fromChannelId: String(movedFrom) }),
           ...(channelName === undefined ? {} : { channelName }),
         });
@@ -170,7 +170,7 @@ export function addServerEvent(ctx: VoiceConnection, kind: ServerEvent["kind"], 
 export function refreshDirectory(ctx: VoiceConnection) {
   const snapshot = ctx.directory.getSnapshot();
   if (!snapshot) return;
-  const previousWhisperTargets = [...ctx.entry.whisperTargetIds].sort((a, b) => a - b);
+  const previousWhisperTargets = [...ctx.entry.whisper.targetIds].sort((a, b) => a - b);
   const effectiveSelfId = ctx.state.selfId || ctx.tsClient.getClientId();
   const sdkChannelId = ctx.tsClient.getChannelId();
   if (ctx.state.selfChannelId === 0n && sdkChannelId !== 0n) ctx.state.selfChannelId = sdkChannelId;
@@ -181,10 +181,10 @@ export function refreshDirectory(ctx: VoiceConnection) {
     ctx.entry.nickname,
     ctx.channelName,
   );
-  ctx.entry.channelTree = mapChannelTree(normalizedSnapshot, ctx.entry.avatarCache);
+  ctx.entry.channelTree = mapChannelTree(normalizedSnapshot, ctx.entry.icons.avatars);
   ctx.entry.members.clear();
   for (const client of normalizedSnapshot.clients) {
-    const avatar = client.uid ? ctx.entry.avatarCache.get(client.uid) : undefined;
+    const avatar = client.uid ? ctx.entry.icons.avatars.get(client.uid) : undefined;
     ctx.entry.members.set(client.id, {
       id: client.id,
       nickname: client.nickname,
@@ -199,17 +199,17 @@ export function refreshDirectory(ctx: VoiceConnection) {
       ...memberGroups(client),
     });
   }
-  for (const clientId of ctx.entry.whisperTargetIds) {
-    if (!ctx.entry.members.has(clientId) || clientId === effectiveSelfId) ctx.entry.whisperTargetIds.delete(clientId);
+  for (const clientId of ctx.entry.whisper.targetIds) {
+    if (!ctx.entry.members.has(clientId) || clientId === effectiveSelfId) ctx.entry.whisper.targetIds.delete(clientId);
   }
-  if (!ctx.entry.whisperTargetIds.size) ctx.entry.whisperActive = false;
-  const nextWhisperTargets = [...ctx.entry.whisperTargetIds].sort((a, b) => a - b);
+  if (!ctx.entry.whisper.targetIds.size) ctx.entry.whisper.active = false;
+  const nextWhisperTargets = [...ctx.entry.whisper.targetIds].sort((a, b) => a - b);
   if (
     ctx.state.initialStateSent &&
     (previousWhisperTargets.length !== nextWhisperTargets.length ||
       previousWhisperTargets.some((clientId, index) => clientId !== nextWhisperTargets[index]))
   ) {
-    ctx.send({ type: "whisperTargets", targetIds: nextWhisperTargets, active: ctx.entry.whisperActive });
+    ctx.send({ type: "whisperTargets", targetIds: nextWhisperTargets, active: ctx.entry.whisper.active });
   }
   syncTalkState(ctx);
 }
@@ -228,7 +228,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
   ctx.state.avatarRefreshRunning = true;
   try {
     const candidates = [...ctx.entry.members.values()]
-      .filter((member) => member.uid && !ctx.entry.avatarCache.has(member.uid) && !ctx.avatarRequests.has(member.uid))
+      .filter((member) => member.uid && !ctx.entry.icons.avatars.has(member.uid) && !ctx.avatarRequests.has(member.uid))
       .slice(0, 50);
     for (const member of candidates) {
       if (!ctx.entry.isAlive || !member.uid) return;
@@ -236,7 +236,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
       try {
         const loaded = await ctx.tsClient.getClientAvatar(member.id, member.uid);
         const avatar = loaded ? avatarDataUrl(loaded.data) : null;
-        ctx.entry.avatarCache.set(member.uid, avatar);
+        ctx.entry.icons.avatars.set(member.uid, avatar);
         const current = ctx.entry.members.get(member.id);
         if (current && current.uid === member.uid && avatar) {
           current.avatar = avatar;
@@ -244,7 +244,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
         }
       } catch (error: unknown) {
         // Avatars are optional, a permission or file-transfer failure must never affect joining, updates or voice.
-        ctx.entry.avatarCache.set(member.uid, null);
+        ctx.entry.icons.avatars.set(member.uid, null);
         ctx.logger.debug(
           {
             entryId: ctx.entry.id,
@@ -264,7 +264,7 @@ async function refreshMemberAvatars(ctx: VoiceConnection): Promise<void> {
       ctx.entry.isAlive &&
       ctx.state.tsReady &&
       ctx.session.state === "connected" &&
-      [...ctx.entry.members.values()].some((member) => member.uid && !ctx.entry.avatarCache.has(member.uid))
+      [...ctx.entry.members.values()].some((member) => member.uid && !ctx.entry.icons.avatars.has(member.uid))
     ) {
       scheduleMemberAvatarRefresh(ctx, 250);
     }
