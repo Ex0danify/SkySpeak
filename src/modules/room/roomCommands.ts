@@ -1,12 +1,23 @@
 import type { ClientCommandType, CommandOf, SendFrame } from "../../protocol/index.js";
 import type { LinkPreviewService } from "../linkPreview/index.js";
+import { runModeration } from "./moderation/moderation.js";
+import { moveOtherClient } from "./moderation/moveClient.js";
 import { pokeClient, sendChannelMessage, sendPrivateMessage, sendServerMessage } from "./chat/messaging.js";
 import { handleLinkPreview } from "./chat/linkPreview.js";
 import type { RoomSession } from "./roomSession.js";
 
 type RoomCommandType = Extract<
   ClientCommandType,
-  "sendTextMessage" | "sendServerMessage" | "sendPrivateMessage" | "poke" | "getLinkPreview"
+  | "sendTextMessage"
+  | "sendServerMessage"
+  | "sendPrivateMessage"
+  | "poke"
+  | "getLinkPreview"
+  | "moveClient"
+  | "kickClient"
+  | "banClient"
+  | "setServerGroup"
+  | "setChannelGroup"
 >;
 
 /** Runs one command. Returns false when it has already answered, so that no `commandCompleted` follows. */
@@ -22,6 +33,11 @@ export const ROOM_HANDLERS = {
   sendServerMessage,
   sendPrivateMessage,
   poke: pokeClient,
+  moveClient: moveOtherClient,
+  kickClient: runModeration,
+  banClient: runModeration,
+  setServerGroup: runModeration,
+  setChannelGroup: runModeration,
   getLinkPreview: async (session, command, send, linkPreviews) => {
     await handleLinkPreview(session, command, send, linkPreviews);
     return false;

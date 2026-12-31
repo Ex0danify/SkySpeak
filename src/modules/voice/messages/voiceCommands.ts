@@ -5,8 +5,7 @@ import type { ClientCommandType, CommandOf, SendFrame, ClientCommand } from "../
 import type { WebClientEntry } from "../voiceTypes.js";
 import { runWhisperCommand } from "../whisper.js";
 import { runChannelCommand } from "./voiceChannels.js";
-import { runModeration } from "./voiceModeration.js";
-import { moveOtherClient, switchOwnChannel } from "./voiceMoves.js";
+import { switchOwnChannel } from "./voiceMoves.js";
 
 /** Runs one command. Returns false when it has already answered, so that no `commandCompleted` follows. */
 type CommandHandler<K extends ClientCommandType> = (
@@ -43,11 +42,6 @@ const HANDLERS = {
     return false;
   },
   switchChannel: switchOwnChannel,
-  moveClient: moveOtherClient,
-  kickClient: runModeration,
-  banClient: runModeration,
-  setServerGroup: runModeration,
-  setChannelGroup: runModeration,
   createChannel: runChannelCommand,
   editChannel: runChannelCommand,
   moveChannel: runChannelCommand,

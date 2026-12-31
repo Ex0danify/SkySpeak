@@ -1,57 +1,32 @@
 import {
   MAX_AWAY_MESSAGE_LENGTH,
-  MAX_CHANNEL_PASSWORD_LENGTH,
-  MAX_MODERATION_REASON_LENGTH,
   MAX_NICKNAME_LENGTH,
-  MAX_U32,
   MIN_NICKNAME_LENGTH,
   type ClientCommand,
   type ClientCommandType,
 } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import {
-  INVALID_CLIENT_ID,
+  INVALID_CHANNEL_ID,
+  INVALID_CHANNEL_PASSWORD,
+  isChannelId,
   isClientId,
+  isPassword,
   isText,
   refusal,
   unless,
   type Check,
-  type Payload,
   type ProtocolError,
 } from "../../../shared/payloadChecks.js";
-import { CHAT_CHECKS } from "../../room/index.js";
+import { CHAT_CHECKS, MODERATION_CHECKS } from "../../room/index.js";
 import { CHANNEL_COMMAND_CHECKS } from "./voiceChannelProtocol.js";
 
 export type ClientCommandResult = ClientCommand | { error: ProtocolError };
 
-const isU32 = (value: unknown, min: number): boolean =>
-  typeof value === "number" && Number.isInteger(value) && value >= min && value <= MAX_U32;
-const isReason = (value: unknown): boolean =>
-  value === undefined || (typeof value === "string" && value.length <= MAX_MODERATION_REASON_LENGTH);
-const isChannelId = (value: unknown): boolean => typeof value === "string" && /^\d{1,20}$/.test(value);
-const isPassword = (value: unknown): boolean => value === undefined || isText(value, MAX_CHANNEL_PASSWORD_LENGTH);
-
-const INVALID_CHANNEL_ID = refusal("INVALID_CHANNEL_ID", "Channel id is invalid");
-const INVALID_CHANNEL_PASSWORD = refusal("INVALID_CHANNEL_PASSWORD", "Channel password is invalid");
-const INVALID_MODERATION_REQUEST = refusal("INVALID_MODERATION_REQUEST", "Moderation request is invalid");
-
-/** A moderation command names the member first, so a malformed one never reaches the roster lookup. */
-const moderation =
-  (isValid: (payload: Payload) => boolean): Check =>
-  (payload) =>
-    unless(isClientId(payload.clientId), INVALID_CLIENT_ID) ?? unless(isValid(payload), INVALID_MODERATION_REQUEST);
-
 /** Every command with the check of its payload. A command without one does not compile. */
 const CHECKS = {
   switchChannel: (p) => unless(isChannelId(p.channelId), INVALID_CHANNEL_ID) ?? unless(isPassword(p.password), INVALID_CHANNEL_PASSWORD),
-  moveClient: (p) =>
-    unless(isClientId(p.clientId), INVALID_CLIENT_ID) ??
-    unless(isChannelId(p.channelId), INVALID_CHANNEL_ID) ??
-    unless(isPassword(p.password), INVALID_CHANNEL_PASSWORD),
-  kickClient: moderation((p) => (p.scope === "channel" || p.scope === "server") && isReason(p.message)),
-  banClient: moderation((p) => isU32(p.seconds, 0) && isReason(p.message)),
-  setServerGroup: moderation((p) => isU32(p.groupId, 1) && typeof p.assigned === "boolean"),
-  setChannelGroup: moderation((p) => isU32(p.groupId, 1)),
+  ...MODERATION_CHECKS,
   ...CHANNEL_COMMAND_CHECKS,
   setAway: (p) =>
     unless(

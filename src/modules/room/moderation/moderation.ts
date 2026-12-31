@@ -1,5 +1,6 @@
 import type { CommandOf, MessageCode, SendFrame } from "../../../protocol/index.js";
-import type { ChannelMember, WebClientEntry } from "../voiceTypes.js";
+import { commandRefusal } from "../refusal.js";
+import type { RoomMember, RoomSession } from "../roomSession.js";
 
 type ModerationCommand = CommandOf<"kickClient" | "banClient" | "setServerGroup" | "setChannelGroup">;
 
@@ -12,28 +13,25 @@ const NOT_FOUND = ["CLIENT_NOT_FOUND", "Client is offline or not visible"] as co
  * administrator may do it is the server's call, its refusal reaches the caller like any other failed command.
  * Returns false when it answered with an error instead of running.
  */
-export async function runModeration(entry: WebClientEntry, command: ModerationCommand, send: SendFrame): Promise<boolean> {
-  const refuse: Refuse = (code, message) => {
-    send({ type: "error", requestId: command.requestId, error: { code, message, recoverable: false } });
-    return false;
-  };
+export async function runModeration(session: RoomSession, command: ModerationCommand, send: SendFrame): Promise<boolean> {
+  const refuse = commandRefusal(command, send);
   const { clientId } = command.payload;
-  const member = entry.members.get(clientId);
+  const member = session.members.get(clientId);
   if (!member) return refuse(...NOT_FOUND);
-  const isSelf = clientId === entry.tsClient.getClientId();
+  const isSelf = clientId === session.tsClient.getClientId();
   if (command.type === "kickClient" || command.type === "banClient") {
-    return isSelf ? refuse("CANNOT_MODERATE_SELF", "You cannot kick or ban yourself") : punish(entry, command, member, refuse);
+    return isSelf ? refuse("CANNOT_MODERATE_SELF", "You cannot kick or ban yourself") : punish(session, command, member, refuse);
   }
-  return assignGroup(entry, command, member, isSelf, refuse);
+  return assignGroup(session, command, member, isSelf, refuse);
 }
 
 async function punish(
-  entry: WebClientEntry,
+  session: RoomSession,
   command: CommandOf<"kickClient" | "banClient">,
-  member: ChannelMember,
+  member: RoomMember,
   refuse: Refuse,
 ): Promise<boolean> {
-  const moderation = entry.tsClient.moderation();
+  const moderation = session.tsClient.moderation();
   const reason = command.payload.message?.trim() ?? "";
   if (command.type === "kickClient") {
     await moderation.kick(member.id, command.payload.scope, reason);
@@ -45,25 +43,25 @@ async function punish(
 }
 
 async function assignGroup(
-  entry: WebClientEntry,
+  session: RoomSession,
   command: CommandOf<"setServerGroup" | "setChannelGroup">,
-  member: ChannelMember,
+  member: RoomMember,
   isSelf: boolean,
   refuse: Refuse,
 ): Promise<boolean> {
-  const { tsClient } = entry;
+  const { tsClient } = session;
   const moderation = tsClient.moderation();
   const groupId = command.payload.groupId;
   const known = command.type === "setServerGroup" ? tsClient.serverGroups() : tsClient.channelGroups();
   if (!known.some((group) => group.id === groupId)) return refuse("GROUP_NOT_FOUND", "Group is unavailable");
-  const databaseId = entry.clientDatabaseId?.(member.id) ?? (await moderation.databaseId(member.id));
+  const databaseId = session.clientDatabaseId?.(member.id) ?? (await moderation.databaseId(member.id));
   if (databaseId === undefined) return refuse(...NOT_FOUND);
 
   if (command.type === "setServerGroup") {
     await moderation.setServerGroup(groupId, databaseId, command.payload.assigned);
     return true;
   }
-  const channelId = entry.clientChannelId?.(member.id) ?? (isSelf ? tsClient.getChannelId() : undefined);
+  const channelId = session.clientChannelId?.(member.id) ?? (isSelf ? tsClient.getChannelId() : undefined);
   if (channelId === undefined) return refuse(...NOT_FOUND);
   await moderation.setChannelGroup(groupId, channelId, databaseId);
   return true;
