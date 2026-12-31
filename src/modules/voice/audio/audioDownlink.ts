@@ -13,7 +13,7 @@ export function handleVoiceData(ctx: VoiceConnection, data: TSVoiceData): void {
   const receivedAt = Date.now();
   ctx.entry.audio.flows.tsReceive.touch(receivedAt);
   ctx.entry.audio.tsReceiveFrames++;
-  if (ctx.ws.readyState !== WebSocket.OPEN || data.clientId === ctx.state.selfId) return;
+  if (ctx.ws.readyState !== WebSocket.OPEN || data.clientId === ctx.tsClient.getClientId()) return;
   // Until the peer is connected, and whenever its path drops, the WebSocket keeps carrying the room.
   const webRtc = ctx.entry.webrtc?.mediaConnected ? ctx.entry.webrtc : null;
   webRtc?.pushTSVoice(data);

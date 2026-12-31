@@ -7,12 +7,13 @@ const SELF_ACTIVITY_INTERVAL_MS = 100;
  * forwards our voice and the channel lets it through, a moderated channel drops it without telling us.
  */
 export function reportSelfActivity(ctx: VoiceConnection): void {
-  const { entry, state } = ctx;
-  if (!state.selfId || !ctx.tsClient.isConnected() || !ctx.tsClient.canSpeak()) return;
+  const { entry } = ctx;
+  const selfId = ctx.tsClient.getClientId();
+  if (!selfId || !ctx.tsClient.isConnected() || !ctx.tsClient.canSpeak()) return;
   const now = Date.now();
   if (now - entry.selfActivityAt < SELF_ACTIVITY_INTERVAL_MS) return;
   entry.selfActivityAt = now;
-  ctx.send({ type: "voiceActivity", clientIds: [state.selfId] });
+  ctx.send({ type: "voiceActivity", clientIds: [selfId] });
 }
 
 /** Tells the browser when the server starts or stops letting us write to the channel or the server. */

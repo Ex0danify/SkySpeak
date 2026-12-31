@@ -80,8 +80,6 @@ export function buildConnection(logger: Logger, parts: SessionParts): VoiceConne
     send: (frame) => sendFrame(ws, frame),
     state: {
       tsReady: false,
-      selfId: 0,
-      selfChannelId: 0n,
       initialStateSent: false,
       audioReady: true,
       realtimeReady: false,

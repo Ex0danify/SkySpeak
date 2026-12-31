@@ -10,10 +10,11 @@ function connection(overrides: { canSpeak?: boolean; connected?: boolean; initia
     isConnected: vi.fn(() => overrides.connected ?? true),
     canSendText: vi.fn((scope: "channel" | "server") => allowed[scope]),
     permissions: vi.fn(() => [{ name: "b_client_channel_textmessage_send", value: 1 }]),
+    getClientId: vi.fn(() => 9),
   };
   const ctx = {
     entry: { selfActivityAt: 0, permissions: { canSpeak: true, canWriteChannel: true, canWriteServer: true, sent: "" } },
-    state: { selfId: 9, initialStateSent: overrides.initialStateSent ?? true },
+    state: { initialStateSent: overrides.initialStateSent ?? true },
     tsClient,
     send,
   } as unknown as VoiceConnection;

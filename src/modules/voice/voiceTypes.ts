@@ -118,8 +118,6 @@ export interface WebClientEntry {
 
 export interface VoiceConnectionState {
   tsReady: boolean;
-  selfId: number;
-  selfChannelId: bigint;
   initialStateSent: boolean;
   audioReady: boolean;
   realtimeReady: boolean;
