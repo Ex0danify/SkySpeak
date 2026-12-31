@@ -68,8 +68,6 @@ export async function cleanupEntry(entry: WebClientEntry, reason: SessionTeardow
   const { entries, identityLeases, logger } = deps;
   deps.removeScreenSharePeer(entry.id);
   if (entries.get(entry.id) === entry) entries.delete(entry.id);
-  // With nobody connected a native stream that ends is never seen ending. Forget all streams and
-  // discovery marks so the next session asks fresh.
   if (entries.size === 0) deps.forgetScreenStreams();
   // The session is gone from the admin list, so free the identity now and not after the awaits,
   // or a rejoin gets refused.

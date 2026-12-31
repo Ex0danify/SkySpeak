@@ -94,10 +94,7 @@ export class VoiceBridge {
       logger: this.logger,
       sessionRecorder: this.options.sessionRecorder,
       removeScreenSharePeer: (entryId) => this.screenHub.removeScreenSharePeer(entryId),
-      forgetScreenStreams: () => {
-        this.screenHub.screenStreams.clear();
-        this.screenHub.screenStreamDiscoveryTargets.clear();
-      },
+      forgetScreenStreams: () => this.screenHub.reset(),
     };
     this.admissionDeps = {
       logger: this.logger,
