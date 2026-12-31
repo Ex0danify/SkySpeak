@@ -3,9 +3,10 @@ import type { SessionTeardownReason } from "../session/voiceSessionManager.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { handleVoiceData } from "../audio/audioDownlink.js";
 import { handleUplinkFrame } from "../audio/audioUplink.js";
-import { registerVoiceDirectory, type VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
+import { addServerEvent, registerVoiceDirectory, type VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
 import { registerVoiceConnection, type VoiceConnectionDeps } from "../session/voiceConnection.js";
-import { registerVoiceChat } from "../messages/voiceChat.js";
+import { registerChatListeners } from "../../room/index.js";
+import { registerServerChanges } from "../directory/voiceServerChanges.js";
 import { sendProtocolError } from "../session/voiceFailures.js";
 import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "../session/voiceRateLimits.js";
 import { routeTextFrame, type VoiceMessageRouterDeps } from "../messages/voiceMessageRouter.js";
@@ -56,7 +57,7 @@ function registerSocket(ctx: VoiceConnection, deps: ListenerDeps): void {
 
 /**
  * Subscribes to TeamSpeak and the browser socket, call it before connect() because clients enter and leave during the
- * handshake. The TeamSpeak listeners go in this order: directory, screen share, voice data, chat, connection.
+ * handshake. The TeamSpeak listeners go in this order: directory, screen share, voice data, chat, server changes, connection.
  */
 export function registerListeners(ctx: VoiceConnection, deps: ListenerDeps): void {
   ctx.state.realtimeReady = true;
@@ -65,7 +66,12 @@ export function registerListeners(ctx: VoiceConnection, deps: ListenerDeps): voi
     handleRawScreenNotification(deps.screenHub, ctx.entry, notification);
   });
   ctx.tsClient.on("voiceData", (data) => handleVoiceData(ctx, data));
-  registerVoiceChat(ctx);
+  registerChatListeners({
+    tsClient: ctx.tsClient,
+    send: ctx.send,
+    addServerEvent: (kind, message, params) => addServerEvent(ctx, kind, message, params),
+  });
+  registerServerChanges(ctx);
   registerVoiceConnection(ctx, deps.hooks);
   registerSocket(ctx, deps);
 }

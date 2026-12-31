@@ -252,12 +252,13 @@ describe("the TeamSpeak listener order", () => {
         // rawNotification, voiceData (inline in VoiceBridge.attach)
         "on:rawNotification",
         "on:voiceData",
-        // registerVoiceChat
+        // registerChatListeners
         "on:textMessage",
+        "on:poked",
+        // registerServerChanges
         "on:permissionsChanged",
         "on:groupsChanged",
         "on:groupChanged",
-        "on:poked",
         // registerVoiceConnection
         "on:kicked",
         "on:disconnected",

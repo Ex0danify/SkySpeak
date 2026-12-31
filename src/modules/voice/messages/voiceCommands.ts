@@ -1,15 +1,12 @@
 import { pingTSSession } from "../../relay/index.js";
 import type { LinkPreviewService } from "../../linkPreview/index.js";
-import { ROOM_HANDLERS } from "../../room/index.js";
+import { classifyOperationError, ROOM_HANDLERS, sendOperationFailure } from "../../room/index.js";
 import type { ClientCommandType, CommandOf, SendFrame, ClientCommand } from "../../../protocol/index.js";
-import { classifyOperationError } from "../session/voiceFailures.js";
 import type { WebClientEntry } from "../voiceTypes.js";
 import { runWhisperCommand } from "../whisper.js";
 import { runChannelCommand } from "./voiceChannels.js";
-import { pokeClient, sendChannelMessage, sendPrivateMessage, sendServerMessage } from "./voiceMessaging.js";
 import { runModeration } from "./voiceModeration.js";
 import { moveOtherClient, switchOwnChannel } from "./voiceMoves.js";
-import { sendOperationFailure } from "./voiceRefusal.js";
 
 /** Runs one command. Returns false when it has already answered, so that no `commandCompleted` follows. */
 type CommandHandler<K extends ClientCommandType> = (
@@ -47,10 +44,6 @@ const HANDLERS = {
   },
   switchChannel: switchOwnChannel,
   moveClient: moveOtherClient,
-  sendTextMessage: sendChannelMessage,
-  sendServerMessage,
-  sendPrivateMessage,
-  poke: pokeClient,
   kickClient: runModeration,
   banClient: runModeration,
   setServerGroup: runModeration,

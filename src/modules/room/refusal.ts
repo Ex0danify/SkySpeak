@@ -1,5 +1,5 @@
-import type { ClientCommand, MessageCode, SendFrame } from "../../../protocol/index.js";
-import type { classifyOperationError } from "../session/voiceFailures.js";
+import type { ClientCommand, MessageCode, SendFrame } from "../../protocol/index.js";
+import type { classifyOperationError } from "./operationError.js";
 
 /** Answers a command the gateway will not run. Returns false, as every handler that already answered does. */
 export const commandRefusal =

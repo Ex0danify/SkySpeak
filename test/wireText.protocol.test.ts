@@ -7,7 +7,8 @@ import { handleUplinkFrame } from "../src/modules/voice/audio/audioUplink.js";
 import { routeTextFrame } from "../src/modules/voice/messages/voiceMessageRouter.js";
 import { parseClientCommand } from "../src/modules/voice/messages/voiceProtocol.js";
 import { MAX_TEXT_MESSAGE_LENGTH } from "../src/protocol/index.js";
-import { classifyOperationError, sendProtocolError } from "../src/modules/voice/session/voiceFailures.js";
+import { classifyOperationError } from "../src/modules/room/index.js";
+import { sendProtocolError } from "../src/modules/voice/session/voiceFailures.js";
 import type { VoiceConnection } from "../src/modules/voice/voiceTypes.js";
 
 const json = (value: unknown) => JSON.stringify(value);

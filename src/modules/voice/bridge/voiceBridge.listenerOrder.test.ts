@@ -18,10 +18,11 @@ const IN_ORDER = [
   "voiceData",
   // Chat
   "textMessage",
+  "poked",
+  // Rights and groups
   "permissionsChanged",
   "groupsChanged",
   "groupChanged",
-  "poked",
   // Connection
   "kicked",
   "disconnected",
