@@ -16,6 +16,7 @@ import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { refreshDirectory, scheduleMemberAvatarRefresh } from "../directory/voiceDirectory.js";
 import { banFields, identityLevelFields, publicFailureDetail } from "./voiceFailures.js";
 import { syncPermissions } from "../selfActivity.js";
+import { clearWhisper } from "../whisper.js";
 import { syncGroups } from "../directory/voiceGroups.js";
 
 export interface VoiceConnectionDeps {
@@ -305,8 +306,7 @@ function resetDirectoryForReconnect(ctx: VoiceConnection) {
   ctx.directory.clear();
   ctx.entry.channelTree = [];
   ctx.entry.members.clear();
-  ctx.entry.whisper.targetIds.clear();
-  ctx.entry.whisper.active = false;
+  clearWhisper(ctx.entry.whisper);
   ctx.entry.permissions.canSpeak = true;
   ctx.entry.permissions.canWriteChannel = true;
   ctx.entry.permissions.canWriteServer = true;
