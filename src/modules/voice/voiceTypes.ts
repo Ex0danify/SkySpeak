@@ -4,7 +4,6 @@ import type { Logger } from "../../infra/logging/logger.js";
 import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.js";
 import type { AdminAudioFlow } from "../../protocol/http/index.js";
-import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
 import type { FlowTimes } from "./flowTimes.js";
 import type { VoiceSession } from "./session/voiceSessionManager.js";
@@ -91,7 +90,6 @@ export interface WebClientEntry {
   clientIp: string;
   target: TSTarget;
   accelerationRelay?: { name: string; target: string };
-  acceleration?: AccelerationRelayOptions;
   identityLeaseKey?: string;
   webrtcPublicHost?: string;
   channelTree: WireChannel[];

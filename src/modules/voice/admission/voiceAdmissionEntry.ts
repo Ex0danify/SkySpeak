@@ -19,10 +19,10 @@ export interface SessionParts {
   identityLeaseKey: string;
 }
 
-function relayFields({ acceleration }: JoinRequest): Pick<WebClientEntry, "accelerationRelay" | "acceleration"> {
+function relayFields({ acceleration }: JoinRequest): Pick<WebClientEntry, "accelerationRelay"> {
   if (!acceleration) return {};
   const target = formatTSTarget({ host: acceleration.relayHost, port: acceleration.relayPort });
-  return { accelerationRelay: { name: acceleration.name, target }, acceleration };
+  return { accelerationRelay: { name: acceleration.name, target } };
 }
 
 function buildEntry({ request, session, ws, tsClient, identityLeaseKey }: SessionParts): WebClientEntry {
