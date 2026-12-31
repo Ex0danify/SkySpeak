@@ -1,8 +1,8 @@
 import type { ChannelSettings, ClientCommandPayloads, CommandOf, MessageCode, SendFrame } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
 import type { TSChannelSettings, TSChannelType } from "../../teamspeak/index.js";
-import type { WebClientEntry } from "../voiceTypes.js";
-import type { ChannelCommandType } from "./voiceChannelProtocol.js";
+import type { RoomSession } from "../roomSession.js";
+import type { ChannelCommandType } from "./channelChecks.js";
 
 type ChannelCommand = CommandOf<ChannelCommandType>;
 
@@ -31,14 +31,14 @@ interface KnownChannel {
 interface ChannelRequest {
   requestId: string | undefined;
   known: Map<string, KnownChannel>;
-  channels: ReturnType<WebClientEntry["tsClient"]["channels"]>;
+  channels: ReturnType<RoomSession["tsClient"]["channels"]>;
   refuse: (refusal: Refusal) => false;
   send: SendFrame;
 }
 
-function knownChannels(entry: WebClientEntry): Map<string, KnownChannel> {
+function knownChannels(session: RoomSession): Map<string, KnownChannel> {
   const known = new Map<string, KnownChannel>();
-  for (const channel of entry.channelTree) {
+  for (const channel of session.channelTree) {
     known.set(channel.id, { id: channel.id, parentId: channel.parentId, occupied: Boolean(channel.members?.length) });
   }
   return known;
@@ -146,15 +146,15 @@ async function run(command: ChannelCommand, request: ChannelRequest): Promise<bo
  * the gateway knows. Whether the session may is the server's call. Returns false when it already answered itself, with
  * an error or with the details that were asked for.
  */
-export async function runChannelCommand(entry: WebClientEntry, command: ChannelCommand, send: SendFrame): Promise<boolean> {
+export async function runChannelCommand(session: RoomSession, command: ChannelCommand, send: SendFrame): Promise<boolean> {
   const refuse = ({ code, message }: Refusal): false => {
     send({ type: "error", requestId: command.requestId, error: { code, message, recoverable: false } });
     return false;
   };
   const request: ChannelRequest = {
     requestId: command.requestId,
-    known: knownChannels(entry),
-    channels: entry.tsClient.channels(),
+    known: knownChannels(session),
+    channels: session.tsClient.channels(),
     refuse,
     send,
   };
