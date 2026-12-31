@@ -4,8 +4,6 @@ import { classifyOperationError, ROOM_HANDLERS, sendOperationFailure } from "../
 import type { ClientCommandType, CommandOf, SendFrame, ClientCommand } from "../../../protocol/index.js";
 import type { WebClientEntry } from "../voiceTypes.js";
 import { runWhisperCommand } from "../whisper.js";
-import { runChannelCommand } from "./voiceChannels.js";
-import { switchOwnChannel } from "./voiceMoves.js";
 
 /** Runs one command. Returns false when it has already answered, so that no `commandCompleted` follows. */
 type CommandHandler<K extends ClientCommandType> = (
@@ -41,12 +39,6 @@ const HANDLERS = {
     send({ type: "identity", requestId: command.requestId, identity: entry.tsClient.getIdentityString() });
     return false;
   },
-  switchChannel: switchOwnChannel,
-  createChannel: runChannelCommand,
-  editChannel: runChannelCommand,
-  moveChannel: runChannelCommand,
-  deleteChannel: runChannelCommand,
-  getChannelDetails: runChannelCommand,
   setWhisperTargets: runWhisperCommand,
   setWhisperActive: runWhisperCommand,
   setAway: async (entry, command) => {

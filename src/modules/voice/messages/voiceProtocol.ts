@@ -6,28 +6,15 @@ import {
   type ClientCommandType,
 } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
-import {
-  INVALID_CHANNEL_ID,
-  INVALID_CHANNEL_PASSWORD,
-  isChannelId,
-  isClientId,
-  isPassword,
-  isText,
-  refusal,
-  unless,
-  type Check,
-  type ProtocolError,
-} from "../../../shared/payloadChecks.js";
-import { CHAT_CHECKS, MODERATION_CHECKS } from "../../room/index.js";
-import { CHANNEL_COMMAND_CHECKS } from "./voiceChannelProtocol.js";
+import { isClientId, isText, refusal, unless, type Check, type ProtocolError } from "../../../shared/payloadChecks.js";
+import { CHANNEL_CHECKS, CHAT_CHECKS, MODERATION_CHECKS } from "../../room/index.js";
 
 export type ClientCommandResult = ClientCommand | { error: ProtocolError };
 
 /** Every command with the check of its payload. A command without one does not compile. */
 const CHECKS = {
-  switchChannel: (p) => unless(isChannelId(p.channelId), INVALID_CHANNEL_ID) ?? unless(isPassword(p.password), INVALID_CHANNEL_PASSWORD),
   ...MODERATION_CHECKS,
-  ...CHANNEL_COMMAND_CHECKS,
+  ...CHANNEL_CHECKS,
   setAway: (p) =>
     unless(
       typeof p.away === "boolean" && (p.message === undefined || isText(p.message, MAX_AWAY_MESSAGE_LENGTH)),
