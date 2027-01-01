@@ -1,8 +1,8 @@
 import type { Response, Router } from "express";
 import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
-import { asRecord, readServerInput, readSettingsInput, readString } from "../adminRequestParsing.js";
-import type { AdminRouterOptions } from "../adminRouterOptions.js";
+import { asRecord, readServerInput, readSettingsInput, readString } from "../requestParsing.js";
+import type { AdminRouterOptions } from "../routerOptions.js";
 import {
   ADMIN_PATHS,
   type AdminConnectionTest,

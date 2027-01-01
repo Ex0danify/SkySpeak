@@ -11,8 +11,8 @@ import {
 } from "../../../protocol/http/index.js";
 import { clientRateLimitKey, isHttpsRequest, resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
-import { asRecord, readOptionalString, readString } from "../adminRequestParsing.js";
-import type { AdminRouterOptions } from "../adminRouterOptions.js";
+import { asRecord, readOptionalString, readString } from "../requestParsing.js";
+import type { AdminRouterOptions } from "../routerOptions.js";
 
 /** The routes reachable without a session: status, session, login, change-password, logout. */
 export function registerAuthRoutes(router: Router, options: AdminRouterOptions): void {

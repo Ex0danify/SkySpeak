@@ -1,9 +1,9 @@
 import type { Response, Router } from "express";
 import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { sendAdminError } from "../adminMiddleware.js";
-import { readAuditQuery } from "../adminAuditQuery.js";
-import { readConnectionQuery } from "../adminConnectionQuery.js";
-import type { AdminRouterOptions } from "../adminRouterOptions.js";
+import { readAuditQuery } from "../auditQuery.js";
+import { readConnectionQuery } from "../connectionQuery.js";
+import type { AdminRouterOptions } from "../routerOptions.js";
 import { buildBundleFiles, zipBundle } from "../diagnostics/diagnosticBundle.js";
 import { buildDiagnostics } from "../diagnostics/adminDiagnostics.js";
 import {

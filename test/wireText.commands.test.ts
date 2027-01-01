@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FakeTSServer } from "./support/fakeTsClient.js";
 import { useGateway } from "./support/gateway.js";
 import { joinVoice } from "./support/voice.js";
-import { mapChannelTree } from "../src/modules/voice/directory/voiceDirectoryView.js";
+import { mapChannelTree } from "../src/modules/voice/directory/directoryView.js";
 import { handleCommand } from "../src/modules/voice/messages/voiceCommands.js";
 import type { ClientCommand, ClientCommandType } from "../src/protocol/index.js";
 import type { WebClientEntry } from "../src/modules/voice/voiceTypes.js";
@@ -111,7 +111,7 @@ describe("command errors (voiceCommands)", () => {
   });
 });
 
-describe("names the gateway fills in (voiceDirectoryView)", () => {
+describe("names the gateway fills in (directoryView)", () => {
   it("an unnamed channel and a nameless client", () => {
     const tree = mapChannelTree({
       channels: [{ id: 1n, parentId: 0n, order: 0n, name: "", topic: "" }],

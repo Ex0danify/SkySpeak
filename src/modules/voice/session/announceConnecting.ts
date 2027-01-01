@@ -2,7 +2,7 @@ import type { Logger } from "../../../infra/logging/logger.js";
 import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../../relay/index.js";
-import type { SessionRecorder } from "./voiceSessionRecorder.js";
+import type { SessionRecorder } from "./sessionRecorder.js";
 
 export interface ConnectingFacts {
   entryId: string;
