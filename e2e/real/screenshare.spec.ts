@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { launchOptions, poll } from "../support";
 import { expect, test, type Person } from "./fixtures";
+import { StandIn, videoOffer } from "./standIn";
 
 // Screen share through the real TeamSpeak server. The share is WebRTC between the two browsers (the gateway relays the
 // signalling and announces it to TeamSpeak), so a test sees what a person sees. Chromium's fake-device flags make
@@ -179,4 +180,95 @@ test("stopping the share clears the sharer's card and the viewer's player and bu
   await settingsDialog(alice.page).getByRole("button", { name: "Share screen" }).click();
   await expect(stopButton(alice.page)).toBeVisible();
   await expect(watchButton(bob.page)).toBeVisible();
+});
+
+// The other side of these shares is a scripted stand-in, not a TeamSpeak client.
+test.describe("screen share with a stand-in client", () => {
+  let standIn: StandIn | undefined;
+  test.afterEach(async () => {
+    await standIn?.leave();
+    standIn = undefined;
+  });
+
+  const answerSdp = (params: Record<string, string>): string => {
+    const signal = JSON.parse(params.json) as { cmd: string; args: { answer?: string } };
+    return signal.cmd === "answer" ? (signal.args.answer ?? "") : "";
+  };
+
+  test("a share from the stand-in is watched in the browser, left and stopped", async ({ server, person, testChannel }) => {
+    const room = await testChannel("real-standin-share");
+    const alice = await person(0, "share-alice");
+    await alice.join(room.name);
+    standIn = await StandIn.join(server, room.id, "share-standin");
+
+    await standIn.send("setupstream", {
+      name: "Stand-in share",
+      type: "3",
+      bitrate: "4608",
+      accessibility: "1",
+      mode: "1",
+      viewer_limit: "0",
+      audio: "0",
+    });
+    const own = standIn.clientId;
+    const { id } = await standIn.next("notifystreamstarted", (params) => params.clid === own);
+    await watchButton(alice.page).click();
+
+    const { clid: viewer } = await standIn.next("notifyjoinstreamrequest", (params) => params.id === id);
+    await standIn.send("respondjoinstreamrequest", {
+      id,
+      clid: viewer,
+      msg: "",
+      offer: await videoOffer(alice.page),
+      decision: "1",
+    });
+    const answer = await standIn.next("notifystreamsignaling", (params) => answerSdp(params) !== "");
+    expect(answerSdp(answer)).toMatch(/^v=0/);
+
+    await alice.page.getByRole("button", { name: "Exit viewer" }).click();
+    await standIn.next("notifystreamclientleft", (params) => params.clid === viewer);
+
+    await standIn.send("stopstream", { id, reason: "1" });
+    await expect(watchButton(alice.page)).toHaveCount(0);
+    expect(alice.session.pageErrors).toEqual([]);
+  });
+
+  test("a share from the browser is joined, answered and left by the stand-in", async ({ server, person, testChannel }) => {
+    const room = await testChannel("real-standin-watch");
+    const { alice, bob } = await twoInARoom(person, room.name);
+    standIn = await StandIn.join(server, room.id, "share-standin");
+    const own = standIn.clientId;
+
+    await shareAndWatch(alice, bob);
+    const { id, clid: publisher } = await standIn.next("notifystreamstarted", (params) => params.clid !== own);
+    const viewers = player(bob.page).getByLabel("Current viewers");
+    // The badge shows the count and then the viewers' initials.
+    const viewerCount = (count: number) => new RegExp(String.raw`^\s*${count}\D*$`);
+    await expect(viewers).toHaveText(viewerCount(1));
+
+    await standIn.send("joinstreamrequest", {
+      id,
+      clid: publisher,
+      msg: "",
+      is_remove: "0",
+      muted: "0",
+      volume: "0",
+      hidden: "0",
+    });
+    const response = await standIn.next("notifyrespondjoinstreamrequest", (params) => params.id === id);
+    expect(response.offer).toMatch(/^v=0/);
+    await expect(viewers).toHaveText(viewerCount(2));
+
+    // An answer the browser cannot use, so the signal shows on the sharer's page.
+    await standIn.send("streamsignaling", { id, clid: publisher, json: JSON.stringify({ cmd: "answer", args: { answer: "v=0" } }) });
+    const failure = "The TeamSpeak viewer could not complete direct connection negotiation";
+    await expect(alice.page.getByText(failure, { exact: true })).toBeVisible();
+
+    await standIn.send("removeclientfromstream", { id, clid: own, reason: "1" });
+    await expect(viewers).toHaveText(viewerCount(1));
+
+    await stopButton(alice.page).click();
+    await confirmStop(alice.page).click();
+    await standIn.next("notifystreamstopped", (params) => params.id === id);
+  });
 });
