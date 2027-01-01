@@ -1,4 +1,5 @@
 import type { Logger } from "../../infra/logging/logger.js";
+import type { CommandRequest } from "../teamspeak/index.js";
 import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { ScreenShareIceServer } from "../../protocol/index.js";
 
@@ -13,7 +14,7 @@ export interface ScreenShareTSClient {
   getClientId(): number;
   getChannelId(): bigint;
   isConnected(): boolean;
-  sendProtocolCommand(command: string, options?: ScreenShareSendOptions): Promise<void>;
+  sendProtocolCommand(command: CommandRequest, options?: ScreenShareSendOptions): Promise<void>;
 }
 
 export interface ScreenShareSocket {

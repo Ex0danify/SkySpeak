@@ -16,7 +16,7 @@ import { tsTargetKey } from "../src/shared/teamSpeakTarget.js";
 describe("screen share errors (screenSharePublish, screenShareNative)", () => {
   const target = { host: "ts.example", port: 9987 };
 
-  function participant(id: string, overrides: Partial<{ clientId: number; sendProtocolCommand: (command: string) => Promise<void> }> = {}) {
+  function participant(id: string, overrides: Partial<{ clientId: number; sendProtocolCommand: () => Promise<void> }> = {}) {
     const frames: Record<string, unknown>[] = [];
     const entry: ScreenShareParticipant = {
       id,

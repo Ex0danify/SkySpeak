@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { buildTSCommand } from "../teamspeak/index.js";
+import {
+  joinStreamRequest,
+  removeClientFromStream,
+  respondJoinStreamRequest,
+  setupStream,
+  streamSignaling,
+  type CommandRequest,
+} from "../teamspeak/index.js";
 import { formatTSTarget, tsTargetKey } from "../../shared/teamSpeakTarget.js";
 import type { FrameOf, ScreenShareMessage, ScreenSharePeerSignal, SendFrame } from "../../protocol/index.js";
 import { ScreenShareHub, screenStreamKey, type ScreenStreamRecord } from "./screenShareHub.js";
@@ -194,11 +201,7 @@ function relayScreenShareSignal(
         : { cmd: "answer", args: { answer: signal.sdp } };
     void entry.tsClient
       .sendProtocolCommand(
-        buildTSCommand("streamsignaling", {
-          id: stream.streamId,
-          clid: String(sourceClientId),
-          json: JSON.stringify(payload),
-        }),
+        streamSignaling(stream.streamId, sourceClientId, JSON.stringify(payload)),
         hub.signalSendOptions(stream, entry.id, sourceClientId),
       )
       .catch((error: unknown) => {
@@ -215,15 +218,7 @@ function relayScreenShareSignal(
       return;
     }
     if (signal.kind === "close") {
-      void publisher.tsClient
-        .sendProtocolCommand(
-          buildTSCommand("removeclientfromstream", {
-            id: stream.tsStreamId,
-            clid: String(viewerClid),
-            reason: "1",
-          }),
-        )
-        .catch(() => undefined);
+      void publisher.tsClient.sendProtocolCommand(removeClientFromStream(stream.tsStreamId, viewerClid)).catch(() => undefined);
       hub.dropQueuedSignals(stream, publisher.id, viewerClid);
       stream.nativeViewerClids.delete(viewerClid);
       stream.viewerCount = hub.screenShareViewerCount(stream);
@@ -239,20 +234,14 @@ function relayScreenShareSignal(
       });
       return;
     }
-    let command: string;
+    let command: CommandRequest;
     if (signal.kind === "offer") {
-      command = buildTSCommand("respondjoinstreamrequest", {
-        id: stream.tsStreamId,
-        clid: String(viewerClid),
-        msg: "",
-        offer: signal.sdp,
-        decision: "1",
-      });
+      command = respondJoinStreamRequest({ streamId: stream.tsStreamId, clientId: viewerClid, accept: true, offer: signal.sdp });
     } else if (signal.kind === "iceCandidate") {
-      command = buildTSCommand("streamsignaling", {
-        id: stream.tsStreamId,
-        clid: String(viewerClid),
-        json: JSON.stringify({
+      command = streamSignaling(
+        stream.tsStreamId,
+        viewerClid,
+        JSON.stringify({
           cmd: "iceCandidate",
           args: {
             sdp: signal.candidate,
@@ -260,7 +249,7 @@ function relayScreenShareSignal(
             ...(signal.sdpMLineIndex !== undefined ? { mLine: signal.sdpMLineIndex } : {}),
           },
         }),
-      });
+      );
     } else {
       return;
     }
@@ -300,14 +289,14 @@ function relayScreenShareSignal(
 async function publishBrowserScreenStream(hub: ScreenShareHub, entry: ScreenShareParticipant, stream: ScreenStreamRecord): Promise<void> {
   try {
     await entry.tsClient.sendProtocolCommand(
-      buildTSCommand("setupstream", {
+      setupStream({
         name: stream.name,
-        type: "3",
-        bitrate: "4608",
-        accessibility: "1",
-        mode: "1",
-        viewer_limit: "0",
-        audio: stream.audio ? "1" : "0",
+        type: 3,
+        bitrate: 4608,
+        accessibility: 1,
+        mode: 1,
+        viewerLimit: 0,
+        audio: stream.audio,
       }),
     );
   } catch (error: unknown) {
@@ -341,17 +330,9 @@ async function joinNativeScreenStream(
   }
   try {
     await entry.tsClient.sendProtocolCommand(
-      buildTSCommand("joinstreamrequest", {
-        id: stream.streamId,
-        // TS6 takes the source client id on joinstreamrequest, our session is identified later by the
-        // response notification on this connection.
-        clid: String(sourceClientId),
-        msg: "",
-        is_remove: "0",
-        muted: "0",
-        volume: "0",
-        hidden: "0",
-      }),
+      // TS6 takes the source client id here, our session is identified later by the
+      // response notification on this connection.
+      joinStreamRequest(stream.streamId, sourceClientId),
     );
   } catch (error: unknown) {
     hub.leaveScreenStream(entry, stream);
