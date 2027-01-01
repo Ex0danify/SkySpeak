@@ -8,19 +8,19 @@ import type { ConfiguredAccelerationRelay } from "../../relay/index.js";
 import type { ScreenShareHub } from "../../screenShare/index.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
 import type { TsClientVersion } from "../../../config/env.js";
-import type { VoiceSessionManager, VoiceSession, SessionCleanup, SessionTeardownReason } from "../session/voiceSessionManager.js";
+import type { VoiceSessionManager, VoiceSession, SessionCleanup, SessionTeardownReason } from "../session/sessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { createUplinkOpusEncoder } from "../audio/opusEncoder.js";
-import type { SessionRecorder } from "../session/voiceSessionRecorder.js";
-import type { VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
+import type { SessionRecorder } from "../session/sessionRecorder.js";
+import type { VoiceDirectoryDeps } from "../directory/directory.js";
 import { connectTS } from "../session/voiceConnection.js";
 import { announceConnecting } from "../session/announceConnecting.js";
 import type { LinkPreviewService } from "../../linkPreview/index.js";
 import { GATEWAY_CLOSE, type ScreenShareIceServer, type ScreenShareMessage, type SendFrame } from "../../../protocol/index.js";
-import { readJoinRequest, type JoinRequest } from "./voiceAdmissionRequest.js";
-import { createClient } from "./voiceAdmissionClient.js";
-import { buildConnection } from "./voiceAdmissionEntry.js";
-import { registerListeners } from "./voiceAdmissionListeners.js";
+import { readJoinRequest, type JoinRequest } from "./admissionRequest.js";
+import { createClient } from "./admissionClient.js";
+import { buildConnection } from "./admissionEntry.js";
+import { registerListeners } from "./admissionListeners.js";
 
 export interface ConnectionHooks {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;

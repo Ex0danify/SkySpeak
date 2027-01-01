@@ -2,10 +2,10 @@ import type { WebSocket } from "ws";
 import { TSClient, type IdentityLeaseStore, type TSClientOptions } from "../../teamspeak/index.js";
 import type { Logger } from "../../../infra/logging/logger.js";
 import type { TsClientVersion } from "../../../config/env.js";
-import type { VoiceSessionManager } from "../session/voiceSessionManager.js";
-import type { SessionRecorder } from "../session/voiceSessionRecorder.js";
+import type { VoiceSessionManager } from "../session/sessionManager.js";
+import type { SessionRecorder } from "../session/sessionRecorder.js";
 import { GATEWAY_CLOSE } from "../../../protocol/index.js";
-import type { JoinRequest } from "./voiceAdmissionRequest.js";
+import type { JoinRequest } from "./admissionRequest.js";
 import { sendFrame } from "./sendFrame.js";
 
 export interface ClientDeps {

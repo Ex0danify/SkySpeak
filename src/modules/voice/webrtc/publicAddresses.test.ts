@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveWebRtcPublicAddresses } from "./webrtcPublicAddresses.js";
+import { resolveWebRtcPublicAddresses } from "./publicAddresses.js";
 
 describe("resolveWebRtcPublicAddresses", () => {
   it("keeps an IPv4 literal and resolves a name to its IPv4 addresses", async () => {

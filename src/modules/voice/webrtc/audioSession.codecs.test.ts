@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { RTCPeerConnection, useOPUS, usePCMU } from "werift";
 import type { Logger } from "../../../infra/logging/logger.js";
-import { WebRtcAudioSession } from "./webrtcAudioSession.js";
+import { WebRtcAudioSession } from "./audioSession.js";
 
 const logger: Logger = {
   debug() {},

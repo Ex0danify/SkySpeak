@@ -1,8 +1,8 @@
 import type { TSClientEvents } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
-import { refreshDirectory, type VoiceDirectoryDeps } from "./voiceDirectory.js";
-import { scheduleMemberAvatarRefresh } from "./voiceMemberAvatars.js";
-import { addServerEvent } from "./voiceServerEvents.js";
+import { refreshDirectory, type VoiceDirectoryDeps } from "./directory.js";
+import { scheduleMemberAvatarRefresh } from "./memberAvatars.js";
+import { addServerEvent } from "./serverEvents.js";
 
 type EventInfo<K extends keyof TSClientEvents> = TSClientEvents[K][0];
 

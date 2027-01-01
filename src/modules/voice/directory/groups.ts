@@ -1,6 +1,6 @@
 import type { TSGroup, TSGroupChange } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
-import { avatarDataUrl } from "./voiceDirectoryView.js";
+import { avatarDataUrl } from "./directoryView.js";
 
 /** Sends the browser the server and channel group lists when they differ from the last ones, then the icons they name. */
 export function syncGroups(ctx: VoiceConnection): void {

@@ -1,9 +1,9 @@
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { syncTalkState } from "../selfActivity.js";
 import { pruneWhisperTargets, whisperTargetsFrame } from "../whisper.js";
-import { mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
-import { scheduleMemberAvatarRefresh } from "./voiceMemberAvatars.js";
-import { trackChannelEvents } from "./voiceServerEvents.js";
+import { mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./directoryView.js";
+import { scheduleMemberAvatarRefresh } from "./memberAvatars.js";
+import { trackChannelEvents } from "./serverEvents.js";
 
 export interface VoiceDirectoryDeps {
   sendInitialState(ctx: VoiceConnection): void;

@@ -1,17 +1,17 @@
 import { handleStreamNotification, type ScreenShareHub } from "../../screenShare/index.js";
-import type { SessionTeardownReason } from "../session/voiceSessionManager.js";
+import type { SessionTeardownReason } from "../session/sessionManager.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { handleVoiceData } from "../audio/audioDownlink.js";
 import { handleUplinkFrame } from "../audio/audioUplink.js";
-import { registerVoiceDirectory, type VoiceDirectoryDeps } from "../directory/voiceDirectory.js";
-import { registerMemberChanges } from "../directory/voiceMemberChanges.js";
-import { addServerEvent } from "../directory/voiceServerEvents.js";
+import { registerVoiceDirectory, type VoiceDirectoryDeps } from "../directory/directory.js";
+import { registerMemberChanges } from "../directory/memberChanges.js";
+import { addServerEvent } from "../directory/serverEvents.js";
 import { registerVoiceConnection, type VoiceConnectionDeps } from "../session/voiceConnection.js";
 import { registerChatListeners } from "../../room/index.js";
-import { registerServerChanges } from "../directory/voiceServerChanges.js";
+import { registerServerChanges } from "../directory/serverChanges.js";
 import { sendProtocolError } from "../session/voiceFailures.js";
-import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "../session/voiceRateLimits.js";
-import { routeTextFrame, type VoiceMessageRouterDeps } from "../messages/voiceMessageRouter.js";
+import { AUDIO_RATE_LIMIT_CLOSE_REASON, VoiceRateLimits } from "../session/rateLimits.js";
+import { routeTextFrame, type VoiceMessageRouterDeps } from "../messages/messageRouter.js";
 import { GATEWAY_CLOSE } from "../../../protocol/index.js";
 
 export interface ListenerDeps {

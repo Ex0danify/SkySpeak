@@ -15,7 +15,7 @@ const SEND_SITES = [
   "../modules/room/moderation/moveClient.ts",
   "../modules/room/channels/channelChecks.ts",
   "../modules/room/channels/channelCommands.ts",
-  "../modules/voice/messages/voiceMessageRouter.ts",
+  "../modules/voice/messages/messageRouter.ts",
   "../modules/room/chat/chatChecks.ts",
   "../modules/room/chat/linkPreview.ts",
   "../modules/linkPreview/previewErrorCode.ts",

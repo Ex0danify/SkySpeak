@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VoiceRateLimits } from "./voiceRateLimits.js";
+import { VoiceRateLimits } from "./rateLimits.js";
 
 describe("VoiceRateLimits", () => {
   it("carries a real-time 50 Hz stream without ever dropping", () => {

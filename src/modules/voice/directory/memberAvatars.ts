@@ -1,5 +1,5 @@
 import type { VoiceConnection } from "../voiceTypes.js";
-import { avatarDataUrl } from "./voiceDirectoryView.js";
+import { avatarDataUrl } from "./directoryView.js";
 
 export function scheduleMemberAvatarRefresh(ctx: VoiceConnection, delayMs = 0): void {
   if (!ctx.entry.isAlive || ctx.state.avatarRefreshTimer) return;

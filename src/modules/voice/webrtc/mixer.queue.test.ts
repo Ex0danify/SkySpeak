@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeOpus, powerAt, sineFrames } from "../../../../test/support/audio.js";
-import { AUDIO_CHANNELS, WebRtcMixer, type WebRtcMixerStats } from "./webrtcMixer.js";
+import { AUDIO_CHANNELS, WebRtcMixer, type WebRtcMixerStats } from "./mixer.js";
 import { createOpusCodec } from "../voiceOpus.js";
 
 const logger = { warn: () => undefined } as never;

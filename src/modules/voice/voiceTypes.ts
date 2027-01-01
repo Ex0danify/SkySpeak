@@ -6,8 +6,8 @@ import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.j
 import type { AdminAudioFlow } from "../../protocol/http/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
 import type { FlowTimes } from "./flowTimes.js";
-import type { VoiceSession } from "./session/voiceSessionManager.js";
-import type { WebRtcAudioSession } from "./webrtc/webrtcAudioSession.js";
+import type { VoiceSession } from "./session/sessionManager.js";
+import type { WebRtcAudioSession } from "./webrtc/audioSession.js";
 import type { OpusCodec } from "./voiceOpus.js";
 import type { WhisperState } from "./whisper.js";
 

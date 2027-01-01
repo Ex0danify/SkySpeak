@@ -4,8 +4,8 @@ import type { VoiceCodec } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { reportSelfActivity } from "../selfActivity.js";
 import { whisperRecipients } from "../whisper.js";
-import { resolveWebRtcPublicAddresses } from "./webrtcPublicAddresses.js";
-import { WebRtcAudioSession, type WebRtcSessionDescription } from "./webrtcAudioSession.js";
+import { resolveWebRtcPublicAddresses } from "./publicAddresses.js";
+import { WebRtcAudioSession, type WebRtcSessionDescription } from "./audioSession.js";
 
 /** Counts offers and stops per connection. An offer that waits on an await checks it afterwards and gives up if it was overtaken. */
 const generations = new WeakMap<object, number>();

@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import { describe, expect, it } from "vitest";
-import { readUserAgent, resolveWebRtcPublicHost } from "./voiceRequestInfo.js";
+import { readUserAgent, resolveWebRtcPublicHost } from "./requestInfo.js";
 
 function request(headers: IncomingMessage["headers"], remoteAddress?: string): IncomingMessage {
   return { headers, socket: { remoteAddress } } as unknown as IncomingMessage;

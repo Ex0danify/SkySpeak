@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TSDirectorySnapshot } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
-import { refreshDirectory } from "./voiceDirectory.js";
+import { refreshDirectory } from "./directory.js";
 
 const channel = (id: bigint, name: string) => ({ id, parentId: 0n, order: id, name, topic: "" });
 

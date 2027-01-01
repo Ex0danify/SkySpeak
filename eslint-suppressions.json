@@ -104,7 +104,7 @@
       "count": 2
     }
   },
-  "src/modules/voice/session/voiceSessionAdmin.ts": {
+  "src/modules/voice/session/sessionAdmin.ts": {
     "complexity": {
       "count": 1
     }

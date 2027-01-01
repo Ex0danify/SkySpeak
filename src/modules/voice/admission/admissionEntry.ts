@@ -3,11 +3,11 @@ import { DirectorySynchronizer, type TSClient } from "../../teamspeak/index.js";
 import type { Logger } from "../../../infra/logging/logger.js";
 import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import { LinkPreviewBudget } from "../../linkPreview/index.js";
-import type { VoiceSession } from "../session/voiceSessionManager.js";
+import type { VoiceSession } from "../session/sessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
 import { createAudioFlowStats } from "../audio/audioStats.js";
 import { createWhisperState } from "../whisper.js";
-import type { JoinRequest } from "./voiceAdmissionRequest.js";
+import type { JoinRequest } from "./admissionRequest.js";
 import { sendFrame } from "./sendFrame.js";
 
 export interface SessionParts {

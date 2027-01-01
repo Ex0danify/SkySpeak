@@ -4,7 +4,7 @@ import type { WebSocket } from "ws";
 import type { JoinTicketPayload } from "../../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../../relay/index.js";
 import { resolveClientIp } from "../../../infra/http/clientIp.js";
-import { readUserAgent, resolveWebRtcPublicHost } from "../session/voiceRequestInfo.js";
+import { readUserAgent, resolveWebRtcPublicHost } from "../session/requestInfo.js";
 import { GATEWAY_CLOSE, PROTOCOL_VERSION } from "../../../protocol/index.js";
 
 export interface JoinRequestDeps {

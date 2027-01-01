@@ -1,6 +1,6 @@
 import type { VoiceConnection } from "../voiceTypes.js";
 import { syncChatState, syncPermissions } from "../selfActivity.js";
-import { announceGroupChange, syncGroups } from "./voiceGroups.js";
+import { announceGroupChange, syncGroups } from "./groups.js";
 
 /** Follows what the server changes about our rights and groups, call it before connect(). */
 export function registerServerChanges(ctx: VoiceConnection): void {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TSDirectorySnapshot } from "../../teamspeak";
-import { avatarDataUrl, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./voiceDirectoryView.js";
+import { avatarDataUrl, mapChannelTree, memberGroups, normalizeDirectorySnapshot } from "./directoryView.js";
 
 function snapshot(channels: Array<Record<string, unknown>>, clients: Array<Record<string, unknown>>): TSDirectorySnapshot {
   return { channels, clients } as unknown as TSDirectorySnapshot;

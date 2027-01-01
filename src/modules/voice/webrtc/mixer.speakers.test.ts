@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeOpus, sineFrames } from "../../../../test/support/audio.js";
 import { createOpusCodec } from "../voiceOpus.js";
-import { AUDIO_CHANNELS, WebRtcMixer } from "./webrtcMixer.js";
+import { AUDIO_CHANNELS, WebRtcMixer } from "./mixer.js";
 
 vi.mock("../voiceOpus.js", { spy: true });
 

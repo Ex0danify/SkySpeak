@@ -1,4 +1,4 @@
-import type { SessionRecorder } from "./voiceSessionRecorder.js";
+import type { SessionRecorder } from "./sessionRecorder.js";
 import { WebSocket } from "ws";
 import {
   clientConnectionFailureCode,
@@ -13,14 +13,14 @@ import {
 import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../../protocol/index.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
-import type { SessionTeardownReason } from "./voiceSessionManager.js";
+import type { SessionTeardownReason } from "./sessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
-import { refreshDirectory } from "../directory/voiceDirectory.js";
-import { scheduleMemberAvatarRefresh } from "../directory/voiceMemberAvatars.js";
+import { refreshDirectory } from "../directory/directory.js";
+import { scheduleMemberAvatarRefresh } from "../directory/memberAvatars.js";
 import { banFields, identityLevelFields, publicFailureDetail } from "./voiceFailures.js";
 import { syncPermissions } from "../selfActivity.js";
 import { clearWhisper } from "../whisper.js";
-import { syncGroups } from "../directory/voiceGroups.js";
+import { syncGroups } from "../directory/groups.js";
 
 export interface VoiceConnectionDeps {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
