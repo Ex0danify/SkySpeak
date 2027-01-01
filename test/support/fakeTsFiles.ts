@@ -1,3 +1,4 @@
+import { buildCommand, type CommandRequest } from "../../src/lib/teamspeak/index.js";
 import { TSServerError } from "../../src/lib/teamspeak/index.js";
 import type { TSClientAvatar, TSGroup } from "../../src/modules/teamspeak/teamSpeakClient.js";
 import type { TSChannelDetails, TSChannelSettings } from "../../src/modules/teamspeak/index.js";
@@ -132,6 +133,13 @@ export function fakeModeration(client: FakeTSClient) {
       return server.members.has(clientId) ? BigInt(clientId) + 1000n : undefined;
     },
   };
+}
+
+export async function fakeProtocolCommand(client: FakeTSClient, request: CommandRequest): Promise<void> {
+  client.ready();
+  const command = buildCommand(request.name, request.params);
+  client.protocolCommands.push(command);
+  client.server.onProtocolCommand(command, client);
 }
 
 export async function fakeGroupIcon(client: FakeTSClient, iconId: number): Promise<Buffer | null> {

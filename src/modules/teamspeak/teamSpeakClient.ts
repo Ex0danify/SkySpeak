@@ -16,7 +16,7 @@ import { describeTSError, normalizeTSError } from "./errors/errors.js";
 import type { TSChatScope, TSGroup } from "./teamSpeakMessages.js";
 import { InputMuteSync } from "./inputMuteSync.js";
 import { OutputMuteSync } from "./outputMuteSync.js";
-import { sendStreamCommand } from "./teamSpeakStreamCommand.js";
+import { sendStreamCommand, type StreamCommand } from "./teamSpeakStreamCommand.js";
 import { ConnectionBackend } from "./connection/connectionBackend.js";
 import { TSModeration } from "./teamSpeakModeration.js";
 import { TSChannels } from "./teamSpeakChannels.js";
@@ -283,7 +283,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
   }
 
   /** Only the trusted stream adapter builds these commands, never the browser. */
-  async sendProtocolCommand(command: string, options?: SendOptions): Promise<void> {
+  async sendProtocolCommand(command: StreamCommand, options?: SendOptions): Promise<void> {
     await sendStreamCommand(this.readyBackend(), this.logger, command, options);
   }
 

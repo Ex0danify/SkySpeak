@@ -1,6 +1,6 @@
 import { isRecord } from "../../shared/typeGuards.js";
 import { formatTSTarget, tsTargetKey } from "../../shared/teamSpeakTarget.js";
-import type { TSRawNotification } from "../teamspeak/index.js";
+import { requestStreamInfo, type TSRawNotification } from "../teamspeak/index.js";
 import type { ScreenSharePeerSignal } from "../../protocol/index.js";
 import { ScreenShareHub, screenStreamKey, type ScreenStreamRecord } from "./screenShareHub.js";
 import type { ScreenShareParticipant } from "./screenShareTypes.js";
@@ -86,7 +86,7 @@ async function queryStreamInfo(hub: ScreenShareHub, entry: ScreenShareParticipan
   for (const clientId of clientIds) {
     if (!entry.tsClient.isConnected()) return false;
     try {
-      await entry.tsClient.sendProtocolCommand(`requeststreaminfo clid=${clientId}`);
+      await entry.tsClient.sendProtocolCommand(requestStreamInfo(clientId));
     } catch (error: unknown) {
       hub.host.logger.debug(
         {

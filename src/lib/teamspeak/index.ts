@@ -90,6 +90,17 @@ export {
   type ChannelSettings,
   type ChannelType,
 } from "./command/channelCommands.js";
+export {
+  joinStreamRequest,
+  removeClientFromStream,
+  requestStreamInfo,
+  respondJoinStreamRequest,
+  setupStream,
+  stopStream,
+  streamSignaling,
+  type JoinStreamResponse,
+  type StreamSetup,
+} from "./command/streamCommands.js";
 export { type ChannelFields, type SessionChannel } from "./session/channelTree.js";
 export { type ClientFields, type SessionClient } from "./session/clientRegistry.js";
 export { type Invoker } from "./session/propertyFields.js";

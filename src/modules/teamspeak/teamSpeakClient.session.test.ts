@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FakeBackend, fakeBackends, silentLogger } from "../../../test/support/fakeTsBackend.js";
+import { removeClientFromStream, requestStreamInfo, stopStream } from "../../lib/teamspeak/index.js";
 import { TSClient } from "./teamSpeakClient.js";
 
 async function fixture() {
@@ -82,8 +83,8 @@ describe("TSClient text messages", () => {
 describe("TSClient protocol commands", () => {
   it("waits for the acknowledgement of stream cleanup", async () => {
     const { client, sdk } = await fixture();
-    await client.sendProtocolCommand("stopstream id=1 reason=1");
-    await client.sendProtocolCommand("removeclientfromstream id=1 clid=9 reason=1");
+    await client.sendProtocolCommand(stopStream("1"));
+    await client.sendProtocolCommand(removeClientFromStream("1", 9));
     expect(sdk.sent).toEqual([]);
     expect(sdk.commands).toEqual(["stopstream id=1 reason=1", "removeclientfromstream id=1 clid=9 reason=1"]);
   });
@@ -93,12 +94,12 @@ describe("TSClient protocol commands", () => {
     sdk.onCommand = async () => {
       throw new Error("TeamSpeak server error: invalid stream (id=1)");
     };
-    await expect(client.sendProtocolCommand("stopstream id=1")).rejects.toThrow("invalid stream");
+    await expect(client.sendProtocolCommand(stopStream("1"))).rejects.toThrow("invalid stream");
   });
 
   it("does not wait for the answer of other stream commands", async () => {
     const { client, sdk } = await fixture();
-    await client.sendProtocolCommand("requeststreaminfo clid=3");
+    await client.sendProtocolCommand(requestStreamInfo(3));
     expect(sdk.commands).toEqual([]);
     expect(sdk.sent).toEqual(["requeststreaminfo clid=3"]);
   });

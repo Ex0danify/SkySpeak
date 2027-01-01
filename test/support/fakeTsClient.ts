@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
 import { generateIdentity, TSServerError, type Identity, type PermissionEntry } from "../../src/lib/teamspeak/index.js";
+import type { CommandRequest } from "../../src/lib/teamspeak/index.js";
 import { normalizeTSKickedReason } from "../../src/modules/teamspeak/index.js";
 import type { TSProtocol } from "../../src/modules/teamspeak/index.js";
 import type {
@@ -22,7 +23,7 @@ import {
   type FakeServerOptions,
 } from "./fakeTsClientScript.js";
 import { deliverChat, deliverVoice } from "./fakeTsChat.js";
-import { FakeGroups, fakeAvatar, fakeChannels, fakeGroupIcon, fakeModeration, fakePowers } from "./fakeTsFiles.js";
+import { FakeGroups, fakeAvatar, fakeChannels, fakeGroupIcon, fakeModeration, fakePowers, fakeProtocolCommand } from "./fakeTsFiles.js";
 
 const refused = (id: number, serverMessage: string) => new TSServerError({ id, serverMessage });
 export { DEFAULT_FAKE_CHANNELS, FakeRemoteMember, type FakeChannel, type FakeOperation, type FakeServerOptions };
@@ -357,11 +358,7 @@ export class FakeTSClient extends EventEmitter {
     return this.server.onCommand(command, this);
   }
 
-  async sendProtocolCommand(command: string): Promise<void> {
-    this.ready();
-    this.protocolCommands.push(command);
-    this.server.onProtocolCommand(command, this);
-  }
+  sendProtocolCommand = (request: CommandRequest): Promise<void> => fakeProtocolCommand(this, request);
 
   getClientAvatar = (clientId: number, expectedUid = ""): Promise<TSClientAvatar | null> => fakeAvatar(this, clientId, expectedUid);
 
