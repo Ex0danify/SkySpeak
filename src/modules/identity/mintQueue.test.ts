@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { IdentityMintQueue, QueueFullError } from "./identityMintQueue.js";
+import { IdentityMintQueue, QueueFullError } from "./mintQueue.js";
 import { generateIdentity, type Identity } from "../../lib/teamspeak/index.js";
 import type { IdentityMintPolicy } from "../../config/identityMintPolicy.js";
 
