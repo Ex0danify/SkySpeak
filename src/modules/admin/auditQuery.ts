@@ -1,6 +1,6 @@
 import type { AuditQuery } from "../../infra/persistence/auditRepository.js";
 import { ADMIN_EVENT_CATEGORIES, ADMIN_EVENT_SEVERITIES } from "../../protocol/http/index.js";
-import { createQueryReaders, PAGE_MAX } from "./adminQueryParams.js";
+import { createQueryReaders, PAGE_MAX } from "./queryParams.js";
 
 const PAGE_DEFAULT = 25;
 const read = createQueryReaders("INVALID_AUDIT_QUERY", "Event log query is invalid");

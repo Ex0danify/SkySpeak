@@ -1,9 +1,9 @@
 export { createAdminRouter, type AdminRouterOptions } from "./adminRouter.js";
 export type { BundleConfigured } from "./diagnostics/diagnosticBundle.js";
-export { GatewayEvents } from "./adminGatewayEvents.js";
+export { GatewayEvents } from "./gatewayEvents.js";
 export { SessionHistoryRecorder } from "./adminSessionRecorder.js";
 export { AdminService, AdminInputError } from "./adminService.js";
-export { AdminRecordsService } from "./adminRecordsService.js";
+export { AdminRecordsService } from "./recordsService.js";
 export { AdminLoginSessionStore } from "./adminSession.js";
 export { AdminLogin } from "./adminLogin.js";
 export { AdminLoginRateLimiter } from "./loginRateLimit.js";

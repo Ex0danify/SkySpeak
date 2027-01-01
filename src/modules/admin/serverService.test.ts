@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SERVER_ID, serverInput, useAdminService } from "../../../test/support/adminService.js";
-import { SERVER_LIMIT } from "./adminServerService.js";
+import { SERVER_LIMIT } from "./serverService.js";
 import { AdminInputError } from "./adminService.js";
 
 const ctx = useAdminService();

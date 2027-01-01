@@ -4,7 +4,7 @@ import type { PersistedRelayNode, PersistedSettings } from "../../infra/persiste
 import { decryptSecret, encryptSecret } from "../../infra/security/secretCrypto.js";
 import { DEFAULT_ACCELERATION_RELAY_PORT } from "../relay/index.js";
 import { AdminInputError } from "./adminErrors.js";
-import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate } from "./adminSettingsNormalizer.js";
+import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate } from "./settingsNormalizer.js";
 
 const TOKEN = "relay-token-1234567";
 

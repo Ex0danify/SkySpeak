@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useDatabaseFixture } from "../../../test/support/database.js";
-import { AdminRecordsService } from "./adminRecordsService.js";
+import { AdminRecordsService } from "./recordsService.js";
 
 const fixture = useDatabaseFixture();
 

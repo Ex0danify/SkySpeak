@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useDatabaseFixture } from "../../../test/support/database.js";
-import { GatewayEvents } from "./adminGatewayEvents.js";
+import { GatewayEvents } from "./gatewayEvents.js";
 
 const fx = useDatabaseFixture();
 

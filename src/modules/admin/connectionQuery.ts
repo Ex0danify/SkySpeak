@@ -1,5 +1,5 @@
 import { CONNECTION_STATUSES, type ConnectionQuery } from "../../infra/persistence/connectionRepository.js";
-import { createQueryReaders, PAGE_MAX } from "./adminQueryParams.js";
+import { createQueryReaders, PAGE_MAX } from "./queryParams.js";
 
 const PAGE_DEFAULT = 25;
 const read = createQueryReaders("INVALID_CONNECTION_QUERY", "Connection history query is invalid");

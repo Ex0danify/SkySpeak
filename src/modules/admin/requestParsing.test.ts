@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AdminInputError } from "./adminService.js";
-import { asRecord, readOptionalNumber, readOptionalString, readSettingsInput, readString } from "./adminRequestParsing.js";
+import { asRecord, readOptionalNumber, readOptionalString, readSettingsInput, readString } from "./requestParsing.js";
 
-describe("adminRequestParsing", () => {
+describe("requestParsing", () => {
   it("asRecord rejects non-objects and arrays", () => {
     expect(() => asRecord(null)).toThrow(AdminInputError);
     expect(() => asRecord([])).toThrow(AdminInputError);

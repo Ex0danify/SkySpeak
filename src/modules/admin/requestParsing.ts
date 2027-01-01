@@ -1,5 +1,5 @@
 import { AdminInputError, type AdminSettingsInput, type RelayNodeInput } from "./adminService.js";
-import type { ServerInput } from "./adminServerService.js";
+import type { ServerInput } from "./serverService.js";
 import {
   type AdminRelayNodeRequest,
   type AdminServerRequest,

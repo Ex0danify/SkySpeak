@@ -14,16 +14,16 @@ import { AdminInputError } from "./adminErrors.js";
 import { configuredRelay } from "./configuredRelay.js";
 import { diffFields, relayNodesChanged, settingsFields, sortedEntries } from "./auditChanges.js";
 import type { ConsumedInvite, GatewayPolicy, ResolvedServer } from "../join/index.js";
-import { AdminServerService, type ServerInput, type ServerView } from "./adminServerService.js";
-import { AdminInviteService, type ManagedInviteInput, type ManagedInviteQuery, type ManagedInviteView } from "./adminInviteService.js";
+import { AdminServerService, type ServerInput, type ServerView } from "./serverService.js";
+import { AdminInviteService, type ManagedInviteInput, type ManagedInviteQuery, type ManagedInviteView } from "./inviteService.js";
 import { AdminBootstrapError, type AdminBootstrap } from "./adminBootstrap.js";
-import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate, type AdminSettingsInput } from "./adminSettingsNormalizer.js";
+import { normalizeRelayNodes, normalizeSettings, toSettingsUpdate, type AdminSettingsInput } from "./settingsNormalizer.js";
 import { DEFAULT_WELCOME_TEXTS, type AdminOverview, type AdminSettings, type PublicConfig } from "../../protocol/http/index.js";
 
 export { AdminInputError };
-export type { ManagedInviteInput, ManagedInviteQuery, ManagedInviteView } from "./adminInviteService.js";
-export type { ServerInput, ServerView } from "./adminServerService.js";
-export type { AdminSettingsInput, RelayNodeInput } from "./adminSettingsNormalizer.js";
+export type { ManagedInviteInput, ManagedInviteQuery, ManagedInviteView } from "./inviteService.js";
+export type { ServerInput, ServerView } from "./serverService.js";
+export type { AdminSettingsInput, RelayNodeInput } from "./settingsNormalizer.js";
 
 type ProbeFunction = typeof probeTS;
 type HostPingFunction = (host: string) => Promise<TSPingResult>;

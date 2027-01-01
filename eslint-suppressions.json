@@ -24,7 +24,7 @@
       "count": 1
     }
   },
-  "src/modules/admin/adminSettingsNormalizer.ts": {
+  "src/modules/admin/settingsNormalizer.ts": {
     "complexity": {
       "count": 2
     },

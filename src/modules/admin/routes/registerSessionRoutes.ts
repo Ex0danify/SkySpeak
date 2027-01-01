@@ -2,7 +2,7 @@ import type { Response, Router } from "express";
 import { ADMIN_PATHS, type AdminDone, type AdminLiveSessions } from "../../../protocol/http/index.js";
 import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin } from "../adminMiddleware.js";
-import type { AdminRouterOptions } from "../adminRouterOptions.js";
+import type { AdminRouterOptions } from "../routerOptions.js";
 
 /** Live voice sessions (list, terminate). */
 export function registerSessionRoutes(router: Router, options: AdminRouterOptions): void {

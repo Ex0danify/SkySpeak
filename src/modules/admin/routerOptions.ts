@@ -1,6 +1,6 @@
 import type { Logger } from "../../infra/logging/logger.js";
 import type { AdminLogin } from "./adminLogin.js";
-import type { AdminRecordsService } from "./adminRecordsService.js";
+import type { AdminRecordsService } from "./recordsService.js";
 import type { AdminService } from "./adminService.js";
 import type { AdminLoginSessionStore } from "./adminSession.js";
 import type { AdminSessionSummary } from "../voice/index.js";
