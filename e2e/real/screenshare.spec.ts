@@ -261,7 +261,8 @@ test.describe("screen share with a stand-in client", () => {
 
     // An answer the browser cannot use, so the signal shows on the sharer's page.
     await standIn.send("streamsignaling", { id, clid: publisher, json: JSON.stringify({ cmd: "answer", args: { answer: "v=0" } }) });
-    await expect(alice.page.getByText("The TeamSpeak viewer could not complete direct connection negotiation")).toBeVisible();
+    const failure = "The TeamSpeak viewer could not complete direct connection negotiation";
+    await expect(alice.page.getByText(failure, { exact: true })).toBeVisible();
 
     await standIn.send("removeclientfromstream", { id, clid: own, reason: "1" });
     await expect(viewers).toHaveText(viewerCount(1));
