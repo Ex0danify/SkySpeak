@@ -45,6 +45,13 @@ describe("classifyOperationError", () => {
     expect(classify({ id: 781, message: "channel is full" }).code).toBe("CHANNEL_PASSWORD_REQUIRED");
   });
 
+  it.each([
+    [768, "CHANNEL_NOT_FOUND"],
+    [2568, "PERMISSION_DENIED"],
+  ])("maps the id field %i to %s", (id, code) => {
+    expect(classify({ id, message: "something odd" }).code).toBe(code);
+  });
+
   it("falls back to the given code and message", () => {
     expect(classify(new Error("something odd"))).toEqual({ code: "FALLBACK", message: "fallback message" });
     expect(classify("plain string")).toEqual({ code: "FALLBACK", message: "fallback message" });

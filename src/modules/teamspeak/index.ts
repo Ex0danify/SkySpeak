@@ -16,6 +16,7 @@ export { TSProbeError, probeTS } from "./teamSpeakProbe.js";
 export { buildTSCommand } from "./teamSpeakCommand.js";
 export { identityFromString, VoiceCodec, type Identity } from "../../lib/teamspeak/index.js";
 export { generateIdentityAsync, type IdentitySearchOptions } from "../../lib/teamspeak/index.js";
+export { TextMessageTarget, TSErrorId } from "../../lib/teamspeak/index.js";
 export {
   GATEWAY_ERROR_MESSAGES,
   GatewayError,

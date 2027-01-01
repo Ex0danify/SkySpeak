@@ -1,6 +1,6 @@
 import type { ChannelSettings, ClientCommandPayloads, CommandOf, MessageCode, SendFrame } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
-import type { TSChannelSettings, TSChannelType } from "../../teamspeak/index.js";
+import { TSErrorId, type TSChannelSettings, type TSChannelType } from "../../teamspeak/index.js";
 import type { RoomSession } from "../roomSession.js";
 import type { ChannelCommandType } from "./channelChecks.js";
 
@@ -13,11 +13,17 @@ const INTO_ITSELF: Refusal = { code: "CHANNEL_MOVE_INTO_ITSELF", message: "A cha
 
 /** Server refusals that say what is wrong with the request itself, by error id. Everything else is classified as usual. */
 const SERVER_REFUSALS = new Map<number, Refusal>([
-  [771, { code: "CHANNEL_NAME_IN_USE", message: "A channel with this name already exists there" }],
-  [774, { code: "CHANNEL_DEFAULT_NOT_PERMANENT", message: "The default channel must be permanent" }],
-  [775, { code: "CHANNEL_SETTINGS_CONFLICT", message: "The server refuses this combination of channel settings" }],
-  [776, { code: "CHANNEL_PARENT_NOT_PERMANENT", message: "A permanent channel cannot sit below one that is not" }],
-  [1541, { code: "CHANNEL_NAME_TOO_LONG", message: "The channel name is too long" }],
+  [TSErrorId.channelNameInUse, { code: "CHANNEL_NAME_IN_USE", message: "A channel with this name already exists there" }],
+  [TSErrorId.channelDefaultRequiresPermanent, { code: "CHANNEL_DEFAULT_NOT_PERMANENT", message: "The default channel must be permanent" }],
+  [
+    TSErrorId.channelInvalidFlags,
+    { code: "CHANNEL_SETTINGS_CONFLICT", message: "The server refuses this combination of channel settings" },
+  ],
+  [
+    TSErrorId.channelParentNotPermanent,
+    { code: "CHANNEL_PARENT_NOT_PERMANENT", message: "A permanent channel cannot sit below one that is not" },
+  ],
+  [TSErrorId.parameterInvalidSize, { code: "CHANNEL_NAME_TOO_LONG", message: "The channel name is too long" }],
 ]);
 
 /** One channel of the tree the browser was sent last. */

@@ -1,4 +1,4 @@
-import { tsServerErrorCode } from "../teamspeak/index.js";
+import { TSErrorId, tsServerErrorCode } from "../teamspeak/index.js";
 import type { MessageCode, MessageParams } from "../../protocol/index.js";
 import { isRecord } from "../../shared/typeGuards.js";
 
@@ -7,6 +7,8 @@ type Classified = { code: MessageCode; message: string };
 const NO_PERMISSION: Classified = { code: "PERMISSION_DENIED", message: "You do not have permission to do this" };
 const PASSWORD_REQUIRED: Classified = { code: "CHANNEL_PASSWORD_REQUIRED", message: "This channel requires a password" };
 const CHANNEL_FULL: Classified = { code: "CHANNEL_FULL", message: "This channel is full" };
+// The channel was deleted after the tree the session had.
+const CHANNEL_NOT_FOUND: Classified = { code: "CHANNEL_NOT_FOUND", message: "Target channel is unavailable" };
 
 /** What a server error id stands for. An id without an entry is left to the keyword rules. */
 const BY_SERVER_CODE = new Map<string, Classified>([
@@ -24,12 +26,17 @@ const BY_SERVER_CODE = new Map<string, Classified>([
   ],
 ]);
 
+/** Server error ids that have no gateway error code of their own. */
+const BY_ERROR_ID = new Map<number, Classified>([
+  [TSErrorId.permissionsClientInsufficient, NO_PERMISSION],
+  [TSErrorId.channelInvalidId, CHANNEL_NOT_FOUND],
+]);
+
 /** Tried in this order against the lower case error text. */
 const BY_KEYWORD: ReadonlyArray<readonly [RegExp, Classified]> = [
-  [/permission|not permitted|insufficient|i_permission|2568/, NO_PERMISSION],
-  // 768 "invalid channelID": the channel was deleted after the tree the session had.
-  [/invalid\s*channel\s*id|\bid[\s=:]*768\b/, { code: "CHANNEL_NOT_FOUND", message: "Target channel is unavailable" }],
-  [/channel.*(password|password.*required)|invalid.*password|i_channel_password|781/, PASSWORD_REQUIRED],
+  [/permission|not permitted|insufficient|i_permission/, NO_PERMISSION],
+  [/invalid\s*channel\s*id/, CHANNEL_NOT_FOUND],
+  [/channel.*(password|password.*required)|invalid.*password|i_channel_password/, PASSWORD_REQUIRED],
   [/already member/, { code: "ALREADY_IN_CHANNEL", message: "You are already in this channel" }],
   [/full|maximum.*clients/, CHANNEL_FULL],
   [/not found|unknown client|invalid client/, { code: "CLIENT_NOT_FOUND", message: "Client is offline or not visible" }],
@@ -51,9 +58,14 @@ export function classifyOperationError(
 function classifyCode(error: unknown): Classified | undefined {
   const normalized = (error instanceof Error ? error.message : String(error)).toLowerCase();
   // A server error id is authoritative when the SDK kept it, so it goes before the keyword rules
-  // (781 channel password, 2568 permissions, 515/2817 limits) instead of guessing from prose.
-  const serverCode =
-    tsServerErrorCode(isRecord(error) ? (error.id ?? error.code) : undefined) ??
-    tsServerErrorCode(/\bid[\s=:]*(\d{3,5})\b/.exec(normalized)?.[1]);
-  return BY_SERVER_CODE.get(serverCode ?? "") ?? BY_KEYWORD.find(([pattern]) => pattern.test(normalized))?.[1];
+  // instead of guessing from prose.
+  const fieldId = isRecord(error) ? (error.id ?? error.code) : undefined;
+  const textId = /\bid[\s=:]*(\d{3,5})\b/.exec(normalized)?.[1];
+  const serverCode = tsServerErrorCode(fieldId) ?? tsServerErrorCode(textId);
+  return (
+    BY_SERVER_CODE.get(serverCode ?? "") ??
+    BY_ERROR_ID.get(Number(fieldId)) ??
+    BY_ERROR_ID.get(Number(textId)) ??
+    BY_KEYWORD.find(([pattern]) => pattern.test(normalized))?.[1]
+  );
 }

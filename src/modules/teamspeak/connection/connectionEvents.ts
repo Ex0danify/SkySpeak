@@ -15,7 +15,7 @@ const KICK_REASONS: ReadonlySet<number> = new Set([ReasonId.kickedFromChannel, R
 function forwardChannelEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
   const snapshot = () => target.emit("directorySnapshot", directorySnapshot(source.session));
   const leaveOutOfView = (clients: readonly SessionClient[]) => {
-    for (const client of clients) target.emit("clientLeave", { id: client.id, reasonId: 0, reasonMsg: "", targetId: 0 });
+    for (const client of clients) target.emit("clientLeave", { id: client.id, reasonId: ReasonId.switched, reasonMsg: "", targetId: 0 });
   };
 
   source.on("welcomeComplete", snapshot);
