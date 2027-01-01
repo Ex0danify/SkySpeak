@@ -242,7 +242,9 @@ test.describe("screen share with a stand-in client", () => {
     await shareAndWatch(alice, bob);
     const { id, clid: publisher } = await standIn.next("notifystreamstarted", (params) => params.clid !== own);
     const viewers = player(bob.page).getByLabel("Current viewers");
-    await expect(viewers).toHaveText("1");
+    // The badge shows the count and then the viewers' initials.
+    const viewerCount = (count: number) => new RegExp(String.raw`^\s*${count}\D*$`);
+    await expect(viewers).toHaveText(viewerCount(1));
 
     await standIn.send("joinstreamrequest", {
       id,
@@ -255,14 +257,14 @@ test.describe("screen share with a stand-in client", () => {
     });
     const response = await standIn.next("notifyrespondjoinstreamrequest", (params) => params.id === id);
     expect(response.offer).toMatch(/^v=0/);
-    await expect(viewers).toHaveText("2");
+    await expect(viewers).toHaveText(viewerCount(2));
 
     // An answer the browser cannot use, so the signal shows on the sharer's page.
     await standIn.send("streamsignaling", { id, clid: publisher, json: JSON.stringify({ cmd: "answer", args: { answer: "v=0" } }) });
     await expect(alice.page.getByText("The TeamSpeak viewer could not complete direct connection negotiation")).toBeVisible();
 
     await standIn.send("removeclientfromstream", { id, clid: own, reason: "1" });
-    await expect(viewers).toHaveText("1");
+    await expect(viewers).toHaveText(viewerCount(1));
 
     await stopButton(alice.page).click();
     await confirmStop(alice.page).click();
