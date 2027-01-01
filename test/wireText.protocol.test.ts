@@ -4,10 +4,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseScreenShareMessage } from "../src/modules/screenShare/index.js";
 import { handleUplinkFrame } from "../src/modules/voice/audio/audioUplink.js";
-import { routeTextFrame } from "../src/modules/voice/messages/voiceMessageRouter.js";
+import { routeTextFrame } from "../src/modules/voice/messages/messageRouter.js";
 import { parseClientCommand } from "../src/modules/voice/messages/voiceProtocol.js";
 import { MAX_TEXT_MESSAGE_LENGTH } from "../src/protocol/index.js";
-import { classifyOperationError, sendProtocolError } from "../src/modules/voice/session/voiceFailures.js";
+import { classifyOperationError } from "../src/modules/room/index.js";
+import { sendProtocolError } from "../src/modules/voice/session/voiceFailures.js";
 import type { VoiceConnection } from "../src/modules/voice/voiceTypes.js";
 
 const json = (value: unknown) => JSON.stringify(value);
@@ -255,7 +256,7 @@ describe("router and uplink protocol errors", () => {
     const ctx = {
       send,
       state: { tsReady: true },
-      entry: { audio: { ingressDroppedFrames: 0 }, invalidFrameWarnedAt: 0 },
+      entry: { audio: { ingressDroppedFrames: 0 }, uplink: { invalidFrameWarnedAt: 0 } },
     } as unknown as VoiceConnection;
     handleUplinkFrame(ctx, Buffer.alloc(10));
     expect(sent(send)).toEqual([error("INVALID_AUDIO_FRAME", "Audio frame format is invalid")]);

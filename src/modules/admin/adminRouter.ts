@@ -1,13 +1,13 @@
 import { type NextFunction, type Request, type Response, Router } from "express";
 import { requireAdmin, sendAdminError } from "./adminMiddleware.js";
-import type { AdminRouterOptions } from "./adminRouterOptions.js";
+import type { AdminRouterOptions } from "./routerOptions.js";
 import { registerAuthRoutes } from "./routes/registerAuthRoutes.js";
 import { registerDiagnosticsRoutes } from "./routes/registerDiagnosticsRoutes.js";
 import { registerInviteRoutes } from "./routes/registerInviteRoutes.js";
 import { registerServerRoutes } from "./routes/registerServerRoutes.js";
 import { registerSessionRoutes } from "./routes/registerSessionRoutes.js";
 
-export type { AdminRouterOptions } from "./adminRouterOptions.js";
+export type { AdminRouterOptions } from "./routerOptions.js";
 
 export function createAdminRouter(options: AdminRouterOptions): Router {
   const router = Router();

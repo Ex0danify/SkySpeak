@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubLogger } from "../../../test/support/adminService.js";
 import { useDatabaseFixture } from "../../../test/support/database.js";
 import { AdminLogin } from "./adminLogin.js";
-import { AdminRecordsService } from "./adminRecordsService.js";
+import { AdminRecordsService } from "./recordsService.js";
 import { AdminLoginRateLimiter } from "./loginRateLimit.js";
 
 const fixture = useDatabaseFixture();

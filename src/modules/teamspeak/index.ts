@@ -4,24 +4,35 @@ export { IdentityLeaseStore, leaseKey } from "./identityLease.js";
 export { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "./reconnectPolicy.js";
 export {
   TSClient,
+  type TSClientEvents,
   type TSClientOptions,
   type TSDirectorySnapshot,
   type TSGroup,
   type TSGroupChange,
-  type TSRawNotification,
   type TSVoiceData,
 } from "./teamSpeakClient.js";
-export { TeamSpeakProbeError, probeTeamSpeak } from "./teamSpeakProbe.js";
-export { buildTeamSpeakCommand } from "./teamSpeakCommand.js";
+export { TSProbeError, probeTS } from "./teamSpeakProbe.js";
+export {
+  joinStreamRequest,
+  removeClientFromStream,
+  requestStreamInfo,
+  respondJoinStreamRequest,
+  setupStream,
+  stopStream,
+  streamSignaling,
+  type CommandRequest,
+  type StreamNotification,
+} from "../../lib/teamspeak/index.js";
 export { identityFromString, VoiceCodec, type Identity } from "../../lib/teamspeak/index.js";
 export { generateIdentityAsync, type IdentitySearchOptions } from "../../lib/teamspeak/index.js";
+export { TextMessageTarget, TSErrorId } from "../../lib/teamspeak/index.js";
 export {
   GATEWAY_ERROR_MESSAGES,
   GatewayError,
   clientConnectionFailureCode,
-  describeTeamSpeakError,
-  normalizeTeamSpeakError,
-  normalizeTeamSpeakKickedReason,
-  teamSpeakServerErrorCode,
+  describeTSError,
+  normalizeTSError,
+  normalizeTSKickedReason,
+  tsServerErrorCode,
 } from "./errors/errors.js";
-export type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
+export type { TSProtocol } from "./teamSpeakProtocol.js";

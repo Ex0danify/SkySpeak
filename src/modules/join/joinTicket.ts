@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
-import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { Identity } from "../teamspeak/index.js";
 
 export interface JoinTicketPayload {
-  target: TeamSpeakTarget;
+  target: TSTarget;
   serverPassword: string;
   nickname: string;
   channel?: string;

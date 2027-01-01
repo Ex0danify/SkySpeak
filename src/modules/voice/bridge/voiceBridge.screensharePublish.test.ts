@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { notifyStream } from "../../../../test/support/fakeTsFiles.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { ask, joinVoice, type VoiceSession } from "../../../../test/support/voice.js";
 import type { JsonMessage } from "../../../../test/support/wsClient.js";
@@ -10,7 +11,7 @@ const NATIVE_VIEWER = 77;
 const NATIVE_PEER = `ts-viewer-${NATIVE_VIEWER}`;
 
 function notify(sessions: VoiceSession[], name: string, params: Record<string, string>): void {
-  for (const session of sessions) session.client.emit("rawNotification", { name, params });
+  for (const session of sessions) notifyStream(session.client, name, params);
 }
 
 /** Marks the socket after everything the gateway has already sent it. */
@@ -267,10 +268,7 @@ describe("streams that started before the session joined", () => {
     gateway.ts.onProtocolCommand = (command, client) => {
       const match = /^requeststreaminfo clid=(\d+)$/.exec(command);
       if (running && match && Number(match[1]) === sourceId())
-        client.emit("rawNotification", {
-          name: "notifystreaminfo",
-          params: { id: "ts-old", clid: match[1]!, name: "Already running", audio: "0" },
-        });
+        notifyStream(client, "notifystreaminfo", { id: "ts-old", clid: match[1]!, name: "Already running", audio: "0" });
     };
     return {
       stop: () => {

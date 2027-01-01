@@ -24,7 +24,7 @@
       "count": 1
     }
   },
-  "src/modules/admin/adminSettingsNormalizer.ts": {
+  "src/modules/admin/settingsNormalizer.ts": {
     "complexity": {
       "count": 2
     },
@@ -67,9 +67,6 @@
   },
   "src/modules/screenShare/screenShareNative.ts": {
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -102,52 +99,13 @@
       "count": 1
     }
   },
-  "src/modules/teamspeak/nativeEvents.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/modules/voice/audio/audioDownlink.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/modules/voice/directory/voiceDirectory.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/modules/voice/messages/voiceCommands.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/modules/voice/session/voiceConnection.ts": {
     "complexity": {
       "count": 2
     }
   },
-  "src/modules/voice/session/voiceFailures.ts": {
+  "src/modules/voice/session/sessionAdmin.ts": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/modules/voice/session/voiceSessionAdmin.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/modules/voice/voiceAdmission.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },

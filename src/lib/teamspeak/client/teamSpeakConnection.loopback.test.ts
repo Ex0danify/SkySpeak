@@ -6,7 +6,7 @@ import { version } from "../command/clientCommands.js";
 import { generateIdentity } from "../crypto/identity.js";
 import { HandshakeError } from "../errors/teamSpeakErrors.js";
 import type { ConnectionEvent } from "./clientEvents.js";
-import { TeamSpeakConnection, type TeamSpeakConnectionOptions } from "./teamSpeakConnection.js";
+import { TSConnection, type TSConnectionOptions } from "./teamSpeakConnection.js";
 
 const identity = generateIdentity(0);
 
@@ -38,11 +38,11 @@ async function run(clock: ManualClock, ms: number) {
   }
 }
 
-function setup(serverOptions: LoopbackServerOptions = {}, options: Partial<TeamSpeakConnectionOptions> = {}) {
+function setup(serverOptions: LoopbackServerOptions = {}, options: Partial<TSConnectionOptions> = {}) {
   const clock = new ManualClock();
   const link = createLink(clock);
   const server = createLoopbackServer(link.b, { transport: { clock }, ...serverOptions });
-  const connection = new TeamSpeakConnection({
+  const connection = new TSConnection({
     address: { host: "127.0.0.1", port: 9987 },
     identity,
     nickname: "Loopback Tester",
@@ -160,9 +160,9 @@ describe("after connect", () => {
 
   it("forwards notifications the session does not apply", async () => {
     const { clock, connection, server, events } = await connected();
-    server.handler.sendCommand(Buffer.from("notifystreamstarted streamid=7 clid=3"));
+    server.handler.sendCommand(Buffer.from("notifysomethingnew a=7"));
     await run(clock, 100);
-    expect(events).toMatchObject([{ type: "notification", command: { name: "notifystreamstarted" } }]);
+    expect(events).toMatchObject([{ type: "notification", command: { name: "notifysomethingnew" } }]);
     expect(connection.state).toBe("connected");
   });
 

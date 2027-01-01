@@ -284,10 +284,19 @@ describe("server and messages", () => {
     ]);
   });
 
+  it("parses stream notifications, one event per row", () => {
+    const { feed } = welcomed();
+    expect(feed(cmd("notifystreamstopped", { id: "a" }, { id: "b" }))).toEqual([
+      { type: "streamNotification", notification: { kind: "stopped", streamId: "a" } },
+      { type: "streamNotification", notification: { kind: "stopped", streamId: "b" } },
+    ]);
+    expect(feed(cmd("notifystreamstarted", { clid: 6 }))).toMatchObject([{ type: "notification" }]);
+  });
+
   it("hands on what it does not apply, unchanged", () => {
     const { feed } = welcomed();
-    const [event] = feed(cmd("notifystreamstarted", { streamid: 3, clid: 6 }));
-    expect(event).toMatchObject({ type: "notification", command: { name: "notifystreamstarted", rows: [{ streamid: "3", clid: "6" }] } });
+    const [event] = feed(cmd("notifysomethingnew", { a: 3, b: 6 }));
+    expect(event).toMatchObject({ type: "notification", command: { name: "notifysomethingnew", rows: [{ a: "3", b: "6" }] } });
     expect(feed(cmd("toString", { x: 1 }))).toMatchObject([{ type: "notification" }]);
   });
 });

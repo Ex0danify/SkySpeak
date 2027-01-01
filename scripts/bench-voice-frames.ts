@@ -10,7 +10,7 @@
  * Not run by `npm test`, not part of CI. With --runs > 1 it also prints the median.
  */
 import { performance } from "node:perf_hooks";
-import { VoiceRateLimits } from "../src/modules/voice/session/voiceRateLimits.js";
+import { VoiceRateLimits } from "../src/modules/voice/session/rateLimits.js";
 import { sinePcmWireFrames } from "../test/support/audio.js";
 import { startGateway } from "../test/support/gateway.js";
 import { joinVoice } from "../test/support/voice.js";

@@ -3,7 +3,7 @@ import { createLink, type LinkImpairment, ManualClock } from "../testing/tsLinkS
 import { createLoopbackServer, type LoopbackServerOptions } from "../testing/tsLoopbackServer.js";
 import { hashPassword } from "../crypto/hashPassword.js";
 import { generateIdentity } from "../crypto/identity.js";
-import { HandshakeError, TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { HandshakeError, TSServerError, TSTransportError } from "../errors/teamSpeakErrors.js";
 import { PacketType } from "../transport/packetTypes.js";
 import { runHandshake, type HandshakeOptions } from "./handshake.js";
 
@@ -118,14 +118,14 @@ describe("ts3 handshake over the loopback server", () => {
     const error = (await settle(connection, clock).catch((caught: unknown) => caught)) as HandshakeError;
     expect(error).toBeInstanceOf(HandshakeError);
     expect(error.step).toBe("clientinit");
-    expect(error.cause).toBeInstanceOf(TeamSpeakServerError);
+    expect(error.cause).toBeInstanceOf(TSServerError);
     expect(error.cause).toMatchObject({ id: 1028, serverMessage: "invalid server password" });
   });
 
   it("fails with a transport timeout when the server never answers", async () => {
     const { clock, link, connection } = setup({ impairment: { drop: 1 } });
     const error = await settle(connection, clock).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(TeamSpeakTransportError);
+    expect(error).toBeInstanceOf(TSTransportError);
     expect(error).toMatchObject({ code: "timeout" });
     expect(clock.now()).toBe(20_000);
     expect(link.a.closed).toBe(true);
@@ -185,7 +185,7 @@ describe("ts3 handshake over the loopback server", () => {
   it("reports a close after the handshake to the connection's events", async () => {
     const { clock, connection, closed } = setup();
     const result = await settle(connection, clock);
-    result.handler.close(new TeamSpeakTransportError("closedByServer", "gone"));
+    result.handler.close(new TSTransportError("closedByServer", "gone"));
     expect(closed).toEqual([expect.objectContaining({ code: "closedByServer" })]);
   });
 });

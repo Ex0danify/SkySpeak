@@ -1,9 +1,9 @@
 import type { Response, Router } from "express";
 import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
-import { asRecord, readOptionalNumber, readOptionalString } from "../adminRequestParsing.js";
-import type { AdminRouterOptions } from "../adminRouterOptions.js";
-import { INVITE_PAGE_MAX, INVITE_STATUSES } from "../adminInviteService.js";
+import { asRecord, readOptionalNumber, readOptionalString } from "../requestParsing.js";
+import type { AdminRouterOptions } from "../routerOptions.js";
+import { INVITE_PAGE_MAX, INVITE_STATUSES } from "../inviteService.js";
 import { AdminInputError, type ManagedInviteQuery } from "../adminService.js";
 import {
   ADMIN_PATHS,

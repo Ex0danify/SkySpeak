@@ -2,7 +2,7 @@
  * Server error ids we react to. Every other id stays numeric.
  * 0x0410 is left out on purpose, because servers give it different meanings.
  */
-export const TeamSpeakErrorId = {
+export const TSErrorId = {
   ok: 0x0000,
   clientInvalidId: 0x0200,
   clientNicknameInUse: 0x0201,
@@ -12,6 +12,11 @@ export const TeamSpeakErrorId = {
   clientTooManyClonesConnected: 0x0209,
   clientVersionOutdated: 0x020a,
   clientIsFlooding: 0x020c,
+  channelInvalidId: 0x0300,
+  channelNameInUse: 0x0303,
+  channelDefaultRequiresPermanent: 0x0306,
+  channelInvalidFlags: 0x0307,
+  channelParentNotPermanent: 0x0308,
   channelInvalidPassword: 0x030d,
   serverIsShuttingDown: 0x0402,
   serverMaxClientsReached: 0x0403,
@@ -36,12 +41,10 @@ export const TeamSpeakErrorId = {
   banFlooding: 0x0d03,
 } as const;
 
-export type TeamSpeakErrorIdName = keyof typeof TeamSpeakErrorId;
+export type TSErrorIdName = keyof typeof TSErrorId;
 
-const namesById = new Map<number, TeamSpeakErrorIdName>(
-  Object.entries(TeamSpeakErrorId).map(([name, id]) => [id, name as TeamSpeakErrorIdName]),
-);
+const namesById = new Map<number, TSErrorIdName>(Object.entries(TSErrorId).map(([name, id]) => [id, name as TSErrorIdName]));
 
-export function teamSpeakErrorIdName(id: number): TeamSpeakErrorIdName | undefined {
+export function tsErrorIdName(id: number): TSErrorIdName | undefined {
   return namesById.get(id);
 }

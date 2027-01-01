@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SERVER_ID, serverInput, useAdminService } from "../../../test/support/adminService.js";
-import { TeamSpeakProbeError } from "../teamspeak/teamSpeakProbe.js";
+import { TSProbeError } from "../teamspeak/teamSpeakProbe.js";
 import { AdminInputError } from "./adminService.js";
 
 const ctx = useAdminService();
@@ -45,7 +45,7 @@ describe("testConnection with an injected probe and host ping", () => {
   });
 
   it("reports a failed handshake as ok false with its code, next to the host ping, and logs the server as unavailable once", async () => {
-    ctx.probe.mockRejectedValue(new TeamSpeakProbeError("NO_ANSWER", "silent"));
+    ctx.probe.mockRejectedValue(new TSProbeError("NO_ANSWER", "silent"));
     const service = ctx.create();
     expect(await service.testConnection("ts.example.org", DEFAULT_SERVER_ID)).toEqual({
       ok: false,
@@ -66,7 +66,7 @@ describe("testConnection with an injected probe and host ping", () => {
 
   it("logs when a server answers again, with the round trip", async () => {
     const service = ctx.create();
-    ctx.probe.mockRejectedValueOnce(new TeamSpeakProbeError("NO_ANSWER", "silent"));
+    ctx.probe.mockRejectedValueOnce(new TSProbeError("NO_ANSWER", "silent"));
     await service.testConnection("ts.example.org", DEFAULT_SERVER_ID);
     ctx.probe.mockResolvedValue({ ok: true, latencyMs: 31 });
     await service.testConnection("ts.example.org", DEFAULT_SERVER_ID);
@@ -114,10 +114,8 @@ describe("testConnection with an injected probe and host ping", () => {
     const cause = new Error("socket exploded with details");
     ctx.probe.mockRejectedValue(cause);
     const service = ctx.create();
-    const error = await service
-      .testConnection("ts.example.org", DEFAULT_SERVER_ID)
-      .catch((thrown: unknown) => thrown as TeamSpeakProbeError);
-    expect(error).toBeInstanceOf(TeamSpeakProbeError);
+    const error = await service.testConnection("ts.example.org", DEFAULT_SERVER_ID).catch((thrown: unknown) => thrown as TSProbeError);
+    expect(error).toBeInstanceOf(TSProbeError);
     expect(error).toMatchObject({ code: "INTERNAL_ERROR", message: "Connection test failed", cause });
     expect(ctx.databaseOf(service).getServer(DEFAULT_SERVER_ID)).toMatchObject({ lastTestError: "INTERNAL_ERROR" });
   });

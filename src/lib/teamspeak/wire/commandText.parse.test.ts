@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { buildCommand, parseCommand } from "./commandText.js";
 
 describe("parseCommand", () => {
@@ -66,7 +66,7 @@ describe("parseCommand", () => {
   });
 
   it("rejects an empty command and a value without a key", () => {
-    for (const text of ["", "   ", "|", " | "]) expect(() => parseCommand(text)).toThrow(TeamSpeakTransportError);
+    for (const text of ["", "   ", "|", " | "]) expect(() => parseCommand(text)).toThrow(TSTransportError);
     expect(() => parseCommand("x =1")).toThrow(/without a key/);
   });
 
@@ -75,7 +75,7 @@ describe("parseCommand", () => {
     try {
       parseCommand("a=1|a=2|a=3", { maxRows: 2 });
     } catch (error) {
-      expect((error as TeamSpeakTransportError).code).toBe("malformedData");
+      expect((error as TSTransportError).code).toBe("malformedData");
     }
     expect(parseCommand("a=1|a=2", { maxRows: 2 }).rows).toHaveLength(2);
   });

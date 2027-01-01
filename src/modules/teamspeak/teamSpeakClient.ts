@@ -12,23 +12,23 @@ import {
 } from "../../lib/teamspeak/index.js";
 import type { TsClientVersion } from "../../config/env.js";
 import type { Logger } from "../../infra/logging/logger.js";
-import { describeTeamSpeakError, normalizeTeamSpeakError } from "./errors/errors.js";
+import { describeTSError, normalizeTSError } from "./errors/errors.js";
 import type { TSChatScope, TSGroup } from "./teamSpeakMessages.js";
 import { InputMuteSync } from "./inputMuteSync.js";
 import { OutputMuteSync } from "./outputMuteSync.js";
-import { sendStreamCommand } from "./teamSpeakStreamCommand.js";
-import { NativeBackend } from "./nativeBackend.js";
-import { TeamSpeakModeration } from "./teamSpeakModeration.js";
-import { TeamSpeakChannels } from "./teamSpeakChannels.js";
+import { sendStreamCommand, type StreamCommand } from "./teamSpeakStreamCommand.js";
+import { ConnectionBackend } from "./connection/connectionBackend.js";
+import { TSModeration } from "./teamSpeakModeration.js";
+import { TSChannels } from "./teamSpeakChannels.js";
 import { resolveClientVersion } from "./clientVersion.js";
 import { runInitialSync } from "./initialSync.js";
-import type { SendOptions, TeamSpeakBackend, TeamSpeakBackendEvents, TeamSpeakBackendFactory, TSClientAvatar } from "./teamSpeakBackend.js";
-import type { TeamSpeakProtocol } from "./teamSpeakProtocol.js";
-import type { TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import type { SendOptions, TSBackend, TSBackendEvents, TSBackendFactory, TSClientAvatar } from "./teamSpeakBackend.js";
+import type { TSProtocol } from "./teamSpeakProtocol.js";
+import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import { createAccelerationRelayClient, type AccelerationRelayClient, type AccelerationRelayOptions } from "../relay/index.js";
 
 export interface TSClientOptions {
-  target: TeamSpeakTarget;
+  target: TSTarget;
   nickname: string;
   serverPassword?: string;
   defaultChannel?: string;
@@ -41,14 +41,14 @@ export interface TSClientOptions {
 export type { TSClientAvatar };
 export type * from "./teamSpeakMessages.js";
 
-const createDefaultBackend: TeamSpeakBackendFactory = (options, logger) => new NativeBackend(options, logger);
+const createDefaultBackend: TSBackendFactory = (options, logger) => new ConnectionBackend(options, logger);
 
-type TSClientEvents = TeamSpeakBackendEvents & { connected: [clientId: number] };
+export type TSClientEvents = TSBackendEvents & { connected: [clientId: number] };
 
 const TEXT_TARGET_MODES = { private: TextMessageTarget.client, channel: TextMessageTarget.channel, server: TextMessageTarget.server };
 
 export class TSClient extends EventEmitter<TSClientEvents> {
-  private backend: TeamSpeakBackend | null = null;
+  private backend: TSBackend | null = null;
   private logger: Logger;
   private readonly identity: Identity;
   private clientId = 0;
@@ -64,7 +64,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
   constructor(
     private options: TSClientOptions,
     logger: Logger,
-    private readonly createBackend: TeamSpeakBackendFactory = createDefaultBackend,
+    private readonly createBackend: TSBackendFactory = createDefaultBackend,
   ) {
     super();
     this.logger = logger.child({ nickname: options.nickname });
@@ -130,7 +130,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
   }
 
   /** A reconnect replaces the backend, whatever the old one still returns belongs to another session. */
-  private async whileCurrent<T>(load: (backend: TeamSpeakBackend) => Promise<T | null>): Promise<T | null> {
+  private async whileCurrent<T>(load: (backend: TSBackend) => Promise<T | null>): Promise<T | null> {
     const backend = this.readyBackend();
     try {
       const result = await load(backend);
@@ -157,10 +157,10 @@ export class TSClient extends EventEmitter<TSClientEvents> {
     return this.whileCurrent((backend) => backend.loadGroupIcon(iconId));
   }
 
-  private attachBackendListeners(backend: TeamSpeakBackend): void {
+  private attachBackendListeners(backend: TSBackend): void {
     backend.on("voiceData", (data) => this.emit("voiceData", data));
     backend.on("directorySnapshot", (snapshot) => this.emit("directorySnapshot", snapshot));
-    backend.on("rawNotification", (notification) => this.emit("rawNotification", notification));
+    backend.on("streamNotification", (notification) => this.emit("streamNotification", notification));
     backend.on("textMessage", (message) => this.emit("textMessage", message));
     backend.on("poked", (poke) => this.emit("poked", poke));
     backend.on("clientEnter", (info) => this.emit("clientEnter", info));
@@ -172,18 +172,18 @@ export class TSClient extends EventEmitter<TSClientEvents> {
     backend.on("groupChanged", (change) => this.emit("groupChanged", change));
 
     backend.on("clientMoved", (info) => {
-      if (info.id === this.clientId && info.targetChannelID !== 0n) this.preferredChannelId = info.targetChannelID;
+      if (info.id === this.clientId && info.targetChannelId !== 0n) this.preferredChannelId = info.targetChannelId;
       this.emit("clientMoved", info);
     });
 
     backend.on("disconnected", (err) => {
       if (this.backend !== backend) return; // a retired backend's late end must not re-enter the reconnect path
       if (err) {
-        const normalized = normalizeTeamSpeakError(err);
+        const normalized = normalizeTSError(err);
         this.logger.warn(
           {
             failureCode: normalized.code.toUpperCase(),
-            failureDetail: describeTeamSpeakError(normalized),
+            failureDetail: describeTSError(normalized),
           },
           "TeamSpeak transport disconnected unexpectedly",
         );
@@ -220,9 +220,9 @@ export class TSClient extends EventEmitter<TSClientEvents> {
     await this.readyBackend().command(clientPoke(clientId, message));
   }
 
-  moderation = (): TeamSpeakModeration => new TeamSpeakModeration(this.readyBackend());
+  moderation = (): TSModeration => new TSModeration(this.readyBackend());
 
-  channels = (): TeamSpeakChannels => new TeamSpeakChannels(this.readyBackend());
+  channels = (): TSChannels => new TSChannels(this.readyBackend());
 
   async setAway(away: boolean, message = ""): Promise<void> {
     const backend = this.readyBackend();
@@ -237,19 +237,19 @@ export class TSClient extends EventEmitter<TSClientEvents> {
 
   async setInputMuted(muted: boolean): Promise<void> {
     const backend = this.readyBackend();
-    await this.inputMute.setMicMuted(muted, this.muteTarget(backend), () => this.backend === backend);
+    await this.inputMute.setMicMuted(muted, backend, () => this.backend === backend);
   }
 
   /** Marks this client as deafened (or not) for everyone on the TeamSpeak server. */
   async setOutputMuted(muted: boolean): Promise<void> {
     const backend = this.readyBackend();
-    await this.outputMute.setOutputMuted(muted, this.muteTarget(backend), () => this.backend === backend);
+    await this.outputMute.setOutputMuted(muted, backend, () => this.backend === backend);
   }
 
   /** Accompaniment keeps the TeamSpeak input unmuted so a muted mic does not silence the shared audio. */
   async setAccompanimentActive(active: boolean): Promise<void> {
     const backend = this.readyBackend();
-    await this.inputMute.setAccompanimentActive(active, this.muteTarget(backend), () => this.backend === backend);
+    await this.inputMute.setAccompanimentActive(active, backend, () => this.backend === backend);
   }
 
   async switchChannel(channelId: bigint, password?: string): Promise<void> {
@@ -270,7 +270,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
     return this.backend?.clientId() ?? this.clientId;
   }
 
-  getProtocol(): TeamSpeakProtocol | null {
+  getProtocol(): TSProtocol | null {
     return this.backend?.protocol ?? null;
   }
 
@@ -283,7 +283,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
   }
 
   /** Only the trusted stream adapter builds these commands, never the browser. */
-  async sendProtocolCommand(command: string, options?: SendOptions): Promise<void> {
+  async sendProtocolCommand(command: StreamCommand, options?: SendOptions): Promise<void> {
     await sendStreamCommand(this.readyBackend(), this.logger, command, options);
   }
 
@@ -317,13 +317,9 @@ export class TSClient extends EventEmitter<TSClientEvents> {
     return this.connected;
   }
 
-  private readyBackend(): TeamSpeakBackend {
+  private readyBackend(): TSBackend {
     if (!this.backend || !this.connected) throw new Error("TeamSpeak session is not ready");
     return this.backend;
-  }
-
-  private muteTarget(backend: TeamSpeakBackend) {
-    return { execCommand: (command: string) => backend.command(command, undefined, "background") };
   }
 
   private releaseAcceleration(): void {

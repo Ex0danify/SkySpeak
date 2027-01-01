@@ -1,9 +1,9 @@
 import type { Identity } from "../../lib/teamspeak/index.js";
-import { teamSpeakTargetKey, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import { tsTargetKey, type TSTarget } from "../../shared/teamSpeakTarget.js";
 
 /** The lease of one identity on one server, the same key for the pre-connect hint and the connect-time lock. */
-export function leaseKey(target: TeamSpeakTarget, identity: Identity): string {
-  return `${teamSpeakTargetKey(target)}:${identity.toString()}`;
+export function leaseKey(target: TSTarget, identity: Identity): string {
+  return `${tsTargetKey(target)}:${identity.toString()}`;
 }
 
 /** Stops one persisted TS identity from being used by two live browser sessions on the same target. */

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../infra/logging/logger.js";
 import { announceConnecting } from "./announceConnecting.js";
-import type { SessionRecorder } from "./voiceSessionRecorder.js";
+import type { SessionRecorder } from "./sessionRecorder.js";
 
 const facts = {
   entryId: "w-1",

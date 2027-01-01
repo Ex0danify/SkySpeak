@@ -1,8 +1,8 @@
 import type { Response, Router } from "express";
 import { resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
-import { asRecord, readServerInput, readSettingsInput, readString } from "../adminRequestParsing.js";
-import type { AdminRouterOptions } from "../adminRouterOptions.js";
+import { asRecord, readServerInput, readSettingsInput, readString } from "../requestParsing.js";
+import type { AdminRouterOptions } from "../routerOptions.js";
 import {
   ADMIN_PATHS,
   type AdminConnectionTest,
@@ -18,7 +18,7 @@ import {
   type AdminSettingsSaved,
 } from "../../../protocol/http/index.js";
 import { AdminInputError } from "../adminService.js";
-import { TeamSpeakProbeError } from "../../teamspeak/index.js";
+import { TSProbeError } from "../../teamspeak/index.js";
 
 /** Gateway settings, the TeamSpeak server list and its connection tests. */
 export function registerServerRoutes(router: Router, options: AdminRouterOptions): void {
@@ -135,7 +135,7 @@ async function runProbe(response: Response<AdminConnectionTest | AdminRefusal>, 
     response.json(await test());
   } catch (error: unknown) {
     // The test turns every other probe failure into a result, one that escapes it is internal.
-    if (error instanceof TeamSpeakProbeError) {
+    if (error instanceof TSProbeError) {
       response.status(400).json({ ok: false, code: "INTERNAL_ERROR" });
       return;
     }

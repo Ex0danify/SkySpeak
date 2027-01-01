@@ -17,7 +17,7 @@ import {
   type AdminServerSaved,
 } from "@protocol/http";
 import { useI18n } from "@/shared/i18n/useI18n.js";
-import { combineTeamSpeakTarget, splitTeamSpeakTarget } from "@/shared/lib/teamspeakTarget.js";
+import { combineTSTarget, splitTSTarget } from "@/shared/lib/teamspeakTarget.js";
 
 /** The add and edit dialog of the server list, with the connection test of the address typed into it. */
 export const useAdminServerDialogStore = defineStore("adminServerDialog", () => {
@@ -41,7 +41,7 @@ export const useAdminServerDialogStore = defineStore("adminServerDialog", () => 
   }
 
   function openEdit(server: AdminServer) {
-    const target = splitTeamSpeakTarget(server.target);
+    const target = splitTSTarget(server.target);
     Object.assign(dialog, initialServerDialog(), {
       open: true,
       id: server.id,
@@ -57,7 +57,7 @@ export const useAdminServerDialogStore = defineStore("adminServerDialog", () => 
   function dialogPayload(): AdminServerRequest {
     return {
       name: dialog.name,
-      target: combineTeamSpeakTarget(dialog.address, dialog.port),
+      target: combineTSTarget(dialog.address, dialog.port),
       passwordAction: dialog.passwordAction,
       ...(dialog.passwordAction === "replace" ? { serverPassword: dialog.serverPassword } : {}),
     };
@@ -89,7 +89,7 @@ export const useAdminServerDialogStore = defineStore("adminServerDialog", () => 
     testResult.value = null;
     try {
       testResult.value = await admin.sendJson<AdminConnectionTest>(adminUrl(ADMIN_PATHS.addressTest), "POST", {
-        target: combineTeamSpeakTarget(dialog.address, dialog.port),
+        target: combineTSTarget(dialog.address, dialog.port),
       } satisfies AdminConnectionTestRequest);
     } catch (error) {
       testResult.value = { ok: false, code: (error as ApiError).code };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { notifyStream } from "../../../../test/support/fakeTsFiles.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { ask, joinVoice, type VoiceSession } from "../../../../test/support/voice.js";
 import type { JsonMessage } from "../../../../test/support/wsClient.js";
@@ -9,7 +10,7 @@ const STREAM_ID = "ts-stream-1";
 
 /** TeamSpeak sends a raw notification to every gateway session on the server; this does the same. */
 function notify(sessions: VoiceSession[], name: string, params: Record<string, string>): void {
-  for (const session of sessions) session.client.emit("rawNotification", { name, params });
+  for (const session of sessions) notifyStream(session.client, name, params);
 }
 
 /** A TeamSpeak user who shares a screen, and two gateway sessions in the same channel that see it. */

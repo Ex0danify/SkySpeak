@@ -173,7 +173,7 @@ test.describe("channel password dialog", () => {
     await expect
       .poll(() => {
         const self = [...gateway.ts.members.values()].find((member) => member.nickname === "dlg-channel-pw")!;
-        return gateway.ts.channels.get(self.channelID)?.name;
+        return gateway.ts.channels.get(self.channelId)?.name;
       })
       .toBe("Room A");
   });
@@ -190,7 +190,7 @@ test.describe("channel password dialog", () => {
     await expect(dialog).toBeHidden();
     await expect(memberRow(page, "dlg-channel-esc")).toBeVisible();
     const self = [...gateway.ts.members.values()].find((member) => member.nickname === "dlg-channel-esc")!;
-    expect(self.channelID).toBe(gateway.ts.defaultChannelId);
+    expect(self.channelId).toBe(gateway.ts.defaultChannelId);
   });
 });
 

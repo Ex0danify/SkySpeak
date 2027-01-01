@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ok, setupTracker } from "../testing/tsCommandHarness.js";
-import { TeamSpeakServerError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSServerError, TSTransportError } from "../errors/teamSpeakErrors.js";
 import { CommandScheduler, type CommandSchedulerOptions } from "./commandScheduler.js";
 
 const FLOOD = "error id=524 msg=client\\sis\\sflooding";
@@ -119,7 +119,7 @@ describe("CommandScheduler", () => {
     expect(sent).toHaveLength(3);
     receive(`${FLOOD} return_code=3`);
     const error = await interactive.catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(TeamSpeakServerError);
+    expect(error).toBeInstanceOf(TSServerError);
     // The refusal emptied the budget, the next command waits for a token.
     scheduler.command("version").catch(() => undefined);
     expect(sent).toHaveLength(3);
@@ -158,7 +158,7 @@ describe("CommandScheduler", () => {
     const sentOne = scheduler.command("version");
     const queuedOne = scheduler.command("clientlist", { priority: "background" });
     scheduler.send("setupstream", { priority: "background" });
-    const error = new TeamSpeakTransportError("timeout", "no packet from the peer in time");
+    const error = new TSTransportError("timeout", "no packet from the peer in time");
     scheduler.close(error);
     scheduler.close();
     await expect(sentOne).rejects.toBe(error);

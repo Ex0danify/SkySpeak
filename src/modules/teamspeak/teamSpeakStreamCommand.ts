@@ -1,5 +1,8 @@
+import { buildCommand, type CommandRequest } from "../../lib/teamspeak/index.js";
 import type { Logger } from "../../infra/logging/logger.js";
-import type { SendOptions, TeamSpeakBackend } from "./teamSpeakBackend.js";
+import type { SendOptions, TSBackend } from "./teamSpeakBackend.js";
+
+export type StreamCommand = CommandRequest;
 
 const ACKNOWLEDGED_STREAM_COMMANDS = new Set(["stopstream", "removeclientfromstream"]);
 
@@ -10,19 +13,19 @@ const ACKNOWLEDGED_STREAM_COMMANDS = new Set(["stopstream", "removeclientfromstr
  * cleanup shows up in the log instead of leaving a ghost stream or viewer behind.
  */
 export async function sendStreamCommand(
-  backend: Pick<TeamSpeakBackend, "command" | "send">,
+  backend: Pick<TSBackend, "command" | "send">,
   logger: Logger,
-  command: string,
+  command: StreamCommand,
   options?: SendOptions,
 ): Promise<void> {
-  if (!ACKNOWLEDGED_STREAM_COMMANDS.has(command.split(" ", 1)[0] ?? "")) {
-    await backend.send(command, options);
+  if (!ACKNOWLEDGED_STREAM_COMMANDS.has(command.name)) {
+    await backend.send(buildCommand(command.name, command.params), options);
     return;
   }
   try {
     await backend.command(command, 5000, "background");
   } catch (error: unknown) {
-    logger.warn({ command: command.split(" ", 1)[0], err: error }, "TeamSpeak stream cleanup command failed");
+    logger.warn({ command: command.name, err: error }, "TeamSpeak stream cleanup command failed");
     throw error;
   }
 }

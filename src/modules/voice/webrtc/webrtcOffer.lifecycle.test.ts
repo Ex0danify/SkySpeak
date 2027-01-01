@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RTCPeerConnection } from "werift";
 import type { Logger } from "../../../infra/logging/logger.js";
 import type { VoiceConnection } from "../voiceTypes.js";
-import { WebRtcAudioSession } from "./webrtcAudioSession.js";
+import { WebRtcAudioSession } from "./audioSession.js";
 import { handleWebRtcOffer, handleWebRtcStop } from "./webrtcOffer.js";
 
 const logger: Logger = {
@@ -39,8 +39,7 @@ function fixture() {
     webrtc: null as WebRtcAudioSession | null,
     audio: {},
     ws: { readyState: 1 },
-    whisperActive: false,
-    whisperTargetIds: new Set<number>(),
+    whisper: { targetIds: new Set<number>(), active: false },
     tsClient: {
       setInputMuted: () => {
         const pending = deferred();

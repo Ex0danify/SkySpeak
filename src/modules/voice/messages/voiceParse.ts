@@ -1,5 +1,5 @@
 import { isRecord } from "../../../shared/typeGuards.js";
-import type { WebRtcSessionDescription } from "../webrtc/webrtcAudioSession.js";
+import type { WebRtcSessionDescription } from "../webrtc/audioSession.js";
 
 export function parseWebRtcOffer(raw: string): WebRtcSessionDescription | null {
   let value: unknown;

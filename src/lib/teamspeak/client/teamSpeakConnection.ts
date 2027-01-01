@@ -3,7 +3,7 @@ import { clientDisconnect, permissionList } from "../command/clientCommands.js";
 import { CommandScheduler, type CommandSchedulerOptions, type ScheduledCommandOptions } from "../command/commandScheduler.js";
 import { type CommandInput, CommandTracker, type CommandTrackerOptions } from "../command/commandTracker.js";
 import { abortReason } from "../errors/abortReason.js";
-import { TeamSpeakError, TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSError, TSTransportError } from "../errors/teamSpeakErrors.js";
 import type { TcpConnect } from "../fileTransfer/fileDownload.js";
 import type { DownloadRequest } from "../fileTransfer/fileTransferTickets.js";
 import { CONNECT_TIMEOUT_MS, runHandshake, type HandshakeConnection, type HandshakeOptions } from "../handshake/handshake.js";
@@ -26,7 +26,7 @@ import {
   type WhisperTargets,
 } from "./clientVoice.js";
 
-export interface TeamSpeakConnectionOptions extends Omit<HandshakeOptions, "signal" | "timeoutMs"> {
+export interface TSConnectionOptions extends Omit<HandshakeOptions, "signal" | "timeoutMs"> {
   /** Already resolved and checked by the caller. */
   address: UdpAddress;
   /** Handshake and welcome together. Default 20 s. */
@@ -49,8 +49,8 @@ export type ConnectionState = "idle" | "connecting" | "connected" | "closed";
  * session state already shows the change. A listener that throws does not stop the others or the
  * connection; its error is thrown again on a microtask.
  */
-export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
-  readonly #options: TeamSpeakConnectionOptions;
+export class TSConnection extends EventEmitter<ConnectionEventMap> {
+  readonly #options: TSConnectionOptions;
   readonly #clock;
   readonly #logger;
   readonly #session = new SessionState();
@@ -66,7 +66,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
   #welcomeFailure: Error | undefined;
   readonly #closeWaiters: (() => void)[] = [];
 
-  constructor(options: TeamSpeakConnectionOptions) {
+  constructor(options: TSConnectionOptions) {
     super();
     this.#options = options;
     this.#clock = options.transport?.clock ?? systemClock;
@@ -99,13 +99,13 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
 
   /** Resolves once the welcome is complete. Runs once per connection object. */
   connect(options: { signal?: AbortSignal } = {}): Promise<void> {
-    if (this.#state !== "idle") return Promise.reject(new TeamSpeakError("A TeamSpeakConnection connects only once"));
+    if (this.#state !== "idle") return Promise.reject(new TSError("A TSConnection connects only once"));
     this.#state = "connecting";
     this.#connecting = this.#connect(options.signal);
     return this.#connecting;
   }
 
-  /** Resolves with the answer rows, rejects with the TeamSpeakServerError for a refusal. */
+  /** Resolves with the answer rows, rejects with the TSServerError for a refusal. */
   command(input: CommandInput, options?: ScheduledCommandOptions): Promise<CommandRow[]> {
     if (this.#state === "idle" || this.#state === "connecting") return Promise.reject(this.#notConnected());
     return this.#scheduler.command(input, options);
@@ -127,7 +127,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
   async downloadAvatar(clientId: number, options: DownloadFileOptions): Promise<ClientAvatar | undefined> {
     if (this.#state !== "connected") throw this.#notConnected();
     const client = this.#session.client(clientId);
-    if (!client) throw new TeamSpeakError(`TeamSpeak client ${clientId} is not in view`);
+    if (!client) throw new TSError(`TeamSpeak client ${clientId} is not in view`);
     if (!client.avatar) return undefined;
     return this.#downloads.avatar(client, options);
   }
@@ -162,7 +162,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
       this.#state = "closed";
       this.#scheduler.close();
     } else if (this.#state === "connecting") {
-      this.#connectAbort?.abort(new TeamSpeakTransportError("closed", "TeamSpeak connection closed while connecting"));
+      this.#connectAbort?.abort(new TSTransportError("closed", "TeamSpeak connection closed while connecting"));
       await this.#connecting?.catch(() => undefined);
     } else if (this.#state === "connected") {
       this.#leaving ??= this.#leave(options.reasonMessage);
@@ -237,7 +237,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
     return new Promise((resolve, reject) => {
       const onAbort = () => done(abortReason(signal));
       const timer = this.#clock.setTimer(
-        () => done(new TeamSpeakTransportError("timeout", "TeamSpeak welcome did not finish in time")),
+        () => done(new TSTransportError("timeout", "TeamSpeak welcome did not finish in time")),
         Math.max(0, remainingMs),
       );
       const done = (error?: Error) => {
@@ -277,13 +277,13 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
     if (voice && voice.clientId !== this.#session.self.clientId) this.#emit(voice);
   }
 
-  #onClosed(error: TeamSpeakTransportError | undefined): void {
+  #onClosed(error: TSTransportError | undefined): void {
     const wasConnected = this.#state === "connected";
     this.#state = "closed";
     this.#scheduler.close(error);
-    this.#downloads.close(error ?? new TeamSpeakTransportError("closed", "TeamSpeak connection closed"));
+    this.#downloads.close(error ?? new TSTransportError("closed", "TeamSpeak connection closed"));
     if (!this.#session.welcomeComplete) {
-      this.#welcomeFailure = error ?? new TeamSpeakTransportError("closedByServer", "TeamSpeak closed the connection during the welcome");
+      this.#welcomeFailure = error ?? new TSTransportError("closedByServer", "TeamSpeak closed the connection during the welcome");
       this.#welcomeDone?.(this.#welcomeFailure);
     }
     for (const resolve of this.#closeWaiters.splice(0)) resolve();
@@ -303,7 +303,7 @@ export class TeamSpeakConnection extends EventEmitter<ConnectionEventMap> {
     }
   }
 
-  #notConnected(): TeamSpeakError {
-    return new TeamSpeakError(`TeamSpeak connection is ${this.#state}, not connected`);
+  #notConnected(): TSError {
+    return new TSError(`TeamSpeak connection is ${this.#state}, not connected`);
   }
 }

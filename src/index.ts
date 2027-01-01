@@ -54,7 +54,7 @@ async function runCommand(name: string, args: string[]): Promise<boolean> {
 async function runGateway(env: GatewayEnv): Promise<void> {
   const state = await openGateway(env);
   const { logger, database, gatewayEvents } = state;
-  const { webServer, adminSessions } = await buildWebServer(env, state);
+  const { webServer, adminLoginSessions } = await buildWebServer(env, state);
   await webServer.start();
 
   const shutdown = async (signal: string) => {
@@ -73,7 +73,7 @@ async function runGateway(env: GatewayEnv): Promise<void> {
     } finally {
       clearTimeout(timer);
     }
-    adminSessions.clear();
+    adminLoginSessions.clear();
     gatewayEvents.stopped(signal);
     database.close();
     process.exit(exitCode);
@@ -140,7 +140,7 @@ async function buildWebServer(env: GatewayEnv, state: GatewayState) {
   const identityLeases = new teamspeak.IdentityLeaseStore();
   const hasCert = existsSync(path.join(CERT_DIR, "cert.pem"));
   const voiceBridge = await buildVoiceBridge(env, state, joinTickets, identityLeases);
-  const { adminRouter, adminSessions } = await buildAdminRouter(env, state, voiceBridge, hasCert);
+  const { adminRouter, adminLoginSessions } = await buildAdminRouter(env, state, voiceBridge, hasCert);
 
   const webServer = createWebServer({
     host: env.host,
@@ -163,7 +163,7 @@ async function buildWebServer(env: GatewayEnv, state: GatewayState) {
     nextVisitorNumber: () => state.database.nextVisitorNumber(),
     visitorCount: () => state.database.getVisitorCount(),
   });
-  return { webServer, adminSessions };
+  return { webServer, adminLoginSessions };
 }
 
 async function buildVoiceBridge(
@@ -197,15 +197,15 @@ async function buildVoiceBridge(
 }
 
 async function buildAdminRouter(env: GatewayEnv, state: GatewayState, voiceBridge: VoiceBridge, tls: boolean) {
-  const { AdminLogin, AdminLoginRateLimiter, AdminRecordsService, AdminSessionStore, createAdminRouter } =
+  const { AdminLogin, AdminLoginRateLimiter, AdminRecordsService, AdminLoginSessionStore, createAdminRouter } =
     await import("./modules/admin/index.js");
   const webLogger = state.logger.child({ component: "web" });
   const records = new AdminRecordsService(state.database);
-  const adminSessions = new AdminSessionStore(() => records.sessionEpoch());
+  const adminLoginSessions = new AdminLoginSessionStore(() => records.sessionEpoch());
   const adminRouter = createAdminRouter({
     service: state.adminService,
     records,
-    sessions: adminSessions,
+    sessions: adminLoginSessions,
     login: new AdminLogin(state.adminService, records, new AdminLoginRateLimiter(), webLogger.child({ component: "admin-api" })),
     logger: webLogger,
     getActiveSessions: () => voiceBridge.getActiveCount(),
@@ -228,7 +228,7 @@ async function buildAdminRouter(env: GatewayEnv, state: GatewayState, voiceBridg
     trustProxy: env.trustProxy,
     startedAt: Date.now(),
   });
-  return { adminRouter, adminSessions };
+  return { adminRouter, adminLoginSessions };
 }
 
 function readPackageVersion(): string {

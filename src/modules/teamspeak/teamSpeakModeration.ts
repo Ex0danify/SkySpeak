@@ -7,11 +7,11 @@ import {
   setClientChannelGroup,
   type KickScope,
 } from "../../lib/teamspeak/index.js";
-import type { TeamSpeakBackend } from "./teamSpeakBackend.js";
+import type { TSBackend } from "./teamSpeakBackend.js";
 
 /** What an administrator does to other clients. The server decides whether the session may, a refusal rejects. */
-export class TeamSpeakModeration {
-  constructor(private readonly backend: TeamSpeakBackend) {}
+export class TSModeration {
+  constructor(private readonly backend: TSBackend) {}
 
   /** A channel kick sends the client to the default channel, a server kick disconnects it. */
   async kick(clientId: number, scope: KickScope, reason = ""): Promise<void> {

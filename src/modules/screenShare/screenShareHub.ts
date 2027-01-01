@@ -1,6 +1,6 @@
 import { WebSocket } from "ws";
-import { teamSpeakTargetKey } from "../../shared/teamSpeakTarget.js";
-import { buildTeamSpeakCommand } from "../teamspeak/index.js";
+import { tsTargetKey } from "../../shared/teamSpeakTarget.js";
+import { removeClientFromStream, requestStreamInfo, stopStream } from "../teamspeak/index.js";
 import type {
   FrameOf,
   ScreenShareStopReason,
@@ -17,9 +17,9 @@ export interface ScreenStreamRecord extends ScreenShareStreamDescription {
   viewerEntryIds: Set<string>;
   sourceClientId?: number;
   /** The gateway TS client that publishes a browser-owned stream to TS6. */
-  teamSpeakPublisherEntryId?: string;
+  tsPublisherEntryId?: string;
   /** The TS6 stream id paired with a stream a browser owns. */
-  teamSpeakStreamId?: string;
+  tsStreamId?: string;
   /** Native TS6 viewer client ids paired with a browser-owned stream. */
   nativeViewerClids: Set<number>;
 }
@@ -61,10 +61,18 @@ export class ScreenShareHub {
     }
   }
 
+  /** With nobody connected a native stream can end unseen, so the next session has to ask for streams again. */
+  reset(): void {
+    for (const queued of this.#queuedSignals.values()) queued.abort.abort();
+    this.#queuedSignals.clear();
+    this.screenStreams.clear();
+    this.screenStreamDiscoveryTargets.clear();
+  }
+
   /** The channel of a client on `targetKey`, from whichever session of this gateway can see it. */
   channelOfClient(targetKey: string, clientId: number): bigint | undefined {
     for (const participant of this.host.participants()) {
-      if (teamSpeakTargetKey(participant.target) !== targetKey) continue;
+      if (tsTargetKey(participant.target) !== targetKey) continue;
       const channelId = participant.clientChannelId?.(clientId);
       if (channelId !== undefined) return channelId;
     }
@@ -73,7 +81,7 @@ export class ScreenShareHub {
 
   /** The streams in the entry's channel, or in `channelId` while the entry is still being moved there. */
   listScreenStreamsFor(entry: ScreenShareParticipant, channelId: bigint = entry.tsClient.getChannelId()): ScreenShareStreamDescription[] {
-    const targetKey = teamSpeakTargetKey(entry.target);
+    const targetKey = tsTargetKey(entry.target);
     return [...this.screenStreams.values()]
       .filter((stream) => stream.targetKey === targetKey && stream.channelId === channelId)
       .map((stream) => this.describeScreenStream(stream));
@@ -135,7 +143,7 @@ export class ScreenShareHub {
 
   broadcastScreenMessage(stream: ScreenStreamRecord, message: ServerFrame, excludeEntryId?: string): void {
     for (const candidate of this.host.participants()) {
-      if (candidate.id === excludeEntryId || (candidate.target && teamSpeakTargetKey(candidate.target) !== stream.targetKey)) continue;
+      if (candidate.id === excludeEntryId || (candidate.target && tsTargetKey(candidate.target) !== stream.targetKey)) continue;
       // Streams are scoped to the source channel, don't leak a card or viewer roster to other channels.
       if (candidate.id !== stream.ownerEntryId) {
         try {
@@ -154,17 +162,10 @@ export class ScreenShareHub {
   }
 
   stopScreenStream(stream: ScreenStreamRecord, reason: ScreenShareStopReason): void {
-    if (stream.source === "browser" && stream.teamSpeakStreamId && stream.teamSpeakPublisherEntryId) {
-      const publisher = this.host.getParticipant(stream.teamSpeakPublisherEntryId);
+    if (stream.source === "browser" && stream.tsStreamId && stream.tsPublisherEntryId) {
+      const publisher = this.host.getParticipant(stream.tsPublisherEntryId);
       if (publisher) {
-        void publisher.tsClient
-          .sendProtocolCommand(
-            buildTeamSpeakCommand("stopstream", {
-              id: stream.teamSpeakStreamId,
-              reason: "1",
-            }),
-          )
-          .catch(() => undefined);
+        void publisher.tsClient.sendProtocolCommand(stopStream(stream.tsStreamId)).catch(() => undefined);
       }
     }
     this.dropQueuedSignals(stream);
@@ -182,16 +183,8 @@ export class ScreenShareHub {
     stream.viewerCount = this.screenShareViewerCount(stream);
     if (stream.source === "browser")
       this.sendToEntry(stream.ownerEntryId, { type: "screenShareViewerLeft", streamId: stream.streamId, viewerPeerId: entry.screenPeerId });
-    else if (!serverDropped) {
-      void entry.tsClient
-        .sendProtocolCommand(
-          buildTeamSpeakCommand("removeclientfromstream", {
-            id: stream.streamId,
-            clid: String(entry.tsClient.getClientId()),
-            reason: "1",
-          }),
-        )
-        .catch(() => undefined);
+    else if (!serverDropped && entry.tsClient.getClientId()) {
+      void entry.tsClient.sendProtocolCommand(removeClientFromStream(stream.streamId, entry.tsClient.getClientId())).catch(() => undefined);
     }
     this.sendToEntry(entry.id, { type: "screenShareLeft", streamId: stream.streamId });
     this.broadcastScreenMessage(stream, this.screenShareViewerCountMessage(stream));
@@ -209,7 +202,7 @@ export class ScreenShareHub {
   }
 
   reconcileScreenShareAfterClientMove(entry: ScreenShareParticipant, movedClientId: number, targetChannelId: bigint): void {
-    const targetKey = teamSpeakTargetKey(entry.target);
+    const targetKey = tsTargetKey(entry.target);
     // Every session hears every move on the server. The browser rules below only care about this
     // session's own client, the native rule is about the source client.
     const movedIsSelf = movedClientId === entry.tsClient.getClientId();
@@ -250,7 +243,7 @@ export class ScreenShareHub {
    */
   private askForStream(entry: ScreenShareParticipant, clientId: number): void {
     if (!entry.members.get(clientId)?.streaming) return;
-    entry.tsClient.sendProtocolCommand(`requeststreaminfo clid=${clientId}`).catch((error: unknown) => {
+    entry.tsClient.sendProtocolCommand(requestStreamInfo(clientId)).catch((error: unknown) => {
       this.host.logger.debug({ clientId, err: error }, "Could not query TeamSpeak screen stream");
     });
   }
@@ -265,7 +258,7 @@ export class ScreenShareHub {
   }
 
   private stopNativeStreamsOf(entry: ScreenShareParticipant, clientId: number, reason: ScreenShareStopReason): void {
-    const targetKey = teamSpeakTargetKey(entry.target);
+    const targetKey = tsTargetKey(entry.target);
     for (const stream of [...this.screenStreams.values()]) {
       if (stream.targetKey === targetKey && stream.source === "teamspeak" && stream.sourceClientId === clientId) {
         this.stopScreenStream(stream, reason);

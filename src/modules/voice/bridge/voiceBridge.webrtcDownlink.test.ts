@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RTCPeerConnection, useOPUS } from "werift";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { ask, enableWebRtc, joinVoice } from "../../../../test/support/voice.js";
-import { WebRtcMixer } from "../webrtc/webrtcMixer.js";
+import { WebRtcMixer } from "../webrtc/mixer.js";
 
 const gateways = useGateway();
 const browsers: RTCPeerConnection[] = [];

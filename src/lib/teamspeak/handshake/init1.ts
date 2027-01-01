@@ -35,6 +35,12 @@ export function init1Start(unixSeconds: number, random: Uint8Array): Buffer {
   return payload;
 }
 
+/** The step 0 random bytes a cookie step echoes, undefined for any other step. */
+export function init1CookieEcho(server: Buffer): Buffer | undefined {
+  if (server[0] !== Init1Step.cookie || server.length !== COOKIE_STEP_BYTES) return undefined;
+  return Buffer.from(server.subarray(1 + COOKIE_BYTES)).reverse();
+}
+
 export interface Init1Context {
   /** The random bytes of step 0, the server echoes them in reverse. */
   random: Uint8Array;
@@ -51,9 +57,7 @@ export type Init1Answer = { kind: "send"; payload: Buffer } | { kind: "restart" 
 export function answerInit1(server: Buffer, context: Init1Context): Init1Answer {
   switch (server[0]) {
     case Init1Step.cookie: {
-      if (server.length !== COOKIE_STEP_BYTES) return { kind: "ignore" };
-      const echo = server.subarray(1 + COOKIE_BYTES);
-      if (!echo.equals(Buffer.from(context.random).reverse())) return { kind: "ignore" };
+      if (!init1CookieEcho(server)?.equals(context.random)) return { kind: "ignore" };
       const payload = clientStep(Init1Step.cookieEcho, COOKIE_BYTES + RANDOM_BYTES);
       server.copy(payload, VERSION_BYTES + 1, 1);
       return { kind: "send", payload };

@@ -10,10 +10,11 @@ function connection(overrides: { canSpeak?: boolean; connected?: boolean; initia
     isConnected: vi.fn(() => overrides.connected ?? true),
     canSendText: vi.fn((scope: "channel" | "server") => allowed[scope]),
     permissions: vi.fn(() => [{ name: "b_client_channel_textmessage_send", value: 1 }]),
+    getClientId: vi.fn(() => 9),
   };
   const ctx = {
-    entry: { selfActivityAt: 0, canSpeak: true, canWriteChannel: true, canWriteServer: true, permissionsSent: "" },
-    state: { selfId: 9, initialStateSent: overrides.initialStateSent ?? true },
+    entry: { selfActivityAt: 0, permissions: { canSpeak: true, canWriteChannel: true, canWriteServer: true, sent: "" } },
+    state: { initialStateSent: overrides.initialStateSent ?? true },
     tsClient,
     send,
   } as unknown as VoiceConnection;
@@ -68,7 +69,7 @@ describe("syncTalkState", () => {
     tsClient.canSpeak.mockReturnValue(false);
     syncTalkState(ctx);
     expect(send).not.toHaveBeenCalled();
-    expect(ctx.entry.canSpeak).toBe(false);
+    expect(ctx.entry.permissions.canSpeak).toBe(false);
   });
 });
 
@@ -101,7 +102,7 @@ describe("syncChatState", () => {
     allowed.server = false;
     syncChatState(ctx);
     expect(send).not.toHaveBeenCalled();
-    expect(ctx.entry).toMatchObject({ canWriteChannel: true, canWriteServer: false });
+    expect(ctx.entry.permissions).toMatchObject({ canWriteChannel: true, canWriteServer: false });
   });
 });
 

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { generateIdentity, HandshakeError, TeamSpeakServerError } from "../../../lib/teamspeak/index.js";
+import { generateIdentity, HandshakeError, TSServerError } from "../../../lib/teamspeak/index.js";
 import { describe, expect, it, vi } from "vitest";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { joinVoice } from "../../../../test/support/voice.js";
 import { MAX_ACTIVE_SESSIONS } from "../../../shared/constants.js";
@@ -19,7 +19,7 @@ async function failedJoin(gateway: Gateway, payload: Partial<JoinTicketPayload> 
 
 describe("a join that TeamSpeak refuses", () => {
   const vault = { id: 4n, name: "Vault", password: "open-sesame" };
-  const guarded = () => new FakeTeamSpeakServer({ serverPassword: "sekret", channels: [{ id: 1n, name: "Lobby" }, vault] });
+  const guarded = () => new FakeTSServer({ serverPassword: "sekret", channels: [{ id: 1n, name: "Lobby" }, vault] });
 
   it("names the failure in `connectionFailed` before closing with 4003 and the same code as the reason", async () => {
     const gateway = await gateways.start({ ts: guarded() });
@@ -52,7 +52,7 @@ describe("a join that TeamSpeak refuses", () => {
 
   it("sends the level a server asks for along with IDENTITY_SECURITY_LEVEL_TOO_LOW", async () => {
     const gateway = await gateways.start();
-    const refusal = new TeamSpeakServerError({ id: 519, serverMessage: "could not validate client identity", extraMessage: "24" });
+    const refusal = new TSServerError({ id: 519, serverMessage: "could not validate client identity", extraMessage: "24" });
     gateway.ts.failNext("connect", new HandshakeError("clientinit", "the server refused", { cause: refusal }));
     const { messages, closed } = await failedJoin(gateway);
     expect(messages[0]).toMatchObject({ type: "connectionFailed", code: "IDENTITY_SECURITY_LEVEL_TOO_LOW", requiredLevel: 24 });
@@ -62,10 +62,10 @@ describe("a join that TeamSpeak refuses", () => {
   it.each([
     {
       what: "a nickname that is taken",
-      error: new TeamSpeakServerError({ id: 513, serverMessage: "nickname is already in use" }),
+      error: new TSServerError({ id: 513, serverMessage: "nickname is already in use" }),
       code: "NICKNAME_IN_USE",
     },
-    { what: "a full server", error: new TeamSpeakServerError({ id: 1796, serverMessage: "server is full" }), code: "SERVER_FULL" },
+    { what: "a full server", error: new TSServerError({ id: 1796, serverMessage: "server is full" }), code: "SERVER_FULL" },
     {
       what: "a host that does not resolve",
       error: Object.assign(new Error("getaddrinfo ENOTFOUND ts.test"), { code: "ENOTFOUND" }),
@@ -104,7 +104,7 @@ describe("a join the gateway refuses before TeamSpeak", () => {
   });
 
   it("closes with 4003 and TEAM_SPEAK_CLIENT_UNAVAILABLE when the client cannot even be created", async () => {
-    class BrokenServer extends FakeTeamSpeakServer {
+    class BrokenServer extends FakeTSServer {
       override readonly createClient = () => {
         throw new Error("no native library");
       };
@@ -116,7 +116,7 @@ describe("a join the gateway refuses before TeamSpeak", () => {
   });
 
   describe("when the client cannot be created", () => {
-    class BrokenServer extends FakeTeamSpeakServer {
+    class BrokenServer extends FakeTSServer {
       override readonly createClient = () => {
         throw new Error("no native library");
       };

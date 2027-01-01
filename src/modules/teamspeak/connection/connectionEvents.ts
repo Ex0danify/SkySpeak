@@ -1,0 +1,108 @@
+import type { EventEmitter } from "node:events";
+import { ReasonId, type ConnectionEventMap, type SessionClient, type SessionView } from "../../../lib/teamspeak/index.js";
+import { directoryClient, directorySnapshot } from "./directoryMapping.js";
+import { normalizeTSKickedReason } from "../errors/errors.js";
+import type { TSBackendEvents } from "../teamSpeakBackend.js";
+
+export interface EventSource {
+  readonly session: SessionView;
+  on<K extends keyof ConnectionEventMap>(type: K, listener: (...args: ConnectionEventMap[K]) => void): unknown;
+}
+
+const KICK_REASONS: ReadonlySet<number> = new Set([ReasonId.kickedFromChannel, ReasonId.kickedFromServer, ReasonId.banned]);
+
+/** Every change to the channels in view ends in a full snapshot. */
+function forwardChannelEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
+  const snapshot = () => target.emit("directorySnapshot", directorySnapshot(source.session));
+  const leaveOutOfView = (clients: readonly SessionClient[]) => {
+    for (const client of clients) target.emit("clientLeave", { id: client.id, reasonId: ReasonId.switched, reasonMsg: "", targetId: 0 });
+  };
+
+  source.on("welcomeComplete", snapshot);
+  source.on("channelCreated", snapshot);
+  source.on("channelEdited", snapshot);
+  source.on("channelMoved", snapshot);
+  source.on("channelsSubscribed", snapshot);
+  source.on("channelDeleted", (event) => {
+    leaveOutOfView(event.clients);
+    snapshot();
+  });
+  source.on("channelsUnsubscribed", (event) => {
+    leaveOutOfView(event.clients);
+    snapshot();
+  });
+}
+
+/**
+ * Hands the lib's session events on in TSClient's event shapes. The voice module only learns about
+ * channel changes from full snapshots, so every channel event is followed by one.
+ */
+export function forwardConnectionEvents(source: EventSource, target: EventEmitter<TSBackendEvents>): void {
+  forwardChannelEvents(source, target);
+
+  source.on("permissionsUpdated", () => target.emit("permissionsChanged"));
+  source.on("groupsUpdated", () => target.emit("groupsChanged"));
+  source.on("groupChanged", (event) =>
+    target.emit("groupChanged", {
+      kind: event.kind,
+      groupId: event.groupId,
+      clientId: event.clientId,
+      assigned: event.assigned,
+      invokerId: event.invoker?.id ?? 0,
+      invokerName: event.invoker?.name ?? "",
+    }),
+  );
+  source.on("clientEnter", (event) => target.emit("clientEnter", directoryClient(event.client)));
+  source.on("clientLeave", (event) =>
+    target.emit("clientLeave", {
+      id: event.client.id,
+      reasonId: event.reasonId,
+      reasonMsg: event.reasonMessage,
+      targetId: Number(event.toChannelId),
+    }),
+  );
+  source.on("clientMoved", (event) =>
+    target.emit("clientMoved", {
+      id: event.client.id,
+      targetChannelId: event.client.channelId,
+      reasonId: event.reasonId,
+      invokerId: event.invoker?.id ?? 0,
+      invokerName: event.invoker?.name ?? "",
+      invokerUid: event.invoker?.uid ?? "",
+    }),
+  );
+  source.on("clientUpdated", (event) => target.emit("clientUpdated", directoryClient(event.client)));
+  source.on("selfLeft", (event) => {
+    if (KICK_REASONS.has(event.reasonId)) {
+      target.emit("kicked", normalizeTSKickedReason(event.reasonMessage, event.reasonId, event.banTime));
+    }
+  });
+  source.on("textMessage", (event) =>
+    target.emit("textMessage", {
+      invokerName: event.invoker.name,
+      invokerId: event.invoker.id,
+      invokerUid: event.invoker.uid,
+      message: event.message,
+      targetMode: event.targetMode,
+      targetId: BigInt(event.targetClientId ?? 0),
+    }),
+  );
+  source.on("poked", (event) =>
+    target.emit("poked", {
+      invokerId: event.invoker.id,
+      invokerName: event.invoker.name,
+      invokerUid: event.invoker.uid,
+      message: event.message,
+    }),
+  );
+  source.on("notification", (event) => {
+    for (const row of event.command.rows) target.emit("rawNotification", { name: event.command.name, params: { ...row } });
+  });
+  source.on("streamNotification", (event) => target.emit("streamNotification", event.notification));
+  source.on("voice", (event) => {
+    // An empty frame ends a transmission. The downlink never got one from the old SDK and has no use for it.
+    if (event.data.length === 0) return;
+    target.emit("voiceData", { clientId: event.clientId, codec: event.codec, data: Buffer.from(event.data) });
+  });
+  source.on("closed", (event) => target.emit("disconnected", event.error));
+}

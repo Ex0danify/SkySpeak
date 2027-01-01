@@ -1,8 +1,8 @@
 import type { Logger } from "../../../infra/logging/logger.js";
-import { formatTeamSpeakTarget } from "../../../shared/teamSpeakTarget.js";
+import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import type { JoinTicketPayload } from "../../join/index.js";
 import type { ConfiguredAccelerationRelay } from "../../relay/index.js";
-import type { SessionRecorder } from "./voiceSessionRecorder.js";
+import type { SessionRecorder } from "./sessionRecorder.js";
 
 export interface ConnectingFacts {
   entryId: string;
@@ -17,8 +17,8 @@ export interface ConnectingFacts {
 /** Logs that a browser is connecting and opens its record in the session history. */
 export function announceConnecting(logger: Logger, recorder: SessionRecorder | undefined, facts: ConnectingFacts): void {
   const { entryId, nickname, clientIp, acceleration, userAgent } = facts;
-  const target = formatTeamSpeakTarget(facts.target);
-  const relayTarget = acceleration ? formatTeamSpeakTarget({ host: acceleration.relayHost, port: acceleration.relayPort }) : undefined;
+  const target = formatTSTarget(facts.target);
+  const relayTarget = acceleration ? formatTSTarget({ host: acceleration.relayHost, port: acceleration.relayPort }) : undefined;
   logger.info(
     {
       entryId,

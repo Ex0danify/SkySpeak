@@ -6,4 +6,4 @@ export {
   type ConfiguredAccelerationRelay,
 } from "./accelerationRelayClient.js";
 export { createAccelerationRelayServer } from "./accelerationRelayServer.js";
-export { pingTeamSpeakHost, pingTeamSpeakSession, type TeamSpeakPingResult } from "./networkProbe.js";
+export { pingTSHost, pingTSSession, type TSPingResult } from "./networkProbe.js";

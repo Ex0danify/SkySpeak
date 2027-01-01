@@ -1,6 +1,7 @@
-interface InputMuteTarget {
-  execCommand(command: string): Promise<unknown>;
-}
+import { clientUpdate } from "../../lib/teamspeak/index.js";
+import type { TSBackend } from "./teamSpeakBackend.js";
+
+type InputMuteTarget = Pick<TSBackend, "command">;
 
 /**
  * Keeps TeamSpeak's input mute in step with the browser. TeamSpeak drops all audio from an input-muted
@@ -34,7 +35,7 @@ export class InputMuteSync {
       if (!isCurrent()) return;
       const muted = this.micMuted && !this.accompanimentActive;
       if (muted === this.sent) return;
-      await target.execCommand(`clientupdate client_input_muted=${muted ? 1 : 0}`);
+      await target.command(clientUpdate({ inputMuted: muted }), undefined, "background");
       if (isCurrent()) this.sent = muted;
     });
     this.tail = run.catch(() => undefined);

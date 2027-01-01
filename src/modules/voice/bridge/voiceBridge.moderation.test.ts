@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FakeTeamSpeakServer } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer } from "../../../../test/support/fakeTsClient.js";
 import { moderationLog } from "../../../../test/support/fakeTsFiles.js";
 import { type Gateway, useGateway } from "../../../../test/support/gateway.js";
 import { ask, errorOf, joinVoice } from "../../../../test/support/voice.js";
@@ -7,7 +7,7 @@ import { ask, errorOf, joinVoice } from "../../../../test/support/voice.js";
 const gateways = useGateway();
 
 const newServer = () =>
-  new FakeTeamSpeakServer({
+  new FakeTSServer({
     channels: [
       { id: 1n, name: "Lobby" },
       { id: 2n, name: "Room A" },

@@ -6,13 +6,13 @@ import {
   type AdminLoginResponse,
   type AdminPasswordChangeRequest,
   type AdminPasswordChangeResponse,
-  type AdminSessionState,
+  type AdminLoginSessionState,
   type AdminStatus,
 } from "../../../protocol/http/index.js";
 import { clientRateLimitKey, isHttpsRequest, resolveClientIp } from "../../../infra/http/clientIp.js";
 import { requireCsrf, requireSameOrigin, sendAdminError } from "../adminMiddleware.js";
-import { asRecord, readOptionalString, readString } from "../adminRequestParsing.js";
-import type { AdminRouterOptions } from "../adminRouterOptions.js";
+import { asRecord, readOptionalString, readString } from "../requestParsing.js";
+import type { AdminRouterOptions } from "../routerOptions.js";
 
 /** The routes reachable without a session: status, session, login, change-password, logout. */
 export function registerAuthRoutes(router: Router, options: AdminRouterOptions): void {
@@ -21,7 +21,7 @@ export function registerAuthRoutes(router: Router, options: AdminRouterOptions):
     response.json({ initialized: options.service.isInitialized() });
   });
 
-  router.get(ADMIN_PATHS.session, (request, response: Response<AdminSessionState>) => {
+  router.get(ADMIN_PATHS.session, (request, response: Response<AdminLoginSessionState>) => {
     const session = options.sessions.get(request);
     response.json({
       initialized: options.service.isInitialized(),

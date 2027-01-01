@@ -1,8 +1,9 @@
 import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
-import { generateIdentity, TeamSpeakServerError, type Identity, type PermissionEntry } from "../../src/lib/teamspeak/index.js";
-import { normalizeTeamSpeakKickedReason } from "../../src/modules/teamspeak/index.js";
-import type { TeamSpeakProtocol } from "../../src/modules/teamspeak/index.js";
+import { generateIdentity, TSServerError, type Identity, type PermissionEntry } from "../../src/lib/teamspeak/index.js";
+import type { CommandRequest } from "../../src/lib/teamspeak/index.js";
+import { normalizeTSKickedReason } from "../../src/modules/teamspeak/index.js";
+import type { TSProtocol } from "../../src/modules/teamspeak/index.js";
 import type {
   TSChatScope,
   TSClient,
@@ -22,15 +23,15 @@ import {
   type FakeServerOptions,
 } from "./fakeTsClientScript.js";
 import { deliverChat, deliverVoice } from "./fakeTsChat.js";
-import { FakeGroups, fakeAvatar, fakeChannels, fakeGroupIcon, fakeModeration, fakePowers } from "./fakeTsFiles.js";
+import { FakeGroups, fakeAvatar, fakeChannels, fakeGroupIcon, fakeModeration, fakePowers, fakeProtocolCommand } from "./fakeTsFiles.js";
 
-const refused = (id: number, serverMessage: string) => new TeamSpeakServerError({ id, serverMessage });
+const refused = (id: number, serverMessage: string) => new TSServerError({ id, serverMessage });
 export { DEFAULT_FAKE_CHANNELS, FakeRemoteMember, type FakeChannel, type FakeOperation, type FakeServerOptions };
 /**
  * In-memory TS server and clients for voice bridge tests, with the real event order and the server's errors.
  * Models passwords, bans, kicks and guest permissions. Unchecked against a real server (layer 5): senders get no copy of their own text.
  */
-export class FakeTeamSpeakServer {
+export class FakeTSServer {
   readonly channels = new Map<bigint, FakeChannel>();
   readonly members = new Map<number, DirectoryClientInfo>();
   readonly connected = new Map<number, FakeTSClient>();
@@ -42,7 +43,7 @@ export class FakeTeamSpeakServer {
   readonly groups = new FakeGroups();
   serverPassword: string;
   guestsCanMove: boolean;
-  protocol: TeamSpeakProtocol;
+  protocol: TSProtocol;
   latencyMs: number;
   withholdSnapshot: boolean;
   defaultChannelId: bigint;
@@ -91,7 +92,7 @@ export class FakeTeamSpeakServer {
 
   /** A scripted member that is not backed by a bridge session. */
   addMember(nickname: string, channelId: bigint = this.defaultChannelId, uid = `remote-${nickname}`): FakeRemoteMember {
-    const member = this.register({ id: this.nextClientId++, nickname, uid, serverGroups: [], channelID: channelId });
+    const member = this.register({ id: this.nextClientId++, nickname, uid, serverGroups: [], channelId: channelId });
     this.broadcast("clientEnter", this.clientInfo(member));
     return new FakeRemoteMember(this, member);
   }
@@ -118,14 +119,14 @@ export class FakeTeamSpeakServer {
   moveMember(id: number, channelId: bigint, invoker?: DirectoryClientInfo): void {
     const member = this.members.get(id);
     if (!member) throw refused(512, "invalid clientID");
-    member.channelID = channelId;
+    member.channelId = channelId;
     this.broadcast("clientMoved", {
       id,
-      targetChannelID: channelId,
-      reasonID: invoker ? 1 : 0,
-      invokerID: invoker?.id ?? id,
+      targetChannelId: channelId,
+      reasonId: invoker ? 1 : 0,
+      invokerId: invoker?.id ?? id,
       invokerName: invoker?.nickname ?? member.nickname,
-      invokerUID: invoker?.uid ?? member.uid,
+      invokerUid: invoker?.uid ?? member.uid,
     });
   }
 
@@ -137,10 +138,10 @@ export class FakeTeamSpeakServer {
     this.broadcast("clientUpdated", { ...member });
   }
 
-  removeMember(id: number, reasonID = 8, reasonMsg = ""): void {
+  removeMember(id: number, reasonId = 8, reasonMsg = ""): void {
     if (!this.members.delete(id)) return;
     this.connected.delete(id);
-    this.broadcast("clientLeave", { id, reasonID, reasonMsg, targetID: 0 });
+    this.broadcast("clientLeave", { id, reasonId, reasonMsg, targetId: 0 });
   }
 
   deliverText(from: DirectoryClientInfo, scope: TSChatScope, message: string, targetId = 0n): void {
@@ -169,7 +170,7 @@ export class FakeTeamSpeakServer {
       nickname: member.nickname,
       uid: member.uid,
       serverGroups: member.serverGroups,
-      channelID: member.channelID,
+      channelId: member.channelId,
       id: member.id,
     };
   }
@@ -188,7 +189,7 @@ export class FakeTeamSpeakServer {
   }
 }
 
-/** Public surface of `TSClient`, backed by a `FakeTeamSpeakServer`. */
+/** Public surface of `TSClient`, backed by a `FakeTSServer`. */
 export class FakeTSClient extends EventEmitter {
   readonly sentVoice: { data: Buffer; codec: number }[] = [];
   readonly sentWhispers: { data: Buffer; clientIds: number[]; codec: number }[] = [];
@@ -203,7 +204,7 @@ export class FakeTSClient extends EventEmitter {
   private preferredChannelId = 0n;
 
   constructor(
-    readonly server: FakeTeamSpeakServer,
+    readonly server: FakeTSServer,
     readonly options: TSClientOptions,
   ) {
     super();
@@ -223,7 +224,7 @@ export class FakeTSClient extends EventEmitter {
       nickname: options.nickname,
       uid: this.uid,
       serverGroups: [],
-      channelID: channel.id,
+      channelId: channel.id,
     });
     server.connected.set(this.clientId, this);
     server.broadcast("clientEnter", server.clientInfo(member), this.clientId);
@@ -273,7 +274,7 @@ export class FakeTSClient extends EventEmitter {
     if (!this.server.members.has(clientId)) throw refused(512, "invalid clientID");
     this.pokes.push({ clientId, message });
     const self = this.self();
-    this.server.connected.get(clientId)?.emit("poked", { invokerName: self.nickname, invokerUID: self.uid, invokerID: self.id, message });
+    this.server.connected.get(clientId)?.emit("poked", { invokerName: self.nickname, invokerUid: self.uid, invokerId: self.id, message });
   }
 
   async setAway(away: boolean, message = ""): Promise<void> {
@@ -308,7 +309,7 @@ export class FakeTSClient extends EventEmitter {
     await this.server.step("switchChannel");
     const channel = this.server.channels.get(channelId);
     if (!channel) throw refused(768, "invalid channelID");
-    if (this.self().channelID === channelId) throw refused(770, "already member of channel");
+    if (this.self().channelId === channelId) throw refused(770, "already member of channel");
     if (channel.password && channel.password !== password) throw refused(781, "invalid password for channel");
     this.server.moveMember(this.clientId, channelId);
     this.preferredChannelId = channelId;
@@ -330,7 +331,7 @@ export class FakeTSClient extends EventEmitter {
   getClientId = (): number => this.clientId;
   moderation = () => fakeModeration(this);
   channels = () => fakeChannels(this);
-  getProtocol(): TeamSpeakProtocol | null {
+  getProtocol(): TSProtocol | null {
     return this.isUp ? this.server.protocol : null;
   }
   getServerName = (): string => (this.isUp ? "Fake Server" : "");
@@ -338,7 +339,7 @@ export class FakeTSClient extends EventEmitter {
     return this.identity.toString();
   }
   getChannelId(): bigint {
-    return this.server.members.get(this.clientId)?.channelID ?? 0n;
+    return this.server.members.get(this.clientId)?.channelId ?? 0n;
   }
   isConnected = (): boolean => this.isUp;
   canSpeak = (): boolean => true;
@@ -357,11 +358,7 @@ export class FakeTSClient extends EventEmitter {
     return this.server.onCommand(command, this);
   }
 
-  async sendProtocolCommand(command: string): Promise<void> {
-    this.ready();
-    this.protocolCommands.push(command);
-    this.server.onProtocolCommand(command, this);
-  }
+  sendProtocolCommand = (request: CommandRequest): Promise<void> => fakeProtocolCommand(this, request);
 
   getClientAvatar = (clientId: number, expectedUid = ""): Promise<TSClientAvatar | null> => fakeAvatar(this, clientId, expectedUid);
 
@@ -371,15 +368,15 @@ export class FakeTSClient extends EventEmitter {
     this.clientId = 0;
   }
 
-  /** @internal Called by `FakeTeamSpeakServer.kick`. */
+  /** @internal Called by `FakeTSServer.kick`. */
   receiveKick(reason: string, ban: boolean, banSeconds?: number): void {
     const id = this.clientId;
-    this.emit("clientLeave", { id, reasonID: ban ? 6 : 5, reasonMsg: reason, targetID: 0 });
-    this.emit("kicked", normalizeTeamSpeakKickedReason(reason, ban ? 6 : 5, banSeconds));
+    this.emit("clientLeave", { id, reasonId: ban ? 6 : 5, reasonMsg: reason, targetId: 0 });
+    this.emit("kicked", normalizeTSKickedReason(reason, ban ? 6 : 5, banSeconds));
     this.receiveDrop();
   }
 
-  /** @internal Called by `FakeTeamSpeakServer.drop`. */
+  /** @internal Called by `FakeTSServer.drop`. */
   receiveDrop(error?: Error): void {
     if (this.clientId) this.server.removeMember(this.clientId, 3);
     this.isUp = false;

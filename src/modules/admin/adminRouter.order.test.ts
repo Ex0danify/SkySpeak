@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { stubLogger } from "../../../test/support/adminService.js";
 import { createAdminRouter } from "./adminRouter.js";
 import type { AdminLogin } from "./adminLogin.js";
-import type { AdminRecordsService } from "./adminRecordsService.js";
+import type { AdminRecordsService } from "./recordsService.js";
 import type { AdminService } from "./adminService.js";
-import type { AdminSessionStore } from "./adminSession.js";
+import type { AdminLoginSessionStore } from "./adminSession.js";
 
 interface RouterLayer {
   route?: { path: string; methods: Record<string, boolean> };
@@ -14,7 +14,7 @@ function layers(): string[] {
   const router = createAdminRouter({
     service: {} as AdminService,
     records: {} as AdminRecordsService,
-    sessions: {} as AdminSessionStore,
+    sessions: {} as AdminLoginSessionStore,
     login: {} as AdminLogin,
     logger: stubLogger(),
     getActiveSessions: () => 0,

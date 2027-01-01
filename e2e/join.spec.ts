@@ -1,4 +1,4 @@
-import { TeamSpeakServerError } from "../src/lib/teamspeak/index.js";
+import { TSServerError } from "../src/lib/teamspeak/index.js";
 import { expect, test } from "./fixtures";
 import { expectInRoom, memberRow, submitJoin } from "./support";
 import { storageStateFor } from "./real/identities";
@@ -75,7 +75,7 @@ test.describe("join form", () => {
     await joinButton(page).click();
     await expectInRoom(page, "join-target");
     const self = [...gateway.ts.members.values()].find((member) => member.nickname === "join-target")!;
-    expect(gateway.ts.channels.get(self.channelID)?.name).toBe("Room B");
+    expect(gateway.ts.channels.get(self.channelId)?.name).toBe("Room B");
   });
 
   test("the channel of the link fills the form", async ({ page }) => {
@@ -87,11 +87,11 @@ test.describe("join form", () => {
     await submitJoin(page, "join-default");
     await expectInRoom(page, "join-default");
     const self = [...gateway.ts.members.values()].find((member) => member.nickname === "join-default")!;
-    expect(self.channelID).toBe(gateway.ts.defaultChannelId);
+    expect(self.channelId).toBe(gateway.ts.defaultChannelId);
   });
 
   test("a refused join shows the reason and its code, and the form stays usable", async ({ page, gateway }) => {
-    gateway.ts.failNext("connect", new TeamSpeakServerError({ id: 513, serverMessage: "nickname is already in use" }));
+    gateway.ts.failNext("connect", new TSServerError({ id: 513, serverMessage: "nickname is already in use" }));
     await submitJoin(page, "join-refused");
     await expect(page.getByText("NICKNAME_IN_USE")).toBeVisible();
     await expect(page.getByLabel("Your nickname")).toHaveValue("join-refused");
@@ -104,7 +104,7 @@ test.describe("join form", () => {
 
   // The form must not stay put without a visible reason, and for both suspected failures the reason is on screen.
   test("a ban is shown with its reason and code, and the form stays usable", async ({ page, gateway }) => {
-    gateway.ts.failNext("connect", new TeamSpeakServerError({ id: 3329, serverMessage: "you are banned" }));
+    gateway.ts.failNext("connect", new TSServerError({ id: 3329, serverMessage: "you are banned" }));
     await submitJoin(page, "join-banned");
     await expect(page.getByText("You are banned from this server, so the connection is refused")).toBeVisible();
     await expect(page.getByText("Error code: BANNED")).toBeVisible();

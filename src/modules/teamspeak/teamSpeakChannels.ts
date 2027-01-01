@@ -11,7 +11,7 @@ import {
   type ChannelType,
 } from "../../lib/teamspeak/index.js";
 import { isRecord } from "../../shared/typeGuards.js";
-import type { TeamSpeakBackend } from "./teamSpeakBackend.js";
+import type { TSBackend } from "./teamSpeakBackend.js";
 import type { TSRawNotification } from "./teamSpeakMessages.js";
 
 export type TSChannelSettings = ChannelSettings;
@@ -46,8 +46,8 @@ function typeOf(row: Record<string, string>): TSChannelType {
 }
 
 /** What someone with the rights does to the channel tree. The server decides whether the session may, a refusal rejects. */
-export class TeamSpeakChannels {
-  constructor(private readonly backend: TeamSpeakBackend) {}
+export class TSChannels {
+  constructor(private readonly backend: TSBackend) {}
 
   /** The server moves us into a temporary channel we create. */
   async create(settings: TSChannelSettings & { name: string }, parentId = 0n): Promise<void> {

@@ -1,3 +1,4 @@
+import type { StreamNotification } from "../command/streamNotifications.js";
 import type { ServerCommand } from "../wire/serverCommand.js";
 import type { ChannelFields, SessionChannel } from "./channelTree.js";
 import type { ClientFields, SessionClient } from "./clientRegistry.js";
@@ -61,6 +62,7 @@ export type SessionEvent =
   /** `targetMode` 1 private, 2 channel, 3 server. */
   | { type: "textMessage"; targetMode: number; targetClientId: number | undefined; message: string; invoker: Invoker }
   | { type: "poked"; message: string; invoker: Invoker }
+  | { type: "streamNotification"; notification: StreamNotification }
   /** Everything the session does not apply, as the server sent it. */
   | { type: "notification"; command: ServerCommand };
 

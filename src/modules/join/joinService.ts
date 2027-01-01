@@ -1,4 +1,4 @@
-import { teamSpeakTargetKey, type TeamSpeakTarget } from "../../shared/teamSpeakTarget.js";
+import { tsTargetKey, type TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { JoinTicketErrorCode } from "../../protocol/index.js";
 import type { JoinTicketRequest, UntrustedBody } from "../../protocol/http/index.js";
 import type { GatewayPolicy } from "./gatewayPolicy.js";
@@ -19,7 +19,7 @@ export interface JoinContext {
 
 /** Where the visitor goes and with what password. */
 interface Destination {
-  target: TeamSpeakTarget;
+  target: TSTarget;
   serverPassword: string;
   channel: string;
   /** The password was typed by the visitor, so the server's verdict on it feeds the backoff. */
@@ -52,7 +52,7 @@ export class JoinService {
     const destination = await this.resolveDestination(request, body, context);
     if (!destination) return refuse(request.invite ? "INVITE_INVALID" : "TARGET_NOT_ALLOWED");
 
-    const targetKey = teamSpeakTargetKey(destination.target);
+    const targetKey = tsTargetKey(destination.target);
     if (destination.typedPassword) {
       const waitMs = this.passwordBackoff.retryAfterMs(targetKey);
       if (waitMs > 0) return refuse("RATE_LIMITED", Math.ceil(waitMs / 1000));

@@ -1,4 +1,4 @@
-import type { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import type { TSTransportError } from "../errors/teamSpeakErrors.js";
 import type { SessionEvent } from "../session/sessionEvents.js";
 import type { VoiceEvent } from "./clientVoice.js";
 
@@ -8,7 +8,7 @@ import type { VoiceEvent } from "./clientVoice.js";
  */
 export interface ClosedEvent {
   type: "closed";
-  error: TeamSpeakTransportError | undefined;
+  error: TSTransportError | undefined;
 }
 
 export type ConnectionEvent = SessionEvent | ClosedEvent | VoiceEvent;

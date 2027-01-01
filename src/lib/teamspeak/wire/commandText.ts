@@ -1,4 +1,4 @@
-import { TeamSpeakTransportError } from "../errors/teamSpeakErrors.js";
+import { TSTransportError } from "../errors/teamSpeakErrors.js";
 import { escapeCommandValue, unescapeCommandValue } from "./commandEscape.js";
 import { type CommandRow, DEFAULT_MAX_COMMAND_ROWS, shareFirstRowFields, splitCommandRows } from "./commandRows.js";
 
@@ -60,8 +60,8 @@ export function buildCommand(name: string, params: CommandParams = {}, options: 
   return [rows.join("|"), ...flags].join(" ");
 }
 
-function malformed(message: string): TeamSpeakTransportError {
-  return new TeamSpeakTransportError("malformedData", message);
+function malformed(message: string): TSTransportError {
+  return new TSTransportError("malformedData", message);
 }
 
 export function parseCommand(text: string, options: ParseCommandOptions = {}): ParsedCommand {

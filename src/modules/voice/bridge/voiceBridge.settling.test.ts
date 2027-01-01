@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { FakeTeamSpeakServer, type FakeTSClient } from "../../../../test/support/fakeTsClient.js";
+import { FakeTSServer, type FakeTSClient } from "../../../../test/support/fakeTsClient.js";
 import { useGateway } from "../../../../test/support/gateway.js";
 import { joinVoice } from "../../../../test/support/voice.js";
 
@@ -24,7 +24,7 @@ const sessionCount = async (gateway: Awaited<ReturnType<typeof gateways.start>>)
 
 describe("a TeamSpeak drop while the session is still settling", () => {
   it("before the first directory snapshot ends the join with a failure instead of leaving the browser waiting", async () => {
-    const gateway = await gateways.start({ ts: new FakeTeamSpeakServer({ withholdSnapshot: true }) });
+    const gateway = await gateways.start({ ts: new FakeTSServer({ withholdSnapshot: true }) });
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));
     const client = await settlingClient(gateway);
 
@@ -39,7 +39,7 @@ describe("a TeamSpeak drop while the session is still settling", () => {
   });
 
   it("a kick in the same window is reported as the reason and is final", async () => {
-    const gateway = await gateways.start({ ts: new FakeTeamSpeakServer({ withholdSnapshot: true }) });
+    const gateway = await gateways.start({ ts: new FakeTSServer({ withholdSnapshot: true }) });
     const socket = await gateway.openVoice(gateway.ticket({ nickname: "alice" }));
     const client = await settlingClient(gateway);
 
