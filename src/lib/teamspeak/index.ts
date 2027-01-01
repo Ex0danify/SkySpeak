@@ -38,6 +38,7 @@ export {
   type HandshakeConnection,
   type HandshakeOptions,
 } from "./handshake/handshake.js";
+export { probeServer, type ProbeServerOptions, type ProbeServerResult } from "./handshake/probeServer.js";
 export {
   CommandTracker,
   type CommandInput,
