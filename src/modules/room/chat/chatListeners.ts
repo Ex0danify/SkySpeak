@@ -1,5 +1,5 @@
 import type { SendFrame } from "../../../protocol/index.js";
-import type { TSClient } from "../../teamspeak/index.js";
+import { TextMessageTarget, type TSClient } from "../../teamspeak/index.js";
 
 /** What the chat listeners need from a session. The event log belongs to the caller. */
 export interface ChatFeed {
@@ -12,7 +12,7 @@ export interface ChatFeed {
 export function registerChatListeners(feed: ChatFeed): void {
   feed.tsClient.on("textMessage", (message) => {
     const scope =
-      message.targetMode === 1 ? "private" : message.targetMode === 3 ? "server" : message.targetMode === 2 ? "channel" : "server";
+      message.targetMode === TextMessageTarget.client ? "private" : message.targetMode === TextMessageTarget.channel ? "channel" : "server";
     const targetId = message.targetId ?? 0n;
     // Channel notifications omit target and the SDK reports 0. Bind the message to this session's
     // current channel so it cannot leak into another one after a later switch.
