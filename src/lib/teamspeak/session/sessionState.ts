@@ -1,3 +1,4 @@
+import { parseStreamNotification } from "../command/streamNotifications.js";
 import type { ServerCommand } from "../wire/serverCommand.js";
 import type { CommandRow } from "../wire/commandRows.js";
 import { ChannelTree, type SessionChannel } from "./channelTree.js";
@@ -142,7 +143,7 @@ export class SessionState implements SessionView {
       this.#channelListFinished = true;
       return this.#checkWelcome();
     }
-    const events = applyNotification(this.#parts, command) ?? [{ type: "notification", command }];
+    const events = applyNotification(this.#parts, command) ?? unapplied(command);
     if (events.some((event) => event.type === "clientEnter" && event.client.id === this.#parts.selfId)) this.#selfEntered = true;
     return [...events, ...this.#checkWelcome()];
   }
@@ -152,4 +153,13 @@ export class SessionState implements SessionView {
     this.#welcomeComplete = true;
     return [{ type: "welcomeComplete" }];
   }
+}
+
+/** Events for a command that changes nothing in the session. */
+function unapplied(command: ServerCommand): SessionEvent[] {
+  const streams = command.rows.flatMap((row): SessionEvent[] => {
+    const notification = parseStreamNotification(command.name, row);
+    return notification ? [{ type: "streamNotification", notification }] : [];
+  });
+  return streams.length > 0 ? streams : [{ type: "notification", command }];
 }

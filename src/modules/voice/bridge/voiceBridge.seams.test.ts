@@ -250,8 +250,8 @@ describe("the TeamSpeak listener order", () => {
         "on:clientLeave",
         "on:clientMoved",
         "on:clientUpdated",
-        // rawNotification, voiceData (inline in VoiceBridge.attach)
-        "on:rawNotification",
+        // streamNotification, voiceData (inline in VoiceBridge.attach)
+        "on:streamNotification",
         "on:voiceData",
         // registerChatListeners
         "on:textMessage",

@@ -98,6 +98,7 @@ export function forwardConnectionEvents(source: EventSource, target: EventEmitte
   source.on("notification", (event) => {
     for (const row of event.command.rows) target.emit("rawNotification", { name: event.command.name, params: { ...row } });
   });
+  source.on("streamNotification", (event) => target.emit("streamNotification", event.notification));
   source.on("voice", (event) => {
     // An empty frame ends a transmission. The downlink never got one from the old SDK and has no use for it.
     if (event.data.length === 0) return;

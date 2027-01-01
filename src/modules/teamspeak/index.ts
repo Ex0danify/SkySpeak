@@ -9,7 +9,6 @@ export {
   type TSDirectorySnapshot,
   type TSGroup,
   type TSGroupChange,
-  type TSRawNotification,
   type TSVoiceData,
 } from "./teamSpeakClient.js";
 export { TSProbeError, probeTS } from "./teamSpeakProbe.js";
@@ -22,6 +21,7 @@ export {
   stopStream,
   streamSignaling,
   type CommandRequest,
+  type StreamNotification,
 } from "../../lib/teamspeak/index.js";
 export { identityFromString, VoiceCodec, type Identity } from "../../lib/teamspeak/index.js";
 export { generateIdentityAsync, type IdentitySearchOptions } from "../../lib/teamspeak/index.js";

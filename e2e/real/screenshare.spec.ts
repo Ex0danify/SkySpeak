@@ -190,8 +190,8 @@ test.describe("screen share with a stand-in client", () => {
     standIn = undefined;
   });
 
-  const answerSdp = (params: Record<string, string>): string => {
-    const signal = JSON.parse(params.json) as { cmd: string; args: { answer?: string } };
+  const answerSdp = ({ json }: { json: string }): string => {
+    const signal = JSON.parse(json) as { cmd: string; args: { answer?: string } };
     return signal.cmd === "answer" ? (signal.args.answer ?? "") : "";
   };
 
@@ -211,10 +211,11 @@ test.describe("screen share with a stand-in client", () => {
       audio: "0",
     });
     const own = standIn.clientId;
-    const { id } = await standIn.next("notifystreamstarted", (params) => params.clid === own);
+    const { streamId: id } = await standIn.next("started", (stream) => String(stream.clientId) === own);
     await watchButton(alice.page).click();
 
-    const { clid: viewer } = await standIn.next("notifyjoinstreamrequest", (params) => params.id === id);
+    const request = await standIn.next("joinRequest", (notification) => notification.streamId === id);
+    const viewer = String(request.clientId);
     await standIn.send("respondjoinstreamrequest", {
       id,
       clid: viewer,
@@ -222,11 +223,11 @@ test.describe("screen share with a stand-in client", () => {
       offer: await videoOffer(alice.page),
       decision: "1",
     });
-    const answer = await standIn.next("notifystreamsignaling", (params) => answerSdp(params) !== "");
+    const answer = await standIn.next("signaling", (signal) => answerSdp(signal) !== "");
     expect(answerSdp(answer)).toMatch(/^v=0/);
 
     await alice.page.getByRole("button", { name: "Exit viewer" }).click();
-    await standIn.next("notifystreamclientleft", (params) => params.clid === viewer);
+    await standIn.next("clientLeft", (notification) => String(notification.clientId) === viewer);
 
     await standIn.send("stopstream", { id, reason: "1" });
     await expect(watchButton(alice.page)).toHaveCount(0);
@@ -240,7 +241,9 @@ test.describe("screen share with a stand-in client", () => {
     const own = standIn.clientId;
 
     await shareAndWatch(alice, bob);
-    const { id, clid: publisher } = await standIn.next("notifystreamstarted", (params) => params.clid !== own);
+    const stream = await standIn.next("started", (notification) => String(notification.clientId) !== own);
+    const id = stream.streamId;
+    const publisher = String(stream.clientId);
     const viewers = player(bob.page).getByLabel("Current viewers");
     // The badge shows the count and then the viewers' initials.
     const viewerCount = (count: number) => new RegExp(String.raw`^\s*${count}\D*$`);
@@ -255,7 +258,7 @@ test.describe("screen share with a stand-in client", () => {
       volume: "0",
       hidden: "0",
     });
-    const response = await standIn.next("notifyrespondjoinstreamrequest", (params) => params.id === id);
+    const response = await standIn.next("joinResponse", (notification) => notification.streamId === id);
     expect(response.offer).toMatch(/^v=0/);
     await expect(viewers).toHaveText(viewerCount(2));
 
@@ -269,6 +272,6 @@ test.describe("screen share with a stand-in client", () => {
 
     await stopButton(alice.page).click();
     await confirmStop(alice.page).click();
-    await standIn.next("notifystreamstopped", (params) => params.id === id);
+    await standIn.next("stopped", (notification) => notification.streamId === id);
   });
 });

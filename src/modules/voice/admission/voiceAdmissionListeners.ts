@@ -1,4 +1,4 @@
-import { handleRawScreenNotification, type ScreenShareHub } from "../../screenShare/index.js";
+import { handleStreamNotification, type ScreenShareHub } from "../../screenShare/index.js";
 import type { SessionTeardownReason } from "../session/voiceSessionManager.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { handleVoiceData } from "../audio/audioDownlink.js";
@@ -65,8 +65,8 @@ export function registerListeners(ctx: VoiceConnection, deps: ListenerDeps): voi
   ctx.state.realtimeReady = true;
   registerVoiceDirectory(ctx, deps.directoryDeps);
   registerMemberChanges(ctx, deps.directoryDeps);
-  ctx.tsClient.on("rawNotification", (notification) => {
-    handleRawScreenNotification(deps.screenHub, ctx.entry, notification);
+  ctx.tsClient.on("streamNotification", (notification) => {
+    handleStreamNotification(deps.screenHub, ctx.entry, notification);
   });
   ctx.tsClient.on("voiceData", (data) => handleVoiceData(ctx, data));
   registerChatListeners({

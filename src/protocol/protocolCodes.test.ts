@@ -24,6 +24,7 @@ const SEND_SITES = [
   "../modules/screenShare/screenShareProtocol.ts",
   "../modules/screenShare/screenSharePublish.ts",
   "../modules/screenShare/screenShareNative.ts",
+  "../modules/screenShare/screenShareNotifications.ts",
 ];
 
 // English-only `audioError` frame detail, not a catalog code (pinned in voiceBridge.seams.test.ts).

@@ -80,6 +80,7 @@ async function connected(serverOptions: LoopbackServerOptions = {}) {
     "textMessage",
     "poked",
     "rawNotification",
+    "streamNotification",
     "voiceData",
   ] as const)
     (backend as EventEmitter).on(type, (payload: unknown) => events.push({ type, payload } as Recorded));
@@ -231,7 +232,8 @@ describe("ConnectionBackend on the loopback server", () => {
     await push(
       cmd("notifytextmessage", { targetmode: 1, msg: "hi there", target: 3, invokerid: 7, invokername: "Other", invokeruid: "o" }),
       cmd("notifyclientpoke", { msg: "hey", invokerid: 7, invokername: "Other", invokeruid: "o" }),
-      cmd("notifystreamstarted", { id: 1, clid: 7 }, { id: 2, clid: 8 }),
+      cmd("notifysomethingnew", { a: 1 }, { a: 2 }),
+      cmd("notifystreamstopped", { id: "s1" }),
     );
     expect(events).toEqual([
       {
@@ -239,8 +241,9 @@ describe("ConnectionBackend on the loopback server", () => {
         payload: { invokerName: "Other", invokerId: 7, invokerUid: "o", message: "hi there", targetMode: 1, targetId: 3n },
       },
       { type: "poked", payload: { invokerId: 7, invokerName: "Other", invokerUid: "o", message: "hey" } },
-      { type: "rawNotification", payload: { name: "notifystreamstarted", params: { id: "1", clid: "7" } } },
-      { type: "rawNotification", payload: { name: "notifystreamstarted", params: { id: "2", clid: "8" } } },
+      { type: "rawNotification", payload: { name: "notifysomethingnew", params: { a: "1" } } },
+      { type: "rawNotification", payload: { name: "notifysomethingnew", params: { a: "2" } } },
+      { type: "streamNotification", payload: { kind: "stopped", streamId: "s1" } },
     ]);
   });
 

@@ -160,7 +160,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
   private attachBackendListeners(backend: TSBackend): void {
     backend.on("voiceData", (data) => this.emit("voiceData", data));
     backend.on("directorySnapshot", (snapshot) => this.emit("directorySnapshot", snapshot));
-    backend.on("rawNotification", (notification) => this.emit("rawNotification", notification));
+    backend.on("streamNotification", (notification) => this.emit("streamNotification", notification));
     backend.on("textMessage", (message) => this.emit("textMessage", message));
     backend.on("poked", (poke) => this.emit("poked", poke));
     backend.on("clientEnter", (info) => this.emit("clientEnter", info));

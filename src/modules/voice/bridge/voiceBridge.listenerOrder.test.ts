@@ -14,7 +14,7 @@ const IN_ORDER = [
   "clientMoved",
   "clientUpdated",
   // Screen share and audio
-  "rawNotification",
+  "streamNotification",
   "voiceData",
   // Chat
   "textMessage",
