@@ -1,17 +1,16 @@
 import type { Page } from "@playwright/test";
-import { buildCommand } from "../../src/lib/teamspeak/index.js";
+import { buildCommand, type StreamNotification } from "../../src/lib/teamspeak/index.js";
 import type { TSClient } from "../../src/modules/teamspeak/teamSpeakClient";
-import type { TSRawNotification } from "../../src/modules/teamspeak/teamSpeakMessages";
 import { poll } from "../support/poll";
 import { connectAs } from "./provision";
 import type { RealServer } from "./server";
 
 /** A scripted stand-in for a TeamSpeak client. It is not the real client. */
 export class StandIn {
-  readonly #received: TSRawNotification[] = [];
+  readonly #received: StreamNotification[] = [];
 
   private constructor(private readonly client: TSClient) {
-    client.on("rawNotification", (notification) => this.#received.push(notification));
+    client.on("streamNotification", (notification) => this.#received.push(notification));
   }
 
   static async join(server: RealServer, channelId: string, nickname: string): Promise<StandIn> {
@@ -30,14 +29,18 @@ export class StandIn {
     await this.client.execCommandWithResponse(buildCommand(command, params));
   }
 
-  /** The parameters of the next notification called `name` that `accept` takes. Each one is handed out once. */
-  async next(name: string, accept: (params: Record<string, string>) => boolean = () => true): Promise<Record<string, string>> {
+  /** The next notification of `kind` that `accept` takes. Each one is handed out once. */
+  async next<Kind extends StreamNotification["kind"]>(
+    kind: Kind,
+    accept: (notification: Extract<StreamNotification, { kind: Kind }>) => boolean = () => true,
+  ): Promise<Extract<StreamNotification, { kind: Kind }>> {
+    type Wanted = Extract<StreamNotification, { kind: Kind }>;
     const index = await poll(
-      () => this.#received.findIndex((entry) => entry.name === name && accept(entry.params)),
+      () => this.#received.findIndex((entry) => entry.kind === kind && accept(entry as Wanted)),
       (found) => found >= 0,
-      { timeoutMs: 10_000, message: `the stand-in to get ${name}` },
+      { timeoutMs: 10_000, message: `the stand-in to get a ${kind} notification` },
     );
-    return this.#received.splice(index, 1)[0].params;
+    return this.#received.splice(index, 1)[0] as Wanted;
   }
 
   leave(): Promise<void> {

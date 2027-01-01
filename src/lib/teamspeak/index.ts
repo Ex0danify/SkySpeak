@@ -101,6 +101,7 @@ export {
   type JoinStreamResponse,
   type StreamSetup,
 } from "./command/streamCommands.js";
+export { parseStreamNotification, type StreamNotification } from "./command/streamNotifications.js";
 export { type ChannelFields, type SessionChannel } from "./session/channelTree.js";
 export { type ClientFields, type SessionClient } from "./session/clientRegistry.js";
 export { type Invoker } from "./session/propertyFields.js";

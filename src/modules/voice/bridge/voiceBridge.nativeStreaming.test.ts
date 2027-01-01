@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { notifyStream } from "../../../../test/support/fakeTsFiles.js";
 import { useGateway } from "../../../../test/support/gateway.js";
 import { ask, joinVoice, type VoiceSession } from "../../../../test/support/voice.js";
 import type { JsonMessage } from "../../../../test/support/wsClient.js";
@@ -44,10 +45,7 @@ describe("a member who shares a screen in another channel", () => {
     const viewer = await joinVoice(gateway, { nickname: "viewer" });
     sharer.update({ streaming: true });
     const mark = viewer.socket.mark();
-    viewer.client.emit("rawNotification", {
-      name: "notifystreamstarted",
-      params: { id: "ts-gone", clid: String(sharer.id), name: "Gone soon", audio: "0" },
-    });
+    notifyStream(viewer.client, "notifystreamstarted", { id: "ts-gone", clid: String(sharer.id), name: "Gone soon", audio: "0" });
     await viewer.socket.waitForMessage("screenShareStarted", { after: mark });
 
     sharer.update({ streaming: false });
@@ -65,10 +63,7 @@ describe("a share that is already running when the session changes channel", () 
     gateway.ts.onProtocolCommand = (command, client) => {
       // Like TeamSpeak, only answer a client that is in the sharer's channel.
       if (command === `requeststreaminfo clid=${sharer.id}` && client.getChannelId() === 3n)
-        client.emit("rawNotification", {
-          name: "notifystreaminfo",
-          params: { id: "ts-running", clid: String(sharer.id), name: "Running", audio: "0" },
-        });
+        notifyStream(client, "notifystreaminfo", { id: "ts-running", clid: String(sharer.id), name: "Running", audio: "0" });
     };
     const viewer = await joinVoice(gateway, { nickname: "viewer" });
     const before = viewer.client.protocolCommands.length;
