@@ -38,6 +38,7 @@ export {
   type HandshakeConnection,
   type HandshakeOptions,
 } from "./handshake/handshake.js";
+export { probeServer, type ProbeServerOptions, type ProbeServerResult } from "./handshake/probeServer.js";
 export {
   CommandTracker,
   type CommandInput,
@@ -89,6 +90,18 @@ export {
   type ChannelSettings,
   type ChannelType,
 } from "./command/channelCommands.js";
+export {
+  joinStreamRequest,
+  removeClientFromStream,
+  requestStreamInfo,
+  respondJoinStreamRequest,
+  setupStream,
+  stopStream,
+  streamSignaling,
+  type JoinStreamResponse,
+  type StreamSetup,
+} from "./command/streamCommands.js";
+export { parseStreamNotification, type StreamNotification } from "./command/streamNotifications.js";
 export { type ChannelFields, type SessionChannel } from "./session/channelTree.js";
 export { type ClientFields, type SessionClient } from "./session/clientRegistry.js";
 export { type Invoker } from "./session/propertyFields.js";

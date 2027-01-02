@@ -160,9 +160,9 @@ describe("after connect", () => {
 
   it("forwards notifications the session does not apply", async () => {
     const { clock, connection, server, events } = await connected();
-    server.handler.sendCommand(Buffer.from("notifystreamstarted streamid=7 clid=3"));
+    server.handler.sendCommand(Buffer.from("notifysomethingnew a=7"));
     await run(clock, 100);
-    expect(events).toMatchObject([{ type: "notification", command: { name: "notifystreamstarted" } }]);
+    expect(events).toMatchObject([{ type: "notification", command: { name: "notifysomethingnew" } }]);
     expect(connection.state).toBe("connected");
   });
 

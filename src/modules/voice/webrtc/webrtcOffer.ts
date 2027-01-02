@@ -3,8 +3,9 @@ import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
 import type { VoiceCodec } from "../../teamspeak/index.js";
 import type { VoiceConnection } from "../voiceTypes.js";
 import { reportSelfActivity } from "../selfActivity.js";
-import { resolveWebRtcPublicAddresses } from "./webrtcPublicAddresses.js";
-import { WebRtcAudioSession, type WebRtcSessionDescription } from "./webrtcAudioSession.js";
+import { whisperRecipients } from "../whisper.js";
+import { resolveWebRtcPublicAddresses } from "./publicAddresses.js";
+import { WebRtcAudioSession, type WebRtcSessionDescription } from "./audioSession.js";
 
 /** Counts offers and stops per connection. An offer that waits on an await checks it afterwards and gives up if it was overtaken. */
 const generations = new WeakMap<object, number>();
@@ -16,7 +17,8 @@ const bumpGeneration = (entry: object): number => {
 
 /** An empty payload is how TeamSpeak learns the speaker stopped. */
 function sendUplink(entry: VoiceConnection["entry"], data: Buffer, codec: VoiceCodec): void {
-  if (entry.whisper.active && entry.whisper.targetIds.size) entry.tsClient.sendWhisper(data, [...entry.whisper.targetIds], codec);
+  const recipients = whisperRecipients(entry.whisper);
+  if (recipients) entry.tsClient.sendWhisper(data, recipients, codec);
   else entry.tsClient.sendVoice(data, codec);
 }
 

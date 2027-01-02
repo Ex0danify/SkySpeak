@@ -1,6 +1,6 @@
 import { WebSocket } from "ws";
 import { tsTargetKey } from "../../shared/teamSpeakTarget.js";
-import { buildTSCommand } from "../teamspeak/index.js";
+import { removeClientFromStream, requestStreamInfo, stopStream } from "../teamspeak/index.js";
 import type {
   FrameOf,
   ScreenShareStopReason,
@@ -59,6 +59,14 @@ export class ScreenShareHub {
       queued.abort.abort();
       this.#queuedSignals.delete(key);
     }
+  }
+
+  /** With nobody connected a native stream can end unseen, so the next session has to ask for streams again. */
+  reset(): void {
+    for (const queued of this.#queuedSignals.values()) queued.abort.abort();
+    this.#queuedSignals.clear();
+    this.screenStreams.clear();
+    this.screenStreamDiscoveryTargets.clear();
   }
 
   /** The channel of a client on `targetKey`, from whichever session of this gateway can see it. */
@@ -157,14 +165,7 @@ export class ScreenShareHub {
     if (stream.source === "browser" && stream.tsStreamId && stream.tsPublisherEntryId) {
       const publisher = this.host.getParticipant(stream.tsPublisherEntryId);
       if (publisher) {
-        void publisher.tsClient
-          .sendProtocolCommand(
-            buildTSCommand("stopstream", {
-              id: stream.tsStreamId,
-              reason: "1",
-            }),
-          )
-          .catch(() => undefined);
+        void publisher.tsClient.sendProtocolCommand(stopStream(stream.tsStreamId)).catch(() => undefined);
       }
     }
     this.dropQueuedSignals(stream);
@@ -182,16 +183,8 @@ export class ScreenShareHub {
     stream.viewerCount = this.screenShareViewerCount(stream);
     if (stream.source === "browser")
       this.sendToEntry(stream.ownerEntryId, { type: "screenShareViewerLeft", streamId: stream.streamId, viewerPeerId: entry.screenPeerId });
-    else if (!serverDropped) {
-      void entry.tsClient
-        .sendProtocolCommand(
-          buildTSCommand("removeclientfromstream", {
-            id: stream.streamId,
-            clid: String(entry.tsClient.getClientId()),
-            reason: "1",
-          }),
-        )
-        .catch(() => undefined);
+    else if (!serverDropped && entry.tsClient.getClientId()) {
+      void entry.tsClient.sendProtocolCommand(removeClientFromStream(stream.streamId, entry.tsClient.getClientId())).catch(() => undefined);
     }
     this.sendToEntry(entry.id, { type: "screenShareLeft", streamId: stream.streamId });
     this.broadcastScreenMessage(stream, this.screenShareViewerCountMessage(stream));
@@ -250,7 +243,7 @@ export class ScreenShareHub {
    */
   private askForStream(entry: ScreenShareParticipant, clientId: number): void {
     if (!entry.members.get(clientId)?.streaming) return;
-    entry.tsClient.sendProtocolCommand(`requeststreaminfo clid=${clientId}`).catch((error: unknown) => {
+    entry.tsClient.sendProtocolCommand(requestStreamInfo(clientId)).catch((error: unknown) => {
       this.host.logger.debug({ clientId, err: error }, "Could not query TeamSpeak screen stream");
     });
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { TSServerError } from "../../src/lib/teamspeak/index.js";
+import { requestStreamInfo, TSServerError } from "../../src/lib/teamspeak/index.js";
 import type { TSChatMessage, TSClientOptions, TSVoiceData } from "../../src/modules/teamspeak/teamSpeakClient.js";
 import { FakeTSServer, type FakeTSClient } from "./fakeTsClient.js";
 
@@ -205,7 +205,7 @@ describe("operations outside a session and injected failures", () => {
       seen.push(command);
     };
     await expect(alice.execCommandWithResponse("version")).resolves.toEqual([{ version: "6.0.0" }]);
-    await alice.sendProtocolCommand("requeststreaminfo clid=2");
+    await alice.sendProtocolCommand(requestStreamInfo(2));
     expect(alice.commands).toEqual(["version"]);
     expect(alice.protocolCommands).toEqual(["requeststreaminfo clid=2"]);
     expect(seen).toEqual(["requeststreaminfo clid=2"]);

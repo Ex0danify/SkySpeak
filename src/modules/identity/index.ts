@@ -1,1 +1,1 @@
-export { IdentityMintQueue, QueueFullError } from "./identityMintQueue.js";
+export { IdentityMintQueue, QueueFullError } from "./mintQueue.js";

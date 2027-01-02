@@ -4,19 +4,27 @@ import { MESSAGE_CODES } from "./protocolCodes.js";
 
 // Every file that puts a user-visible code on the wire.
 const SEND_SITES = [
+  "../modules/voice/whisper.ts",
   "../modules/voice/messages/voiceProtocol.ts",
   "../modules/voice/messages/voiceCommands.ts",
-  "../modules/voice/messages/voiceModeration.ts",
-  "../modules/voice/messages/voiceChannelProtocol.ts",
-  "../modules/voice/messages/voiceChannels.ts",
-  "../modules/voice/messages/voiceMessageRouter.ts",
-  "../modules/voice/messages/voiceLinkPreview.ts",
+  "../modules/room/chat/messaging.ts",
+  "../shared/payloadChecks.ts",
+  "../modules/room/channels/switchChannel.ts",
+  "../modules/room/moderation/moderation.ts",
+  "../modules/room/moderation/moderationChecks.ts",
+  "../modules/room/moderation/moveClient.ts",
+  "../modules/room/channels/channelChecks.ts",
+  "../modules/room/channels/channelCommands.ts",
+  "../modules/voice/messages/messageRouter.ts",
+  "../modules/room/chat/chatChecks.ts",
+  "../modules/room/chat/linkPreview.ts",
   "../modules/linkPreview/previewErrorCode.ts",
-  "../modules/voice/session/voiceFailures.ts",
+  "../modules/room/operationError.ts",
   "../modules/voice/audio/audioUplink.ts",
   "../modules/screenShare/screenShareProtocol.ts",
   "../modules/screenShare/screenSharePublish.ts",
   "../modules/screenShare/screenShareNative.ts",
+  "../modules/screenShare/screenShareNotifications.ts",
 ];
 
 // English-only `audioError` frame detail, not a catalog code (pinned in voiceBridge.seams.test.ts).

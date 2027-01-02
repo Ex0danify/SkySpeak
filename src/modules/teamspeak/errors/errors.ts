@@ -2,7 +2,7 @@ import { banSecondsFromNotice } from "./banNotice.js";
 import { requiredLevelFromNotice } from "./identityLevelNotice.js";
 import { collectDiagnostics, diagnosticText, type TSErrorDiagnostics } from "./errorDiagnostics.js";
 import type { ClientConnectionFailureCode } from "../../../protocol/index.js";
-import { TSTransportError, type TSTransportErrorCode } from "../../../lib/teamspeak/index.js";
+import { ReasonId, TSErrorId, TSTransportError, type TSTransportErrorCode } from "../../../lib/teamspeak/index.js";
 
 export type GatewayErrorCode =
   | "invalid_target"
@@ -45,41 +45,41 @@ export class GatewayError extends Error {
 }
 
 /**
- * TeamSpeak server error ids (SDK public_errors.h, same for TS3 and TS6) we can name exactly.
+ * TeamSpeak server error ids.
  * Missing ids fall through to the text heuristics and end up as unknown with the raw detail.
  */
 export const TS_SERVER_ERROR_IDS: Readonly<Record<string, GatewayErrorCode>> = {
-  "513": "nickname_in_use",
-  "515": "server_full",
-  "519": "identity_security_level_too_low",
-  "520": "authentication_failed",
-  "521": "identity_limit_reached",
-  "522": "client_version_outdated",
-  "524": "flooding",
-  // 1541 is the generic invalid parameter size, the connect path decides if it means a nickname.
-  "1536": "invalid_parameter_size",
-  "1537": "invalid_parameter_size",
-  "1538": "invalid_parameter_size",
-  "1539": "invalid_parameter_size",
-  "1540": "invalid_parameter_size",
-  "1541": "invalid_parameter_size",
-  "1542": "invalid_parameter_size",
-  "1543": "protocol_negotiation_failed",
-  // Only ids whose official meaning matches the code, other SDK operation errors must not get relabelled.
-  "1797": "connection_initialisation_failed",
-  "1798": "host_not_found",
-  "1805": "protocol_negotiation_failed",
-  "1806": "protocol_negotiation_failed",
-  "1026": "server_shutting_down",
-  "1027": "server_full",
-  "1028": "authentication_failed",
-  "781": "channel_password_required",
+  [TSErrorId.clientNicknameInUse]: "nickname_in_use",
+  [TSErrorId.clientProtocolLimitReached]: "server_full",
+  [TSErrorId.clientCouldNotValidateIdentity]: "identity_security_level_too_low",
+  [TSErrorId.clientInvalidPassword]: "authentication_failed",
+  [TSErrorId.clientTooManyClonesConnected]: "identity_limit_reached",
+  [TSErrorId.clientVersionOutdated]: "client_version_outdated",
+  [TSErrorId.clientIsFlooding]: "flooding",
+  // The invalid parameter size is generic, the connect path decides if it means a nickname.
+  [TSErrorId.parameterQuote]: "invalid_parameter_size",
+  [TSErrorId.parameterInvalidCount]: "invalid_parameter_size",
+  [TSErrorId.parameterInvalid]: "invalid_parameter_size",
+  [TSErrorId.parameterNotFound]: "invalid_parameter_size",
+  [TSErrorId.parameterConvert]: "invalid_parameter_size",
+  [TSErrorId.parameterInvalidSize]: "invalid_parameter_size",
+  [TSErrorId.parameterMissing]: "invalid_parameter_size",
+  [TSErrorId.parameterChecksum]: "protocol_negotiation_failed",
+  // Only ids whose official meaning matches the code, other operation errors must not get relabeled.
+  [TSErrorId.failedConnectionInitialisation]: "connection_initialisation_failed",
+  [TSErrorId.couldNotResolveHostname]: "host_not_found",
+  [TSErrorId.connectionIpProtocolMissing]: "protocol_negotiation_failed",
+  [TSErrorId.handshakeFailed]: "protocol_negotiation_failed",
+  [TSErrorId.serverIsShuttingDown]: "server_shutting_down",
+  [TSErrorId.serverMaxClientsReached]: "server_full",
+  [TSErrorId.serverInvalidPassword]: "authentication_failed",
+  [TSErrorId.channelInvalidPassword]: "channel_password_required",
   // Slot limit and virtual server limit both look like a full server to the user.
-  "2816": "server_full",
-  "2817": "server_full",
-  "3329": "banned",
-  "3330": "banned",
-  "3331": "flooding",
+  [TSErrorId.accountingVirtualServerLimitReached]: "server_full",
+  [TSErrorId.accountingSlotLimitReached]: "server_full",
+  [TSErrorId.connectFailedBanned]: "banned",
+  [TSErrorId.renameFailedBanned]: "banned",
+  [TSErrorId.banFlooding]: "flooding",
 };
 
 /** English message per code, for logs. The browser renders its own text from the code, raw server detail goes in diagnostics. */
@@ -284,14 +284,14 @@ export function clientConnectionFailureCode(error: GatewayError, serverPassword 
 }
 
 /**
- * A kick from the server arrives as our own clientleftview with reason id 5, a ban with 6, both with the admin's message.
+ * A kick from the server arrives as our own clientleftview, a ban with its own reason id, both with the admin's message.
  * A ban text (a retry time) also counts as a ban.
  */
 export function normalizeTSKickedReason(reasonMsg: unknown, reasonId?: unknown, banSeconds?: number): GatewayError {
   const text = typeof reasonMsg === "string" ? reasonMsg.trim() : "";
   const hasReasonId = reasonId !== null && reasonId !== undefined && reasonId !== "";
   const numericReasonId = !hasReasonId ? Number.NaN : typeof reasonId === "number" ? reasonId : Number(reasonId);
-  const isBan = /\bban(ned)?\b|blacklist|you may retry in/i.test(text) || numericReasonId === 6;
+  const isBan = /\bban(ned)?\b|blacklist|you may retry in/i.test(text) || numericReasonId === ReasonId.banned;
   const diagnostics: TSErrorDiagnostics = { name: isBan ? "TSBan" : "TSKick" };
   if (text) diagnostics.serverMessage = text;
   if (Number.isFinite(numericReasonId)) diagnostics.id = String(numericReasonId);

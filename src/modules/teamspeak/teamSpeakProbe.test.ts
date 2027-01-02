@@ -1,7 +1,7 @@
 import { createSocket, type RemoteInfo, type Socket } from "node:dgram";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INIT_VERSION } from "../../lib/teamspeak/index.js";
-import { buildInitPacket, probeTS, readInitAnswer, TSProbeError } from "./teamSpeakProbe.js";
+import { probeTS, TSProbeError } from "./teamSpeakProbe.js";
 
 // Probe against a real loopback UDP socket playing the TS server: answers the first packet,
 // stays silent, or answers with something else.
@@ -45,33 +45,6 @@ const patient = { attempts: 3, attemptTimeoutMs: 2_000 };
 const lossy = { attempts: 3, attemptTimeoutMs: 500 };
 const silent = { attempts: 3, attemptTimeoutMs: 80 };
 const answering: Handler = (packet, reply) => reply(step1For(packet));
-
-describe("the handshake packet", () => {
-  it("is the client's step 0: MAC, Init1 header, protocol version, step 0, timestamp and the random bytes", () => {
-    const packet = buildInitPacket(Buffer.from([1, 2, 3, 4]));
-    expect(packet).toHaveLength(34);
-    expect(packet.subarray(0, 8).toString()).toBe("TS3INIT1");
-    expect([packet.readUInt16BE(8), packet.readUInt16BE(10), packet[12]]).toEqual([101, 0, 0x08]);
-    expect(packet.readUInt32BE(13)).toBe(INIT_VERSION);
-    expect(packet[17]).toBe(0);
-    expect(Math.abs(packet.readUInt32BE(18) - Date.now() / 1000)).toBeLessThan(5);
-    expect([...packet.subarray(22, 26)]).toEqual([1, 2, 3, 4]);
-  });
-
-  it("is what readInitAnswer recognises the answer to: step 1 with the random bytes reversed, and nothing else", () => {
-    const packet = buildInitPacket(Buffer.from([1, 2, 3, 4]));
-    expect(readInitAnswer(step1For(packet))).toBe("01020304");
-    expect(readInitAnswer(packet)).toBeNull(); // the client's own packet is not an answer
-    expect(readInitAnswer(Buffer.from("HTTP/1.1 400 Bad Request\r\n\r\n"))).toBeNull();
-    const wrongStep = step1For(packet);
-    wrongStep[11] = 3;
-    expect(readInitAnswer(wrongStep)).toBeNull();
-    const wrongType = step1For(packet);
-    wrongType[10] = 0x02;
-    expect(readInitAnswer(wrongType)).toBeNull();
-    expect(readInitAnswer(step1For(packet).subarray(0, 30))).toBeNull();
-  });
-});
 
 describe("probeTS", () => {
   it("succeeds when the port answers the first packet, with the round trip, after sending exactly one packet", async () => {

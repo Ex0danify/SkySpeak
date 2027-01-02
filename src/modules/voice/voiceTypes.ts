@@ -4,12 +4,12 @@ import type { Logger } from "../../infra/logging/logger.js";
 import type { TSTarget } from "../../shared/teamSpeakTarget.js";
 import type { SendFrame, ServerEvent, WireChannel } from "../../protocol/index.js";
 import type { AdminAudioFlow } from "../../protocol/http/index.js";
-import type { AccelerationRelayOptions } from "../relay/index.js";
 import type { LinkPreviewBudget } from "../linkPreview/index.js";
 import type { FlowTimes } from "./flowTimes.js";
-import type { VoiceSession } from "./session/voiceSessionManager.js";
-import type { WebRtcAudioSession } from "./webrtc/webrtcAudioSession.js";
+import type { VoiceSession } from "./session/sessionManager.js";
+import type { WebRtcAudioSession } from "./webrtc/audioSession.js";
 import type { OpusCodec } from "./voiceOpus.js";
+import type { WhisperState } from "./whisper.js";
 
 export interface AdminSessionSummary {
   id: string;
@@ -53,12 +53,6 @@ export interface ChannelMember {
   channelGroupId?: number;
 }
 
-/** Who the visitor can whisper to, and whether the microphone goes there right now. */
-export interface WhisperState {
-  targetIds: Set<number>;
-  active: boolean;
-}
-
 /** What the server lets this client do, as last told to the browser. */
 export interface PermissionState {
   /** Whether the channel we are in lets our voice through, see `syncTalkState`. */
@@ -96,7 +90,6 @@ export interface WebClientEntry {
   clientIp: string;
   target: TSTarget;
   accelerationRelay?: { name: string; target: string };
-  acceleration?: AccelerationRelayOptions;
   identityLeaseKey?: string;
   webrtcPublicHost?: string;
   channelTree: WireChannel[];
@@ -125,8 +118,6 @@ export interface WebClientEntry {
 
 export interface VoiceConnectionState {
   tsReady: boolean;
-  selfId: number;
-  selfChannelId: bigint;
   initialStateSent: boolean;
   audioReady: boolean;
   realtimeReady: boolean;

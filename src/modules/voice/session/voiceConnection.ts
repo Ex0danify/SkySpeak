@@ -1,22 +1,26 @@
-import type { SessionRecorder } from "./voiceSessionRecorder.js";
+import type { SessionRecorder } from "./sessionRecorder.js";
 import { WebSocket } from "ws";
 import {
   clientConnectionFailureCode,
   describeTSError,
+  isRecoverable,
   normalizeTSError,
+  reconnectDelayMs,
+  reconnectWindowOpen,
   GATEWAY_ERROR_MESSAGES,
   GatewayError,
 } from "../../teamspeak/index.js";
 import { formatTSTarget } from "../../../shared/teamSpeakTarget.js";
 import { GATEWAY_CLOSE, type ScreenShareIceServer } from "../../../protocol/index.js";
-import { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "../../teamspeak/index.js";
 import type { WebRtcAudioOptions } from "../../../config/webrtcAudioOptions.js";
-import type { SessionTeardownReason } from "./voiceSessionManager.js";
+import type { SessionTeardownReason } from "./sessionManager.js";
 import type { VoiceConnection, WebClientEntry } from "../voiceTypes.js";
-import { refreshDirectory, scheduleMemberAvatarRefresh } from "../directory/voiceDirectory.js";
+import { refreshDirectory } from "../directory/directory.js";
+import { scheduleMemberAvatarRefresh } from "../directory/memberAvatars.js";
 import { banFields, identityLevelFields, publicFailureDetail } from "./voiceFailures.js";
 import { syncPermissions } from "../selfActivity.js";
-import { syncGroups } from "../directory/voiceGroups.js";
+import { clearWhisper } from "../whisper.js";
+import { syncGroups } from "../directory/groups.js";
 
 export interface VoiceConnectionDeps {
   teardown(entryId: string, reason: SessionTeardownReason): Promise<void>;
@@ -194,15 +198,13 @@ export async function connectTS(ctx: VoiceConnection, hooks: VoiceConnectionDeps
     if (ctx.session.state !== "authenticating") return;
     ctx.session.transition("syncing");
     ctx.state.tsReady = true;
-    ctx.state.selfId = ctx.tsClient.getClientId();
-    const sdkChannelId = ctx.tsClient.getChannelId();
-    if (sdkChannelId !== 0n) ctx.state.selfChannelId = sdkChannelId;
     refreshDirectory(ctx);
-    if (ctx.state.selfId > 0 && !ctx.entry.members.has(ctx.state.selfId)) {
+    const selfId = ctx.tsClient.getClientId();
+    if (selfId > 0 && !ctx.entry.members.has(selfId)) {
       ctx.directory.applyClientEnter({
-        id: ctx.state.selfId,
+        id: selfId,
         nickname: ctx.entry.nickname,
-        channelId: ctx.state.selfChannelId,
+        channelId: ctx.tsClient.getChannelId(),
         uid: "",
         serverGroups: [],
       });
@@ -276,7 +278,7 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
   ctx.session.transition("connected");
   ctx.send({
     type: "connected",
-    tsClientId: ctx.state.selfId,
+    tsClientId: ctx.tsClient.getClientId(),
     serverName: ctx.tsClient.getServerName(),
     members: Array.from(ctx.entry.members.values()),
     serverEventLog: ctx.entry.eventLog,
@@ -287,7 +289,7 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
     canWriteServer: ctx.entry.permissions.canWriteServer,
     webrtcAvailable: hooks.getWebRtcOptions()?.enabled === true,
     screenShareIceServers: hooks.getScreenShareIceServers(),
-    accelerated: Boolean(ctx.entry.acceleration),
+    accelerated: Boolean(ctx.entry.accelerationRelay),
     ...(ctx.entry.rememberIdentity ? { identity: ctx.tsClient.getIdentityString() } : {}),
   });
   ctx.send({ type: "channelList", channels: ctx.entry.channelTree });
@@ -300,13 +302,10 @@ export function sendInitialState(ctx: VoiceConnection, hooks: VoiceConnectionDep
 function resetDirectoryForReconnect(ctx: VoiceConnection) {
   ctx.state.tsReady = false;
   ctx.state.initialStateSent = false;
-  ctx.state.selfId = 0;
-  ctx.state.selfChannelId = 0n;
   ctx.directory.clear();
   ctx.entry.channelTree = [];
   ctx.entry.members.clear();
-  ctx.entry.whisper.targetIds.clear();
-  ctx.entry.whisper.active = false;
+  clearWhisper(ctx.entry.whisper);
   ctx.entry.permissions.canSpeak = true;
   ctx.entry.permissions.canWriteChannel = true;
   ctx.entry.permissions.canWriteServer = true;

@@ -8,6 +8,8 @@ name: CI
 # commit from format (which starts a new run) stops the rest early. Each of them checks verify's result in its own condition,
 # because without a status function GitHub also wants format to have succeeded, and format is skipped for Dependabot and
 # forks. ci-pass fails when a job that has to run was skipped.
+# Adding or removing a label starts a run on a commit that may already be tested. It runs format and verify again, and
+# the passed job lets it skip the other jobs that passed on that commit.
 # The require-ci ruleset only merges a pull request that passed ci-pass on top of the current master, so master is always
 # tested as it is. The release-please pull request adds nothing but version numbers to it and runs just verify.
 on:
@@ -20,9 +22,34 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # A label change waits for the running pipeline and then reuses it, a new commit cancels it.
+  cancel-in-progress: ${{ github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
 
 jobs:
+  # Looks up the jobs that already passed on this commit. Empty for every other event, and when the lookup fails, so
+  # that everything runs.
+  passed:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      jobs: ${{ steps.lookup.outputs.jobs }}
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: lookup
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci-passed-jobs.mjs
+
   # Runs Prettier on the pull request's branch and pushes a commit if anything changed. That push starts a new run (it needs
   # the CI_PUSH_TOKEN secret: a push by GITHUB_TOKEN starts no workflow, so the new head would never get its checks), and this
   # run stops here. Skipped for forks, Dependabot (no push token), the merge queue, and the release-please PR (its bot branch
@@ -85,8 +112,8 @@ jobs:
 
   e2e:
     name: e2e (shard ${{ matrix.shard }}/3)
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
+    needs: [verify, passed]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(needs.passed.outputs.jobs, ',e2e,') && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -115,8 +142,8 @@ jobs:
           if-no-files-found: ignore
 
   a11y:
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
+    needs: [verify, passed]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(needs.passed.outputs.jobs, ',a11y,') && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -140,8 +167,8 @@ jobs:
 
   # Screenshots against the baseline committed on master (e2e/visual/baseline), made on this same runner image.
   visual:
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(github.event.pull_request.labels.*.name, 'visual-change') && !startsWith(github.head_ref, 'release-please--') }}
+    needs: [verify, passed]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(needs.passed.outputs.jobs, ',visual,') && !contains(github.event.pull_request.labels.*.name, 'visual-change') && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -173,8 +200,8 @@ jobs:
 
   # Fails the merge when a shipped dependency has a high or critical advisory, so nothing vulnerable reaches master.
   security-audit:
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
+    needs: [verify, passed]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(needs.passed.outputs.jobs, ',security-audit,') && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -188,22 +215,22 @@ jobs:
   # Each target platform builds, tests, packages and boots its artifact on its own runner, without uploading it, so a
   # platform-specific build or runtime break is caught at PR time rather than at release (release.yml shares the scripts).
   linux-build:
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
+    needs: [verify, passed]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(needs.passed.outputs.jobs, ',linux-build,') && !startsWith(github.head_ref, 'release-please--') }}
     uses: ./.github/workflows/build-linux.yml
     with:
       audit: false # the security-audit job already gates PRs
 
   windows-build:
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
+    needs: [verify, passed]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(needs.passed.outputs.jobs, ',windows-build,') && !startsWith(github.head_ref, 'release-please--') }}
     uses: ./.github/workflows/build-windows.yml
     with:
       audit: false # the security-audit job already gates PRs
 
   docker-smoke:
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' && !startsWith(github.head_ref, 'release-please--') }}
+    needs: [verify, passed]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !contains(needs.passed.outputs.jobs, ',docker-smoke,') && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -225,16 +252,18 @@ jobs:
           exit 1
 
   # The status the require-ci ruleset requires. Only the release PR (just verify) and the label visual-change (no visual) may
-  # skip jobs. Any other skip fails, so a condition that skips the tests by mistake cannot pass a pull request unnoticed.
+  # skip jobs, or a job that already passed on this commit. Any other skip fails, so a condition that skips the tests by
+  # mistake cannot pass a pull request unnoticed.
   ci-pass:
     if: always()
-    needs: [format, verify, e2e, a11y, visual, docker-smoke, security-audit, linux-build, windows-build]
+    needs: [passed, format, verify, e2e, a11y, visual, docker-smoke, security-audit, linux-build, windows-build]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       NEEDS: ${{ toJSON(needs) }}
       RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
       VISUAL_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') }}
+      PASSED_BEFORE: ${{ needs.passed.outputs.jobs }}
     steps:
       - run: |
           echo "$NEEDS"
@@ -248,6 +277,7 @@ jobs:
           fi
           for job in $expected; do
             result=$(jq -r --arg job "$job" '.[$job].result' <<< "$NEEDS")
+            if [ "$result" = skipped ] && [[ "$PASSED_BEFORE" == *",$job,"* ]]; then continue; fi
             if [ "$result" != success ]; then
               echo "::error::$job was $result. Only the release PR and the label visual-change may skip a job."
               exit 1

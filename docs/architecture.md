@@ -11,7 +11,7 @@ The browser talks to the gateway over one WebSocket (`modules/voice`) and a few 
 1. **Group by feature, not by file kind.** Everything one feature owns lives in one folder. Kind folders (`components/`, `composables/`) exist only inside a feature or in `shared/`. A feature is deleted by removing its folder.
 2. **One-way dependencies.** Imports point down the layer list, never up and never sideways. `dependency-cruiser` enforces this; review does not have to. The gateway modules are one ordered, acyclic graph: a module imports only those before it (see [the ADR](adr/0001-gateway-modules-form-an-ordered-graph.md)). When a lower module needs something a higher one knows, the lower one owns an interface and the higher one implements it: `join` owns `GatewayPolicy` and `admin` implements it, `voice` owns `SessionRecorder`. The roots pass the implementation in. Where an interface would be too much, they pass a callback.
 3. **The public surface is `index.ts`.** Other folders import a feature or module through its barrel only.
-4. **Names say the role, folders carry the context.** No `utils`, `helpers`, `common` or `misc` basenames (the one exception is `shared/i18n/common/`). Role files imported from many places keep the feature as a prefix (`chatStore.ts`, `chatTypes.ts`).
+4. **Names say the role, folders carry the context.** No `utils`, `helpers`, `common` or `misc` basenames (the one exception is `shared/i18n/common/`). A file name does not repeat its folder (`voice/webrtc/mixer.ts`), unless what is left would not say enough on its own (`voice/audio/audioUplink.ts`). Role files imported from many places keep the feature as a prefix (`chatStore.ts`, `chatTypes.ts`).
 5. **camelCase files and folders.** PascalCase only for Vue components and, by convention, for types. Only `scripts/*.mjs` use kebab-case.
 6. **Tests sit next to the code**, named `name.aspect.test.ts`.
 7. **Hot paths keep closure state.** Audio nodes, decoders, timers, PCM buffers, peers and sockets are never in Pinia or a `ref`. No per-frame persistent logging.
@@ -104,7 +104,7 @@ src/
     teamspeak/                # own TeamSpeak client, public API in index.ts
     opus/                     # Opus codec built from libopus to WebAssembly, public API in index.ts
   protocol/                   # the browser protocol: socket and audio frames, commands, codes, limits, ICE servers, the HTTP routes in http/; the web compiles it as @protocol
-  shared/                     # constants, brand, teamSpeakTarget, typeGuards, tokenBucket, peerWindowCounter, rasterImage: pure helpers with no imports from the gateway
+  shared/                     # constants, brand, teamSpeakTarget, typeGuards, tokenBucket, peerWindowCounter, rasterImage, payloadChecks: pure helpers with no imports from the gateway
   config/                     # env (all settings from .env), databasePath, and the shapes and defaults of the admin-set policies
   infra/
     persistence/              # database, migrations and the schema of a new database, one repository per table group
@@ -114,8 +114,9 @@ src/
   modules/                    # each imported only through its index.ts
     relay/  teamspeak/  identity/  linkPreview/  join/
     screenShare/              # protocol, hub, publish, native streams, types
-    voice/                    # voiceBridge, voiceAdmission, voiceTypes, voiceOpus, selfActivity, iceInfo
-      session/ directory/ messages/ audio/ webrtc/
+    room/                     # the room commands behind the session port: chat/ (messages, poke, link preview, their listeners), moderation/ (kick, ban, groups, moving a member), channels/ (create, edit, move, delete, switch)
+    voice/                    # voiceBridge, voiceTypes, voiceOpus, selfActivity, iceInfo, flowTimes, whisper
+      admission/ session/ directory/ messages/ audio/ webrtc/
       bridge/                 # holds only the voiceBridge tests
     admin/                    # router, routes/, diagnostics/, service, invites, servers, settings, sessions, sign-in and its rate limit, audit and connection records, site copy
   transport/
@@ -135,17 +136,21 @@ index/relay  ->  transport  ->  modules  ->  infra  ->  config  ->  shared  ->  
 
 - `lib/` holds self-contained libraries that could become npm packages. A `lib/` folder imports nothing else from `src/`. `lib/teamspeak` uses `node:*` and `@noble/curves` only, and only `modules/teamspeak` imports it, through its `index.ts`. Each library has its own rules in its `AGENTS.md`, and `npm run test:lib-extraction` type-checks and tests each one in a folder of its own with only the packages it may use. Its `index.exports.test.ts` pins its public API.
 - Inside `lib/teamspeak/` the order is `errors < wire < crypto < transport < handshake < command < session < client < testing`: a folder imports only folders to its left, so only tests import the harness in `testing/`. `discovery/` and `fileTransfer/` import `errors` and `wire` only, and only `client/` imports them.
-- Inside `modules/` the order is `relay < teamspeak < identity < linkPreview < join < screenShare < voice < admin`: a module imports only modules to its left, through their `index.ts`.
+- Inside `modules/` the order is `relay < teamspeak < identity < linkPreview < join < screenShare < room < voice < admin`: a module imports only modules to its left, through their `index.ts`.
 - A new folder in `src/`, `lib/`, `lib/teamspeak/` or `modules/` needs a place in the lists of `scripts/architecture.json`. `check:gateway-deps` fails and names the list until it has one. `npm run new:module -- <name> --after <module>` makes a module and places it.
 - `screenShare` never imports `voice`. `voice/audio/` and `voice/webrtc/` never import each other. `voice/session/` never imports `voice/messages/`.
 - `voice/directory/` is a leaf: it imports no other voice subfolder. No voice subfolder imports `voiceBridge.ts`; the bridge assembles them, not the reverse.
 - `infra/`, `config/` and `shared/` import no module; type imports count too.
 - Only `index.ts` and `relay.ts` import `transport/`, and `transport/` never imports them.
 - `index.ts` builds what the web server runs on (the voice bridge, the join service, the limiters, the admin router) and passes it in, so `transport/` wires routes and constructs no domain object. A module still builds its own internals, as the voice bridge does with its screen-share hub. A test builds the same parts in `test/support/gatewayParts.ts`, which is where it swaps a limiter.
-- `voiceBridge.ts` holds the `WebSocketServer`, the heartbeat, shutdown and hooks. `voiceAdmission.ts` admits a connection: it builds the per-connection `VoiceConnection` context and registers the listeners in a fixed order before `connect()`, because `clientEnter` and `clientLeave` fire during the handshake. Gateway state is plain TypeScript; there is no Pinia on the gateway.
+- `voiceBridge.ts` holds the `WebSocketServer`, the heartbeat, shutdown and hooks. `admission/` admits a connection: it builds the per-connection `VoiceConnection` context and registers the listeners in a fixed order before `connect()`, because `clientEnter` and `clientLeave` fire during the handshake. Gateway state is plain TypeScript; there is no Pinia on the gateway.
 - `lib/opus` is the Opus codec, built from upstream libopus to WebAssembly (`node:*` and itself only). Only `modules/voice/voiceOpus.ts` imports it, through its `index.ts`, and re-exports it.
 
-Gateway files are camelCase and prefixed by the module when they would otherwise be generic (`voiceCommands.ts`, not `commands.ts`). Tests are `name.aspect.test.ts` beside the file; cross-cutting tests live in `test/`, their helpers in `test/support/`. Browser specs are `name.aspect.spec.ts` in `e2e/`, camelCase like everything else, with their steps in `e2e/support/`.
+Gateway files are camelCase and carry the module prefix only when the name would otherwise be too generic (`voiceCommands.ts`, not `commands.ts`, but `admission.ts`). Files with `TeamSpeak` in their name keep it. Tests are `name.aspect.test.ts` beside the file; cross-cutting tests live in `test/`, their helpers in `test/support/`. Browser specs are `name.aspect.spec.ts` in `e2e/`, camelCase like everything else, with their steps in `e2e/support/`.
+
+### How many sessions one gateway carries
+
+All audio work runs on one event loop. With WebSocket audio the session cap (`MAX_ACTIVE_SESSIONS`) is reached first. With WebRTC the gateway mixes and encodes audio for every session, so the loop can fall behind well below the cap, at a few dozen sessions even on a fast desktop CPU. Measure your own hardware with `scripts/bench-voice-sessions.ts`.
 
 ## Browser protocol (`src/protocol/`)
 

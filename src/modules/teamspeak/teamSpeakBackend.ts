@@ -3,6 +3,7 @@ import type {
   CommandPriority,
   CommandRequest,
   Identity,
+  StreamNotification,
   PermissionEntry,
   ScheduledCommandOptions,
   VersionProfile,
@@ -43,6 +44,7 @@ export interface TSBackendEvents {
   voiceData: [TSVoiceData];
   directorySnapshot: [TSDirectorySnapshot];
   rawNotification: [TSRawNotification];
+  streamNotification: [StreamNotification];
   textMessage: [TSChatMessage];
   poked: [TSPoke];
   clientEnter: [TSClientInfo];

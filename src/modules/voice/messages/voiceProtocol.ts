@@ -1,70 +1,20 @@
 import {
   MAX_AWAY_MESSAGE_LENGTH,
-  MAX_CHANNEL_PASSWORD_LENGTH,
-  MAX_LINK_PREVIEW_URL_LENGTH,
-  MAX_MODERATION_REASON_LENGTH,
   MAX_NICKNAME_LENGTH,
-  MAX_POKE_MESSAGE_LENGTH,
-  MAX_TEXT_MESSAGE_LENGTH,
-  MAX_U32,
   MIN_NICKNAME_LENGTH,
   type ClientCommand,
   type ClientCommandType,
-  type ProtocolCode,
 } from "../../../protocol/index.js";
 import { isRecord } from "../../../shared/typeGuards.js";
-import { CHANNEL_COMMAND_CHECKS } from "./voiceChannelProtocol.js";
-
-type Payload = Record<string, unknown>;
-type ProtocolError = { code: ProtocolCode; message: string };
-/** A command's payload check, undefined for a well-formed payload. */
-type Check = (payload: Payload) => ProtocolError | undefined;
+import { isClientId, isText, refusal, unless, type Check, type ProtocolError } from "../../../shared/payloadChecks.js";
+import { CHANNEL_CHECKS, CHAT_CHECKS, MODERATION_CHECKS } from "../../room/index.js";
 
 export type ClientCommandResult = ClientCommand | { error: ProtocolError };
 
-const isClientId = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 65535;
-const isU32 = (value: unknown, min: number): boolean =>
-  typeof value === "number" && Number.isInteger(value) && value >= min && value <= MAX_U32;
-const isReason = (value: unknown): boolean =>
-  value === undefined || (typeof value === "string" && value.length <= MAX_MODERATION_REASON_LENGTH);
-const isText = (value: unknown, maxLength: number): boolean => typeof value === "string" && value.length <= maxLength;
-const isChannelId = (value: unknown): boolean => typeof value === "string" && /^\d{1,20}$/.test(value);
-const isPassword = (value: unknown): boolean => value === undefined || isText(value, MAX_CHANNEL_PASSWORD_LENGTH);
-
-const refusal = (code: ProtocolCode, message: string): ProtocolError => ({ code, message });
-const unless = (valid: boolean, error: ProtocolError): ProtocolError | undefined => (valid ? undefined : error);
-
-const INVALID_CLIENT_ID = refusal("INVALID_CLIENT_ID", "Member id is invalid");
-const INVALID_CHANNEL_ID = refusal("INVALID_CHANNEL_ID", "Channel id is invalid");
-const INVALID_CHANNEL_PASSWORD = refusal("INVALID_CHANNEL_PASSWORD", "Channel password is invalid");
-const INVALID_TEXT_MESSAGE = refusal("INVALID_TEXT_MESSAGE", "Text message is invalid");
-const INVALID_MODERATION_REQUEST = refusal("INVALID_MODERATION_REQUEST", "Moderation request is invalid");
-
-/** A moderation command names the member first, so a malformed one never reaches the roster lookup. */
-const moderation =
-  (isValid: (payload: Payload) => boolean): Check =>
-  (payload) =>
-    unless(isClientId(payload.clientId), INVALID_CLIENT_ID) ?? unless(isValid(payload), INVALID_MODERATION_REQUEST);
-
 /** Every command with the check of its payload. A command without one does not compile. */
 const CHECKS = {
-  switchChannel: (p) => unless(isChannelId(p.channelId), INVALID_CHANNEL_ID) ?? unless(isPassword(p.password), INVALID_CHANNEL_PASSWORD),
-  moveClient: (p) =>
-    unless(isClientId(p.clientId), INVALID_CLIENT_ID) ??
-    unless(isChannelId(p.channelId), INVALID_CHANNEL_ID) ??
-    unless(isPassword(p.password), INVALID_CHANNEL_PASSWORD),
-  sendTextMessage: (p) => unless(isText(p.message, MAX_TEXT_MESSAGE_LENGTH), INVALID_TEXT_MESSAGE),
-  sendServerMessage: (p) => unless(isText(p.message, MAX_TEXT_MESSAGE_LENGTH), INVALID_TEXT_MESSAGE),
-  sendPrivateMessage: (p) =>
-    unless(isText(p.message, MAX_TEXT_MESSAGE_LENGTH), INVALID_TEXT_MESSAGE) ?? unless(isClientId(p.clientId), INVALID_CLIENT_ID),
-  poke: (p) =>
-    unless(isClientId(p.clientId), INVALID_CLIENT_ID) ??
-    unless(isText(p.message, MAX_POKE_MESSAGE_LENGTH), refusal("INVALID_POKE_MESSAGE", "Poke message is invalid")),
-  kickClient: moderation((p) => (p.scope === "channel" || p.scope === "server") && isReason(p.message)),
-  banClient: moderation((p) => isU32(p.seconds, 0) && isReason(p.message)),
-  setServerGroup: moderation((p) => isU32(p.groupId, 1) && typeof p.assigned === "boolean"),
-  setChannelGroup: moderation((p) => isU32(p.groupId, 1)),
-  ...CHANNEL_COMMAND_CHECKS,
+  ...MODERATION_CHECKS,
+  ...CHANNEL_CHECKS,
   setAway: (p) =>
     unless(
       typeof p.away === "boolean" && (p.message === undefined || isText(p.message, MAX_AWAY_MESSAGE_LENGTH)),
@@ -96,11 +46,7 @@ const CHECKS = {
       refusal("INVALID_MEMBER_VOLUME", "Member volume is invalid"),
     ),
   latencyProbe: (p) => unless(isText(p.sequence, 64), refusal("INVALID_LATENCY_PROBE", "Latency probe id is invalid")),
-  getLinkPreview: (p) =>
-    unless(
-      isText(p.url, MAX_LINK_PREVIEW_URL_LENGTH) && (p.full === undefined || typeof p.full === "boolean"),
-      refusal("INVALID_LINK_PREVIEW_REQUEST", "Link preview request is invalid"),
-    ),
+  ...CHAT_CHECKS,
   getIdentity: () => undefined,
 } satisfies Record<ClientCommandType, Check>;
 

@@ -60,10 +60,10 @@ These can fail when the full suite runs and usually pass on their own. Run one a
 
 Imports point down, never up or sideways. `check:gateway-deps` and `check:deps` enforce it.
 
-Folders are named after features. The main exception is chat, channels and moderation: web `web/src/features/room/`, gateway `src/modules/voice/`.
+Folders are named after features. The main exception is chat, channels and moderation: web `web/src/features/room/`, gateway `src/modules/room/`.
 
 - **Gateway:** `index.ts` and `relay.ts`, then `transport`, `modules`, `infra`, `config`, `shared`, `protocol`.
-- **Modules,** each may import only those before it: `relay`, `teamspeak`, `identity`, `linkPreview`, `join`, `screenShare`, `voice`, `admin`.
+- **Modules,** each may import only those before it: `relay`, `teamspeak`, `identity`, `linkPreview`, `join`, `screenShare`, `room`, `voice`, `admin`.
 - **Web:** `views`, then `features/room`, then `features/{voice,screenShare,join,admin,demo}`, then `features/{session,identity}`, then `shared`.
 
 Another module or feature is imported through its `index.ts` only. Tests sit beside the code as `<name>.test.ts` or `<name>.<aspect>.test.ts`.

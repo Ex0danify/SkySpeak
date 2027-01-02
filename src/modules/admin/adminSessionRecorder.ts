@@ -1,7 +1,7 @@
 import type { Logger } from "../../infra/logging/logger.js";
 import type { GatewayDatabase } from "../../infra/persistence/database.js";
 import type { SessionEnd, SessionRecorder, SessionStart } from "../voice/index.js";
-import type { GatewayEvents } from "./adminGatewayEvents.js";
+import type { GatewayEvents } from "./gatewayEvents.js";
 
 /** Keeps every session as a connection record and writes its start and end to the event log. */
 export class SessionHistoryRecorder implements SessionRecorder {

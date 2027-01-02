@@ -3,7 +3,7 @@
 // script uses escapes so the files stay English.
 import { describe, expect, it, vi } from "vitest";
 import {
-  handleRawScreenNotification,
+  handleStreamNotification,
   handleScreenShareMessage,
   ScreenShareHub,
   screenStreamKey,
@@ -16,7 +16,7 @@ import { tsTargetKey } from "../src/shared/teamSpeakTarget.js";
 describe("screen share errors (screenSharePublish, screenShareNative)", () => {
   const target = { host: "ts.example", port: 9987 };
 
-  function participant(id: string, overrides: Partial<{ clientId: number; sendProtocolCommand: (command: string) => Promise<void> }> = {}) {
+  function participant(id: string, overrides: Partial<{ clientId: number; sendProtocolCommand: () => Promise<void> }> = {}) {
     const frames: Record<string, unknown>[] = [];
     const entry: ScreenShareParticipant = {
       id,
@@ -122,7 +122,7 @@ describe("screen share errors (screenSharePublish, screenShareNative)", () => {
   describe("a stream that TeamSpeak announced", () => {
     function nativeShare(...overrides: Parameters<typeof participant>[1][]) {
       const w = world(...overrides);
-      handleRawScreenNotification(w.hub, w.viewer.entry, { name: "notifystreamstarted", params: { id: "ts-1", clid: "50" } } as never);
+      handleStreamNotification(w.hub, w.viewer.entry, { kind: "started", streamId: "ts-1", clientId: 50, name: undefined, audio: false });
       const stream = [...w.hub.screenStreams.values()][0];
       return { ...w, stream };
     }
@@ -215,7 +215,7 @@ describe("screen share errors (screenSharePublish, screenShareNative)", () => {
       const w = world(overrides);
       const started = w.reply(w.owner, { type: "screenShareStart", requestId: "s" });
       const streamId = (started[0].stream as { streamId: string }).streamId;
-      handleRawScreenNotification(w.hub, w.owner.entry, { name: "notifystreamstarted", params: { id: "ts-9", clid: "1" } } as never);
+      handleStreamNotification(w.hub, w.owner.entry, { kind: "started", streamId: "ts-9", clientId: 1, name: undefined, audio: false });
       const stream = w.hub.screenStreams.get(screenStreamKey(tsTargetKey(target), streamId))!;
       return { ...w, stream };
     }
@@ -262,7 +262,7 @@ describe("screen share errors (screenSharePublish, screenShareNative)", () => {
     it("SCREEN_SHARE_NATIVE_PUBLISHER_STOPPED: TeamSpeak ends its stream, the owner is told", () => {
       const w = pairedShare();
       w.owner.frames.length = 0;
-      handleRawScreenNotification(w.hub, w.owner.entry, { name: "notifystreamstopped", params: { id: "ts-9" } } as never);
+      handleStreamNotification(w.hub, w.owner.entry, { kind: "stopped", streamId: "ts-9" });
       expect(w.owner.frames.filter((frame) => frame.type === "screenShareError")).toEqual([
         code("SCREEN_SHARE_NATIVE_PUBLISHER_STOPPED", "The TeamSpeak client screen share channel has stopped; the web share can continue"),
       ]);

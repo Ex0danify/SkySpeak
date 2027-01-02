@@ -4,17 +4,28 @@ export { IdentityLeaseStore, leaseKey } from "./identityLease.js";
 export { isRecoverable, reconnectDelayMs, reconnectWindowOpen } from "./reconnectPolicy.js";
 export {
   TSClient,
+  type TSClientEvents,
   type TSClientOptions,
   type TSDirectorySnapshot,
   type TSGroup,
   type TSGroupChange,
-  type TSRawNotification,
   type TSVoiceData,
 } from "./teamSpeakClient.js";
 export { TSProbeError, probeTS } from "./teamSpeakProbe.js";
-export { buildTSCommand } from "./teamSpeakCommand.js";
+export {
+  joinStreamRequest,
+  removeClientFromStream,
+  requestStreamInfo,
+  respondJoinStreamRequest,
+  setupStream,
+  stopStream,
+  streamSignaling,
+  type CommandRequest,
+  type StreamNotification,
+} from "../../lib/teamspeak/index.js";
 export { identityFromString, VoiceCodec, type Identity } from "../../lib/teamspeak/index.js";
 export { generateIdentityAsync, type IdentitySearchOptions } from "../../lib/teamspeak/index.js";
+export { TextMessageTarget, TSErrorId } from "../../lib/teamspeak/index.js";
 export {
   GATEWAY_ERROR_MESSAGES,
   GatewayError,

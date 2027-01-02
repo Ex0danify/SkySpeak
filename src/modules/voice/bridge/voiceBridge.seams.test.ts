@@ -245,19 +245,21 @@ describe("the TeamSpeak listener order", () => {
       expect(calls).toEqual([
         // registerVoiceDirectory
         "on:directorySnapshot",
+        // registerMemberChanges
         "on:clientEnter",
         "on:clientLeave",
         "on:clientMoved",
         "on:clientUpdated",
-        // rawNotification, voiceData (inline in VoiceBridge.attach)
-        "on:rawNotification",
+        // streamNotification, voiceData (inline in VoiceBridge.attach)
+        "on:streamNotification",
         "on:voiceData",
-        // registerVoiceChat
+        // registerChatListeners
         "on:textMessage",
+        "on:poked",
+        // registerServerChanges
         "on:permissionsChanged",
         "on:groupsChanged",
         "on:groupChanged",
-        "on:poked",
         // registerVoiceConnection
         "on:kicked",
         "on:disconnected",

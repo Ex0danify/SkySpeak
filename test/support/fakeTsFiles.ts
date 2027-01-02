@@ -1,3 +1,4 @@
+import { buildCommand, parseStreamNotification, type CommandRequest } from "../../src/lib/teamspeak/index.js";
 import { TSServerError } from "../../src/lib/teamspeak/index.js";
 import type { TSClientAvatar, TSGroup } from "../../src/modules/teamspeak/teamSpeakClient.js";
 import type { TSChannelDetails, TSChannelSettings } from "../../src/modules/teamspeak/index.js";
@@ -132,6 +133,19 @@ export function fakeModeration(client: FakeTSClient) {
       return server.members.has(clientId) ? BigInt(clientId) + 1000n : undefined;
     },
   };
+}
+
+export async function fakeProtocolCommand(client: FakeTSClient, request: CommandRequest): Promise<void> {
+  client.ready();
+  const command = buildCommand(request.name, request.params);
+  client.protocolCommands.push(command);
+  client.server.onProtocolCommand(command, client);
+}
+
+/** A stream notification as the server names it, read the way a real session reads it. */
+export function notifyStream(client: FakeTSClient, name: string, params: Record<string, string>): void {
+  const notification = parseStreamNotification(name, params);
+  if (notification) client.emit("streamNotification", notification);
 }
 
 export async function fakeGroupIcon(client: FakeTSClient, iconId: number): Promise<Buffer | null> {

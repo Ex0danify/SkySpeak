@@ -1,5 +1,5 @@
 import type { Logger } from "../../infra/logging/logger.js";
-import type { AdminRecordsService } from "./adminRecordsService.js";
+import type { AdminRecordsService } from "./recordsService.js";
 import type { AdminService } from "./adminService.js";
 import { type AdminLoginRateLimiter, waitFor } from "./loginRateLimit.js";
 

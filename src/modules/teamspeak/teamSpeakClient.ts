@@ -16,7 +16,7 @@ import { describeTSError, normalizeTSError } from "./errors/errors.js";
 import type { TSChatScope, TSGroup } from "./teamSpeakMessages.js";
 import { InputMuteSync } from "./inputMuteSync.js";
 import { OutputMuteSync } from "./outputMuteSync.js";
-import { sendStreamCommand } from "./teamSpeakStreamCommand.js";
+import { sendStreamCommand, type StreamCommand } from "./teamSpeakStreamCommand.js";
 import { ConnectionBackend } from "./connection/connectionBackend.js";
 import { TSModeration } from "./teamSpeakModeration.js";
 import { TSChannels } from "./teamSpeakChannels.js";
@@ -43,7 +43,7 @@ export type * from "./teamSpeakMessages.js";
 
 const createDefaultBackend: TSBackendFactory = (options, logger) => new ConnectionBackend(options, logger);
 
-type TSClientEvents = TSBackendEvents & { connected: [clientId: number] };
+export type TSClientEvents = TSBackendEvents & { connected: [clientId: number] };
 
 const TEXT_TARGET_MODES = { private: TextMessageTarget.client, channel: TextMessageTarget.channel, server: TextMessageTarget.server };
 
@@ -160,7 +160,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
   private attachBackendListeners(backend: TSBackend): void {
     backend.on("voiceData", (data) => this.emit("voiceData", data));
     backend.on("directorySnapshot", (snapshot) => this.emit("directorySnapshot", snapshot));
-    backend.on("rawNotification", (notification) => this.emit("rawNotification", notification));
+    backend.on("streamNotification", (notification) => this.emit("streamNotification", notification));
     backend.on("textMessage", (message) => this.emit("textMessage", message));
     backend.on("poked", (poke) => this.emit("poked", poke));
     backend.on("clientEnter", (info) => this.emit("clientEnter", info));
@@ -237,19 +237,19 @@ export class TSClient extends EventEmitter<TSClientEvents> {
 
   async setInputMuted(muted: boolean): Promise<void> {
     const backend = this.readyBackend();
-    await this.inputMute.setMicMuted(muted, this.muteTarget(backend), () => this.backend === backend);
+    await this.inputMute.setMicMuted(muted, backend, () => this.backend === backend);
   }
 
   /** Marks this client as deafened (or not) for everyone on the TeamSpeak server. */
   async setOutputMuted(muted: boolean): Promise<void> {
     const backend = this.readyBackend();
-    await this.outputMute.setOutputMuted(muted, this.muteTarget(backend), () => this.backend === backend);
+    await this.outputMute.setOutputMuted(muted, backend, () => this.backend === backend);
   }
 
   /** Accompaniment keeps the TeamSpeak input unmuted so a muted mic does not silence the shared audio. */
   async setAccompanimentActive(active: boolean): Promise<void> {
     const backend = this.readyBackend();
-    await this.inputMute.setAccompanimentActive(active, this.muteTarget(backend), () => this.backend === backend);
+    await this.inputMute.setAccompanimentActive(active, backend, () => this.backend === backend);
   }
 
   async switchChannel(channelId: bigint, password?: string): Promise<void> {
@@ -283,7 +283,7 @@ export class TSClient extends EventEmitter<TSClientEvents> {
   }
 
   /** Only the trusted stream adapter builds these commands, never the browser. */
-  async sendProtocolCommand(command: string, options?: SendOptions): Promise<void> {
+  async sendProtocolCommand(command: StreamCommand, options?: SendOptions): Promise<void> {
     await sendStreamCommand(this.readyBackend(), this.logger, command, options);
   }
 
@@ -320,10 +320,6 @@ export class TSClient extends EventEmitter<TSClientEvents> {
   private readyBackend(): TSBackend {
     if (!this.backend || !this.connected) throw new Error("TeamSpeak session is not ready");
     return this.backend;
-  }
-
-  private muteTarget(backend: TSBackend) {
-    return { execCommand: (command: string) => backend.command(command, undefined, "background") };
   }
 
   private releaseAcceleration(): void {
