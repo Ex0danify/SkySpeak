@@ -17,6 +17,8 @@ Linux runs the unit tests as `test:coverage`, so the coverage floors gate the me
 
 The `require-ci` rule on `master` merges a pull request only when its `ci-pass` check is green and the branch is up to date with `master`, so every commit on `master` was tested as it is. `ci-pass` also fails when a job that has to run was skipped: only the release-please pull request and the `visual-change` label may skip one. When another pull request lands first, use **Update branch** and let CI run again.
 
+Adding or removing a label starts a new run on the same commit. It waits for a run that is still going, runs `format` and `verify` again, and skips the other jobs that already passed on that commit (`scripts/ci-passed-jobs.mjs`). So adding `visual-change` only re-checks the result, and removing it runs the visual job. A new commit runs everything.
+
 The release-please pull request only changes version numbers, so it runs just `verify`. `release.yml` runs `check` before it publishes and the unit tests before it packages. It boots the amd64 and arm64 Docker images before it pushes them. A manual run of `release.yml` on a branch builds and checks everything and publishes nothing.
 
 ## Commits and pull requests
